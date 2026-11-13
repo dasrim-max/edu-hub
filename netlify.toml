@@ -1,5 +1,6 @@
 # 한 사이트 · 앱별 경로 통합. 지금은 포털 테스트 페이지만 배포한다.
 [build]
+  command = "node scripts/check-secrets.mjs"
   publish = "apps/portal"
 
 [functions]
