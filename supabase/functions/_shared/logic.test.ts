@@ -1,7 +1,7 @@
 // 실행: node --experimental-strip-types --test supabase/functions/_shared/logic.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkTeacherEmail, parseAllowedDomains } from "./email.ts";
+import { checkTeacherEmail, parseAllowedDomains, verifiedByFor } from "./email.ts";
 import { codeMac, generateCode, hmacHex, safeEqual } from "./code.ts";
 
 test("허용 도메인은 통과하고 소문자로 바뀐다", () => {
@@ -10,11 +10,34 @@ test("허용 도메인은 통과하고 소문자로 바뀐다", () => {
   assert.deepEqual(checkTeacherEmail("  t1@gge.goe.go.kr "), { ok: true, email: "t1@gge.goe.go.kr" });
 });
 
-test("보안 체크리스트의 우회 주소가 모두 차단된다", () => {
+const SCHOOL = ["goedu.kr", "gge.goe.go.kr", "korea.kr"];
+
+test("기본은 개인 메일을 포함해 모든 도메인 허용", () => {
+  assert.deepEqual(checkTeacherEmail("Me@Gmail.com"), { ok: true, email: "me@gmail.com" });
+  assert.deepEqual(checkTeacherEmail("t@naver.com"), { ok: true, email: "t@naver.com" });
+  assert.deepEqual(checkTeacherEmail("t@sub.school.ac.kr"), { ok: true, email: "t@sub.school.ac.kr" });
+});
+
+test("허용 목록을 설정하면 우회 주소가 모두 차단된다", () => {
   for (const bad of ["a@evil-goedu.kr", "a@goedu.kr.attacker.com", "a@x.gge.goe.go.kr", "a@sub.goedu.kr",
-                     "a@goedu.kr@evil.com", "a@evil-korea.kr", "a@korea.kr.evil.com", "a@mail.korea.kr", "a@xkorea.kr", "a@evil.com", "a@GOEDU.KR.evil.com", "a@xgoedu.kr", "a@goedu.kr.", "a@.goedu.kr"]) {
+                     "a@evil-korea.kr", "a@korea.kr.evil.com", "a@mail.korea.kr", "a@xkorea.kr", "a@evil.com", "a@xgoedu.kr"]) {
+    assert.equal(checkTeacherEmail(bad, SCHOOL).ok, false, bad);
+  }
+  assert.equal(checkTeacherEmail("a@goedu.kr", SCHOOL).ok, true);
+});
+
+test("도메인 형식 오류 차단", () => {
+  for (const bad of ["a@goedu.kr.", "a@.goedu.kr", "a@goedu", "a@go edu.kr", "a@-x.com", "a@x..com", "a@goedu.kr@evil.com", "a@도메인.kr", "a@a.b"]) {
     assert.equal(checkTeacherEmail(bad).ok, false, bad);
   }
+});
+
+test("verified_by 기록값 구분", () => {
+  assert.equal(verifiedByFor("a@korea.kr"), "korea_code");
+  assert.equal(verifiedByFor("a@goedu.kr"), "goedu_code");
+  assert.equal(verifiedByFor("a@gge.goe.go.kr"), "goedu_code");
+  assert.equal(verifiedByFor("a@gmail.com"), "email_code");
+  assert.equal(verifiedByFor("a@evil-korea.kr"), "email_code");
 });
 
 test("형식 오류·별칭(+)·유니코드 위장 주소 차단", () => {
@@ -29,8 +52,9 @@ test("형식 오류·별칭(+)·유니코드 위장 주소 차단", () => {
   assert.equal(checkTeacherEmail("a@go\nedu.kr").ok, false);
 });
 
-test("허용 목록은 설정으로 바꿀 수 있고 비면 기본값", () => {
-  assert.deepEqual(parseAllowedDomains(undefined), ["goedu.kr", "gge.goe.go.kr", "korea.kr"]);
+test("허용 목록은 설정으로 제한할 수 있고 비면 제한 없음", () => {
+  assert.equal(parseAllowedDomains(undefined), null);
+  assert.equal(parseAllowedDomains("  "), null);
   assert.deepEqual(parseAllowedDomains(" A.kr , b.kr "), ["a.kr", "b.kr"]);
   assert.equal(checkTeacherEmail("x@a.kr", ["a.kr"]).ok, true);
 });
