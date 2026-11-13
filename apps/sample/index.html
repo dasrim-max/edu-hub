@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>샘플 앱 (공통 모듈 시험용)</title>
+<style>body{margin:0;font:16px/1.6 system-ui,sans-serif}main{max-width:560px;margin:2rem auto;padding:0 16px}button{margin:.25rem .5rem .25rem 0}</style>
+</head>
+<body>
+<div id="bar"></div>
+<main>
+  <h1>샘플 앱</h1>
+  <p>공통 모듈 시험용 화면입니다. 새 앱은 이 파일처럼 <code>initHub</code> 한 줄로 로그인·교사 인증·역할 확인을 통과합니다.</p>
+  <p id="who"></p>
+  <button id="invite" class="hub-btn" type="button">학생 초대(링크·QR)</button>
+  <button id="rec" class="hub-btn" type="button">가짜 활동 기록</button>
+  <p id="msg" role="status"></p>
+</main>
+<script type="module">
+import { initHub } from "/shared/index.js";
+const hub = await initHub({ appName: "샘플 앱", topbar: "#bar" });   // ← 이 한 줄이 전부
+
+// 이 아래는 기능 시험용: 이 브라우저에서 쓸 가짜 활동 하나
+let contentId; try { contentId = localStorage.getItem("sample:contentId"); } catch {}
+if (!contentId) { contentId = crypto.randomUUID(); try { localStorage.setItem("sample:contentId", contentId); } catch {} }
+document.getElementById("who").textContent = `${hub.profile.display_name || "(이름 없음)"} · 역할 ${hub.profile.role}`;
+document.getElementById("invite").onclick = () => hub.openInvite({ appSlug: "sample", contentId, title: "샘플 활동" });
+document.getElementById("rec").onclick = async () => {
+  const r = await hub.recordActivity({ appSlug: "sample", contentId, title: "샘플 활동", url: "/sample/" });
+  document.getElementById("msg").textContent = r.ok ? "최근 활동에 기록했습니다." : "기록하지 못했습니다: " + r.error.message;
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+// 자동 로그아웃: 마지막 조작 뒤 minutes분. 만료 warnSeconds초 전에 안내하고 "계속 쓸래요"로 연장한다.
+// 여러 탭은 localStorage의 마지막 조작 시각을 함께 본다. 결과 화면만 보는 앱은 viewOnly로 끈다(관람 모드).
+import { h, ensureStyle } from "./ui.js";
+import { idlePhase } from "./util.js";
+
+const KEY = "hub:lastActive";
+
+export function startIdleLogout(hub, { minutes = 20, warnSeconds = 60, viewOnly = false } = {}) {
+  if (viewOnly) return { stop() {}, extend() {} };
+  ensureStyle();
+  const timeoutMs = minutes * 60e3, warnMs = warnSeconds * 1e3;
+  let last = Date.now(), lastWrite = 0, dlg = null, countEl = null, done = false;
+
+  const mark = () => {
+    last = Date.now();
+    if (last - lastWrite > 1000) { lastWrite = last; try { localStorage.setItem(KEY, String(last)); } catch { /* 저장 불가면 이 탭만 기준 */ } }
+    if (dlg) hideWarn();
+  };
+  const syncFromOtherTabs = () => {
+    try { const v = Number(localStorage.getItem(KEY)); if (v > last) last = v; } catch { /* 무시 */ }
+  };
+  const showWarn = (secLeft) => {
+    if (!dlg) {
+      countEl = h("b", { text: String(secLeft) });
+      dlg = h("dialog", { class: "hub-dialog", "aria-live": "assertive" },
+        h("h2", { text: "곧 자동 로그아웃돼요" }),
+        h("p", {}, countEl, "초 뒤에 로그아웃됩니다."),
+        h("div", { class: "hub-row" }, h("button", { class: "hub-btn hub-primary", type: "button", text: "계속 쓸래요", onclick: mark })));
+      dlg.addEventListener("cancel", (e) => { e.preventDefault(); mark(); });
+      document.body.append(dlg);
+      dlg.showModal();
+    } else countEl.textContent = String(secLeft);
+  };
+  function hideWarn() { if (dlg) { dlg.close(); dlg.remove(); dlg = null; countEl = null; } }
+
+  const events = ["pointerdown", "keydown", "touchstart", "wheel"];
+  const opts = { passive: true, capture: true };
+  events.forEach((e) => addEventListener(e, mark, opts));
+  const timer = setInterval(() => {
+    if (done) return;
+    syncFromOtherTabs();
+    const idle = Date.now() - last;
+    const phase = idlePhase(idle, timeoutMs, warnMs);
+    if (phase === "expired") { stop(); hub.logout({ reason: "idle" }); }
+    else if (phase === "warn") showWarn(Math.max(1, Math.ceil((timeoutMs - idle) / 1000)));
+    else if (dlg) hideWarn();
+  }, 1000);
+
+  function stop() { done = true; clearInterval(timer); events.forEach((e) => removeEventListener(e, mark, opts)); hideWarn(); }
+  mark();
+  return { stop, extend: mark };
+}

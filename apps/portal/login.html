@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로그인</title>
+<style>
+  body{font:16px/1.6 system-ui,sans-serif;max-width:420px;margin:14vh auto;padding:0 20px}
+  .note{color:#667;font-size:.9em}
+  #msg{min-height:1.5em;color:#b00020}
+  button{font:inherit;padding:.7rem 1.2rem;border:0;border-radius:10px;background:#fee500;color:#191919;cursor:pointer;min-height:44px}
+</style>
+</head>
+<body>
+<!-- 임시 로그인 화면: 6단계(포털 구현)에서 첫 화면으로 교체된다. 경로(/login.html)와 동작은 유지한다. -->
+<h1>교사 로그인</h1>
+<p id="msg" role="status"></p>
+<p id="box" hidden><button id="login" type="button">카카오로 로그인</button></p>
+<p class="note">로그인한 뒤 학교·공무원 메일로 교사 인증을 한 번 하면 모든 앱을 쓸 수 있습니다.</p>
+<script type="module">
+import { getAuthState, signInWithKakao, takeNext, rememberNext } from "/shared/index.js";
+import { sanitizeNext } from "/shared/util.js";
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+if (q.get("next")) rememberNext(q.get("next"));
+if (q.get("reason") === "idle") $("msg").textContent = "오래 사용하지 않아 로그아웃되었습니다. 다시 로그인해 주세요.";
+try {
+  const st = await getAuthState();
+  if (st.status !== "signed_out") location.replace(takeNext());
+  else { $("box").hidden = false; $("login").onclick = () => signInWithKakao(sanitizeNext(q.get("next"))).catch(() => { $("msg").textContent = "로그인을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요."; }); }
+} catch { $("msg").textContent = "연결에 문제가 있습니다. 잠시 후 새로고침해 주세요."; $("box").hidden = false; }
+</script>
+</body>
+</html>

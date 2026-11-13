@@ -1,0 +1,33 @@
+// 공통 화면 모듈의 입구. 앱은 이 한 줄로 로그인·교사 인증·역할 확인을 통과한다:
+//   const hub = await initHub({ appName: "패들렛", topbar: "#bar" });
+// 통과하지 못하면(로그인 안 함·미인증·정지) 알맞은 화면으로 보내고 이 함수는 끝나지 않는다.
+import { requireTeacher, logout, getClient, getAuthState, goToLogin, signInWithKakao, rememberNext, takeNext, sendTeacherCode, verifyTeacherCode } from "./session.js";
+import { mountTopBar } from "./topbar.js";
+import { openInvite } from "./invite.js";
+import { startIdleLogout } from "./idle.js";
+import { recordActivity } from "./activity.js";
+
+/**
+ * @param {object}  o
+ * @param {string}  [o.appName]  상단 바에 보일 앱 이름
+ * @param {string|Element} [o.topbar]  상단 바를 넣을 요소(선택자 또는 요소). 없으면 상단 바를 만들지 않는다
+ * @param {boolean} [o.admin]    true면 관리자만 통과
+ * @param {boolean|{minutes?:number,warnSeconds?:number,viewOnly?:boolean}} [o.idle]  자동 로그아웃(기본 꺼짐; 학생 화면은 5단계에서 20분으로 켠다)
+ */
+export async function initHub({ appName = "", topbar, admin = false, idle = false } = {}) {
+  const st = await requireTeacher({ admin });
+  const hub = {
+    sb: st.sb, session: st.session, user: st.user, profile: st.profile,
+    logout: (o) => logout(o),
+    openInvite: (o) => openInvite(hub, o),
+    recordActivity: (o) => recordActivity(hub, o),
+  };
+  if (topbar) hub.topbar = mountTopBar(topbar, { appName, hub });
+  if (idle) hub.idle = startIdleLogout(hub, typeof idle === "object" ? idle : {});
+  // 다른 탭에서 로그아웃하면 이 탭도 로그인 화면으로 간다
+  st.sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") goToLogin(); });
+  return hub;
+}
+
+export { requireTeacher, logout, getClient, getAuthState, goToLogin, signInWithKakao, rememberNext, takeNext, sendTeacherCode, verifyTeacherCode };
+export { mountTopBar, openInvite, startIdleLogout, recordActivity };

@@ -1,0 +1,54 @@
+// 실행: node --test packages/shared/util.test.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { isSafeRelativePath, sanitizeNext, studentLink, isUuid, isSlug, classifyState, idlePhase, validateActivity } from "./util.js";
+
+test("next/url 은 사이트 안 경로만 허용한다", () => {
+  for (const ok of ["/", "/sample/", "/games/weather?x=1#a", "/padlet/board/3"]) assert.equal(isSafeRelativePath(ok), true, ok);
+  for (const bad of ["//evil.com", "/\\evil.com", "https://evil.com", "javascript:alert(1)", "evil", "", "/a b", "/a\nb", "/\tx", null, undefined, 5, "/" + "a".repeat(600)])
+    assert.equal(isSafeRelativePath(bad), false, String(bad));
+  assert.equal(sanitizeNext("//evil.com"), "/");
+  assert.equal(sanitizeNext("/ok", "/x"), "/ok");
+  assert.equal(sanitizeNext("bad", "/x"), "/x");
+});
+
+test("학생 링크는 토큰을 # 뒤에 둔다", () => {
+  assert.equal(studentLink("https://a.b", "abc123"), "https://a.b/#join=abc123");
+  assert.equal(studentLink("https://a.b", "a b&c"), "https://a.b/#join=a%20b%26c");
+});
+
+test("uuid·slug 검사", () => {
+  assert.equal(isUuid("123e4567-e89b-12d3-a456-426614174000"), true);
+  assert.equal(isUuid("123"), false);
+  assert.equal(isSlug("weather"), true);
+  assert.equal(isSlug("Weather"), false);
+  assert.equal(isSlug("a/b"), false);
+  assert.equal(isSlug("-a"), false);
+});
+
+test("상태 분류", () => {
+  assert.equal(classifyState(null, null), "signed_out");
+  assert.equal(classifyState({}, null), "no_profile");
+  assert.equal(classifyState({}, { teacher_status: "unverified" }), "unverified");
+  assert.equal(classifyState({}, { teacher_status: "verified" }), "verified");
+  assert.equal(classifyState({}, { teacher_status: "suspended" }), "suspended");
+});
+
+test("자동 로그아웃 단계", () => {
+  const T = 20 * 60e3, W = 60e3;
+  assert.equal(idlePhase(0, T, W), "active");
+  assert.equal(idlePhase(T - W - 1, T, W), "active");
+  assert.equal(idlePhase(T - W, T, W), "warn");
+  assert.equal(idlePhase(T - 1, T, W), "warn");
+  assert.equal(idlePhase(T, T, W), "expired");
+});
+
+test("활동 기록 입력 검사", () => {
+  const ok = { appSlug: "padlet", contentId: "123e4567-e89b-12d3-a456-426614174000", title: "모둠 보드", url: "/padlet/b/1" };
+  assert.equal(validateActivity(ok), null);
+  assert.ok(validateActivity({ ...ok, url: "https://evil.com" }));
+  assert.ok(validateActivity({ ...ok, url: "//evil.com" }));
+  assert.ok(validateActivity({ ...ok, title: "  " }));
+  assert.ok(validateActivity({ ...ok, title: "가".repeat(101) }));
+  assert.ok(validateActivity({ ...ok, contentId: "x" }));
+});

@@ -1,5 +1,13 @@
 # 한 사이트 · 앱별 경로 통합. Netlify는 화면(정적 파일) 배포만 맡는다.
 # 서버 함수는 Supabase Edge Functions(supabase/functions)에 둔다.
 [build]
-  command = "node scripts/check-secrets.mjs"
-  publish = "apps/portal"
+  command = "node scripts/check-secrets.mjs && node scripts/build-site.mjs"
+  publish = "dist"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    # 학생 링크 주소가 다른 사이트로 새어 나가지 않게 한다
+    Referrer-Policy = "strict-origin-when-cross-origin"
