@@ -1,6 +1,6 @@
 // 교사 인증에 쓰는 학교 메일 주소 검사. Deno·Node 어디서나 도는 순수 함수만 둔다.
 // 허용 도메인은 이 파일 한 곳(또는 서버 비밀 ALLOWED_EMAIL_DOMAINS)에서만 관리한다.
-export const DEFAULT_ALLOWED_DOMAINS = ["goedu.kr", "gge.goe.go.kr"];
+export const DEFAULT_ALLOWED_DOMAINS = ["goedu.kr", "gge.goe.go.kr", "korea.kr"];
 
 export type EmailCheck =
   | { ok: true; email: string }
