@@ -1,7 +1,5 @@
-# 한 사이트 · 앱별 경로 통합. 지금은 포털 테스트 페이지만 배포한다.
+# 한 사이트 · 앱별 경로 통합. Netlify는 화면(정적 파일) 배포만 맡는다.
+# 서버 함수는 Supabase Edge Functions(supabase/functions)에 둔다.
 [build]
   command = "node scripts/check-secrets.mjs"
   publish = "apps/portal"
-
-[functions]
-  directory = "netlify/functions"

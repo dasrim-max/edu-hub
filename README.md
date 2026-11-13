@@ -5,6 +5,6 @@
 - `apps/portal` 포털 / `apps/padlet` / `apps/weather` / `apps/poll`
 - `packages/shared` 공통 모듈
 - `supabase/migrations` DB 마이그레이션 SQL
-- `netlify/functions` 서버 함수
+- `supabase/functions` 서버 함수(Supabase Edge Functions)
 
-개발 환경: Supabase `edu-platform`(서울). 비밀 값은 Netlify 환경변수에만 둔다.
+개발 환경: Supabase `edu-platform`(서울). 비밀 값은 Supabase Edge Functions 비밀에만 둔다(Netlify에는 공개 값만).
