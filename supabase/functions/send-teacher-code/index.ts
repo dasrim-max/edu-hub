@@ -23,7 +23,7 @@ Deno.serve(async (req: Request) => {
   const check = checkTeacherEmail(String(body?.email ?? ""), parseAllowedDomains(Deno.env.get("ALLOWED_EMAIL_DOMAINS")));
   if (!check.ok) {
     const message = check.reason === "domain"
-      ? "이 메일 도메인은 현재 인증에 사용할 수 없습니다. 다른 메일 주소를 입력해 주세요."
+      ? "교사 인증은 교육청·공무원 메일(@goedu.kr, @korea.kr, @○○.go.kr)로만 가능합니다."
       : check.reason === "plus"
       ? "'+'가 들어간 별칭 주소는 사용할 수 없습니다. 실제 메일 주소를 입력해 주세요."
       : "메일 주소 형식을 확인해 주세요.";
