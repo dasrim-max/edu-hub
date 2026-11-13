@@ -2,25 +2,19 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>edu-hub 테스트 페이지</title>
-<style>
-  body{font-family:system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:0 20px;line-height:1.6}
-  .ok{color:#0a7d3b}.ng{color:#c0392b}
-  code{background:#f2f2f2;padding:2px 6px;border-radius:4px}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쌤허브 (개발 중)</title>
+<style>body{font:17px/1.7 system-ui,sans-serif;max-width:520px;margin:10vh auto;padding:0 20px}a{display:block;margin:.4rem 0}</style>
 </head>
 <body>
-<h1>edu-hub 테스트 페이지</h1>
-<p>Netlify 배포가 정상입니다. (1단계 개발 환경)</p>
-<p id="sb">Supabase 연결 확인 중…</p>
-<script>
-// 공개 키(publishable)만 사용. service role 키는 절대 넣지 않는다.
-const SUPABASE_URL = "https://tcgjldvplpdymdcsdray.supabase.co";
-fetch(SUPABASE_URL + "/auth/v1/health")
-  .then(r => r.json())
-  .then(j => { document.getElementById("sb").innerHTML = '<span class="ok">Supabase 연결 정상</span> (<code>' + (j.name||"auth") + '</code>)'; })
-  .catch(() => { document.getElementById("sb").innerHTML = '<span class="ng">Supabase 연결 실패</span>'; });
-</script>
+<!-- 임시 첫 화면: 6단계(포털 구현)에서 시안대로 교체된다. -->
+<h1>쌤허브 (개발 중)</h1>
+<h2 style="font-size:1em">선생님</h2>
+<a href="/login.html">교사 로그인</a>
+<a href="/students.html">학생 명단 관리</a>
+<a href="/me.html">내 정보(담임 반·탈퇴)</a>
+<a href="/sample/">샘플 앱</a>
+<h2 style="font-size:1em">학생</h2>
+<a href="/join.html">참여 코드로 들어가기</a>
 </body>
 </html>

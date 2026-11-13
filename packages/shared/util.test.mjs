@@ -1,7 +1,7 @@
 // 실행: node --test packages/shared/util.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isSafeRelativePath, sanitizeNext, studentLink, isUuid, isSlug, classifyState, idlePhase, validateActivity } from "./util.js";
+import { isSafeRelativePath, sanitizeNext, studentLink, normName, parseCsv, rosterFromRows, normJoinCode, isUuid, isSlug, classifyState, idlePhase, validateActivity } from "./util.js";
 
 test("next/url 은 사이트 안 경로만 허용한다", () => {
   for (const ok of ["/", "/sample/", "/games/weather?x=1#a", "/padlet/board/3"]) assert.equal(isSafeRelativePath(ok), true, ok);
@@ -13,8 +13,8 @@ test("next/url 은 사이트 안 경로만 허용한다", () => {
 });
 
 test("학생 링크는 토큰을 # 뒤에 둔다", () => {
-  assert.equal(studentLink("https://a.b", "abc123"), "https://a.b/#join=abc123");
-  assert.equal(studentLink("https://a.b", "a b&c"), "https://a.b/#join=a%20b%26c");
+  assert.equal(studentLink("https://a.b", "abc123"), "https://a.b/join.html#t=abc123");
+  assert.equal(studentLink("https://a.b", "a b&c"), "https://a.b/join.html#t=a%20b%26c");
 });
 
 test("uuid·slug 검사", () => {
@@ -51,4 +51,30 @@ test("활동 기록 입력 검사", () => {
   assert.ok(validateActivity({ ...ok, title: "  " }));
   assert.ok(validateActivity({ ...ok, title: "가".repeat(101) }));
   assert.ok(validateActivity({ ...ok, contentId: "x" }));
+});
+
+test("이름 정규화", () => {
+  assert.equal(normName("  홍  길동 "), "홍 길동");
+  assert.equal(normName("\u1112\u1169\u11BC"), "홍");   // 풀어쓴 한글(NFD)을 NFC로
+});
+
+test("CSV 파싱", () => {
+  assert.deepEqual(parseCsv("\uFEFF학년,반,이름\r\n3,2,\"김, 철수\"\n3,2,\"이\"\"영\"\""), [["학년","반","이름"],["3","2","김, 철수"],["3","2","이\"영\""]]);
+});
+
+test("명단 변환", () => {
+  const rows = [["명단"], ["학년", "반 ", "이름", "비고"], ["3학년", "2반", " 김철수 "], ["3", "2", "김철수"], ["7", "1", "가"], ["3", "31", "나"], ["3", "2", ""], [], ["1", "1", "박영희"]];
+  const r = rosterFromRows(rows);
+  assert.deepEqual(r.students, [{ grade: 3, class_no: 2, name: "김철수" }, { grade: 1, class_no: 1, name: "박영희" }]);
+  assert.equal(r.duplicates, 1);
+  assert.deepEqual(r.errors.map((e) => e.line), [5, 6, 7]);
+  assert.equal(rosterFromRows([["a", "b"]]).errors.length, 1);
+  const many = [["학년", "반", "이름"], ...Array.from({ length: 5 }, (_, i) => ["1", "1", "학생" + i])];
+  assert.equal(rosterFromRows(many, { maxRows: 3 }).students.length, 3);
+});
+
+test("참여 코드 정리", () => {
+  assert.equal(normJoinCode("ab3-k7z"), "AB3K7Z");
+  assert.equal(normJoinCode("AB1CDE"), null);   // 1 은 쓰지 않음
+  assert.equal(normJoinCode("ABCDE"), null);
 });

@@ -5,15 +5,17 @@ import { idlePhase } from "./util.js";
 
 const KEY = "hub:lastActive";
 
-export function startIdleLogout(hub, { minutes = 20, warnSeconds = 60, viewOnly = false } = {}) {
+// onTouch: 조작이 있을 때 touchEveryMs 간격으로 부르는 함수(학생 세션을 서버에서 연장할 때 쓴다)
+export function startIdleLogout(hub, { minutes = 20, warnSeconds = 60, viewOnly = false, onTouch = null, touchEveryMs = 5 * 60e3 } = {}) {
   if (viewOnly) return { stop() {}, extend() {} };
   ensureStyle();
   const timeoutMs = minutes * 60e3, warnMs = warnSeconds * 1e3;
-  let last = Date.now(), lastWrite = 0, dlg = null, countEl = null, done = false;
+  let last = Date.now(), lastWrite = 0, lastTouch = Date.now(), dlg = null, countEl = null, done = false;
 
   const mark = () => {
     last = Date.now();
     if (last - lastWrite > 1000) { lastWrite = last; try { localStorage.setItem(KEY, String(last)); } catch { /* 저장 불가면 이 탭만 기준 */ } }
+    if (onTouch && last - lastTouch >= touchEveryMs) { lastTouch = last; Promise.resolve(onTouch()).catch(() => {}); }
     if (dlg) hideWarn();
   };
   const syncFromOtherTabs = () => {

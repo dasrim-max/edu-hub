@@ -1,0 +1,69 @@
+// 학생 쪽 공통 모듈. 학생은 Supabase 로그인 계정이 없다. 입장하면 서버가 준 세션 토큰을 이 사이트(같은 주소)의
+// localStorage에 두므로, 같은 사이트의 다른 앱으로 옮겨도 다시 입장하지 않는다(같은 교사의 활동일 때만 통과).
+//   const me = await initStudent({ appSlug: "padlet", contentId });
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, PATHS } from "./config.js";
+import { startIdleLogout } from "./idle.js";
+import { h, ensureStyle } from "./ui.js";
+
+const KEY = "hub:student";
+export function loadStudent() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } }
+export function saveStudent(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* 저장 불가 기기 */ } }
+export function clearStudent() { try { localStorage.removeItem(KEY); } catch { /* 무시 */ } }
+
+export async function studentCall(fn, body) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/${fn}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY },
+      body: JSON.stringify(body),
+    });
+    return { status: res.status, data: await res.json().catch(() => ({})) };
+  } catch {
+    return { status: 0, data: { error: "network", message: "인터넷 연결을 확인해 주세요." } };
+  }
+}
+
+const pending = () => new Promise(() => {});
+function goJoin(reason) { location.replace(`${PATHS.join}${reason ? "?reason=" + encodeURIComponent(reason) : ""}`); }
+
+export async function studentLogout({ reason } = {}) {
+  const s = loadStudent();
+  clearStudent();
+  if (s?.token) await studentCall("student-session", { action: "logout", session_token: s.token });
+  goJoin(reason);
+  return pending();
+}
+
+function blockPage(msg) {
+  document.body.replaceChildren(h("main", { style: "font:18px/1.6 system-ui,sans-serif;max-width:460px;margin:15vh auto;padding:0 20px" },
+    h("p", { text: msg }), h("a", { href: PATHS.join, text: "다시 들어가기" })));
+}
+
+/**
+ * 학생 화면 입구. 세션이 없거나 끝났으면 입장 화면으로 보낸다.
+ * appSlug·contentId를 주면 그 활동에 같은 교사의 사용 가능한 링크가 있는지도 서버가 확인한다.
+ * idle: 기본 20분 자동 로그아웃(1분 전 안내). 결과만 보는 화면은 { viewOnly: true }
+ */
+export async function initStudent({ appSlug, contentId, idle = {} } = {}) {
+  ensureStyle();
+  const s = loadStudent();
+  if (!s?.token) { goJoin("no_session"); return pending(); }
+  const body = { action: "check", session_token: s.token };
+  if (appSlug || contentId) Object.assign(body, { app_slug: appSlug, content_id: contentId });
+  const r = await studentCall("student-session", body);
+  if (r.status === 401) { clearStudent(); goJoin("expired"); return pending(); }
+  if (!r.data.ok) { blockPage(r.data.message || "지금은 들어갈 수 없어요. 선생님께 확인해 주세요."); return pending(); }
+
+  const me = {
+    ...r.data.student,             // name, grade, class_no
+    token: s.token,
+    logout: (o) => studentLogout(o),
+    async touch() {
+      const t = await studentCall("student-session", { action: "touch", session_token: s.token });
+      if (t.status === 401) { clearStudent(); goJoin("expired"); }
+      return t;
+    },
+  };
+  if (idle !== false) me.idle = startIdleLogout(me, { ...(idle || {}), onTouch: () => me.touch() });
+  return me;
+}

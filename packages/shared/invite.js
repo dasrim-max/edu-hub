@@ -1,5 +1,5 @@
 // "학생 초대" 창: 활동 하나에 링크 하나를 연결해 링크·QR을 보여 준다.
-// 링크 토큰은 DB가 만든다(추측 불가, 클라이언트는 토큰을 정할 수 없음). 참여 코드 발급과 학생 입장 확인은 5단계에서 서버 함수로 붙인다.
+// 링크 토큰은 DB가 만든다(추측 불가, 클라이언트는 토큰을 정할 수 없음). 참여 코드는 DB 함수(issue_join_code)가 만든다.
 import { QR_URL } from "./config.js";
 import { h, ensureStyle } from "./ui.js";
 import { studentLink, isUuid, isSlug } from "./util.js";
@@ -98,7 +98,17 @@ export async function openInvite(hub, { appSlug, contentId, title = "" } = {}) {
       statusEl,
       h("div", { class: "hub-row" }, input, copyBtn),
       qrBox,
-      link.join_code && h("p", {}, "참여 코드: ", h("b", { text: link.join_code })),
+      h("div", { class: "hub-row" },
+        link.join_code
+          ? h("span", {}, "참여 코드 ", h("b", { style: "font-size:1.6em;letter-spacing:.15em", text: link.join_code }))
+          : h("span", { class: "hub-muted", text: "QR을 못 쓰는 기기는 참여 코드로 들어올 수 있어요." }),
+        h("span", { class: "hub-spacer" }),
+        h("button", { class: "hub-btn", type: "button", text: link.join_code ? "코드 새로 만들기" : "참여 코드 만들기", onclick: async () => {
+          const r = await hub.sb.rpc("issue_join_code", { p_link_id: link.id });
+          if (r.error) { statusEl.textContent = "참여 코드를 만들지 못했습니다."; statusEl.className = "hub-error"; return; }
+          link = { ...link, join_code: r.data }; render();
+        } })),
+      link.join_code && h("p", { class: "hub-muted", text: `학생은 ${location.host}/join.html 에서 코드를 입력합니다.` }),
       h("fieldset", { style: "border:0;padding:0;margin:.5rem 0" },
         h("legend", { class: "hub-muted", text: "학생이 반을 입력하는 방식" }),
         h("div", { class: "hub-row" }, radio("auto", "자동(내 담임 반, 이름만 입력)"), radio("manual", "학생이 학년·반·이름 입력")),

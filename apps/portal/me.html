@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내 정보</title>
+<style>
+  body{margin:0;font:16px/1.6 system-ui,sans-serif}
+  main{max-width:520px;margin:1.5rem auto;padding:0 16px}
+  label{display:block;margin:.8rem 0 .2rem}
+  input,select{font:inherit;padding:.5rem;border:1px solid #bbb;border-radius:8px;width:100%;box-sizing:border-box}
+  .two{display:flex;gap:.6rem}.two>div{flex:1}
+  section{border:1px solid #ddd;border-radius:12px;padding:1rem;margin:1rem 0}
+  #msg{min-height:1.5em}.ok{color:#0a7d3b}.ng{color:#b00020}
+</style>
+</head>
+<body>
+<!-- 임시 화면: 6단계 포털 디자인으로 교체된다. 경로(/me.html)와 동작은 유지한다. -->
+<div id="bar"></div>
+<main>
+  <h1>내 정보</h1>
+  <section>
+    <label for="dn">표시 이름</label>
+    <input id="dn" maxlength="50">
+    <label>담임 학년·반 <span class="hub-muted">(학생이 링크로 들어올 때 "자동" 방식에 쓰입니다)</span></label>
+    <div class="two">
+      <div><select id="hg" aria-label="담임 학년"><option value="">담임 아님</option></select></div>
+      <div><select id="hc" aria-label="담임 반"><option value="">-</option></select></div>
+    </div>
+    <p><button id="save" class="hub-btn hub-primary" type="button">저장</button></p>
+    <p id="msg" role="status"></p>
+  </section>
+  <section>
+    <p><a href="/students.html">학생 명단 관리 →</a></p>
+  </section>
+  <section>
+    <h2 style="font-size:1.1em">탈퇴</h2>
+    <p class="hub-muted">계정과 학생 명단, 만든 활동, 올린 파일이 모두 지워지며 되돌릴 수 없습니다.</p>
+    <button id="del" class="hub-btn" type="button">탈퇴하기</button>
+  </section>
+</main>
+<script type="module">
+import { initHub, deleteAccount } from "/shared/index.js";
+const hub = await initHub({ appName: "내 정보", topbar: "#bar" });
+const $ = (id) => document.getElementById(id);
+for (let g = 1; g <= 6; g++) $("hg").append(new Option(`${g}학년`, g));
+for (let c = 1; c <= 30; c++) $("hc").append(new Option(`${c}반`, c));
+$("dn").value = hub.profile.display_name || "";
+$("hg").value = hub.profile.homeroom_grade ?? "";
+$("hc").value = hub.profile.homeroom_class ?? "";
+const say = (t, ok) => { $("msg").textContent = t; $("msg").className = ok ? "ok" : "ng"; };
+$("save").onclick = async () => {
+  const g = $("hg").value, c = $("hc").value;
+  if ((g === "") !== (c === "")) { say("담임 학년과 반을 함께 고르거나, 둘 다 비워 주세요."); return; }
+  const dn = $("dn").value.trim();
+  const { error } = await hub.sb.from("profiles").update({
+    display_name: dn || null, homeroom_grade: g === "" ? null : Number(g), homeroom_class: c === "" ? null : Number(c),
+  }).eq("id", hub.user.id);
+  say(error ? "저장하지 못했습니다." : "저장했습니다.", !error);
+};
+$("del").onclick = async () => {
+  if (prompt('정말 탈퇴하려면 "탈퇴"라고 입력해 주세요.') !== "탈퇴") return;
+  const r = await deleteAccount();
+  if (r.data.ok) { alert("탈퇴가 완료되었습니다."); await hub.sb.auth.signOut(); location.replace("/"); }
+  else say(r.data.message || "탈퇴하지 못했습니다.");
+};
+</script>
+</body>
+</html>

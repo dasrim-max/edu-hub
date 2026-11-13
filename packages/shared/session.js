@@ -98,3 +98,4 @@ async function callFunction(name, body) {
 }
 export const sendTeacherCode = (email) => callFunction("send-teacher-code", { email });
 export const verifyTeacherCode = (code) => callFunction("verify-teacher-code", { code });
+export const deleteAccount = () => callFunction("delete-account", { confirm: true });

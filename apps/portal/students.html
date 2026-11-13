@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>학생 명단 관리</title>
+<style>
+  body{margin:0;font:16px/1.5 system-ui,sans-serif}
+  main{max-width:760px;margin:1.2rem auto;padding:0 16px}
+  section{border:1px solid #ddd;border-radius:12px;padding:1rem;margin:1rem 0}
+  h2{font-size:1.1em;margin:0 0 .5rem}
+  select,input{font:inherit;padding:.4rem;border:1px solid #bbb;border-radius:8px;box-sizing:border-box}
+  table{width:100%;border-collapse:collapse}
+  th,td{border-bottom:1px solid #eee;padding:.35rem;text-align:left}
+  td input{width:100%}
+  .row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+  #msg{min-height:1.5em}.ok{color:#0a7d3b}.ng{color:#b00020}
+  .muted{color:#667;font-size:.9em}
+  ul.err{color:#b00020;font-size:.9em;max-height:8em;overflow:auto}
+</style>
+</head>
+<body>
+<!-- 임시 화면: 6단계 포털 디자인으로 교체된다. 경로(/students.html)와 동작은 유지한다. -->
+<div id="bar"></div>
+<main>
+  <h1 style="font-size:1.3em">학생 명단</h1>
+  <p class="muted">학년·반·이름만 저장합니다(번호·아이디·비밀번호 없음). 동명이인은 이름 뒤에 구분 표시를 붙여 등록해 주세요(예: 김민준A). 개인정보 규정 확인 전에는 가짜 이름으로만 시험해 주세요.</p>
+  <p id="msg" role="status"></p>
+
+  <section>
+    <h2>일괄 등록 (엑셀·CSV)</h2>
+    <div class="row">
+      <button id="tplX" class="hub-btn" type="button">엑셀 양식 내려받기</button>
+      <button id="tplC" class="hub-btn" type="button">CSV 양식 내려받기</button>
+    </div>
+    <div class="row" style="margin-top:.6rem">
+      <input id="file" type="file" accept=".xlsx,.xls,.csv">
+      <button id="upload" class="hub-btn hub-primary" type="button" disabled>등록</button>
+    </div>
+    <p id="preview" class="muted"></p>
+    <ul id="errs" class="err"></ul>
+  </section>
+
+  <section>
+    <h2>한 명 추가</h2>
+    <div class="row">
+      <select id="ag" aria-label="학년"></select><select id="ac" aria-label="반"></select>
+      <input id="an" placeholder="이름" maxlength="50" style="flex:1;min-width:8em">
+      <button id="add" class="hub-btn" type="button">추가</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="row">
+      <h2 style="margin:0">명단</h2><span id="count" class="muted"></span><span style="flex:1"></span>
+      <select id="fg" aria-label="학년 필터"><option value="">전체 학년</option></select>
+      <select id="fc" aria-label="반 필터"><option value="">전체 반</option></select>
+      <button id="delClass" class="hub-btn" type="button" hidden>이 반 전체 삭제</button>
+    </div>
+    <table><thead><tr><th style="width:5.5em">학년</th><th style="width:5.5em">반</th><th>이름</th><th style="width:9em"></th></tr></thead><tbody id="list"></tbody></table>
+  </section>
+</main>
+<script type="module">
+import { initHub } from "/shared/index.js";
+import { h } from "/shared/ui.js";
+import { normName, parseCsv, rosterFromRows } from "/shared/util.js";
+import { XLSX_URL } from "/shared/config.js";
+const hub = await initHub({ appName: "학생 명단", topbar: "#bar" });
+const $ = (id) => document.getElementById(id);
+const say = (t, ok) => { $("msg").textContent = t; $("msg").className = ok ? "ok" : "ng"; };
+const opts = (sel, n, unit) => { for (let i = 1; i <= n; i++) sel.append(new Option(`${i}${unit}`, i)); };
+opts($("ag"), 6, "학년"); opts($("ac"), 30, "반"); opts($("fg"), 6, "학년"); opts($("fc"), 30, "반");
+if (hub.profile.homeroom_grade) { $("ag").value = hub.profile.homeroom_grade; $("ac").value = hub.profile.homeroom_class; }
+
+const errText = (e) => e?.message?.includes("student_limit") ? "교사 한 명당 학생은 1000명까지 등록할 수 있습니다."
+  : e?.code === "23505" ? "같은 학년·반에 같은 이름이 이미 있습니다. 동명이인은 이름 뒤에 구분 표시를 붙여 주세요." : "저장하지 못했습니다.";
+
+let all = [];
+async function load() {
+  const { data, error } = await hub.sb.from("students").select("id, grade, class_no, name").order("grade").order("class_no").order("name");
+  if (error) { say("명단을 불러오지 못했습니다."); return; }
+  all = data; render();
+}
+function render() {
+  const g = $("fg").value, c = $("fc").value;
+  const rows = all.filter((s) => (!g || s.grade == g) && (!c || s.class_no == c));
+  $("count").textContent = `${rows.length}명 (전체 ${all.length}명)`;
+  $("delClass").hidden = !(g && c && rows.length);
+  $("list").replaceChildren(...rows.map((s) => {
+    const sg = h("select", { "aria-label": "학년" }), sc = h("select", { "aria-label": "반" });
+    opts(sg, 6, ""); opts(sc, 30, ""); sg.value = s.grade; sc.value = s.class_no;
+    const nm = h("input", { value: s.name, maxlength: 50, "aria-label": "이름" });
+    return h("tr", {}, h("td", {}, sg), h("td", {}, sc), h("td", {}, nm), h("td", {},
+      h("button", { class: "hub-btn", type: "button", text: "저장", onclick: async () => {
+        const name = normName(nm.value);
+        if (!name) { say("이름을 입력해 주세요."); return; }
+        const { error } = await hub.sb.from("students").update({ grade: Number(sg.value), class_no: Number(sc.value), name }).eq("id", s.id);
+        if (error) say(errText(error)); else { say("저장했습니다.", true); load(); }
+      } }), " ",
+      h("button", { class: "hub-btn", type: "button", text: "삭제", onclick: async () => {
+        if (!confirm(`${s.name} 학생을 삭제할까요?`)) return;
+        const { error } = await hub.sb.from("students").delete().eq("id", s.id);
+        if (error) say("삭제하지 못했습니다."); else { say("삭제했습니다.", true); load(); }
+      } })));
+  }));
+}
+$("fg").onchange = render; $("fc").onchange = render;
+$("delClass").onclick = async () => {
+  const g = Number($("fg").value), c = Number($("fc").value);
+  if (prompt(`${g}학년 ${c}반 학생을 모두 삭제합니다. 계속하려면 "삭제"라고 입력해 주세요.`) !== "삭제") return;
+  const { error } = await hub.sb.from("students").delete().eq("grade", g).eq("class_no", c);
+  if (error) say("삭제하지 못했습니다."); else { say("삭제했습니다.", true); load(); }
+};
+$("add").onclick = async () => {
+  const name = normName($("an").value);
+  if (!name) { say("이름을 입력해 주세요."); return; }
+  const { error } = await hub.sb.from("students").insert({ teacher_id: hub.user.id, grade: Number($("ag").value), class_no: Number($("ac").value), name });
+  if (error) say(errText(error)); else { $("an").value = ""; say("추가했습니다.", true); load(); }
+};
+
+// 양식 내려받기
+const TPL = [["학년", "반", "이름"], [3, 2, "홍길동"], [3, 2, "김민준A"]];
+$("tplC").onclick = () => {
+  const csv = "﻿" + TPL.map((r) => r.join(",")).join("\r\n") + "\r\n";
+  const a = h("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: "학생명단_양식.csv" });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$("tplX").onclick = async () => {
+  try { const X = await import(XLSX_URL); const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(TPL), "명단"); X.writeFile(wb, "학생명단_양식.xlsx"); }
+  catch { say("엑셀 양식을 만들지 못했습니다. CSV 양식을 써 주세요."); }
+};
+
+// 일괄 등록
+let parsed = null;
+$("file").onchange = async () => {
+  parsed = null; $("upload").disabled = true; $("errs").replaceChildren(); $("preview").textContent = "";
+  const f = $("file").files[0]; if (!f) return;
+  if (f.size > 2_000_000) { say("파일이 너무 큽니다(2MB까지)."); return; }
+  let rows;
+  try {
+    if (/\.csv$/i.test(f.name)) rows = parseCsv(await f.text());
+    else { const X = await import(XLSX_URL); const wb = X.read(await f.arrayBuffer()); rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: "" }); }
+  } catch { say("파일을 읽지 못했습니다. 양식을 내려받아 다시 작성해 주세요."); return; }
+  parsed = rosterFromRows(rows);
+  $("preview").textContent = `등록할 학생 ${parsed.students.length}명` + (parsed.duplicates ? `, 파일 안 중복 ${parsed.duplicates}건 제외` : "") + (parsed.errors.length ? `, 오류 ${parsed.errors.length}건(아래)` : "");
+  $("errs").replaceChildren(...parsed.errors.map((e) => h("li", { text: `${e.line}행: ${e.reason}` })));
+  $("upload").disabled = parsed.students.length === 0;
+};
+$("upload").onclick = async () => {
+  if (!parsed?.students.length) return;
+  $("upload").disabled = true;
+  let added = 0;
+  for (let i = 0; i < parsed.students.length; i += 200) {
+    const chunk = parsed.students.slice(i, i + 200).map((s) => ({ ...s, teacher_id: hub.user.id }));
+    const { data, error } = await hub.sb.from("students").upsert(chunk, { onConflict: "teacher_id,grade,class_no,name", ignoreDuplicates: true }).select("id");
+    if (error) { say(`${added}명 등록 후 멈췄습니다: ${errText(error)}`); load(); return; }
+    added += data.length;
+  }
+  const skipped = parsed.students.length - added;
+  say(`${added}명 등록했습니다.` + (skipped ? ` 이미 있던 ${skipped}명은 건너뛰었습니다.` : ""), true);
+  parsed = null; $("file").value = ""; $("preview").textContent = ""; $("errs").replaceChildren();
+  load();
+};
+load();
+</script>
+</body>
+</html>
