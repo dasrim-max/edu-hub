@@ -5,7 +5,16 @@ export const SUPABASE_URL = "https://tcgjldvplpdymdcsdray.supabase.co";
 export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_7W-w22VFn-o9WW-wMZgq5w_ZUcC8_mo";
 
 // 사이트 안 경로(한 사이트·경로 통합). 포털을 만드는 6단계에서 첫 화면이 바뀌어도 이 경로 이름은 유지한다.
-export const PATHS = { home: "/", login: "/login.html", verify: "/verify.html", join: "/join.html", students: "/students.html", me: "/me.html" };
+export const PATHS = { home: "/", login: "/login.html", verify: "/verify.html", join: "/join.html", students: "/students.html", me: "/me.html", admin: "/admin.html" };
+
+// 앱 분류(apps.category). 포털의 분류 탭 순서도 이 순서다
+export const CATEGORIES = [
+  ["learning", "학습용 앱"],
+  ["game", "학습용 게임"],
+  ["classroom", "학급 운영"],
+  ["work", "업무"],
+];
+export const categoryName = (key) => (CATEGORIES.find(([k]) => k === key) || [key, key])[1];
 
 // 외부 모듈은 정확한 버전을 고정해서 불러온다(자동으로 새 버전이 들어오지 않게).
 export const SUPABASE_JS_URL = "https://esm.sh/@supabase/supabase-js@2.119.0";

@@ -24,7 +24,7 @@
 </style>
 </head>
 <body>
-<!-- 임시 학생 입장 화면: 6단계에서 포털 첫 화면의 학생 입장 카드로 옮긴다. 경로(/join.html)와 동작은 유지한다. -->
+<!-- 학생 입장 화면. 첫 화면(/)의 참여 코드 카드와 QR 링크가 모두 여기로 온다. -->
 <main>
   <h1 id="title">학생 입장</h1>
   <p id="sub"></p>
@@ -64,9 +64,11 @@ const say = (t) => ($("msg").textContent = t || "");
 // 링크의 토큰은 # 뒤에 있다. 읽은 뒤 주소창에서 지우고 이 탭에서만 기억한다.
 let ref = null;
 const hash = new URLSearchParams(location.hash.slice(1));
-if (hash.get("t")) {
-  ref = { link_token: hash.get("t") };
-  try { sessionStorage.setItem("hub:joinRef", JSON.stringify(ref)); } catch {}
+if (hash.get("t") || hash.get("c")) {
+  // t: 링크·QR의 토큰, c: 첫 화면에서 입력한 참여 코드
+  ref = hash.get("t") ? { link_token: hash.get("t") } : { join_code: normJoinCode(hash.get("c")) };
+  if (!ref.link_token && !ref.join_code) ref = null;
+  try { ref ? sessionStorage.setItem("hub:joinRef", JSON.stringify(ref)) : sessionStorage.removeItem("hub:joinRef"); } catch {}
   history.replaceState(null, "", location.pathname + location.search);
 } else {
   try { ref = JSON.parse(sessionStorage.getItem("hub:joinRef") || "null"); } catch {}
@@ -139,7 +141,7 @@ $("nameForm").onsubmit = (e) => {
 };
 start().catch(() => say("연결에 문제가 있어요. 잠시 후 다시 해 주세요."));
 // 같은 탭에서 새 QR 링크를 열어 해시만 바뀐 경우에도 처음부터 다시 시작한다
-addEventListener("hashchange", () => { if (new URLSearchParams(location.hash.slice(1)).get("t")) location.reload(); });
+addEventListener("hashchange", () => { const p = new URLSearchParams(location.hash.slice(1)); if (p.get("t") || p.get("c")) location.reload(); });
 addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
 </script>
 </body>

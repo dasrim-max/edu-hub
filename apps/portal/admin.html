@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>관리자</title>
+<link rel="stylesheet" href="/portal.css">
+<style>
+  .admin{max-width:1100px;margin:0 auto;padding:20px;display:grid;gap:20px}
+  table{width:100%;border-collapse:collapse;font-size:.93rem}
+  th,td{padding:.5rem .5rem;border-bottom:1px solid var(--hub-line);text-align:left;vertical-align:middle}
+  th{color:var(--hub-muted);font-weight:600;white-space:nowrap}
+  td input,td select{width:100%;min-height:36px;padding:.3rem .5rem;border:1px solid var(--hub-line);border-radius:8px;background:#fff}
+  td input[type=checkbox]{width:auto;min-height:0}
+  td input[type=color]{padding:0;width:44px;height:36px}
+  .w-sm{width:7ch}.w-md{width:12ch}
+  .row-btns{display:flex;gap:.3rem;white-space:nowrap}
+  .small{font-size:.85rem;padding:.25rem .6rem;min-height:34px}
+  .danger{color:#b00020}
+  .scroll{overflow:auto}
+  .status{display:inline-block;padding:.1rem .5rem;border-radius:999px;font-size:.82rem;background:var(--hub-accent-soft)}
+  .status.suspended{background:#fde8e8;color:#8a0f1f}
+  .status.unverified{background:#f1f1f1;color:#555}
+  code{font-size:.85em;background:var(--hub-bg);padding:.05rem .3rem;border-radius:4px}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<main class="admin">
+  <section class="panel" aria-labelledby="appsT">
+    <div class="panel-head"><h2 id="appsT">앱 등록</h2><span class="grow"></span><span class="hub-muted" style="font-size:.9rem">여기에 한 줄 추가하면 포털 목록에 바로 나타납니다</span></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>미리보기</th><th>slug</th><th>이름</th><th>주소</th><th>아이콘</th><th>색</th><th>분류</th><th>순서</th><th>설명</th><th>보임</th><th></th></tr></thead>
+        <tbody id="appRows"></tbody>
+        <tfoot><tr id="newRow"></tr></tfoot>
+      </table>
+    </div>
+    <p id="appMsg" class="msg" role="status"></p>
+    <p class="hub-muted" style="font-size:.88rem;margin:0">
+      slug는 영문 소문자·숫자·하이픈(앱 코드가 쓰는 고유 이름, 나중에 바꾸지 않음) · 주소는 <code>/padlet/</code>처럼 사이트 안 경로 또는 <code>https://</code> ·
+      아이콘은 이모지 한 글자 또는 그림 주소(<code>/padlet/icon.png</code>)
+    </p>
+  </section>
+
+  <section class="panel" aria-labelledby="tT">
+    <div class="panel-head"><h2 id="tT">교사 목록</h2><span class="grow"></span><span id="tCount" class="hub-muted" style="font-size:.9rem"></span></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>이름</th><th>인증 메일</th><th>인증 방식</th><th>상태</th><th>학생 수</th><th>가입</th><th></th></tr></thead>
+        <tbody id="tRows"></tbody>
+      </table>
+    </div>
+    <p id="tMsg" class="msg" role="status"></p>
+  </section>
+</main>
+<script type="module">
+import { initHub } from "/shared/index.js";
+import { CATEGORIES } from "/shared/config.js";
+import { h } from "/shared/ui.js";
+import { appColor, safeUrl, isImg } from "/portal-lib.js";
+const hub = await initHub({ appName: "관리자", topbar: "#bar", admin: true });
+const $ = (id) => document.getElementById(id);
+const say = (id, t, ok) => { $(id).textContent = t || ""; $(id).classList.toggle("ok", !!ok); };
+
+/* ───── 앱 등록 ───── */
+function preview(app) {
+  const el = h("span", { class: "icon", style: `background:${appColor(app)};--hub-tile:40px;font-size:20px` });
+  if (isImg(app.icon)) el.append(h("img", { src: app.icon, alt: "" })); else el.textContent = app.icon || (app.name || "?").slice(0, 1);
+  return el;
+}
+function fields(app, isNew) {
+  const f = {
+    slug: h("input", { class: "w-md", value: app.slug || "", maxlength: 40, placeholder: "my-app", readonly: !isNew, "aria-label": "slug" }),
+    name: h("input", { value: app.name || "", maxlength: 40, placeholder: "앱 이름", "aria-label": "이름" }),
+    url: h("input", { value: app.url || "", maxlength: 200, placeholder: "/my-app/", "aria-label": "주소" }),
+    icon: h("input", { class: "w-sm", value: app.icon || "", maxlength: 200, placeholder: "📚", "aria-label": "아이콘" }),
+    color: h("input", { type: "color", value: app.color || appColor({ slug: app.slug || "x", color: null }), "aria-label": "색" }),
+    category: h("select", { "aria-label": "분류" }, CATEGORIES.map(([k, l]) => new Option(l, k))),
+    sort_order: h("input", { class: "w-sm", type: "number", value: app.sort_order ?? 0, "aria-label": "순서" }),
+    description: h("input", { value: app.description || "", maxlength: 60, placeholder: "한 줄 설명", "aria-label": "설명" }),
+    is_active: h("input", { type: "checkbox", "aria-label": "보임" }),
+  };
+  f.category.value = app.category || "learning"; f.is_active.checked = app.is_active ?? true;
+  const read = () => ({
+    slug: f.slug.value.trim().toLowerCase(), name: f.name.value.trim(), url: f.url.value.trim(), icon: f.icon.value.trim() || null,
+    color: f.color.value, category: f.category.value, sort_order: Number(f.sort_order.value) || 0,
+    description: f.description.value.trim() || null, is_active: f.is_active.checked,
+  });
+  const check = (v) => !/^[a-z0-9][a-z0-9-]{0,39}$/.test(v.slug) ? "slug는 영문 소문자·숫자·하이픈만 쓸 수 있어요."
+    : !v.name ? "이름을 넣어 주세요." : safeUrl(v.url) !== v.url ? "주소는 /경로 또는 https:// 로 시작해야 해요." : "";
+  return { f, read, check };
+}
+async function loadApps() {
+  const { data, error } = await hub.sb.from("apps").select("*").order("sort_order").order("name");
+  if (error) { say("appMsg", "앱 목록을 불러오지 못했습니다."); return; }
+  $("appRows").replaceChildren(...data.map((app) => {
+    const { f, read, check } = fields(app, false);
+    const pv = h("td", {}, preview(app));
+    const refresh = () => pv.replaceChildren(preview({ ...app, ...read() }));
+    for (const el of Object.values(f)) el.addEventListener("input", refresh);
+    const save = h("button", { class: "hub-btn small", type: "button", text: "저장", onclick: async () => {
+      const v = read(), bad = check(v); if (bad) { say("appMsg", bad); return; }
+      delete v.slug;
+      const { error } = await hub.sb.from("apps").update(v).eq("slug", app.slug);
+      say("appMsg", error ? `저장 실패: ${error.message}` : `${v.name} 저장했습니다.`, !error);
+      if (!error) loadApps();
+    } });
+    const del = h("button", { class: "hub-btn small danger", type: "button", text: "삭제", onclick: async () => {
+      if (!confirm(`'${app.name}' 앱을 목록에서 지울까요?\n(앱 파일이나 활동 기록은 지워지지 않습니다. 잠시 숨기려면 '보임'을 끄세요)`)) return;
+      const { error } = await hub.sb.from("apps").delete().eq("slug", app.slug);
+      say("appMsg", error ? `삭제 실패: ${error.message}` : "삭제했습니다.", !error);
+      if (!error) loadApps();
+    } });
+    return h("tr", {}, pv, ...["slug", "name", "url", "icon", "color", "category", "sort_order", "description", "is_active"].map((k) => h("td", {}, f[k])),
+      h("td", {}, h("div", { class: "row-btns" }, save, del)));
+  }));
+  // 새 앱 줄
+  const { f, read, check } = fields({ sort_order: (data.at(-1)?.sort_order ?? 0) + 10 }, true);
+  const pv = h("td", {}, preview({ slug: "", name: "" }));
+  for (const el of Object.values(f)) el.addEventListener("input", () => pv.replaceChildren(preview(read())));
+  const add = h("button", { class: "hub-btn hub-primary small", type: "button", text: "추가", onclick: async () => {
+    const v = read(), bad = check(v); if (bad) { say("appMsg", bad); return; }
+    const { error } = await hub.sb.from("apps").insert(v);
+    say("appMsg", error ? (error.code === "23505" ? "같은 slug의 앱이 이미 있어요." : `추가 실패: ${error.message}`) : `${v.name} 앱을 추가했습니다.`, !error);
+    if (!error) loadApps();
+  } });
+  $("newRow").replaceChildren(pv, ...["slug", "name", "url", "icon", "color", "category", "sort_order", "description", "is_active"].map((k) => h("td", {}, f[k])), h("td", {}, add));
+}
+
+/* ───── 교사 목록 ───── */
+const STATUS = { verified: "정상", suspended: "정지", unverified: "미인증" };
+const VERIFIED_BY = { korea_code: "korea.kr", goedu_code: "goedu.kr", gokr_code: "go.kr", email_code: "메일" };
+async function loadTeachers() {
+  const { data, error } = await hub.sb.rpc("admin_list_teachers");
+  if (error) { say("tMsg", "교사 목록을 불러오지 못했습니다."); return; }
+  $("tCount").textContent = `${data.length}명`;
+  $("tRows").replaceChildren(...data.map((t) => {
+    const me = t.id === hub.user.id, canToggle = !me && t.role !== "admin" && t.teacher_status !== "unverified";
+    const next = t.teacher_status === "suspended" ? "verified" : "suspended";
+    const btn = canToggle && h("button", { class: `hub-btn small ${next === "suspended" ? "danger" : ""}`, type: "button", text: next === "suspended" ? "정지" : "정지 해제",
+      onclick: async () => {
+        if (next === "suspended" && !confirm(`${t.display_name || t.email || "이 교사"} 계정을 정지할까요? 정지 중에는 로그인해도 앱을 쓸 수 없습니다.`)) return;
+        const { error } = await hub.sb.rpc("admin_set_teacher_status", { target: t.id, new_status: next });
+        say("tMsg", error ? `변경 실패: ${error.message}` : "변경했습니다.", !error);
+        if (!error) loadTeachers();
+      } });
+    return h("tr", {},
+      h("td", { text: (t.display_name || "(이름 없음)") + (t.role === "admin" ? " · 관리자" : "") + (me ? " (나)" : "") }),
+      h("td", { text: t.email || "-" }),
+      h("td", { text: VERIFIED_BY[t.verified_by] || t.verified_by || "-" }),
+      h("td", {}, h("span", { class: `status ${t.teacher_status}`, text: STATUS[t.teacher_status] || t.teacher_status })),
+      h("td", { text: String(t.student_count) }),
+      h("td", { text: new Date(t.created_at).toLocaleDateString("ko-KR") }),
+      h("td", {}, btn || ""));
+  }));
+}
+await Promise.all([loadApps(), loadTeachers()]);
+</script>
+</body>
+</html>

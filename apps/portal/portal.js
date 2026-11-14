@@ -1,0 +1,109 @@
+// 포털 첫 화면·교사 홈. 로그인 상태에 따라 한 파일(index.html)이 두 화면 중 하나를 그린다.
+//   로그인 전  → 첫 화면: 교사 카카오 로그인 + 학생 참여 코드 입장
+//   교사 인증됨 → 교사 홈: 최근 사용한 앱, 분류 탭·검색이 있는 앱 아이콘 격자, "내가 만든 활동"(분류 → 앱 2단계 필터)
+// 모든 사용자 입력·DB 값은 textContent로만 넣는다(innerHTML 사용 안 함).
+import { getAuthState, signInWithKakao, initHub } from "/shared/index.js";
+import { CATEGORIES, PATHS } from "/shared/config.js";
+import { h } from "/shared/ui.js";
+import { normJoinCode } from "/shared/util.js";
+import { iconEl, safeUrl, timeAgo } from "/portal-lib.js";
+
+const $ = (id) => document.getElementById(id);
+
+/* ───────── 첫 화면(로그인 전) ───────── */
+function renderLanding(reason) {
+  $("landing").hidden = false;
+  if (reason === "idle") say("오래 사용하지 않아 로그아웃되었습니다. 다시 로그인해 주세요.");
+  $("kakao").onclick = () => {
+    $("kakao").disabled = true;
+    signInWithKakao(PATHS.home).catch(() => { $("kakao").disabled = false; say("로그인을 시작하지 못했습니다. 잠시 후 다시 시도해 주세요."); });
+  };
+  $("codeForm").onsubmit = (e) => {
+    e.preventDefault();
+    const code = normJoinCode($("code").value);
+    if (!code) { say("선생님이 알려 준 6글자 참여 코드를 확인해 주세요."); return; }
+    location.href = `${PATHS.join}#c=${code}`;   // 코드는 주소의 # 뒤에 실려 서버 기록에 남지 않는다
+  };
+}
+const say = (t, ok) => { const m = $("msg"); m.textContent = t || ""; m.classList.toggle("ok", !!ok); };
+
+/* ───────── 교사 홈 ───────── */
+async function renderHome() {
+  const hub = await initHub({ topbar: "#bar" });
+  $("home").hidden = false;
+  $("who").textContent = `${hub.profile.display_name || "선생님"} 선생님`;
+
+  const [{ data: apps = [], error: e1 }, { data: acts = [], error: e2 }] = await Promise.all([
+    hub.sb.from("apps").select("slug,name,url,icon,color,description,category,sort_order,is_active").eq("is_active", true).order("sort_order").order("name"),
+    hub.sb.from("activity_index").select("app_slug,content_id,title,url,last_used_at").order("last_used_at", { ascending: false }).limit(300),
+  ]);
+  if (e1 || e2) { $("appsGrid").replaceChildren(h("p", { class: "empty", text: "목록을 불러오지 못했습니다. 새로고침해 주세요." })); return; }
+  const bySlug = new Map(apps.map((a) => [a.slug, a]));
+
+  /* 최근 사용한 앱: 활동 기록에서 앱별 최신 1건 → 최대 8개 */
+  const recentSlugs = [...new Set(acts.map((a) => a.app_slug))].filter((s) => bySlug.has(s)).slice(0, 8);
+  if (recentSlugs.length) {
+    $("recent").hidden = false;
+    $("recentGrid").replaceChildren(...recentSlugs.map((s) => tile(bySlug.get(s))));
+  }
+
+  /* 분류 탭 + 검색 + 아이콘 격자 */
+  const present = CATEGORIES.filter(([k]) => apps.some((a) => a.category === k));
+  let cat = "all", query = "";
+  const tabs = $("tabs");
+  const mkTab = (key, label) => h("button", { class: "tab", type: "button", role: "tab", "data-key": key, "aria-selected": String(key === cat), text: label,
+    onclick: () => { cat = key; for (const t of tabs.children) t.setAttribute("aria-selected", String(t.dataset.key === key)); drawGrid(); } });
+  tabs.replaceChildren(mkTab("all", "전체"), ...present.map(([k, l]) => mkTab(k, l)));
+  $("search").oninput = (e) => { query = e.target.value.trim().toLowerCase(); drawGrid(); };
+  function drawGrid() {
+    const list = apps.filter((a) => (cat === "all" || a.category === cat) &&
+      (!query || a.name.toLowerCase().includes(query) || (a.description || "").toLowerCase().includes(query)));
+    $("appsGrid").replaceChildren(...(list.length ? list.map(tile)
+      : [h("p", { class: "empty", text: apps.length ? "조건에 맞는 앱이 없어요." : "등록된 앱이 아직 없어요. 관리자가 앱을 등록하면 여기에 나타납니다." })]));
+  }
+  drawGrid();
+  function tile(app) {
+    return h("a", { class: "tile", href: safeUrl(app.url), title: app.description || app.name },
+      iconEl(app), h("span", { class: "name", text: app.name }),
+      app.description && h("span", { class: "desc", text: app.description }));
+  }
+
+  /* 내가 만든 활동: 분류 → 앱 2단계 필터. 기본값은 가장 최근 활동이 있는 앱 */
+  const actApps = [...new Set(acts.map((a) => a.app_slug))].map((s) => bySlug.get(s)).filter(Boolean);
+  const catSel = $("fCat"), appSel = $("fApp"), ul = $("actList");
+  if (!acts.length) { ul.replaceChildren(h("li", { class: "empty", text: "아직 만든 활동이 없어요. 앱에서 활동(보드·문제·설문 등)을 만들면 여기에 모입니다." })); $("filters").hidden = true; return; }
+  const actCats = CATEGORIES.filter(([k]) => actApps.some((a) => a.category === k));
+  const first = actApps[0];
+  catSel.replaceChildren(new Option("전체 분류", "all"), ...actCats.map(([k, l]) => new Option(l, k)));
+  catSel.value = first?.category || "all";
+  function fillApps(selected = "all") {
+    const list = actApps.filter((a) => catSel.value === "all" || a.category === catSel.value);
+    appSel.replaceChildren(new Option("모든 앱", "all"), ...list.map((a) => new Option(a.name, a.slug)));
+    appSel.value = list.some((a) => a.slug === selected) ? selected : "all";
+  }
+  function drawActs() {
+    const list = acts.filter((a) => {
+      const app = bySlug.get(a.app_slug);
+      return app && (catSel.value === "all" || app.category === catSel.value) && (appSel.value === "all" || a.app_slug === appSel.value);
+    });
+    ul.replaceChildren(...(list.length ? list.map((a) => {
+      const app = bySlug.get(a.app_slug);
+      return h("li", {}, h("a", { href: safeUrl(a.url) },
+        iconEl(app, "mini"),
+        h("span", { class: "t" }, h("b", { text: a.title }), h("small", { text: `${app.name} · ${timeAgo(a.last_used_at)}` }))));
+    }) : [h("li", { class: "empty", text: "이 조건의 활동이 없어요." })]));
+  }
+  catSel.onchange = () => { fillApps(); drawActs(); };
+  appSel.onchange = drawActs;
+  fillApps(first?.slug); drawActs();
+}
+
+/* ───────── 시작 ───────── */
+const q = new URLSearchParams(location.search);
+try {
+  const st = await getAuthState();
+  if (st.status === "signed_out") renderLanding(q.get("reason"));
+  else await renderHome();          // 미인증·정지·오류는 initHub가 인증 화면 이동이나 안내로 처리
+} catch {
+  renderLanding(); say("연결에 문제가 있습니다. 잠시 후 새로고침해 주세요.");
+}
