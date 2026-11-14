@@ -33,12 +33,13 @@ async function renderHome() {
   $("home").hidden = false;
   $("who").textContent = `${hub.profile.display_name || "선생님"} 선생님`;
 
-  const [{ data: apps = [], error: e1 }, { data: acts = [], error: e2 }] = await Promise.all([
-    hub.sb.from("apps").select("slug,name,url,icon,color,description,category,sort_order,is_active").eq("is_active", true).order("sort_order").order("name"),
+  let [{ data: apps = [], error: e1 }, { data: acts = [], error: e2 }] = await Promise.all([
+    hub.sb.from("apps").select("slug,name,url,icon,color,description,category,sort_order,is_active").order("sort_order").order("name"),
     hub.sb.from("activity_index").select("app_slug,content_id,title,url,last_used_at").order("last_used_at", { ascending: false }).limit(300),
   ]);
   if (e1 || e2) { $("appsGrid").replaceChildren(h("p", { class: "empty", text: "목록을 불러오지 못했습니다. 새로고침해 주세요." })); return; }
-  const bySlug = new Map(apps.map((a) => [a.slug, a]));
+  const bySlug = new Map(apps.map((a) => [a.slug, a]));   // 활동 목록용(숨긴 앱의 활동도 열 수 있게)
+  apps = apps.filter((a) => a.is_active);                    // 격자·최근 앱에는 보이는 앱만
 
   /* 최근 사용한 앱: 활동 기록에서 앱별 최신 1건 → 최대 8개 */
   const recentSlugs = [...new Set(acts.map((a) => a.app_slug))].filter((s) => bySlug.has(s)).slice(0, 8);
