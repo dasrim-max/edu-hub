@@ -1,0 +1,29 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>학생 함수 진단(임시)</title>
+<style>body{font:14px/1.5 monospace;padding:16px;white-space:pre-wrap}</style></head>
+<body><div id="o">실행 중…</div>
+<script type="module">
+// 임시 진단 페이지: 학생 입장·세션 함수를 순서대로 호출해 결과만 표시한다. 시험 뒤 삭제한다.
+import { studentCall } from "/shared/student.js";
+const o = document.getElementById("o"); const out = []; const say = (t) => { out.push(t); o.textContent = out.join("\n"); };
+const q = new URLSearchParams(location.search);
+const T = q.get("t"), C = q.get("c");
+const step = async (label, body) => { const r = await studentCall(body.fn, body); delete body.fn; say(`${label}\n  → ${r.status} ${JSON.stringify(r.data).slice(0, 300)}`); return r; };
+try {
+  await step("1) 잘못된 토큰 info", { fn: "student-join", action: "info", link_token: "0".repeat(48) });
+  const info = await step("2) 링크 info", { fn: "student-join", action: "info", link_token: T });
+  await step("3) 명단에 없는 이름 enter", { fn: "student-join", action: "enter", link_token: T, grade: 3, class_no: 2, name: "없는학생" });
+  await step("4) 반이 다른 enter", { fn: "student-join", action: "enter", link_token: T, grade: 3, class_no: 1, name: "시험학생가" });
+  const ok = await step("5) 맞는 학생 enter(공백 섞어 입력)", { fn: "student-join", action: "enter", link_token: T, grade: "3", class_no: "2", name: "  시험학생가  " });
+  const tok = ok.data.session_token;
+  await step("6) 세션 check(활동 지정)", { fn: "student-session", action: "check", session_token: tok, app_slug: "sample", content_id: C });
+  await step("7) 세션 check(다른 활동 → 거부)", { fn: "student-session", action: "check", session_token: tok, app_slug: "sample", content_id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee" });
+  await step("8) touch", { fn: "student-session", action: "touch", session_token: tok });
+  await step("9) 같은 기기 info → current 표시", { fn: "student-join", action: "info", link_token: T, session_token: tok });
+  await step("10) resume", { fn: "student-join", action: "enter", link_token: T, session_token: tok, resume: true });
+  await step("11) 참여 코드(없는 코드)", { fn: "student-join", action: "info", join_code: "ZZZZZZ" });
+  await step("12) logout", { fn: "student-session", action: "logout", session_token: tok });
+  await step("13) logout 뒤 check → 401", { fn: "student-session", action: "check", session_token: tok });
+  await step("14) 위조 토큰 check → 401", { fn: "student-session", action: "check", session_token: "A".repeat(43) });
+  say("끝");
+} catch (e) { say("오류: " + e.message); }
+</script></body></html>
