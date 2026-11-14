@@ -76,7 +76,7 @@ button, input, select { font: inherit }
 .tile:hover .desc, .tile:focus-visible .desc { opacity: 1 }
 #recent:not([hidden]) + .panel { margin-top: 20px }
 .recent .grid { grid-template-columns: repeat(auto-fill, minmax(calc(var(--hub-tile) + 24px), 1fr)) }
-.empty { color: var(--hub-muted); text-align: center; padding: 28px 8px; font-size: .95rem }
+.empty { grid-column: 1 / -1; width: 100%; color: var(--hub-muted); text-align: center; padding: 28px 8px; font-size: .95rem; word-break: keep-all }
 
 .acts .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px }
 .acts select { min-height: 40px; padding: .3rem .6rem; border: 1px solid var(--hub-line); border-radius: 10px; background: var(--hub-bg) }

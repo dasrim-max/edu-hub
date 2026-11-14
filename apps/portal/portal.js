@@ -42,7 +42,8 @@ async function renderHome() {
   apps = apps.filter((a) => a.is_active);                    // 격자·최근 앱에는 보이는 앱만
 
   /* 최근 사용한 앱: 활동 기록에서 앱별 최신 1건 → 최대 8개 */
-  const recentSlugs = [...new Set(acts.map((a) => a.app_slug))].filter((s) => bySlug.has(s)).slice(0, 8);
+  const active = new Set(apps.map((a) => a.slug));
+  const recentSlugs = [...new Set(acts.map((a) => a.app_slug))].filter((s) => active.has(s)).slice(0, 8);
   if (recentSlugs.length) {
     $("recent").hidden = false;
     $("recentGrid").replaceChildren(...recentSlugs.map((s) => tile(bySlug.get(s))));
