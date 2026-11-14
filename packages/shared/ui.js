@@ -23,17 +23,15 @@ const CSS = `
 :where(.hub-bar a){color:inherit;text-decoration:none;font-weight:700}
 :where(.hub-spacer){flex:1}
 :where(.hub-app){color:var(--hub-muted,#667)}
+:where(.hub-links){display:none;gap:.1rem}
+:where(.hub-links a),:where(.hub-menu-list a){display:block;padding:.3rem .6rem;border-radius:8px;font-weight:500;color:inherit;text-decoration:none}
+:where(.hub-links a:hover),:where(.hub-links a[aria-current]),:where(.hub-menu-list a:hover),:where(.hub-menu-list a[aria-current]){background:var(--hub-badge-bg,#eef2ff)}
 :where(.hub-menu){position:relative}
 :where(.hub-menu summary){list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-width:40px;padding:.3rem .6rem}
 :where(.hub-menu summary)::-webkit-details-marker{display:none}
 :where(.hub-menu-list){position:absolute;right:0;top:calc(100% + 6px);min-width:150px;display:flex;flex-direction:column;background:var(--hub-bg,#fff);border:1px solid var(--hub-line,#d8d8d8);border-radius:12px;padding:.35rem;box-shadow:0 8px 24px rgba(0,0,0,.12);z-index:50}
-:where(.hub-menu-list a){display:block;padding:.55rem .8rem;border-radius:8px;font-weight:500}
-:where(.hub-menu-list a:hover),:where(.hub-menu-list a[aria-current]){background:var(--hub-badge-bg,#eef2ff)}
-@media (min-width:720px){
-  :where(.hub-menu summary){display:none}
-  :where(.hub-menu-list){position:static;flex-direction:row;background:none;border:0;box-shadow:none;padding:0;min-width:0}
-  :where(.hub-menu-list a){padding:.3rem .6rem;font-weight:500}
-}
+:where(.hub-menu-list a){padding:.55rem .8rem}
+@media (min-width:720px){ :where(.hub-links){display:flex} :where(.hub-menu){display:none} }
 @media (max-width:719px){ :where(.hub-user){display:none} }
 :where(.hub-badge){padding:.1rem .5rem;border-radius:999px;background:var(--hub-badge-bg,#eef2ff);color:var(--hub-badge-fg,#334);font-size:.85em}
 :where(.hub-btn){font:inherit;padding:.45rem .9rem;border:1px solid var(--hub-line,#bbb);border-radius:8px;background:var(--hub-btn-bg,#fff);color:var(--hub-btn-fg,#222);cursor:pointer;min-height:40px}

@@ -10,10 +10,13 @@ export function mountTopBar(target, { appName = "", hub }) {
   // 공통 메뉴: 모든 앱에서 학생 명단·내 정보로 바로 갈 수 있다. 좁은 화면에서는 ☰ 버튼 뒤로 접힌다
   const links = [["학생 명단", PATHS.students], ["내 정보", PATHS.me]];
   if (hub.profile.role === "admin") links.push(["관리자", PATHS.admin]);
+  const linkEls = () => links.map(([t, href]) => h("a", { href, text: t, "aria-current": location.pathname === href ? "page" : null }));
+  // 넓은 화면: 링크를 그대로 나열. 좁은 화면: 닫힌 <details>는 내용을 숨기므로 ☰ 메뉴 안에 따로 넣는다(CSS가 폭에 따라 하나만 보여 줌)
   const nav = h("nav", { class: "hub-nav", "aria-label": "공통 메뉴" },
+    h("div", { class: "hub-links" }, linkEls()),
     h("details", { class: "hub-menu" },
       h("summary", { class: "hub-btn", "aria-label": "메뉴", text: "☰" }),
-      h("div", { class: "hub-menu-list" }, links.map(([t, href]) => h("a", { href, text: t, "aria-current": location.pathname === href ? "page" : null }))),
+      h("div", { class: "hub-menu-list" }, linkEls()),
     ),
   );
   const bar = h("div", { class: "hub-bar", role: "banner" },
