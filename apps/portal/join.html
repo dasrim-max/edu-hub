@@ -138,6 +138,9 @@ $("nameForm").onsubmit = (e) => {
   enter(extra);
 };
 start().catch(() => say("연결에 문제가 있어요. 잠시 후 다시 해 주세요."));
+// 같은 탭에서 새 QR 링크를 열어 해시만 바뀐 경우에도 처음부터 다시 시작한다
+addEventListener("hashchange", () => { if (new URLSearchParams(location.hash.slice(1)).get("t")) location.reload(); });
+addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
 </script>
 </body>
 </html>

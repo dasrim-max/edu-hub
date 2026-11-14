@@ -11,3 +11,13 @@
     X-Frame-Options = "SAMEORIGIN"
     # 학생 링크 주소가 다른 사이트로 새어 나가지 않게 한다
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/shared/*"
+  [headers.values]
+    Cache-Control = "public, max-age=300, must-revalidate"
