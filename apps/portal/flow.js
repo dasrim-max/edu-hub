@@ -216,7 +216,7 @@ async function runView(hub, id) {
 
   document.body.className = "run";
   document.title = `${flow.title} · 수업 흐름`;
-  hub.topbar.addAction("학생 초대", () => hub.openInvite({ appSlug: SLUG, contentId: id, title: flow.title }));
+  const invite = () => hub.openInvite({ appSlug: SLUG, contentId: id, title: `${flow.title} · QR 하나로 수업 흐름의 모든 활동에 입장합니다` });
   hub.topbar.addAction("고치기", () => { location.href = `${PAGE}?edit=${id}`; });
   hub.topbar.addAction("목록", () => { location.href = PAGE; });
   hub.recordActivity({ appSlug: SLUG, contentId: id, title: flow.title, url: `${PAGE}?c=${id}` });
@@ -249,7 +249,9 @@ async function runView(hub, id) {
         title: `${i + 1}. ${s.title} (${app.name})${s === current ? " · 다시 누르면 학생 화면이 처음부터 시작돼요" : ""}`, onclick: () => go(s) },
         iconEl(app, "mini"), h("span", { class: "n", text: s.title }));
       return i ? [h("span", { class: "arrow", "aria-hidden": "true", text: "›" }), btn] : [btn];
-    }), state);
+    }), state,
+    // 학생은 이 QR 하나로 들어와 수업 흐름의 모든 활동을 이어 쓴다(앱마다 QR을 만들 필요 없음)
+    h("button", { class: "b primary invite", type: "button", text: "QR로 학생 초대", onclick: invite }));
   }
   async function go(step) {
     drawStrip(true); state.textContent = "전환하는 중…";
