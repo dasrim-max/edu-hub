@@ -127,6 +127,17 @@ function drawFlows(flows, bySlug, hub) {
             f.is_live = false; draw();
           } })
         : h("a", { class: "btn small ghost", href: `/flow.html?edit=${f.id}`, text: "고치기" }),
+      !f.is_live && h("button", { class: "btn small ghost end", type: "button", text: "삭제", onclick: async (e) => {
+          if (!confirm(`'${f.title}' 수업 흐름을 삭제할까요? 설문·보드 같은 활동 자체는 지워지지 않습니다.`)) return;
+          e.target.disabled = true;
+          const d = await hub.sb.from("lesson_flows").delete().eq("id", f.id);
+          if (d.error) { e.target.disabled = false; alert("삭제하지 못했습니다. 다시 시도해 주세요."); return; }
+          // 이 수업 흐름의 학생 입장 링크(QR)와 최근 활동 기록도 함께 지운다
+          await hub.sb.from("share_links").delete().eq("app_slug", "flow").eq("content_id", f.id);
+          await hub.sb.from("activity_index").delete().eq("app_slug", "flow").eq("content_id", f.id);
+          flows.splice(flows.indexOf(f), 1);
+          flows.length ? draw() : drawFlows(flows, bySlug, hub);
+        } }),
       h("a", { class: "btn primary small", href: `/flow.html?c=${f.id}`, text: f.is_live ? "수업 화면" : "수업 시작" }));
   }));
   draw();
