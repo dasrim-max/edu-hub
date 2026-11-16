@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const SKIP = new Set([".git", "node_modules", ".netlify", "dist"]);
+const SKIP = new Set([".git", "node_modules", ".netlify", "dist", ".apps-cache"]);
 const problems = [];
 
 function decodeJwtRole(token) {

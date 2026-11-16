@@ -1,20 +1,52 @@
-// 배포용 폴더(dist)를 만든다: 한 사이트·경로 통합. Netlify는 이 dist만 올린다.
-//   apps/portal → /   apps/padlet → /padlet   apps/weather → /games/weather   apps/poll → /poll
-//   apps/sample → /sample   packages/shared → /shared
-import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+// 배포용 폴더(dist)를 만든다: 한 사이트·경로 통합.
+//   apps/portal → /   packages/shared → /shared   (이 저장소 안의 앱: padlet, poll, sample 등)
+//   apps.external.json 에 적힌 앱은 앱별 저장소를 내려받아 합친다 (예: weather → /games/weather)
+// 앱 저장소가 비공개면 빌드 환경 변수 APPS_GITHUB_TOKEN(읽기 전용 토큰)이 필요하다.
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
 
 const MAP = [
   ["apps/portal", "dist"],
   ["apps/padlet", "dist/padlet"],
-  ["apps/weather", "dist/games/weather"],
   ["apps/poll", "dist/poll"],
   ["apps/sample", "dist/sample"],
   ["packages/shared", "dist/shared"],
 ];
+const keep = (p) => !p.endsWith(".gitkeep") && !/\.test\.m?js$/.test(p);
+
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist", { recursive: true });
 for (const [src, dst] of MAP) {
   if (!existsSync(src)) continue;
-  cpSync(src, dst, { recursive: true, filter: (p) => !p.endsWith(".gitkeep") && !/\.test\.m?js$/.test(p) });
+  cpSync(src, dst, { recursive: true, filter: keep });
 }
+
+const CACHE = ".apps-cache";
+const ext = existsSync("apps.external.json") ? JSON.parse(readFileSync("apps.external.json", "utf8")).apps ?? [] : [];
+const token = process.env.APPS_GITHUB_TOKEN;
+rmSync(CACHE, { recursive: true, force: true });
+for (const app of ext) {
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(app.slug) || !/^[\w.-]+\/[\w.-]+$/.test(app.repo) || !/^[\w./-]+$/.test(app.ref) ||
+      !/^[\w.-]+$/.test(app.site) || !/^dist\/[\w/-]+$/.test(app.dest)) {
+    throw new Error(`apps.external.json: ${app.slug} 항목의 형식이 올바르지 않습니다`);
+  }
+  const dir = join(CACHE, app.slug);
+  const url = `https://${token ? `x-access-token:${token}@` : ""}github.com/${app.repo}.git`;
+  const fallback = existsSync(join("apps", app.slug));
+  try {
+    execFileSync("git", ["clone", "--depth", "1", "--branch", app.ref, url, dir], { stdio: ["ignore", "pipe", "pipe"] });
+  } catch (e) {
+    // 토큰이 오류 글에 섞이지 않도록 주소는 출력하지 않는다
+    if (fallback) { console.warn(`⚠️ ${app.slug}: 앱 저장소(${app.repo})를 가져오지 못해 내장 사본을 씁니다.`); continue; }
+    throw new Error(`${app.slug}: 앱 저장소(${app.repo})를 가져오지 못했습니다. 저장소 이름·공개 여부·APPS_GITHUB_TOKEN을 확인하세요.`);
+  }
+  const from = join(dir, app.site);
+  if (!existsSync(join(from, "index.html"))) throw new Error(`${app.slug}: ${app.site}/index.html 이 없습니다`);
+  rmSync(app.dest, { recursive: true, force: true });
+  cpSync(from, app.dest, { recursive: true, filter: keep });
+  const sha = execFileSync("git", ["-C", dir, "rev-parse", "--short", "HEAD"]).toString().trim();
+  console.log(`✔ ${app.slug} ← ${app.repo}@${sha}`);
+}
+rmSync(CACHE, { recursive: true, force: true });
 console.log("dist 생성 완료");
