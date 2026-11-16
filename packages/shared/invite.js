@@ -15,7 +15,7 @@ async function getOrCreateLink(hub, appSlug, contentId) {
       .order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (found.error) throw found.error;
     if (found.data) return found.data;
-    const made = await hub.sb.from("share_links").insert({ teacher_id: hub.user.id, app_slug: appSlug, content_id: contentId }).select(COLS).single();
+    const made = await hub.sb.from("share_links").insert({ teacher_id: hub.user.id, app_slug: appSlug, content_id: contentId, class_mode: hub.profile.homeroom_grade != null ? "auto" : "manual" }).select(COLS).single();
     if (made.error) throw made.error;
     return made.data;
   })().finally(() => inflight.delete(key));
@@ -83,7 +83,7 @@ export async function openInvite(hub, { appSlug, contentId, title = "" } = {}) {
       .catch(() => qrBox.replaceChildren(h("span", { class: "hub-muted", text: "QR을 만들지 못했어요. 링크는 그대로 쓸 수 있어요." })));
 
     const radio = (value, label) => h("label", {}, h("input", { type: "radio", name: "hub-mode", value, checked: link.class_mode === value, onchange: () => patch({ class_mode: value }) }), " ", label);
-    const needHome = link.class_mode === "auto" && hub.profile.homeroom_grade == null;
+    const needHome = link.class_mode === "auto" && hub.profile.homeroom_grade == null; // 담임이 없으면 서버가 학생 선택 방식으로 처리
     const expSel = h("select", { class: "hub-input", "aria-label": "링크 유효 기간", onchange: (e) => {
       const days = e.target.value === "none" ? null : Number(e.target.value);
       patch({ expires_at: days ? new Date(Date.now() + days * 86400e3).toISOString() : null });

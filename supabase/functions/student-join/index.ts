@@ -33,6 +33,8 @@ async function findLink(admin: SupabaseClient, b: Record<string, unknown>): Prom
   if (!d || !d.is_active) return null;
   if (d.expires_at && new Date(d.expires_at).getTime() <= Date.now()) return null;
   if (d.teacher?.teacher_status !== "verified") return null;
+  // 담임 반이 없는 선생님(전담 등)의 '자동' 링크는 학생이 학년·반을 고르는 방식으로 처리한다
+  if (d.class_mode === "auto" && !(d.teacher.homeroom_grade && d.teacher.homeroom_class)) d.class_mode = "manual";
   return d as Link;
 }
 
