@@ -27,7 +27,9 @@ insert into r(name,pass) select '교사A: 수업 흐름·단계 만들기', (sel
 insert into r(name,pass) select '교사A: 전환하면 전환 횟수 1', lesson_flow_switch((select flow from ids),1)=1;
 insert into r(name,pass) select '교사A: 같은 단계 다시 전환하면 2, 현재 단계 1', lesson_flow_switch((select flow from ids),1)=2 and (select current_step from lesson_flows)=1;
 insert into r(name,pass) select '교사A: 전환하면 진행 중으로 켜짐', (select is_live from lesson_flows);
-insert into r(name,pass) select '교사A: 수업 종료', lesson_flow_set_live((select flow from ids), false)=3 and not (select is_live from lesson_flows);
+-- 함수 호출과 상태 조회를 한 문장에 두면 평가 순서가 보장되지 않으므로 나눈다
+insert into r(name,pass) select '교사A: 수업 종료(전환 횟수 3)', lesson_flow_set_live((select flow from ids), false)=3;
+insert into r(name,pass) select '교사A: 수업 종료 뒤 진행 중 아님', not (select is_live from lesson_flows);
 do $$ begin
   begin update lesson_flows set is_live=true; insert into r(name,pass) values('교사A: 진행 상태 직접 수정 거부', false);
   exception when others then insert into r(name,pass) values('교사A: 진행 상태 직접 수정 거부', true); end;
