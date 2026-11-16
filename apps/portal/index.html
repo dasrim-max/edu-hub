@@ -38,6 +38,16 @@
   <div class="hello"><h1 id="who">선생님</h1><span>오늘은 어떤 수업을 할까요?</span></div>
 
   <div>
+    <!-- 내 수업 흐름: 수업의 시작점이라 홈에서 바로 "수업 시작"할 수 있게 맨 위에 둔다 -->
+    <section id="flows" class="panel flows" aria-labelledby="fTitle">
+      <div class="panel-head">
+        <h2 id="fTitle">내 수업 흐름</h2>
+        <span class="grow"></span>
+        <a id="newFlow" class="btn primary small" href="/flow.html?edit=new">새 수업 흐름</a>
+      </div>
+      <ul id="flowList" class="flow-list"></ul>
+    </section>
+
     <section id="recent" class="panel recent" aria-labelledby="rTitle" hidden>
       <div class="panel-head"><h2 id="rTitle">최근 사용한 앱</h2></div>
       <div id="recentGrid" class="grid"></div>

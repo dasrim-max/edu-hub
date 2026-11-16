@@ -75,6 +75,17 @@ button, input, select { font: inherit }
   border-radius: 8px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; z-index: 5; max-width: 240px; overflow: hidden; text-overflow: ellipsis }
 .tile:hover .desc, .tile:focus-visible .desc { opacity: 1 }
 #recent:not([hidden]) + .panel { margin-top: 20px }
+.flows + .panel { margin-top: 20px }
+
+/* 내 수업 흐름: 한 줄에 제목·활동 수·수업 시작 버튼 */
+.btn.small { width: auto; min-height: 40px; padding: .35rem .9rem; font-size: .92rem; text-decoration: none }
+.flow-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
+.flow-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--hub-line); border-radius: 12px }
+.flow-list .t { flex: 1; min-width: 0 }
+.flow-list .t b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.flow-list .t small { color: var(--hub-muted) }
+.flow-list .btn.small.ghost { background: var(--hub-card); color: var(--hub-fg) }
+.flow-list .empty { padding: 14px 8px }
 .recent .grid { grid-template-columns: repeat(auto-fill, minmax(calc(var(--hub-tile) + 24px), 1fr)) }
 .empty { grid-column: 1 / -1; width: 100%; color: var(--hub-muted); text-align: center; padding: 28px 8px; font-size: .95rem; word-break: keep-all }
 
