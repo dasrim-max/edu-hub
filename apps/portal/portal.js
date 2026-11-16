@@ -65,7 +65,7 @@ async function renderHome() {
   }
   drawGrid();
   function tile(app) {
-    return h("a", { class: "tile", href: safeUrl(app.url), title: app.description || app.name },
+    return h("a", { class: "tile", href: safeUrl(app.url), target: "_blank", rel: "noopener", title: app.description || app.name },
       iconEl(app), h("span", { class: "name", text: app.name }),
       app.description && h("span", { class: "desc", text: app.description }));
   }
@@ -90,7 +90,7 @@ async function renderHome() {
     });
     ul.replaceChildren(...(list.length ? list.map((a) => {
       const app = bySlug.get(a.app_slug);
-      return h("li", {}, h("a", { href: safeUrl(a.url) },
+      return h("li", {}, h("a", { href: safeUrl(a.url), target: "_blank", rel: "noopener" },
         iconEl(app, "mini"),
         h("span", { class: "t" }, h("b", { text: a.title }), h("small", { text: `${app.name} · ${timeAgo(a.last_used_at)}` }))));
     }) : [h("li", { class: "empty", text: "이 조건의 활동이 없어요." })]));
