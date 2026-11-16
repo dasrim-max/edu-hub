@@ -2,7 +2,7 @@
 //   action "check"  : 세션이 유효한지. app_slug·content_id를 주면 같은 교사의 사용 가능한 링크가 있는 활동인지도 확인
 //   action "touch"  : 남은 시간이 10분 미만이면 20분으로 연장(최대 4시간)
 //   action "logout" : 세션 삭제
-//   action "flow_state" : 수업 흐름(flow_id)에서 지금 보여 줄 단계. 교사가 전환하면 switch_no가 달라진다
+//   action "flow_state" : 수업 흐름(flow_id)에서 지금 보여 줄 단계. 교사가 전환하면 switch_no가 달라진다. 진행 중이 아니면 step 없음
 import { adminClient, hmacKey, json, preflight } from "../_shared/common.ts";
 import { contentAllowed, findSession, isSlug, isUuid, touchSession } from "../_shared/student-session.ts";
 import { isSessionToken, tokenHash } from "../_shared/student.ts";
@@ -39,7 +39,7 @@ Deno.serve(async (req: Request) => {
 
   if (action === "flow_state") {
     if (!isUuid(b.flow_id)) return json(req, { error: "bad_request" }, 400);
-    const { data: flow } = await admin.from("lesson_flows").select("id, title, current_step, switch_no, channel_key")
+    const { data: flow } = await admin.from("lesson_flows").select("id, title, current_step, switch_no, channel_key, is_live")
       .eq("id", b.flow_id).eq("teacher_id", s.teacher_id).maybeSingle();
     if (!flow || !(await contentAllowed(admin, s, "flow", flow.id))) return json(req, NOT_ALLOWED, 403);
     const { data: steps } = await admin.from("lesson_flow_steps").select("position, app_slug, content_id, title")
@@ -53,8 +53,9 @@ Deno.serve(async (req: Request) => {
       if (typeof app?.url === "string" && /^\/(?![\/\\])/.test(app.url)) url = app.url;
     }
     return json(req, {
-      ok: true, title: flow.title, switch_no: flow.switch_no, channel_key: flow.channel_key,
-      step: step && url ? { app_slug: step.app_slug, content_id: step.content_id, title: step.title, url } : null,
+      ok: true, title: flow.title, switch_no: flow.switch_no, channel_key: flow.channel_key, live: flow.is_live === true,
+      // 진행 중이 아니면 활동을 주지 않는다(학생 화면은 "수업이 끝났어요"를 보여 준다)
+      step: flow.is_live && step && url ? { app_slug: step.app_slug, content_id: step.content_id, title: step.title, url } : null,
     });
   }
 

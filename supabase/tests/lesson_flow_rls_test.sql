@@ -26,6 +26,12 @@ insert into lesson_flow_steps (flow_id, teacher_id, position, app_slug, content_
 insert into r(name,pass) select '교사A: 수업 흐름·단계 만들기', (select count(*) from lesson_flows)=1 and (select count(*) from lesson_flow_steps)=2;
 insert into r(name,pass) select '교사A: 전환하면 전환 횟수 1', lesson_flow_switch((select flow from ids),1)=1;
 insert into r(name,pass) select '교사A: 같은 단계 다시 전환하면 2, 현재 단계 1', lesson_flow_switch((select flow from ids),1)=2 and (select current_step from lesson_flows)=1;
+insert into r(name,pass) select '교사A: 전환하면 진행 중으로 켜짐', (select is_live from lesson_flows);
+insert into r(name,pass) select '교사A: 수업 종료', lesson_flow_set_live((select flow from ids), false)=3 and not (select is_live from lesson_flows);
+do $$ begin
+  begin update lesson_flows set is_live=true; insert into r(name,pass) values('교사A: 진행 상태 직접 수정 거부', false);
+  exception when others then insert into r(name,pass) values('교사A: 진행 상태 직접 수정 거부', true); end;
+end $$;
 do $$ begin
   begin perform lesson_flow_switch((select flow from ids),5); insert into r(name,pass) values('교사A: 없는 단계로 전환 거부', false);
   exception when others then insert into r(name,pass) values('교사A: 없는 단계로 전환 거부', true); end;
@@ -60,6 +66,10 @@ do $$ declare c int; begin
   insert into r(name,pass) values('교사B: A의 단계 삭제 0건', c=0);
 end $$;
 do $$ begin
+  begin perform lesson_flow_set_live((select flow from ids), true); insert into r(name,pass) values('교사B: A의 수업 시작 거부', false);
+  exception when others then insert into r(name,pass) values('교사B: A의 수업 시작 거부', true); end;
+end $$;
+do $$ begin
   begin perform lesson_flow_switch((select flow from ids),0); insert into r(name,pass) values('교사B: A의 수업 흐름 전환 거부', false);
   exception when others then insert into r(name,pass) values('교사B: A의 수업 흐름 전환 거부', true); end;
 end $$;
@@ -81,7 +91,7 @@ end $$;
 reset role; set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 insert into r(name,pass) select 'anon: 수업 흐름 표 접근 불가', not has_table_privilege('lesson_flows','select') and not has_table_privilege('lesson_flow_steps','select');
-insert into r(name,pass) select 'anon: 전환 함수 실행 불가', not has_function_privilege('lesson_flow_switch(uuid,int)','execute');
+insert into r(name,pass) select 'anon: 전환 함수 실행 불가', not has_function_privilege('lesson_flow_switch(uuid,int)','execute') and not has_function_privilege('lesson_flow_set_live(uuid,boolean)','execute');
 insert into r(name,pass) select 'anon: 설문·보드 표 접근 불가', not has_table_privilege('poll_polls','select') and not has_table_privilege('poll_votes','insert')
   and not has_table_privilege('padlet_boards','select') and not has_table_privilege('padlet_posts','insert');
 

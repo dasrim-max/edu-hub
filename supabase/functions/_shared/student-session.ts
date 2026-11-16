@@ -34,13 +34,14 @@ export async function touchSession(admin: SupabaseClient, s: StudentSession): Pr
 /**
  * 이 학생이 이 활동(app_slug + content_id)에 들어가도 되는지.
  *  1) 같은 교사가 그 활동에 만든 사용 가능한 링크가 있거나
- *  2) 그 활동이 같은 교사의 수업 흐름에 들어 있고, 그 수업 흐름에 사용 가능한 링크가 있을 때
+ *  2) 그 활동이 같은 교사의 진행 중인 수업 흐름에 들어 있고, 그 수업 흐름에 사용 가능한 링크가 있을 때
  */
 export async function contentAllowed(admin: SupabaseClient, s: StudentSession, app_slug: string, content_id: string): Promise<boolean> {
   if (await hasUsableLink(admin, s.teacher_id, app_slug, [content_id])) return true;
   if (app_slug === "flow") return false;
-  const { data: steps } = await admin.from("lesson_flow_steps").select("flow_id")
-    .eq("teacher_id", s.teacher_id).eq("app_slug", app_slug).eq("content_id", content_id);
+  // 진행 중(is_live)인 수업 흐름에 든 활동만. 끝난 수업의 활동에는 들어갈 수 없다
+  const { data: steps } = await admin.from("lesson_flow_steps").select("flow_id, flow:lesson_flows!inner(is_live)")
+    .eq("teacher_id", s.teacher_id).eq("app_slug", app_slug).eq("content_id", content_id).eq("flow.is_live", true);
   const flowIds = [...new Set((steps ?? []).map((r) => r.flow_id as string))];
   return flowIds.length > 0 && await hasUsableLink(admin, s.teacher_id, "flow", flowIds);
 }

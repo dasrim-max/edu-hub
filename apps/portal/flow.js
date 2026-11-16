@@ -47,6 +47,7 @@ async function studentView(flowId) {
       if (!subscribed && st.channel_key) { subscribed = true; listen(st.channel_key); }
       if (st.switch_no === shownNo) return;
       shownNo = st.switch_no;
+      if (!st.live) return wait(stage, "지금은 수업 시간이 아니에요. 선생님이 수업을 시작하면 화면이 바뀌어요.");
       if (!st.step) return wait(stage, "선생님이 활동을 준비하고 있어요. 잠시만 기다려 주세요.");
       mountFrame(stage, frameUrl(st.step.url, { as: "student", c: st.step.content_id }), st.step.title);
     } finally {
@@ -86,14 +87,19 @@ const fail = (text) => root.replaceChildren(h("main", { class: "wrap" }, h("p", 
 
 /* ───────── 교사: 목록 ───────── */
 async function listView(hub) {
-  const { data: flows, error } = await hub.sb.from("lesson_flows").select("id,title,updated_at,lesson_flow_steps(count)").order("updated_at", { ascending: false });
+  const { data: flows, error } = await hub.sb.from("lesson_flows").select("id,title,updated_at,is_live,lesson_flow_steps(count)").order("updated_at", { ascending: false });
   if (error) return fail("목록을 불러오지 못했습니다. 새로고침해 주세요.");
   const ul = h("ul", { class: "list" });
   const draw = () => ul.replaceChildren(...(flows.length ? flows.map((f) => {
     const n = f.lesson_flow_steps?.[0]?.count ?? 0;
     return h("li", {},
-      h("span", { class: "t" }, h("b", { text: f.title }), h("small", { text: `활동 ${n}개` })),
-      h("a", { class: "b primary", href: `${PAGE}?c=${f.id}`, text: "수업 시작" }),
+      h("span", { class: "t" }, h("b", { text: f.title }), h("small", { text: `활동 ${n}개${f.is_live ? " · 진행 중" : ""}` })),
+      f.is_live && h("button", { class: "b", type: "button", text: "수업 종료", onclick: async () => {
+        const r = await hub.sb.rpc("lesson_flow_set_live", { p_flow_id: f.id, p_live: false });
+        if (r.error) return alert("수업을 끝내지 못했습니다. 다시 시도해 주세요.");
+        f.is_live = false; draw();
+      } }),
+      h("a", { class: "b primary", href: `${PAGE}?c=${f.id}`, text: f.is_live ? "수업 화면" : "수업 시작" }),
       h("a", { class: "b", href: `${PAGE}?edit=${f.id}`, text: "고치기" }),
       h("button", { class: "b danger", type: "button", text: "삭제", onclick: async () => {
         if (!confirm(`'${f.title}' 수업 흐름을 삭제할까요? 활동 자체는 지워지지 않습니다.`)) return;
@@ -206,7 +212,7 @@ async function runView(hub, id) {
   try {
     cat = await loadCatalog(hub);
     const [f, s] = await Promise.all([
-      hub.sb.from("lesson_flows").select("id,title,current_step,switch_no,channel_key").eq("id", id).maybeSingle(),
+      hub.sb.from("lesson_flows").select("id,title,current_step,switch_no,channel_key,is_live").eq("id", id).maybeSingle(),
       hub.sb.from("lesson_flow_steps").select("position,app_slug,content_id,title").eq("flow_id", id).order("position"),
     ]);
     if (f.error || s.error || !f.data) return fail("수업 흐름을 찾지 못했습니다.");
@@ -218,7 +224,7 @@ async function runView(hub, id) {
   document.title = `${flow.title} · 수업 흐름`;
   const invite = () => hub.openInvite({ appSlug: SLUG, contentId: id, title: `${flow.title} · QR 하나로 수업 흐름의 모든 활동에 입장합니다` });
   hub.topbar.addAction("고치기", () => { location.href = `${PAGE}?edit=${id}`; });
-  hub.topbar.addAction("목록", () => { location.href = PAGE; });
+  hub.topbar.addAction("홈", () => { location.href = "/"; });
   hub.recordActivity({ appSlug: SLUG, contentId: id, title: flow.title, url: `${PAGE}?c=${id}` });
 
   const strip = h("nav", { class: "strip", "aria-label": "수업 순서" });
@@ -232,6 +238,16 @@ async function runView(hub, id) {
   const notify = (no) => channel.send({ type: "broadcast", event: "switch", payload: { no } }).catch(() => {});
 
   let current = steps.find((s) => s.position === flow.current_step) || steps[0];
+  // 홈에서 아이콘을 눌러 들어온 경우(step=위치): 그 활동으로 바로 전환한다
+  const wanted = steps.find((s) => String(s.position) === q.get("step"));
+  if (wanted) { current = wanted; history.replaceState(null, "", `${PAGE}?c=${id}`); }
+  async function endLesson() {
+    if (!confirm("수업을 끝낼까요? 학생 화면에 '수업 시간이 아니에요'가 표시되고, 다시 시작하면 같은 QR로 들어옵니다.")) return;
+    const r = await hub.sb.rpc("lesson_flow_set_live", { p_flow_id: id, p_live: false });
+    if (r.error) { state.textContent = "수업을 끝내지 못했어요. 다시 눌러 주세요."; return; }
+    notify(r.data);
+    location.href = "/";
+  }
   function show(step) {
     current = step;
     const app = cat.bySlug.get(step.app_slug);
@@ -251,7 +267,8 @@ async function runView(hub, id) {
       return i ? [h("span", { class: "arrow", "aria-hidden": "true", text: "›" }), btn] : [btn];
     }), state,
     // 학생은 이 QR 하나로 들어와 수업 흐름의 모든 활동을 이어 쓴다(앱마다 QR을 만들 필요 없음)
-    h("button", { class: "b primary invite", type: "button", text: "QR로 학생 초대", onclick: invite }));
+    h("button", { class: "b primary invite", type: "button", text: "QR로 학생 초대", onclick: invite }),
+    h("button", { class: "b invite end", type: "button", text: "수업 종료", onclick: endLesson }));
   }
   async function go(step) {
     drawStrip(true); state.textContent = "전환하는 중…";
@@ -261,8 +278,9 @@ async function runView(hub, id) {
     state.textContent = `학생 화면: ${steps.indexOf(step) + 1}번째 활동`;
     show(step);
   }
-  state.textContent = `학생 화면: ${steps.indexOf(current) + 1}번째 활동`;
-  show(current);
+  // 수업 화면을 열면 진행 중으로 켜고 학생을 지금 활동으로 맞춘다(끝났던 수업을 다시 시작하는 경우 포함)
+  if (!flow.is_live || wanted) await go(current);
+  else { state.textContent = `학생 화면: ${steps.indexOf(current) + 1}번째 활동`; show(current); }
 }
 
 /* ───────── 시작 ───────── */
