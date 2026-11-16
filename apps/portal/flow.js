@@ -188,7 +188,7 @@ async function editView(hub, id) {
         { flow_id: flowId, teacher_id: hub.user.id, position: i, app_slug: s.app_slug, content_id: s.content_id, title: s.title })));
       if (ins.error) throw ins.error;
       await hub.recordActivity({ appSlug: SLUG, contentId: flowId, title: t, url: `${PAGE}?c=${flowId}` });
-      location.href = `${PAGE}?c=${flowId}`;
+      location.href = "/";   // 홈의 "내 수업 흐름"에서 바로 아이콘을 눌러 시작한다
     } catch (e) {
       console.error("flow save:", e?.message || e);
       say("저장하지 못했습니다. 잠시 후 다시 시도해 주세요."); saveBtn.disabled = false;
@@ -203,7 +203,7 @@ async function editView(hub, id) {
     h("section", { class: "panel" },
       h("div", { class: "panel-head" }, h("h2", { text: "내가 만든 활동" }), h("span", { class: "grow" }), appSel), pickEl),
     msg,
-    h("div", { class: "row" }, saveBtn, h("a", { class: "b", href: id ? `${PAGE}?c=${id}` : PAGE, text: "취소" }))));
+    h("div", { class: "row" }, saveBtn, h("a", { class: "b", href: "/", text: "취소" }))));
 }
 
 /* ───────── 교사: 수업 진행 ───────── */
