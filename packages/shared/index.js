@@ -6,7 +6,7 @@ import { mountTopBar } from "./topbar.js";
 import { openInvite } from "./invite.js";
 import { startIdleLogout } from "./idle.js";
 import { recordActivity } from "./activity.js";
-import { isEmbedded } from "./embed.js";
+import { isEmbedded, isLaunchedFromHub } from "./embed.js";
 
 /**
  * @param {object}  o
@@ -33,4 +33,4 @@ export async function initHub({ appName = "", topbar, admin = false, idle = fals
 
 export { requireTeacher, logout, getClient, getAuthState, goToLogin, signInWithKakao, rememberNext, takeNext, sendTeacherCode, verifyTeacherCode, deleteAccount };
 export { initStudent, studentLogout, studentCall, loadStudent, saveStudent, clearStudent } from "./student.js";
-export { mountTopBar, openInvite, startIdleLogout, recordActivity, isEmbedded };
+export { mountTopBar, openInvite, startIdleLogout, recordActivity, isEmbedded, isLaunchedFromHub };

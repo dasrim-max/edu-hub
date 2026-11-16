@@ -1,7 +1,7 @@
 // 공통 상단 바. 앱 이름, 사용자 이름·역할, 로그아웃. 앱이 버튼을 더 붙일 수 있다.
 import { SERVICE_NAME, PATHS } from "./config.js";
 import { h, ensureStyle } from "./ui.js";
-import { isEmbedded } from "./embed.js";
+import { isSlimChrome } from "./embed.js";
 
 export function mountTopBar(target, { appName = "", hub }) {
   ensureStyle();
@@ -13,8 +13,8 @@ export function mountTopBar(target, { appName = "", hub }) {
     actions.append(b);
     return b;
   };
-  // 수업 흐름 틀 안: 서비스 이름·메뉴·로그아웃은 바깥 화면에 있으므로 앱 전용 버튼만 보여 준다(버튼이 없으면 줄 자체를 숨김)
-  if (isEmbedded()) {
+  // 수업 흐름 틀 안이거나 쌤허브가 별도 창으로 띄운 앱: 서비스 이름·메뉴·로그아웃은 쌤허브 창에 있으므로 앱 전용 버튼만 보여 준다(버튼이 없으면 줄 자체를 숨김)
+  if (isSlimChrome()) {
     const slim = h("div", { class: "hub-bar", style: "display:none" }, h("span", { class: "hub-spacer" }), actions);
     host.replaceChildren(slim);
     return { el: slim, addAction(label, onClick) { slim.style.display = ""; return addAction(label, onClick); } };

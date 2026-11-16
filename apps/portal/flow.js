@@ -7,7 +7,7 @@
 import { initHub, initStudent, studentCall, studentLogout, getClient } from "/shared/index.js";
 import { h } from "/shared/ui.js";
 import { isUuid, isSafeRelativePath } from "/shared/util.js";
-import { iconEl } from "/portal-lib.js";
+import { iconEl, appLaunchUrl, openAppWindow } from "/portal-lib.js";
 
 const SLUG = "flow", PAGE = "/flow.html", MAX_STEPS = 20;
 const q = new URLSearchParams(location.search);
@@ -248,14 +248,20 @@ async function runView(hub, id) {
     notify(r.data);
     location.href = "/";
   }
+  // 교사 앱은 별도 창에서 연다(쌤허브 창은 수업 조정만). 이 화면에는 지금 활동과 "앱 창 열기" 버튼을 보여 준다
+  const launchUrl = (step) => appLaunchUrl(cat.bySlug.get(step.app_slug), cat.actByKey.get(`${step.app_slug}:${step.content_id}`));
   function show(step) {
     current = step;
-    const app = cat.bySlug.get(step.app_slug);
-    const act = cat.actByKey.get(`${step.app_slug}:${step.content_id}`);
-    if (!app) return wait(stage, "이 활동의 앱을 지금 쓸 수 없어요.");
-    // 교사 쪽 주소: 활동을 만들 때 앱이 기록한 주소(없으면 앱 첫 화면)
-    const base = act && isSafeRelativePath(act.url) ? act.url : app.url;
-    mountFrame(stage, frameUrl(base, {}), step.title);
+    const app = cat.bySlug.get(step.app_slug) || fallbackApp(step.app_slug);
+    const openBtn = h("button", { class: "b primary big", type: "button", text: "앱 창 열기", onclick: () => {
+      if (!openAppWindow(launchUrl(step))) alert("브라우저가 새 창을 막았습니다. 주소창 오른쪽의 팝업 차단 표시를 눌러 허용해 주세요.");
+    } });
+    stage.replaceChildren(h("div", { class: "panel-now" },
+      iconEl(app, "big"),
+      h("div", { class: "muted", text: `지금 활동 ${steps.indexOf(step) + 1} / ${steps.length}` }),
+      h("h2", { text: step.title }),
+      h("p", { class: "muted", text: "앱은 별도 창에서 열립니다. 다른 모니터에 두고 앱 자체 메뉴로 진행하세요. 위 아이콘을 누르면 학생 화면이 바뀌고 앱 창도 그 활동으로 바뀝니다." }),
+      h("div", { class: "row" }, openBtn, h("button", { class: "b", type: "button", text: "QR로 학생 초대", onclick: invite }))));
     drawStrip();
   }
   function drawStrip(busy = false) {
@@ -270,7 +276,9 @@ async function runView(hub, id) {
     h("button", { class: "b primary invite", type: "button", text: "QR로 학생 초대", onclick: invite }),
     h("button", { class: "b invite end", type: "button", text: "수업 종료", onclick: endLesson }));
   }
-  async function go(step) {
+  async function go(step, { open = true } = {}) {
+    // 창 열기는 사용자가 누른 직후에만 허용되므로 서버 응답을 기다리기 전에 먼저 연다
+    if (open) openAppWindow(launchUrl(step));
     drawStrip(true); state.textContent = "전환하는 중…";
     const r = await hub.sb.rpc("lesson_flow_switch", { p_flow_id: id, p_position: step.position });
     if (r.error) { state.textContent = "전환하지 못했어요. 다시 눌러 주세요."; return drawStrip(); }
@@ -279,7 +287,8 @@ async function runView(hub, id) {
     show(step);
   }
   // 수업 화면을 열면 진행 중으로 켜고 학생을 지금 활동으로 맞춘다(끝났던 수업을 다시 시작하는 경우 포함)
-  if (!flow.is_live || wanted) await go(current);
+  // (홈에서 아이콘을 눌러 온 경우 앱 창은 홈이 이미 열었다. 페이지를 막 연 시점에는 새 창을 열 수 없다)
+  if (!flow.is_live || wanted) await go(current, { open: false });
   else { state.textContent = `학생 화면: ${steps.indexOf(current) + 1}번째 활동`; show(current); }
 }
 

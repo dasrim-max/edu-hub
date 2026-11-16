@@ -7,3 +7,18 @@ export function isEmbedded() {
 export function outerLocation() {
   try { return isEmbedded() ? window.top.location : window.location; } catch { return window.location; }
 }
+
+/**
+ * 쌤허브가 별도 창으로 띄운 앱인지(주소에 launch=hub). 교사는 보통 듀얼 모니터로 쌤허브 창과 앱 창을 나눠 쓰므로,
+ * 이때 앱은 쌤허브 메뉴(서비스 이름·공통 메뉴·로그아웃) 없이 앱 자체 메뉴만 보여 준다. 로그인·학생 명단 등 공통 기능은 그대로 쓴다.
+ */
+const LAUNCH_KEY = "hub:launch";
+export function isLaunchedFromHub() {
+  try {
+    // 앱 창 안에서 다른 화면(목록 등)으로 옮겨도 유지되도록 이 탭(sessionStorage)에 기억한다
+    if (new URLSearchParams(location.search).get("launch") === "hub") { sessionStorage.setItem(LAUNCH_KEY, "1"); return true; }
+    return sessionStorage.getItem(LAUNCH_KEY) === "1";
+  } catch { return false; }
+}
+/** 틀 안이거나 쌤허브가 띄운 창이면 참: 공통 상단 바를 접는다 */
+export const isSlimChrome = () => isEmbedded() || isLaunchedFromHub();

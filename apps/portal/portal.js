@@ -6,7 +6,7 @@ import { getAuthState, signInWithKakao, initHub } from "/shared/index.js";
 import { CATEGORIES, PATHS } from "/shared/config.js";
 import { h } from "/shared/ui.js";
 import { normJoinCode } from "/shared/util.js";
-import { iconEl, safeUrl, timeAgo } from "/portal-lib.js";
+import { iconEl, safeUrl, timeAgo, appLaunchUrl, openAppWindow } from "/portal-lib.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -40,7 +40,8 @@ async function renderHome() {
   ]);
   if (e1 || e2) { $("appsGrid").replaceChildren(h("p", { class: "empty", text: "목록을 불러오지 못했습니다. 새로고침해 주세요." })); return; }
   const bySlug = new Map(apps.map((a) => [a.slug, a]));   // 활동 목록용(숨긴 앱의 활동도 열 수 있게)
-  drawFlows(e3 ? null : flows, bySlug, hub);
+  const actByKey = new Map(acts.map((a) => [`${a.app_slug}:${a.content_id}`, a]));
+  drawFlows(e3 ? null : flows, bySlug, hub, actByKey);
   apps = apps.filter((a) => a.is_active && a.slug !== "flow"); // 격자·최근 앱에는 보이는 앱만. 수업 흐름은 위 칸이 입구라 타일로 두지 않는다
 
   /* 최근 사용한 앱: 활동 기록에서 앱별 최신 1건 → 최대 8개 */
@@ -104,7 +105,7 @@ async function renderHome() {
 
 /* 내 수업 흐름: 홈에서 바로 수업을 시작·전환·종료한다. 목록·고치기는 /flow.html 이 맡는다
    아이콘을 누르면 학생 화면을 그 활동으로 전환하고(진행 중이 아니면 수업을 시작하면서), 그 활동이 열린 수업 화면으로 간다 */
-function drawFlows(flows, bySlug, hub) {
+function drawFlows(flows, bySlug, hub, actByKey) {
   const ul = $("flowList");
   if (!flows) { ul.replaceChildren(h("li", { class: "empty", text: "수업 흐름을 불러오지 못했습니다. 새로고침해 주세요." })); return; }
   if (!flows.length) { ul.replaceChildren(h("li", { class: "empty", text: "수업에 쓸 활동을 순서대로 이어 두면, 학생은 QR 한 번으로 들어와 선생님이 전환하는 대로 따라옵니다." })); return; }
@@ -113,7 +114,11 @@ function drawFlows(flows, bySlug, hub) {
     const icons = h("span", { class: "steps", role: "group", "aria-label": "활동으로 전환" },
       steps.map((st) => h("button", { class: "step" + (f.is_live && st.position === f.current_step ? " now" : ""), type: "button",
         title: `${st.title} (${f.is_live ? "이 활동으로 전환" : "이 활동부터 수업 시작"})`,
-        onclick: () => { location.href = `/flow.html?c=${f.id}&step=${st.position}`; } },
+        onclick: () => {
+          // 앱은 별도 창(다른 모니터)에서 열고, 이 창은 수업 조정 화면으로 간다(학생 전환은 그 화면이 한다)
+          openAppWindow(appLaunchUrl(bySlug.get(st.app_slug), actByKey.get(`${st.app_slug}:${st.content_id}`)));
+          location.href = `/flow.html?c=${f.id}&step=${st.position}`;
+        } },
         iconEl(bySlug.get(st.app_slug) || { slug: st.app_slug, name: st.app_slug }, "mini"))));
     return h("li", { class: f.is_live ? "live" : null },
       h("span", { class: "t" }, h("b", {}, f.title, f.is_live && h("span", { class: "badge", text: "진행 중" })),
@@ -136,7 +141,7 @@ function drawFlows(flows, bySlug, hub) {
           await hub.sb.from("share_links").delete().eq("app_slug", "flow").eq("content_id", f.id);
           await hub.sb.from("activity_index").delete().eq("app_slug", "flow").eq("content_id", f.id);
           flows.splice(flows.indexOf(f), 1);
-          flows.length ? draw() : drawFlows(flows, bySlug, hub);
+          flows.length ? draw() : drawFlows(flows, bySlug, hub, actByKey);
         } }),
       h("a", { class: "btn primary small", href: `/flow.html?c=${f.id}`, text: f.is_live ? "수업 화면" : "수업 시작" }));
   }));
