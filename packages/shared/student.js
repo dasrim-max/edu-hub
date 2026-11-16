@@ -11,12 +11,14 @@ export function loadStudent() { try { return JSON.parse(localStorage.getItem(KEY
 export function saveStudent(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* 저장 불가 기기 */ } }
 export function clearStudent() { try { localStorage.removeItem(KEY); } catch { /* 무시 */ } }
 
-export async function studentCall(fn, body) {
+/** 학생용 서버 함수 호출. 응답이 15초 안에 오지 않으면 끊어서(네트워크 상태) 화면이 영영 기다리지 않게 한다 */
+export async function studentCall(fn, body, { timeoutMs = 15000 } = {}) {
   try {
     const res = await fetch(`${SUPABASE_URL}/functions/v1/${fn}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     return { status: res.status, data: await res.json().catch(() => ({})) };
   } catch {
