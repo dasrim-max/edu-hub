@@ -36,12 +36,12 @@ async function renderHome() {
   let [{ data: apps = [], error: e1 }, { data: acts = [], error: e2 }, { data: flows = [], error: e3 }] = await Promise.all([
     hub.sb.from("apps").select("slug,name,url,icon,color,description,category,sort_order,is_active").order("sort_order").order("name"),
     hub.sb.from("activity_index").select("app_slug,content_id,title,url,last_used_at").order("last_used_at", { ascending: false }).limit(300),
-    hub.sb.from("lesson_flows").select("id,title,updated_at,lesson_flow_steps(count)").order("updated_at", { ascending: false }).limit(50),
+    hub.sb.from("lesson_flows").select("id,title,updated_at,lesson_flow_steps(position,app_slug)").order("updated_at", { ascending: false }).limit(50),
   ]);
   if (e1 || e2) { $("appsGrid").replaceChildren(h("p", { class: "empty", text: "목록을 불러오지 못했습니다. 새로고침해 주세요." })); return; }
-  drawFlows(e3 ? null : flows);
   const bySlug = new Map(apps.map((a) => [a.slug, a]));   // 활동 목록용(숨긴 앱의 활동도 열 수 있게)
-  apps = apps.filter((a) => a.is_active);                    // 격자·최근 앱에는 보이는 앱만
+  drawFlows(e3 ? null : flows, bySlug);
+  apps = apps.filter((a) => a.is_active && a.slug !== "flow"); // 격자·최근 앱에는 보이는 앱만. 수업 흐름은 위 칸이 입구라 타일로 두지 않는다
 
   /* 최근 사용한 앱: 활동 기록에서 앱별 최신 1건 → 최대 8개 */
   const active = new Set(apps.map((a) => a.slug));
@@ -103,14 +103,21 @@ async function renderHome() {
 }
 
 /* 내 수업 흐름: 홈에서 바로 수업을 시작한다. 목록·고치기는 /flow.html 이 맡는다 */
-function drawFlows(flows) {
+function drawFlows(flows, bySlug) {
   const ul = $("flowList");
   if (!flows) { ul.replaceChildren(h("li", { class: "empty", text: "수업 흐름을 불러오지 못했습니다. 새로고침해 주세요." })); return; }
   if (!flows.length) { ul.replaceChildren(h("li", { class: "empty", text: "수업에 쓸 활동을 순서대로 이어 두면, 학생은 QR 한 번으로 들어와 선생님이 전환하는 대로 따라옵니다." })); return; }
-  ul.replaceChildren(...flows.map((f) => h("li", {},
-    h("span", { class: "t" }, h("b", { text: f.title }), h("small", { text: `활동 ${f.lesson_flow_steps?.[0]?.count ?? 0}개 · ${timeAgo(f.updated_at)}` })),
+  ul.replaceChildren(...flows.map((f) => {
+    // 수업 흐름에 넣은 활동들을 순서대로 앱 아이콘으로 보여 준다
+    const steps = [...(f.lesson_flow_steps || [])].sort((a, b) => a.position - b.position);
+    const icons = h("span", { class: "steps", "aria-label": `활동 ${steps.length}개` },
+      steps.map((st) => iconEl(bySlug.get(st.app_slug) || { slug: st.app_slug, name: st.app_slug }, "mini")));
+    return h("li", {},
+      h("span", { class: "t" }, h("b", { text: f.title }), h("small", { text: `활동 ${steps.length}개 · ${timeAgo(f.updated_at)}` })),
+      icons,
     h("a", { class: "btn small ghost", href: `/flow.html?edit=${f.id}`, text: "고치기" }),
-    h("a", { class: "btn primary small", href: `/flow.html?c=${f.id}`, text: "수업 시작" }))));
+      h("a", { class: "btn primary small", href: `/flow.html?c=${f.id}`, text: "수업 시작" }));
+  }));
 }
 
 /* ───────── 시작 ───────── */
