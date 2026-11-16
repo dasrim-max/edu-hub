@@ -1,12 +1,24 @@
 // 공통 상단 바. 앱 이름, 사용자 이름·역할, 로그아웃. 앱이 버튼을 더 붙일 수 있다.
 import { SERVICE_NAME, PATHS } from "./config.js";
 import { h, ensureStyle } from "./ui.js";
+import { isEmbedded } from "./embed.js";
 
 export function mountTopBar(target, { appName = "", hub }) {
   ensureStyle();
   const host = typeof target === "string" ? document.querySelector(target) : target;
   if (!host) throw new Error("mountTopBar: 상단 바를 넣을 요소를 찾지 못했습니다");
   const actions = h("span", { class: "hub-actions", style: "display:inline-flex;gap:.5rem" });
+  const addAction = (label, onClick) => {
+    const b = h("button", { class: "hub-btn", type: "button", text: label, onclick: onClick });
+    actions.append(b);
+    return b;
+  };
+  // 수업 흐름 틀 안: 서비스 이름·메뉴·로그아웃은 바깥 화면에 있으므로 앱 전용 버튼만 보여 준다(버튼이 없으면 줄 자체를 숨김)
+  if (isEmbedded()) {
+    const slim = h("div", { class: "hub-bar", style: "display:none" }, h("span", { class: "hub-spacer" }), actions);
+    host.replaceChildren(slim);
+    return { el: slim, addAction(label, onClick) { slim.style.display = ""; return addAction(label, onClick); } };
+  }
   // 공통 메뉴: 모든 앱에서 학생 명단·내 정보로 바로 갈 수 있다. 좁은 화면에서는 ☰ 버튼 뒤로 접힌다
   const links = [["학생 명단", PATHS.students], ["내 정보", PATHS.me]];
   if (hub.profile.role === "admin") links.push(["관리자", PATHS.admin]);
@@ -33,10 +45,6 @@ export function mountTopBar(target, { appName = "", hub }) {
   return {
     el: bar,
     /** 앱 전용 버튼을 상단 바에 추가한다 */
-    addAction(label, onClick) {
-      const b = h("button", { class: "hub-btn", type: "button", text: label, onclick: onClick });
-      actions.append(b);
-      return b;
-    },
+    addAction,
   };
 }

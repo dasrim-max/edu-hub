@@ -30,3 +30,26 @@ export async function touchSession(admin: SupabaseClient, s: StudentSession): Pr
   await admin.from("student_sessions").update({ expires_at: next, last_seen_at: new Date(now).toISOString() }).eq("id", s.id);
   return next;
 }
+
+/**
+ * 이 학생이 이 활동(app_slug + content_id)에 들어가도 되는지.
+ *  1) 같은 교사가 그 활동에 만든 사용 가능한 링크가 있거나
+ *  2) 그 활동이 같은 교사의 수업 흐름에 들어 있고, 그 수업 흐름에 사용 가능한 링크가 있을 때
+ */
+export async function contentAllowed(admin: SupabaseClient, s: StudentSession, app_slug: string, content_id: string): Promise<boolean> {
+  if (await hasUsableLink(admin, s.teacher_id, app_slug, [content_id])) return true;
+  if (app_slug === "flow") return false;
+  const { data: steps } = await admin.from("lesson_flow_steps").select("flow_id")
+    .eq("teacher_id", s.teacher_id).eq("app_slug", app_slug).eq("content_id", content_id);
+  const flowIds = [...new Set((steps ?? []).map((r) => r.flow_id as string))];
+  return flowIds.length > 0 && await hasUsableLink(admin, s.teacher_id, "flow", flowIds);
+}
+
+async function hasUsableLink(admin: SupabaseClient, teacher_id: string, app_slug: string, content_ids: string[]): Promise<boolean> {
+  const { data: links } = await admin.from("share_links").select("expires_at")
+    .eq("teacher_id", teacher_id).eq("app_slug", app_slug).in("content_id", content_ids).eq("is_active", true);
+  return (links ?? []).some((l) => !l.expires_at || new Date(l.expires_at).getTime() > Date.now());
+}
+
+export const isUuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+export const isSlug = (v: unknown): v is string => typeof v === "string" && /^[a-z0-9][a-z0-9-]{0,39}$/.test(v);

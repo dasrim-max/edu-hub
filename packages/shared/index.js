@@ -6,6 +6,7 @@ import { mountTopBar } from "./topbar.js";
 import { openInvite } from "./invite.js";
 import { startIdleLogout } from "./idle.js";
 import { recordActivity } from "./activity.js";
+import { isEmbedded } from "./embed.js";
 
 /**
  * @param {object}  o
@@ -23,7 +24,8 @@ export async function initHub({ appName = "", topbar, admin = false, idle = fals
     recordActivity: (o) => recordActivity(hub, o),
   };
   if (topbar) hub.topbar = mountTopBar(topbar, { appName, hub });
-  if (idle) hub.idle = startIdleLogout(hub, typeof idle === "object" ? idle : {});
+  // 수업 흐름 틀 안에서는 자동 로그아웃을 바깥 화면에 맡긴다
+  if (idle && !isEmbedded()) hub.idle = startIdleLogout(hub, typeof idle === "object" ? idle : {});
   // 다른 탭에서 로그아웃하면 이 탭도 로그인 화면으로 간다
   st.sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") goToLogin(); });
   return hub;
@@ -31,4 +33,4 @@ export async function initHub({ appName = "", topbar, admin = false, idle = fals
 
 export { requireTeacher, logout, getClient, getAuthState, goToLogin, signInWithKakao, rememberNext, takeNext, sendTeacherCode, verifyTeacherCode, deleteAccount };
 export { initStudent, studentLogout, studentCall, loadStudent, saveStudent, clearStudent } from "./student.js";
-export { mountTopBar, openInvite, startIdleLogout, recordActivity };
+export { mountTopBar, openInvite, startIdleLogout, recordActivity, isEmbedded };

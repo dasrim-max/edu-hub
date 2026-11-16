@@ -2,7 +2,8 @@
 // localStorage에 두므로, 같은 사이트의 다른 앱으로 옮겨도 다시 입장하지 않는다(같은 교사의 활동일 때만 통과).
 //   const me = await initStudent({ appSlug: "padlet", contentId });
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, PATHS } from "./config.js";
-import { startIdleLogout } from "./idle.js";
+import { startIdleLogout, relayActivity } from "./idle.js";
+import { isEmbedded, outerLocation } from "./embed.js";
 import { h, ensureStyle } from "./ui.js";
 
 const KEY = "hub:student";
@@ -24,7 +25,7 @@ export async function studentCall(fn, body) {
 }
 
 const pending = () => new Promise(() => {});
-function goJoin(reason) { location.replace(`${PATHS.join}${reason ? "?reason=" + encodeURIComponent(reason) : ""}`); }
+function goJoin(reason) { outerLocation().replace(`${PATHS.join}${reason ? "?reason=" + encodeURIComponent(reason) : ""}`); }
 
 export async function studentLogout({ reason } = {}) {
   const s = loadStudent();
@@ -64,6 +65,8 @@ export async function initStudent({ appSlug, contentId, idle = {} } = {}) {
       return t;
     },
   };
-  if (idle !== false) me.idle = startIdleLogout(me, { ...(idle || {}), onTouch: () => me.touch() });
+  // 수업 흐름 틀 안: 자동 로그아웃·세션 연장은 바깥 화면이 맡고, 여기서는 조작이 있었다는 것만 알린다
+  if (isEmbedded()) me.idle = relayActivity();
+  else if (idle !== false) me.idle = startIdleLogout(me, { ...(idle || {}), onTouch: () => me.touch() });
   return me;
 }

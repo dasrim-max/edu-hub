@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>설문</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font:17px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif;background:#f6f7fb;color:#1d2433}
+  main{max-width:640px;margin:0 auto;padding:20px 16px}
+  h1{font-size:1.35rem;margin:.2rem 0 1rem;word-break:keep-all}
+  .card{background:#fff;border:1px solid #e3e6ee;border-radius:16px;padding:16px;margin:0 0 14px}
+  input,textarea{font:inherit;width:100%;padding:.55rem .7rem;border:1px solid #bcc3d0;border-radius:10px}
+  label{display:block;font-size:.9em;color:#556;margin:.6rem 0 .2rem}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .muted{color:#6b7385;font-size:.9em}
+  ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  li.item{display:flex;gap:8px;align-items:center}
+  li.item a{flex:1;min-width:0;padding:.6rem .8rem;border:1px solid #e3e6ee;border-radius:12px;text-decoration:none;color:inherit;background:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .opt{display:block;width:100%;text-align:left;font:inherit;font-weight:600;min-height:60px;padding:.7rem 1rem;border:2px solid #d5dae6;border-radius:14px;background:#fff;color:inherit;cursor:pointer}
+  .opt[aria-pressed="true"]{border-color:#2bb673;background:#e6f7ee}
+  .bar{position:relative;border:1px solid #e3e6ee;border-radius:12px;padding:.6rem .8rem;overflow:hidden;background:#fff}
+  .bar i{position:absolute;inset:0 auto 0 0;background:#cdeedd;transition:width .3s}
+  .bar span{position:relative;display:flex;gap:8px}.bar b{margin-left:auto}
+  #msg{min-height:1.4em;color:#b00020;font-size:.9em}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<!-- 설문(수업 흐름 시험용 작은 앱). 교사: 질문 만들기·결과 보기 / 학생(?as=student&c=…): 고르기 -->
+<div id="bar"></div>
+<main id="main"></main>
+<script type="module">
+import { initHub, initStudent, studentCall } from "/shared/index.js";
+import { h } from "/shared/ui.js";
+import { isUuid } from "/shared/util.js";
+const SLUG = "poll", q = new URLSearchParams(location.search), cid = q.get("c"), main = document.getElementById("main");
+const msg = h("p", { id: "msg", role: "status" });
+const say = (t) => (msg.textContent = t || "");
+// 화면이 보일 때만 주기적으로 다시 읽는다
+const every = (ms, fn) => { fn(); setInterval(() => { if (!document.hidden) fn(); }, ms); };
+
+if (q.get("as") === "student") {
+  const me = await initStudent({ appSlug: SLUG, contentId: cid });
+  const call = (body) => studentCall("poll-student", { session_token: me.token, content_id: cid, ...body });
+  const r = await call({ action: "get" });
+  if (!r.data.ok) main.replaceChildren(h("p", { text: r.data.message || "설문을 불러오지 못했어요." }));
+  else {
+    let choice = r.data.choice;
+    const list = h("ul");
+    const draw = () => list.replaceChildren(...r.data.options.map((o, i) => h("li", {},
+      h("button", { class: "opt", type: "button", "aria-pressed": String(choice === i), text: o, onclick: async () => {
+        const prev = choice; choice = i; draw(); say("");
+        const v = await call({ action: "vote", choice: i });
+        if (!v.data.ok) { choice = prev; draw(); say(v.data.message || "저장하지 못했어요. 다시 눌러 주세요."); }
+      } }))));
+    draw();
+    main.replaceChildren(h("h1", { text: r.data.question }), list, h("p", { class: "muted", text: `${me.name} · 다시 누르면 바꿀 수 있어요.` }), msg);
+  }
+} else {
+  const hub = await initHub({ appName: "설문", topbar: "#bar" });
+  if (isUuid(cid)) {
+    const { data: poll } = await hub.sb.from("poll_polls").select("id,question,options").eq("id", cid).maybeSingle();
+    if (!poll) main.replaceChildren(h("p", { text: "설문을 찾지 못했습니다." }), h("a", { href: "/poll/", text: "설문 목록" }));
+    else {
+      hub.topbar.addAction("학생 초대", () => hub.openInvite({ appSlug: SLUG, contentId: poll.id, title: poll.question }));
+      hub.recordActivity({ appSlug: SLUG, contentId: poll.id, title: poll.question.slice(0, 100), url: `/poll/?c=${poll.id}` });
+      const list = h("ul"), total = h("p", { class: "muted" });
+      main.replaceChildren(h("h1", { text: poll.question }), list, total, h("p", {}, h("a", { href: "/poll/", text: "설문 목록" })));
+      every(3000, async () => {
+        const { data: votes, error } = await hub.sb.from("poll_votes").select("choice").eq("poll_id", poll.id);
+        if (error) return;
+        const n = votes.length, counts = poll.options.map((_, i) => votes.filter((v) => v.choice === i).length);
+        list.replaceChildren(...poll.options.map((o, i) => h("li", { class: "bar" },
+          h("i", { style: `width:${n ? Math.round(counts[i] / n * 100) : 0}%` }), h("span", {}, o, h("b", { text: `${counts[i]}명` })))));
+        total.textContent = `응답 ${n}명`;
+      });
+    }
+  } else {
+    const qEl = h("input", { id: "q", maxlength: 200, placeholder: "예: 오늘 날씨는 어떤가요?" });
+    const oEl = h("textarea", { id: "o", rows: 4, placeholder: "맑음\n흐림\n비" });
+    const list = h("ul");
+    const load = async () => {
+      const { data = [] } = await hub.sb.from("poll_polls").select("id,question").order("created_at", { ascending: false }).limit(100);
+      list.replaceChildren(...(data.length ? data.map((p) => h("li", { class: "item" }, h("a", { href: `/poll/?c=${p.id}`, text: p.question }))) : [h("li", { class: "muted", text: "아직 만든 설문이 없어요." })]));
+    };
+    const form = h("form", { class: "card", onsubmit: async (e) => {
+      e.preventDefault(); say("");
+      const question = qEl.value.trim(), options = [...new Set(oEl.value.split("\n").map((s) => s.trim().slice(0, 60)).filter(Boolean))];
+      if (!question) return say("질문을 입력해 주세요.");
+      if (options.length < 2 || options.length > 6) return say("보기는 한 줄에 하나씩, 2~6개로 적어 주세요.");
+      const r = await hub.sb.from("poll_polls").insert({ teacher_id: hub.user.id, question, options }).select("id").single();
+      if (r.error) return say("만들지 못했습니다. 다시 시도해 주세요.");
+      await hub.recordActivity({ appSlug: SLUG, contentId: r.data.id, title: question.slice(0, 100), url: `/poll/?c=${r.data.id}` });
+      location.href = `/poll/?c=${r.data.id}`;
+    } },
+      h("label", { for: "q", text: "질문" }), qEl,
+      h("label", { for: "o", text: "보기 (한 줄에 하나씩, 2~6개)" }), oEl,
+      h("div", { class: "row", style: "margin-top:.8rem" }, h("button", { class: "hub-btn hub-primary", type: "submit", text: "설문 만들기" })), msg);
+    main.replaceChildren(h("h1", { text: "설문" }), form, h("h2", { style: "font-size:1.05rem", text: "내가 만든 설문" }), list);
+    load();
+  }
+}
+</script>
+</body>
+</html>

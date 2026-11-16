@@ -1,6 +1,7 @@
 // 로그인 상태·역할 조회, 화면 가드, 로그아웃. 화면 가드는 편의일 뿐이며 실제 권한은 DB(RLS)와 서버 함수가 막는다.
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_JS_URL, PATHS } from "./config.js";
 import { classifyState, sanitizeNext } from "./util.js";
+import { outerLocation } from "./embed.js";
 
 let clientPromise;
 /** Supabase 클라이언트(하나만 만들어 모든 모듈이 공유). publishable 키만 쓴다 */
@@ -31,16 +32,17 @@ export function takeNext(fallback = PATHS.home) {
   try { v = sessionStorage.getItem(NEXT_KEY); sessionStorage.removeItem(NEXT_KEY); } catch { /* 무시 */ }
   return sanitizeNext(v, fallback);
 }
-const hereNow = () => location.pathname + location.search + location.hash;
+// 틀 안에서 열린 앱이면 바깥 창(수업 흐름 화면)의 주소를 기준으로 한다
+const hereNow = () => { const l = outerLocation(); return l.pathname + l.search + l.hash; };
 const pending = () => new Promise(() => {}); // 이동 중에는 앱 코드가 더 진행되지 않게 영원히 기다린다
 
 export function goToLogin(next = hereNow(), reason) {
   const q = new URLSearchParams({ next: sanitizeNext(next) });
   if (reason) q.set("reason", reason);
-  location.replace(`${PATHS.login}?${q}`);
+  outerLocation().replace(`${PATHS.login}?${q}`);
 }
 export function goToVerify(next = hereNow()) {
-  location.replace(`${PATHS.verify}?${new URLSearchParams({ next: sanitizeNext(next) })}`);
+  outerLocation().replace(`${PATHS.verify}?${new URLSearchParams({ next: sanitizeNext(next) })}`);
 }
 
 export async function signInWithKakao(next) {

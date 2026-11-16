@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>보드</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font:17px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif;background:#f6f7fb;color:#1d2433}
+  main{max-width:1000px;margin:0 auto;padding:20px 16px}
+  h1{font-size:1.35rem;margin:.2rem 0 1rem;word-break:keep-all}
+  .card{background:#fff;border:1px solid #e3e6ee;border-radius:16px;padding:16px;margin:0 0 14px}
+  input,textarea{font:inherit;width:100%;padding:.55rem .7rem;border:1px solid #bcc3d0;border-radius:10px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .muted{color:#6b7385;font-size:.9em}
+  ul{list-style:none;margin:0;padding:0}
+  ul.items{display:grid;gap:8px}
+  ul.items a{display:block;padding:.6rem .8rem;border:1px solid #e3e6ee;border-radius:12px;text-decoration:none;color:inherit;background:#fff}
+  ul.notes{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+  .note{background:#fff8d6;border:1px solid #efe2a0;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere;white-space:pre-wrap}
+  .note.mine{background:#e6f7ee;border-color:#b9e5cd}
+  .note small{color:#6b7385;display:flex;gap:6px;align-items:center}
+  .note small button{margin-left:auto;font:inherit;font-size:.85em;border:0;background:none;color:#b00020;cursor:pointer;padding:0}
+  #msg{min-height:1.4em;color:#b00020;font-size:.9em;margin:.3rem 0 0}
+</style>
+</head>
+<body>
+<!-- 보드(수업 흐름 시험용 작은 앱). 교사: 보드 만들기·글 보기·지우기 / 학생(?as=student&c=…): 글 붙이기 -->
+<div id="bar"></div>
+<main id="main"></main>
+<script type="module">
+import { initHub, initStudent, studentCall } from "/shared/index.js";
+import { h } from "/shared/ui.js";
+import { isUuid } from "/shared/util.js";
+const SLUG = "padlet", q = new URLSearchParams(location.search), cid = q.get("c"), main = document.getElementById("main");
+const msg = h("p", { id: "msg", role: "status" });
+const say = (t) => (msg.textContent = t || "");
+const every = (ms, fn) => { fn(); setInterval(() => { if (!document.hidden) fn(); }, ms); };
+const note = (p, extra) => h("li", { class: "note" + (p.mine ? " mine" : "") }, p.body, h("small", {}, p.author, extra));
+
+if (q.get("as") === "student") {
+  const me = await initStudent({ appSlug: SLUG, contentId: cid });
+  const call = (body) => studentCall("padlet-student", { session_token: me.token, content_id: cid, ...body });
+  const titleEl = h("h1", { text: "보드" }), notes = h("ul", { class: "notes" });
+  const draw = (d) => { titleEl.textContent = d.title; notes.replaceChildren(...d.posts.map((p) => note(p))); };
+  const body = h("textarea", { rows: 2, maxlength: 300, placeholder: "생각을 적어 붙여 보세요", "aria-label": "붙일 글" });
+  const btn = h("button", { class: "hub-btn hub-primary", type: "submit", text: "붙이기" });
+  const form = h("form", { class: "card", onsubmit: async (e) => {
+    e.preventDefault(); say("");
+    if (!body.value.trim()) return;
+    btn.disabled = true;
+    const r = await call({ action: "post", body: body.value });
+    btn.disabled = false;
+    if (!r.data.ok) return say(r.data.message || "붙이지 못했어요. 다시 해 주세요.");
+    body.value = ""; draw(r.data);
+  } }, body, h("div", { class: "row", style: "margin-top:.6rem" }, btn, h("span", { class: "muted", text: me.name })), msg);
+  main.replaceChildren(titleEl, form, notes);
+  every(5000, async () => {
+    const r = await call({ action: "list" });
+    if (r.data.ok) draw(r.data);
+    else if (r.status !== 0 && !notes.children.length) main.replaceChildren(h("p", { text: r.data.message || "보드를 불러오지 못했어요." }));
+  });
+} else {
+  const hub = await initHub({ appName: "보드", topbar: "#bar" });
+  if (isUuid(cid)) {
+    const { data: board } = await hub.sb.from("padlet_boards").select("id,title").eq("id", cid).maybeSingle();
+    if (!board) main.replaceChildren(h("p", { text: "보드를 찾지 못했습니다." }), h("a", { href: "/padlet/", text: "보드 목록" }));
+    else {
+      hub.topbar.addAction("학생 초대", () => hub.openInvite({ appSlug: SLUG, contentId: board.id, title: board.title }));
+      hub.recordActivity({ appSlug: SLUG, contentId: board.id, title: board.title.slice(0, 100), url: `/padlet/?c=${board.id}` });
+      const notes = h("ul", { class: "notes" }), total = h("p", { class: "muted" });
+      main.replaceChildren(h("h1", { text: board.title }), total, notes, h("p", {}, h("a", { href: "/padlet/", text: "보드 목록" })));
+      const load = async () => {
+        const { data: posts, error } = await hub.sb.from("padlet_posts").select("id,author_name,body").eq("board_id", board.id).order("created_at");
+        if (error) return;
+        total.textContent = `글 ${posts.length}개`;
+        notes.replaceChildren(...posts.map((p) => note({ body: p.body, author: p.author_name },
+          h("button", { type: "button", text: "지우기", onclick: async () => { await hub.sb.from("padlet_posts").delete().eq("id", p.id); load(); } }))));
+      };
+      every(4000, load);
+    }
+  } else {
+    const tEl = h("input", { maxlength: 120, placeholder: "예: 오늘 배운 것 한 줄", "aria-label": "보드 제목" });
+    const list = h("ul", { class: "items" });
+    const load = async () => {
+      const { data = [] } = await hub.sb.from("padlet_boards").select("id,title").order("created_at", { ascending: false }).limit(100);
+      list.replaceChildren(...(data.length ? data.map((b) => h("li", {}, h("a", { href: `/padlet/?c=${b.id}`, text: b.title }))) : [h("li", { class: "muted", text: "아직 만든 보드가 없어요." })]));
+    };
+    const form = h("form", { class: "card", onsubmit: async (e) => {
+      e.preventDefault(); say("");
+      const title = tEl.value.trim();
+      if (!title) return say("보드 제목을 입력해 주세요.");
+      const r = await hub.sb.from("padlet_boards").insert({ teacher_id: hub.user.id, title }).select("id").single();
+      if (r.error) return say("만들지 못했습니다. 다시 시도해 주세요.");
+      await hub.recordActivity({ appSlug: SLUG, contentId: r.data.id, title: title.slice(0, 100), url: `/padlet/?c=${r.data.id}` });
+      location.href = `/padlet/?c=${r.data.id}`;
+    } }, tEl, h("div", { class: "row", style: "margin-top:.8rem" }, h("button", { class: "hub-btn hub-primary", type: "submit", text: "보드 만들기" })), msg);
+    main.replaceChildren(h("h1", { text: "보드" }), form, h("h2", { style: "font-size:1.05rem", text: "내가 만든 보드" }), list);
+    load();
+  }
+}
+</script>
+</body>
+</html>

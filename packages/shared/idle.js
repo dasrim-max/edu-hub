@@ -15,8 +15,11 @@ export function startIdleLogout(hub, { minutes = 20, warnSeconds = 60, viewOnly 
   const mark = () => {
     last = Date.now();
     if (last - lastWrite > 1000) { lastWrite = last; try { localStorage.setItem(KEY, String(last)); } catch { /* 저장 불가면 이 탭만 기준 */ } }
-    if (onTouch && last - lastTouch >= touchEveryMs) { lastTouch = last; Promise.resolve(onTouch()).catch(() => {}); }
+    maybeTouch();
     if (dlg) hideWarn();
+  };
+  const maybeTouch = () => {
+    if (onTouch && last - lastTouch >= touchEveryMs) { lastTouch = last; Promise.resolve(onTouch()).catch(() => {}); }
   };
   const syncFromOtherTabs = () => {
     try { const v = Number(localStorage.getItem(KEY)); if (v > last) last = v; } catch { /* 무시 */ }
@@ -41,6 +44,7 @@ export function startIdleLogout(hub, { minutes = 20, warnSeconds = 60, viewOnly 
   const timer = setInterval(() => {
     if (done) return;
     syncFromOtherTabs();
+    maybeTouch();   // 다른 탭·틀 안의 앱에서 조작한 경우에도 세션을 연장한다
     const idle = Date.now() - last;
     const phase = idlePhase(idle, timeoutMs, warnMs);
     if (phase === "expired") { stop(); hub.logout({ reason: "idle" }); }
@@ -51,4 +55,21 @@ export function startIdleLogout(hub, { minutes = 20, warnSeconds = 60, viewOnly 
   function stop() { done = true; clearInterval(timer); events.forEach((e) => removeEventListener(e, mark, opts)); hideWarn(); }
   mark();
   return { stop, extend: mark };
+}
+
+/**
+ * 틀 안에서 열린 앱용: 안내 창·로그아웃 없이 "조작이 있었다"는 시각만 기록한다.
+ * 바깥 화면(수업 흐름)의 startIdleLogout 이 이 값을 보고 남은 시간을 계산한다.
+ */
+export function relayActivity() {
+  let lastWrite = 0;
+  const mark = () => {
+    const now = Date.now();
+    if (now - lastWrite > 1000) { lastWrite = now; try { localStorage.setItem(KEY, String(now)); } catch { /* 무시 */ } }
+  };
+  const events = ["pointerdown", "keydown", "touchstart", "wheel"];
+  const opts = { passive: true, capture: true };
+  events.forEach((e) => addEventListener(e, mark, opts));
+  mark();
+  return { stop() { events.forEach((e) => removeEventListener(e, mark, opts)); }, extend: mark };
 }
