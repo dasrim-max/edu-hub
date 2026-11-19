@@ -1,148 +1,74 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>학생 입장</title>
-<style>
-  *{box-sizing:border-box}
-  html,body{height:100%;margin:0}
-  body{font:20px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;background:#f5f7fb;color:#1d2433;overflow:hidden}
-  main{width:min(92vw,440px);max-height:96vh;overflow:auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
-  h1{font-size:1.3em;margin:0 0 .4rem}
-  label{display:block;margin:.6rem 0 .2rem;font-size:.9em;color:#445}
-  input,select{font:inherit;width:100%;padding:.55rem .7rem;border:1px solid #bcc3d0;border-radius:10px;min-height:52px;background:#fff}
-  .two{display:flex;gap:.6rem}.two>div{flex:1}
-  button{font:inherit;width:100%;margin-top:1rem;padding:.6rem;border:0;border-radius:12px;background:#2f5fd0;color:#fff;min-height:56px;cursor:pointer}
-  button.sub{background:#fff;color:#1d2433;border:1px solid #bcc3d0}
-  button[disabled]{opacity:.5}
-  #msg{min-height:1.4em;color:#b00020;font-size:.9em;margin:.4rem 0 0}
-  .fixed{font-size:1.1em;font-weight:700;margin:.3rem 0}
-  .code{text-transform:uppercase;letter-spacing:.3em;text-align:center}
-  [hidden]{display:none!important}
-</style>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쌤허브 · 학생 입장</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Silkscreen:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/shared/ui/css/tokens.css">
+  <link rel="stylesheet" href="/shared/ui/css/components.css">
+  <link rel="stylesheet" href="/shared/ui/css/app-styles.css">
+  <link rel="stylesheet" href="/shared/ui/css/student.css">
 </head>
-<body>
-<!-- 학생 입장 화면. 첫 화면(/)의 참여 코드 카드와 QR 링크가 모두 여기로 온다. -->
-<main>
-  <h1 id="title">학생 입장</h1>
-  <p id="sub"></p>
+<!-- 학생 화면은 교사의 화면 색상 선택과 상관없이 쌤허브 기본(C)을 써요. -->
+<body class="ss-student">
 
-  <form id="codeForm" hidden>
-    <label for="code">참여 코드 (선생님이 알려 준 6글자)</label>
-    <input id="code" class="code" maxlength="7" autocomplete="off" autocapitalize="characters" inputmode="text">
-    <button type="submit">다음</button>
-  </form>
+  <header class="ss-stu__top" data-stu-top><span class="ss-stu__logo">쌤허브</span></header>
 
-  <div id="confirm" hidden>
-    <p class="fixed" id="who"></p>
-    <button id="yes" type="button">네, 맞아요</button>
-    <button id="no" type="button" class="sub">아니요, 다른 학생이에요</button>
-  </div>
+  <!-- ① 참여 코드 입력 (QR 로 왔으면 건너뜀) -->
+  <section class="ss-stu__view" data-view="code" aria-labelledby="t-code" hidden>
+    <div><h1 id="t-code">참여 코드를<br>입력하세요</h1><p class="ss-stu__sub ss-stu__sub--gap">선생님이 알려 준 6글자예요.</p></div>
+    <form class="ss-stu__form" data-ss-code data-ss-code-custom id="code-form" novalidate>
+      <div class="ss-code">
+        <span class="ss-code__box is-active"></span><span class="ss-code__box"></span><span class="ss-code__box"></span>
+        <span class="ss-code__box"></span><span class="ss-code__box"></span><span class="ss-code__box"></span>
+        <input name="code" maxlength="6" autocomplete="off" autocapitalize="characters" aria-label="참여 코드 6글자">
+      </div>
+      <div class="ss-alert ss-alert--error" role="alert" data-error hidden></div>
+      <button class="ss-btn ss-btn--main ss-btn--lg" type="submit">입장</button>
+    </form>
+  </section>
 
-  <form id="nameForm" hidden>
-    <div id="fixedBox" class="fixed" hidden></div>
-    <div id="gcBox" class="two" hidden>
-      <div><label for="grade">학년</label><select id="grade"></select></div>
-      <div><label for="cls">반</label><select id="cls"></select></div>
+  <!-- ② 같은 기기에 이전 학생이 있을 때 -->
+  <section class="ss-stu__view" data-view="confirm" hidden aria-labelledby="t-confirm">
+    <h1 id="t-confirm"><span data-prev-class></span><br><span data-prev-name></span> 학생이<br>맞나요?</h1>
+    <div class="ss-stu__btns">
+      <button class="ss-btn ss-btn--yellow ss-btn--lg" type="button" data-yes>네, 맞아요</button>
+      <button class="ss-btn ss-btn--lg" type="button" data-no>아니요, 다른 학생이에요</button>
     </div>
-    <label for="name">이름</label>
-    <input id="name" maxlength="50" autocomplete="off">
-    <button type="submit" id="go">들어가기</button>
-  </form>
+  </section>
 
-  <p id="msg" role="alert"></p>
-</main>
-<script type="module">
-import { studentCall, loadStudent, saveStudent, clearStudent } from "/shared/student.js";
-import { normJoinCode } from "/shared/util.js";
-const $ = (id) => document.getElementById(id);
-const show = (id) => ["codeForm", "confirm", "nameForm"].forEach((x) => ($(x).hidden = x !== id));
-const say = (t) => ($("msg").textContent = t || "");
+  <!-- ③ 이름 입력: 자동(담임 반 고정) / 학생이 학년·반 선택 -->
+  <section class="ss-stu__view" data-view="name" hidden aria-labelledby="t-name">
+    <h1 id="t-name" data-name-title>이름을<br>입력하세요</h1>
+    <form class="ss-stu__form" id="name-form" novalidate>
+      <div class="ss-stu__chips" data-auto><span class="ss-stu__chip" data-auto-grade></span><span class="ss-stu__chip" data-auto-class></span></div>
+      <div class="ss-stu__grid2" data-manual hidden>
+        <div><label class="ss-stu__label" for="s-grade">학년</label><select class="ss-select ss-select--lg" id="s-grade"></select></div>
+        <div><label class="ss-stu__label" for="s-class">반</label><select class="ss-select ss-select--lg" id="s-class"></select></div>
+      </div>
+      <div><label class="ss-stu__label" for="s-name">이름</label><input class="ss-input ss-input--lg" id="s-name" autocomplete="off" maxlength="50" placeholder="이름"></div>
+      <div class="ss-alert ss-alert--error" role="alert" data-error hidden></div>
+      <button class="ss-btn ss-btn--main ss-btn--lg" type="submit">입장</button>
+    </form>
+  </section>
 
-// 링크의 토큰은 # 뒤에 있다. 읽은 뒤 주소창에서 지우고 이 탭에서만 기억한다.
-let ref = null;
-const hash = new URLSearchParams(location.hash.slice(1));
-if (hash.get("t") || hash.get("c")) {
-  // t: 링크·QR의 토큰, c: 첫 화면에서 입력한 참여 코드
-  ref = hash.get("t") ? { link_token: hash.get("t") } : { join_code: normJoinCode(hash.get("c")) };
-  if (!ref.link_token && !ref.join_code) ref = null;
-  try { ref ? sessionStorage.setItem("hub:joinRef", JSON.stringify(ref)) : sessionStorage.removeItem("hub:joinRef"); } catch {}
-  history.replaceState(null, "", location.pathname + location.search);
-} else {
-  try { ref = JSON.parse(sessionStorage.getItem("hub:joinRef") || "null"); } catch {}
-}
-const reason = new URLSearchParams(location.search).get("reason");
-if (reason === "idle") say("오래 사용하지 않아 나가졌어요. 다시 들어와 주세요.");
-if (reason === "expired") say("입장 시간이 끝났어요. 다시 들어와 주세요.");
+  <!-- 대기·안내 3종 -->
+  <section class="ss-stu__view ss-stu__center" data-view="wait" hidden aria-live="polite">
+    <div class="ss-stu__big" data-wait-emoji aria-hidden="true">🌙</div>
+    <h1 data-wait-title>지금은 수업 시간이<br>아니에요</h1>
+    <p class="ss-stu__sub" data-wait-text>선생님이 수업을 시작하면 화면이 바뀌어요.</p>
+  </section>
 
-for (let g = 1; g <= 6; g++) $("grade").append(new Option(`${g}학년`, g));
-for (let c = 1; c <= 30; c++) $("cls").append(new Option(`${c}반`, c));
+  <!-- 수업 중: 앱만 전체 화면(틀 안에 앱). 쌤허브 요소 없음. /js/join.js 가 채워요 -->
+  <section class="ss-stu__frame" data-view="class" hidden></section>
 
-let info = null;
-async function start() {
-  if (!ref) { $("sub").textContent = "선생님이 준 QR을 찍거나 참여 코드를 입력해 주세요."; show("codeForm"); $("code").focus(); return; }
-  const s = loadStudent();
-  const r = await studentCall("student-join", { action: "info", ...ref, session_token: s?.token });
-  if (!r.data.ok) {
-    say(r.data.message || "들어갈 수 없어요. 선생님께 확인해 주세요.");
-    try { sessionStorage.removeItem("hub:joinRef"); } catch {}
-    ref = null; show("codeForm"); return;
-  }
-  info = r.data;
-  $("title").textContent = info.app_name ? `${info.app_name} 입장` : "학생 입장";
-  if (info.current) {
-    $("who").textContent = `${info.current.grade}학년 ${info.current.class_no}반 ${info.current.name} 학생이 맞나요?`;
-    $("sub").textContent = "";
-    show("confirm"); return;
-  }
-  showNameForm();
-}
-function showNameForm() {
-  $("sub").textContent = "이름을 입력해 주세요.";
-  if (info.class_mode === "auto") {
-    $("gcBox").hidden = true;
-    $("fixedBox").hidden = !info.fixed;
-    if (info.fixed) $("fixedBox").textContent = `${info.fixed.grade}학년 ${info.fixed.class_no}반`;
-  } else { $("gcBox").hidden = false; $("fixedBox").hidden = true; }
-  show("nameForm"); $("name").focus();
-}
-async function enter(extra) {
-  $("go").disabled = true; $("yes").disabled = true;
-  const s = loadStudent();
-  const r = await studentCall("student-join", { action: "enter", ...ref, session_token: s?.token, ...extra });
-  $("go").disabled = false; $("yes").disabled = false;
-  if (!r.data.ok) { say(r.data.message || "들어갈 수 없어요."); return; }
-  saveStudent({ token: r.data.session_token, name: r.data.student.name, grade: r.data.student.grade, class_no: r.data.student.class_no });
-  try { sessionStorage.removeItem("hub:joinRef"); } catch {}
-  location.replace(r.data.redirect || "/");
-}
 
-$("codeForm").onsubmit = (e) => {
-  e.preventDefault();
-  const code = normJoinCode($("code").value);
-  if (!code) { say("6글자 참여 코드를 확인해 주세요."); return; }
-  say(""); ref = { join_code: code };
-  try { sessionStorage.setItem("hub:joinRef", JSON.stringify(ref)); } catch {}
-  start();
-};
-$("yes").onclick = () => enter({ resume: true });
-$("no").onclick = async () => {
-  const s = loadStudent(); clearStudent();
-  if (s?.token) await studentCall("student-session", { action: "logout", session_token: s.token });
-  info.current = null; showNameForm();
-};
-$("nameForm").onsubmit = (e) => {
-  e.preventDefault(); say("");
-  const extra = { name: $("name").value };
-  if (info.class_mode === "manual") Object.assign(extra, { grade: Number($("grade").value), class_no: Number($("cls").value) });
-  enter(extra);
-};
-start().catch(() => say("연결에 문제가 있어요. 잠시 후 다시 해 주세요."));
-// 같은 탭에서 새 QR 링크를 열어 해시만 바뀐 경우에도 처음부터 다시 시작한다
-addEventListener("hashchange", () => { const p = new URLSearchParams(location.hash.slice(1)); if (p.get("t") || p.get("c")) location.reload(); });
-addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
-</script>
+  <script src="/shared/ui/js/ui.js"></script>
+  <script type="module" src="/js/join.js"></script>
 </body>
 </html>

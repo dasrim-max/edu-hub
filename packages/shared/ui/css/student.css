@@ -37,3 +37,11 @@
   background: var(--as-card); color: var(--as-ink); border: var(--as-bw) solid var(--as-bd); border-radius: var(--as-rad); box-shadow: var(--as-sh); font: 700 20px var(--as-ff); }
 .ss-stu__opt[aria-pressed="true"] { background: var(--as-acc2); color: var(--as-on2); }
 .ss-stu__submit { margin-top: auto; min-height: 60px; cursor: pointer; background: var(--as-acc); color: var(--as-on-acc); border: var(--as-bw) solid var(--as-bd); border-radius: var(--as-rad); box-shadow: var(--as-sh); font: 700 22px var(--as-fh); }
+
+/* ---- 실제 화면(apps/portal/join.html)에서 쓰는 보탬 ---- */
+.ss-stu__form { display: grid; gap: 16px; }
+.ss-stu__sub--gap { margin-top: 8px; }
+/* 수업 중: 앱을 틀(iframe)로 화면 전체에. 쌤허브 요소 없음 */
+.ss-student.is-class { height: 100dvh; overflow: hidden; }
+.ss-stu__frame { flex: 1; display: flex; min-height: 0; }
+.ss-stu__frame iframe { flex: 1; width: 100%; border: 0; background: #fff; }

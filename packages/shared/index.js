@@ -8,16 +8,22 @@ import { startIdleLogout } from "./idle.js";
 import { recordActivity } from "./activity.js";
 import { isEmbedded, isLaunchedFromHub } from "./embed.js";
 import { syncTeacherPrefs } from "./prefs.js";
+import { setAppStyle } from "./design.js";
 
 /**
  * @param {object}  o
  * @param {string}  [o.appName]  상단 바에 보일 앱 이름
  * @param {string|Element} [o.topbar]  상단 바를 넣을 요소(선택자 또는 요소). 없으면 상단 바를 만들지 않는다
+ * @param {string}  [o.appSlug]  앱 화면이면 앱 slug: 관리자 앱 등록 표의 "스타일 번호"를 <html data-app-style> 로 넣는다
  * @param {boolean} [o.admin]    true면 관리자만 통과
  * @param {boolean|{minutes?:number,warnSeconds?:number,viewOnly?:boolean}} [o.idle]  자동 로그아웃(기본 꺼짐; 학생 화면은 5단계에서 20분으로 켠다)
  */
-export async function initHub({ appName = "", topbar, admin = false, idle = false } = {}) {
+export async function initHub({ appName = "", appSlug = "", topbar, admin = false, idle = false } = {}) {
   const st = await requireTeacher({ admin });
+  if (appSlug) {
+    const { data } = await st.sb.from("apps").select("style_code").eq("slug", appSlug).maybeSingle();
+    setAppStyle(data?.style_code);
+  }
   const hub = {
     sb: st.sb, session: st.session, user: st.user, profile: st.profile,
     logout: (o) => logout(o),
@@ -36,3 +42,4 @@ export async function initHub({ appName = "", topbar, admin = false, idle = fals
 export { requireTeacher, logout, getClient, getAuthState, goToLogin, signInWithKakao, rememberNext, takeNext, sendTeacherCode, verifyTeacherCode, deleteAccount };
 export { initStudent, studentLogout, studentCall, loadStudent, saveStudent, clearStudent } from "./student.js";
 export { mountTopBar, openInvite, startIdleLogout, recordActivity, isEmbedded, isLaunchedFromHub };
+export { ensureDesignCss, setAppStyle } from "./design.js";

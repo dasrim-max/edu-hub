@@ -4,6 +4,7 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, PATHS } from "./config.js";
 import { startIdleLogout, relayActivity } from "./idle.js";
 import { isEmbedded, outerLocation } from "./embed.js";
+import { setAppStyle } from "./design.js";
 import { h, ensureStyle } from "./ui.js";
 
 const KEY = "hub:student";
@@ -57,6 +58,7 @@ export async function initStudent({ appSlug, contentId, idle = {} } = {}) {
   if (r.status === 401) { clearStudent(); goJoin("expired"); return pending(); }
   if (!r.data.ok) { blockPage(r.data.message || "지금은 들어갈 수 없어요. 선생님께 확인해 주세요."); return pending(); }
 
+  setAppStyle(r.data.app_style);   // 관리자가 정한 앱 스타일 번호(서버가 알려 줄 때)
   const me = {
     ...r.data.student,             // name, grade, class_no
     token: s.token,

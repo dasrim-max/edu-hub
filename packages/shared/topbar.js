@@ -2,6 +2,7 @@
 import { SERVICE_NAME, PATHS } from "./config.js";
 import { h, ensureStyle } from "./ui.js";
 import { isSlimChrome } from "./embed.js";
+import { ensureDesignCss } from "./design.js";
 
 export function mountTopBar(target, { appName = "", hub }) {
   ensureStyle();
@@ -13,11 +14,23 @@ export function mountTopBar(target, { appName = "", hub }) {
     actions.append(b);
     return b;
   };
-  // 수업 흐름 틀 안이거나 쌤허브가 별도 창으로 띄운 앱: 서비스 이름·메뉴·로그아웃은 쌤허브 창에 있으므로 앱 전용 버튼만 보여 준다(버튼이 없으면 줄 자체를 숨김)
+  // 수업 흐름 틀 안이거나 쌤허브가 별도 창으로 띄운 앱: 쌤허브 메뉴(서비스 이름·공통 메뉴·로그아웃) 없이
+  // 앱 자체 메뉴(디자인의 .ss-appbar: 앱 이름 + 앱 전용 버튼)만. 앱 전용 버튼이 없으면 줄 자체를 숨긴다.
   if (isSlimChrome()) {
-    const slim = h("div", { class: "hub-bar", style: "display:none" }, h("span", { class: "hub-spacer" }), actions);
-    host.replaceChildren(slim);
-    return { el: slim, addAction(label, onClick) { slim.style.display = ""; return addAction(label, onClick); } };
+    ensureDesignCss({ app: true });
+    const btns = h("span", { class: "hub-actions" });
+    const bar = h("header", { class: "ss-appbar", hidden: true },
+      appName && h("span", { class: "ss-appbar__name", text: appName }), h("span", { class: "ss-appbar__sp" }), btns);
+    host.replaceChildren(bar);
+    return {
+      el: bar,
+      addAction(label, onClick) {
+        bar.hidden = false;
+        const b = h("button", { class: "ss-appbtn" + (btns.children.length ? " ss-appbtn--sub" : ""), type: "button", text: label, onclick: onClick });
+        btns.append(b);
+        return b;
+      },
+    };
   }
   // 공통 메뉴: 모든 앱에서 학생 명단·내 정보로 바로 갈 수 있다. 좁은 화면에서는 ☰ 버튼 뒤로 접힌다
   const links = [["학생 명단", PATHS.students], ["내 정보", PATHS.me]];

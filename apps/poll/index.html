@@ -9,13 +9,13 @@
   *{box-sizing:border-box}
   body{margin:0;font:17px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif;background:#f6f7fb;color:#1d2433}
   main{max-width:640px;margin:0 auto;padding:20px 16px}
-  h1{font-size:1.35rem;margin:.2rem 0 1rem;word-break:keep-all}
+  main h1{font-size:1.35rem;margin:.2rem 0 1rem;word-break:keep-all}
   .card{background:#fff;border:1px solid #e3e6ee;border-radius:16px;padding:16px;margin:0 0 14px}
-  input,textarea{font:inherit;width:100%;padding:.55rem .7rem;border:1px solid #bcc3d0;border-radius:10px}
-  label{display:block;font-size:.9em;color:#556;margin:.6rem 0 .2rem}
+  main input,main textarea{font:inherit;width:100%;padding:.55rem .7rem;border:1px solid #bcc3d0;border-radius:10px}
+  main label{display:block;font-size:.9em;color:#556;margin:.6rem 0 .2rem}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .muted{color:#6b7385;font-size:.9em}
-  ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  main ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
   li.item{display:flex;gap:8px;align-items:center}
   li.item a{flex:1;min-width:0;padding:.6rem .8rem;border:1px solid #e3e6ee;border-radius:12px;text-decoration:none;color:inherit;background:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .opt{display:block;width:100%;text-align:left;font:inherit;font-weight:600;min-height:60px;padding:.7rem 1rem;border:2px solid #d5dae6;border-radius:14px;background:#fff;color:inherit;cursor:pointer}
@@ -59,7 +59,7 @@ if (q.get("as") === "student") {
     main.replaceChildren(h("h1", { text: r.data.question }), list, h("p", { class: "muted", text: `${me.name} · 다시 누르면 바꿀 수 있어요.` }), msg);
   }
 } else {
-  const hub = await initHub({ appName: "설문", topbar: "#bar" });
+  const hub = await initHub({ appName: "설문", appSlug: SLUG, topbar: "#bar" });
   if (isUuid(cid)) {
     const { data: poll } = await hub.sb.from("poll_polls").select("id,question,options").eq("id", cid).maybeSingle();
     if (!poll) main.replaceChildren(h("p", { text: "설문을 찾지 못했습니다." }), h("a", { href: "/poll/", text: "설문 목록" }));
