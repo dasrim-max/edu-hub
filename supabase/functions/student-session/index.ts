@@ -1,5 +1,5 @@
 // 학생 세션 확인·연장·로그아웃.
-//   action "check"  : 세션이 유효한지. app_slug·content_id를 주면 같은 교사의 사용 가능한 링크가 있는 활동인지도 확인
+//   action "check"  : 세션이 유효한지. app_slug·content_id를 주면 같은 교사의 사용 가능한 링크가 있는 활동인지도 확인(그때 앱 스타일 번호 app_style 도 돌려준다)
 //   action "touch"  : 남은 시간이 10분 미만이면 20분으로 연장(최대 4시간)
 //   action "logout" : 세션 삭제
 //   action "flow_state" : 수업 흐름(flow_id)에서 지금 보여 줄 단계. 교사가 전환하면 switch_no가 달라진다. 진행 중이 아니면 step 없음
@@ -60,9 +60,13 @@ Deno.serve(async (req: Request) => {
   }
 
   // check
+  let app_style: string | null = null;
   if (b.app_slug != null || b.content_id != null) {
     if (!isSlug(b.app_slug) || !isUuid(b.content_id)) return json(req, { error: "bad_request" }, 400);
     if (!(await contentAllowed(admin, s, b.app_slug, b.content_id))) return json(req, NOT_ALLOWED, 403);
+    // 관리자 앱 등록 표의 스타일 번호(학생 화면에 data-app-style 로 들어간다)
+    const { data: app } = await admin.from("apps").select("style_code").eq("slug", b.app_slug).maybeSingle();
+    app_style = app?.style_code ?? null;
   }
-  return json(req, { ok: true, student: s.student, expires_at: s.expires_at });
+  return json(req, { ok: true, student: s.student, expires_at: s.expires_at, app_style });
 });
