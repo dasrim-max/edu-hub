@@ -75,19 +75,19 @@ begin
   perform pg_temp.chk('교사가 인증 메일 수정', pg_temp.run(a,'authenticated',$q$update public.teacher_emails set email='z@test.invalid'$q$), 'ERR%');
 
   -- 참여 링크
-  perform pg_temp.chk('토큰을 직접 지정한 링크 추가', pg_temp.run(a,'authenticated', format('insert into public.share_links(teacher_id,app_slug,content_id,token) values (%L,%L,%L,%L)',a,'padlet',gen_random_uuid(),'weak')), 'ERR%');
-  perform pg_temp.chk('토큰 없이 링크 추가', pg_temp.run(a,'authenticated', format('insert into public.share_links(teacher_id,app_slug,content_id) values (%L,%L,%L)',a,'padlet',gen_random_uuid())), 'rows=1');
+  perform pg_temp.chk('토큰을 직접 지정한 링크 추가', pg_temp.run(a,'authenticated', format('insert into public.share_links(teacher_id,app_slug,content_id,token) values (%L,%L,%L,%L)',a,'weather',gen_random_uuid(),'weak')), 'ERR%');
+  perform pg_temp.chk('토큰 없이 링크 추가', pg_temp.run(a,'authenticated', format('insert into public.share_links(teacher_id,app_slug,content_id) values (%L,%L,%L)',a,'weather',gen_random_uuid())), 'rows=1');
   select length(token) into cnt from public.share_links where teacher_id=a limit 1;
   perform pg_temp.chk('자동 생성 토큰 길이 48', cnt::text, '48');
   perform pg_temp.chk('B는 A의 링크 안 보임', pg_temp.run(b,'authenticated','select 1 from public.share_links'), 'rows=0');
   perform pg_temp.chk('B가 A의 링크 수정', pg_temp.run(b,'authenticated','update public.share_links set is_active=false'), 'rows=0');
-  perform pg_temp.chk('미인증 교사 링크 추가', pg_temp.run(u,'authenticated', format('insert into public.share_links(teacher_id,app_slug,content_id) values (%L,%L,%L)',u,'padlet',gen_random_uuid())), 'ERR%');
+  perform pg_temp.chk('미인증 교사 링크 추가', pg_temp.run(u,'authenticated', format('insert into public.share_links(teacher_id,app_slug,content_id) values (%L,%L,%L)',u,'weather',gen_random_uuid())), 'ERR%');
   perform pg_temp.chk('A가 링크 토큰 수정', pg_temp.run(a,'authenticated',$q$update public.share_links set token='abc'$q$), 'ERR%');
 
   -- 최근 활동
-  perform pg_temp.chk('A 활동 기록 추가', pg_temp.run(a,'authenticated', format('insert into public.activity_index(teacher_id,app_slug,content_id,title,url) values (%L,%L,%L,%L,%L)',a,'padlet',gen_random_uuid(),'테스트 보드','/padlet/x')), 'rows=1');
+  perform pg_temp.chk('A 활동 기록 추가', pg_temp.run(a,'authenticated', format('insert into public.activity_index(teacher_id,app_slug,content_id,title,url) values (%L,%L,%L,%L,%L)',a,'weather',gen_random_uuid(),'테스트 활동','/games/weather/x')), 'rows=1');
   perform pg_temp.chk('B는 A의 활동 안 보임', pg_temp.run(b,'authenticated','select 1 from public.activity_index'), 'rows=0');
-  perform pg_temp.chk('미인증 교사 활동 기록 추가', pg_temp.run(u,'authenticated', format('insert into public.activity_index(teacher_id,app_slug,content_id,title,url) values (%L,%L,%L,%L,%L)',u,'padlet',gen_random_uuid(),'x','/x')), 'ERR%');
+  perform pg_temp.chk('미인증 교사 활동 기록 추가', pg_temp.run(u,'authenticated', format('insert into public.activity_index(teacher_id,app_slug,content_id,title,url) values (%L,%L,%L,%L,%L)',u,'weather',gen_random_uuid(),'x','/x')), 'ERR%');
 
   -- 앱 목록
   perform pg_temp.chk('교사가 앱 추가', pg_temp.run(a,'authenticated',$q$insert into public.apps(slug,name,url) values ('test-app','테스트','/t')$q$), 'ERR%');

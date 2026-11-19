@@ -2,7 +2,7 @@
 
 교사용 앱 통합 플랫폼 (Netlify + Supabase). 한 저장소·한 Netlify 사이트, 앱별 경로 분리.
 
-- `apps/portal` 포털 / `apps/padlet` / `apps/weather` / `apps/poll`
+- `apps/portal` 포털(사이트 첫 화면·교사 홈·학생 입장). 각 앱은 앱별 저장소에서 만들어 `apps.external.json` 으로 합친다(예: 날씨 게임 → `/games/weather`)
 - `packages/shared` 공통 모듈
 - `supabase/migrations` DB 마이그레이션 SQL
 - `supabase/functions` 서버 함수(Supabase Edge Functions)

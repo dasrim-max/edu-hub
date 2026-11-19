@@ -1,4 +1,4 @@
--- 7단계 RLS 시험: 수업 흐름·시험용 설문·보드. 한 트랜잭션 안에서 실행하고 마지막에 롤백한다 → 가짜 데이터는 남지 않음.
+-- 7단계 RLS 시험: 수업 흐름. 한 트랜잭션 안에서 실행하고 마지막에 롤백한다 → 가짜 데이터는 남지 않음.
 -- 실행: Supabase SQL Editor 또는 MCP execute_sql 에 그대로 붙여 넣는다.
 begin;
 set local search_path = public;
@@ -10,19 +10,17 @@ update profiles set teacher_status='verified' where id in ('11111111-1111-4111-8
 
 create temp table r (n int generated always as identity, name text, pass bool) on commit drop;
 grant all on r to authenticated, anon; grant usage, select on sequence r_n_seq to authenticated, anon;
-create temp table ids (flow uuid, poll uuid) on commit drop;   -- 화면처럼 id는 DB가 만들게 두고, 만든 뒤 받아 적는다
+create temp table ids (flow uuid) on commit drop;   -- 화면처럼 id는 DB가 만들게 두고, 만든 뒤 받아 적는다
 grant all on ids to authenticated, anon;
 
 -- 교사A: 수업 흐름을 만들고 단계를 넣는다
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
 insert into lesson_flows (teacher_id, title) values ('11111111-1111-4111-8111-111111111111','A의 수업');
-insert into poll_polls (teacher_id, question, options) values ('11111111-1111-4111-8111-111111111111','질문','["가","나"]');
-insert into padlet_boards (teacher_id, title) values ('11111111-1111-4111-8111-111111111111','보드');
-insert into ids select (select id from lesson_flows), (select id from poll_polls);
+insert into ids select id from lesson_flows;
 insert into lesson_flow_steps (flow_id, teacher_id, position, app_slug, content_id, title) values
-  ((select flow from ids),'11111111-1111-4111-8111-111111111111',0,'poll','a0000000-0000-4000-8000-000000000001','설문'),
-  ((select flow from ids),'11111111-1111-4111-8111-111111111111',1,'padlet','a0000000-0000-4000-8000-000000000002','보드');
+  ((select flow from ids),'11111111-1111-4111-8111-111111111111',0,'weather','a0000000-0000-4000-8000-000000000001','날씨 1'),
+  ((select flow from ids),'11111111-1111-4111-8111-111111111111',1,'weather','a0000000-0000-4000-8000-000000000002','날씨 2');
 insert into r(name,pass) select '교사A: 수업 흐름·단계 만들기', (select count(*) from lesson_flows)=1 and (select count(*) from lesson_flow_steps)=2;
 insert into r(name,pass) select '교사A: 전환하면 전환 횟수 1', lesson_flow_switch((select flow from ids),1)=1;
 insert into r(name,pass) select '교사A: 같은 단계 다시 전환하면 2, 현재 단계 1', lesson_flow_switch((select flow from ids),1)=2 and (select current_step from lesson_flows)=1;
@@ -51,16 +49,10 @@ do $$ begin
         insert into r(name,pass) values('교사A: 수업 흐름 안에 수업 흐름 넣기 거부', false);
   exception when others then insert into r(name,pass) values('교사A: 수업 흐름 안에 수업 흐름 넣기 거부', true); end;
 end $$;
-do $$ begin
-  begin insert into poll_votes (poll_id, student_id, choice) values ((select poll from ids), gen_random_uuid(), 0);
-        insert into r(name,pass) values('교사A: 설문 응답 직접 쓰기 거부', false);
-  exception when others then insert into r(name,pass) values('교사A: 설문 응답 직접 쓰기 거부', true); end;
-end $$;
 
 -- 교사B: A의 것을 보거나 바꿀 수 없다
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
 insert into r(name,pass) select '교사B: A의 수업 흐름·단계 안 보임', (select count(*) from lesson_flows)=0 and (select count(*) from lesson_flow_steps)=0;
-insert into r(name,pass) select '교사B: A의 설문·보드 안 보임', (select count(*) from poll_polls)=0 and (select count(*) from padlet_boards)=0;
 do $$ declare c int; begin
   update lesson_flows set title='x'; get diagnostics c = row_count;
   insert into r(name,pass) values('교사B: A의 수업 흐름 수정 0건', c=0);
@@ -76,7 +68,7 @@ do $$ begin
   exception when others then insert into r(name,pass) values('교사B: A의 수업 흐름 전환 거부', true); end;
 end $$;
 do $$ begin
-  begin insert into lesson_flow_steps (flow_id, teacher_id, position, app_slug, content_id, title) values ((select flow from ids),'22222222-2222-4222-8222-222222222222',3,'poll','a0000000-0000-4000-8000-000000000001','끼워넣기');
+  begin insert into lesson_flow_steps (flow_id, teacher_id, position, app_slug, content_id, title) values ((select flow from ids),'22222222-2222-4222-8222-222222222222',3,'weather','a0000000-0000-4000-8000-000000000001','끼워넣기');
         insert into r(name,pass) values('교사B: A의 수업 흐름에 단계 넣기 거부', false);
   exception when others then insert into r(name,pass) values('교사B: A의 수업 흐름에 단계 넣기 거부', true); end;
 end $$;
@@ -94,8 +86,6 @@ reset role; set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 insert into r(name,pass) select 'anon: 수업 흐름 표 접근 불가', not has_table_privilege('lesson_flows','select') and not has_table_privilege('lesson_flow_steps','select');
 insert into r(name,pass) select 'anon: 전환 함수 실행 불가', not has_function_privilege('lesson_flow_switch(uuid,int)','execute') and not has_function_privilege('lesson_flow_set_live(uuid,boolean)','execute');
-insert into r(name,pass) select 'anon: 설문·보드 표 접근 불가', not has_table_privilege('poll_polls','select') and not has_table_privilege('poll_votes','insert')
-  and not has_table_privilege('padlet_boards','select') and not has_table_privilege('padlet_posts','insert');
 
 -- 연쇄 삭제: 수업 흐름을 지우면 단계도 지워진다
 reset role;
