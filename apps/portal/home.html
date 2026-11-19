@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>쌤허브</title>
+<link rel="stylesheet" href="/portal.css">
+</head>
+<body>
+<!-- 첫 화면(로그인 전). 교사는 카카오 로그인, 학생은 참여 코드. QR 링크로 온 학생은 /join.html 로 바로 간다 -->
+<div id="landing" class="landing" hidden>
+  <header>
+    <h1 class="brand">쌤허브<small>선생님이 만든 수업 도구를 한곳에서</small></h1>
+  </header>
+  <div class="gate">
+    <section class="card" aria-labelledby="tTitle">
+      <h2 id="tTitle">선생님</h2>
+      <p>카카오로 로그인한 뒤 교육청·공무원 메일로 한 번만 인증하면 모든 앱을 쓸 수 있어요.</p>
+      <button id="kakao" class="btn kakao" type="button">카카오로 로그인</button>
+    </section>
+    <section class="card" aria-labelledby="sTitle">
+      <h2 id="sTitle">학생</h2>
+      <p>선생님이 알려 준 6글자 참여 코드를 입력하거나, QR 코드를 찍어 들어가요.</p>
+      <form id="codeForm" class="code-row">
+        <label class="sr" for="code">참여 코드</label>
+        <input id="code" maxlength="7" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="참여 코드">
+        <button class="btn primary" type="submit">입장</button>
+      </form>
+    </section>
+  </div>
+  <footer><p id="msg" class="msg" role="status"></p>쌤허브 · 교사 전용 서비스</footer>
+</div>
+
+<!-- 교사 홈(로그인·인증 후) -->
+<div id="bar"></div>
+<main id="home" class="home" hidden>
+  <div class="hello"><h1 id="who">선생님</h1><span>오늘은 어떤 수업을 할까요?</span></div>
+
+  <div>
+    <!-- 내 수업 흐름: 수업의 시작점이라 홈에서 바로 "수업 시작"할 수 있게 맨 위에 둔다 -->
+    <section id="flows" class="panel flows" aria-labelledby="fTitle">
+      <div class="panel-head">
+        <h2 id="fTitle">내 수업 흐름</h2>
+        <span class="grow"></span>
+        <a id="newFlow" class="btn primary small" href="/flow.html?edit=new">새 수업 흐름</a>
+      </div>
+      <ul id="flowList" class="flow-list"></ul>
+    </section>
+
+    <section id="recent" class="panel recent" aria-labelledby="rTitle" hidden>
+      <div class="panel-head"><h2 id="rTitle">최근 사용한 앱</h2></div>
+      <div id="recentGrid" class="grid"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="aTitle">
+      <div class="panel-head">
+        <h2 id="aTitle">앱</h2>
+        <div id="tabs" class="tabs" role="tablist"></div>
+        <span class="grow"></span>
+        <input id="search" class="search" type="search" placeholder="앱 찾기" aria-label="앱 찾기">
+      </div>
+      <div id="appsGrid" class="grid"></div>
+    </section>
+  </div>
+
+  <aside class="panel acts" aria-labelledby="mTitle">
+    <div class="panel-head"><h2 id="mTitle">내가 만든 활동</h2></div>
+    <div id="filters" class="filters">
+      <select id="fCat" aria-label="분류"></select>
+      <select id="fApp" aria-label="앱"></select>
+    </div>
+    <ul id="actList"></ul>
+  </aside>
+</main>
+<script type="module" src="/portal.js"></script>
+</body>
+</html>

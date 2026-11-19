@@ -70,3 +70,13 @@
   .ss-peek { right: 24px; top: -64px; width: 92px; height: 64px; }
   .ss-peek img { height: 130px; }
 }
+
+/* 휴대폰 세로: 스크롤 없이 한 화면(DESIGN.md 5번). 화면이 낮으면 장식 타일을 빼고 제목을 줄이고,
+   더 낮은 화면(iPhone SE 등)에서는 제목 영역을 빼서 입장 카드만 남긴다. */
+@media (max-width: 720px) and (max-height: 760px) {
+  .ss-landing__tiles { display: none; }
+  .ss-landing h1 { font-size: 28px; }
+}
+@media (max-width: 720px) and (max-height: 600px) {
+  .ss-landing__hero { display: none; }
+}

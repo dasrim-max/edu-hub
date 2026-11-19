@@ -21,6 +21,10 @@
 .ss-auth__small { font-size: 13px; color: var(--ss-mut); }
 .ss-auth__small a { color: var(--ss-ink); font-weight: 700; }
 .ss-auth__row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ss-auth__row--between { justify-content: space-between; }
+.ss-auth__form { display: grid; gap: 12px; }
+.ss-auth__form[hidden] { display: none; }
+.ss-auth__note { margin-top: 4px; }
 .ss-auth__foot { padding: 14px 16px 18px; text-align: center; font-size: 15px; color: var(--ss-soft); }
 .ss-auth .ss-code__box { height: 56px; }
 @media (max-width: 720px) {

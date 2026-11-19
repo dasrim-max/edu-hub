@@ -53,12 +53,12 @@ export async function signInWithKakao(next) {
   if (error) throw error;
 }
 
-/** 로그아웃: 실시간 연결을 먼저 닫고 세션을 지운 뒤 로그인 화면으로 */
+/** 로그아웃: 실시간 연결을 먼저 닫고 세션을 지운 뒤 첫 화면으로(사유가 있으면 첫 화면이 안내한다) */
 export async function logout({ reason } = {}) {
   const sb = await getClient();
   try { await sb.removeAllChannels(); } catch { /* 연결이 없으면 무시 */ }
   try { await sb.auth.signOut(); } catch { /* 이미 만료됐으면 무시 */ }
-  goToLogin(PATHS.home, reason);
+  outerLocation().replace(PATHS.landing + (reason ? `?${new URLSearchParams({ reason })}` : ""));
   return pending();
 }
 

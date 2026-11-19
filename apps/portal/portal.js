@@ -166,8 +166,8 @@ function drawFlows(flows, bySlug, hub, actByKey) {
 const q = new URLSearchParams(location.search);
 try {
   const st = await getAuthState();
-  if (st.status === "signed_out") renderLanding(q.get("reason"));
+  if (st.status === "signed_out") location.replace(PATHS.landing);   // 첫 화면(/)이 로그인·학생 입장을 맡는다
   else await renderHome();          // 미인증·정지·오류는 initHub가 인증 화면 이동이나 안내로 처리
 } catch {
-  renderLanding(); say("연결에 문제가 있습니다. 잠시 후 새로고침해 주세요.");
+  location.replace(`${PATHS.landing}?reason=network`);
 }

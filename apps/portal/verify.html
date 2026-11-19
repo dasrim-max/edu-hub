@@ -1,55 +1,67 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>교사 인증</title>
-<style>
-  body{font:16px/1.6 system-ui,sans-serif;max-width:460px;margin:10vh auto;padding:0 20px}
-  input{font:inherit;width:100%;box-sizing:border-box;padding:.6rem;margin:.3rem 0;border:1px solid #bbb;border-radius:8px}
-  button{font:inherit;padding:.6rem 1.1rem;margin:.3rem .4rem .3rem 0;border:1px solid #2f5fd0;border-radius:8px;background:#2f5fd0;color:#fff;cursor:pointer;min-height:44px}
-  button.sub{background:#fff;color:#222;border-color:#bbb}
-  #msg{min-height:1.5em;color:#b00020}#msg.ok{color:#0a7d3b}
-  .note{color:#667;font-size:.9em}[hidden]{display:none!important}
-</style>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쌤허브 · 교사 인증</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Silkscreen:wght@400;700&display=swap">
+  <script src="/shared/ui/js/theme.js"></script>
+  <link rel="stylesheet" href="/shared/ui/css/tokens.css">
+  <link rel="stylesheet" href="/shared/ui/css/components.css">
+  <link rel="stylesheet" href="/shared/ui/css/auth.css">
 </head>
-<body>
-<!-- 임시 인증 화면: 6단계(포털 구현)에서 포털 디자인으로 교체된다. 경로(/verify.html)와 동작은 유지한다. -->
-<h1>교사 인증</h1>
-<p id="msg" role="status"></p>
-<div id="form" hidden>
-  <p>교육청·공무원 메일(@goedu.kr, @korea.kr, @○○.go.kr)로 인증코드를 받아 입력해 주세요.</p>
-  <input id="email" type="email" placeholder="아이디@goedu.kr" autocomplete="off">
-  <button id="send" type="button">인증코드 보내기</button>
-  <input id="code" inputmode="numeric" maxlength="6" placeholder="6자리 코드" autocomplete="one-time-code">
-  <button id="check" type="button">확인</button>
-  <button id="out" type="button" class="sub">로그아웃</button>
-  <p class="note">코드는 10분 동안 유효하며, 메일이 오지 않으면 스팸함도 확인해 주세요.</p>
-</div>
-<script type="module">
-import { getAuthState, goToLogin, logout, sendTeacherCode, verifyTeacherCode } from "/shared/index.js";
-import { sanitizeNext } from "/shared/util.js";
-const $ = (id) => document.getElementById(id);
-const say = (t, ok) => { $("msg").textContent = t; $("msg").className = ok ? "ok" : ""; };
-const next = sanitizeNext(new URLSearchParams(location.search).get("next"));
-try {
-  const st = await getAuthState();
-  if (st.status === "signed_out") goToLogin(location.pathname + location.search);
-  else if (st.status === "verified") location.replace(next);
-  else if (st.status === "suspended") say("사용이 정지된 계정입니다. 관리자에게 문의해 주세요.");
-  else if (st.status === "unverified") $("form").hidden = false;
-  else say("계정 정보를 읽지 못했습니다. 잠시 후 새로고침해 주세요.");
-} catch { say("연결에 문제가 있습니다. 잠시 후 새로고침해 주세요."); }
-$("send").onclick = async () => {
-  const r = await sendTeacherCode($("email").value);
-  say(r.data.message || (r.data.ok ? "인증코드를 보냈습니다. 메일함을 확인해 주세요." : "오류가 발생했습니다(" + (r.data.error || r.status) + ")"), !!r.data.ok);
-};
-$("check").onclick = async () => {
-  const r = await verifyTeacherCode($("code").value);
-  if (r.data.ok) { say("교사 인증이 완료되었습니다.", true); setTimeout(() => location.replace(next), 800); }
-  else say(r.data.message || "오류가 발생했습니다(" + (r.data.error || r.status) + ")");
-};
-$("out").onclick = () => logout();
-</script>
+<body class="ss-auth">
+  <header class="ss-auth__top"><a class="ss-auth__logo" href="/">쌤허브</a><span class="ss-auth__tag">TEACHER ONLY</span></header>
+
+  <main class="ss-auth__main">
+    <section class="ss-auth__card" aria-labelledby="verify-title">
+      <span class="ss-badge ss-auth__step" data-step-label>교사 인증 1 / 2</span>
+      <h1 id="verify-title">학교 메일로 인증하기</h1>
+      <p class="ss-auth__help">처음 한 번만 하면 돼요. 인증하면 모든 앱을 쓸 수 있어요.</p>
+
+      <!-- 상태 메시지: 발송 중 / 성공 / 코드 오류 / 시도 초과 / 허용되지 않는 메일 -->
+      <div class="ss-alert" role="status" data-status hidden></div>
+
+      <!-- 1단계: 메일 입력 -->
+      <form class="ss-auth__card-step ss-auth__form" id="step-mail" novalidate>
+        <div>
+          <label class="ss-label" for="v-mail">학교·공무원 메일</label>
+          <input class="ss-input ss-input--lg" id="v-mail" type="email" inputmode="email" autocomplete="email" placeholder="name@goedu.kr">
+          <p class="ss-auth__small ss-auth__note">@goedu.kr, @korea.kr, @○○.go.kr 메일만 쓸 수 있어요.</p>
+        </div>
+        <button class="ss-btn ss-btn--main ss-btn--lg" type="submit" data-send>인증코드 보내기</button>
+      </form>
+
+      <!-- 2단계: 6자리 코드 입력 -->
+      <form class="ss-auth__form" id="step-code" data-ss-code="digits" data-ss-code-custom novalidate hidden>
+        <p class="ss-auth__help"><b data-mail></b> 로 보낸 6자리 코드를 입력하세요.</p>
+        <div class="ss-code">
+          <span class="ss-code__box is-active"></span><span class="ss-code__box"></span><span class="ss-code__box"></span>
+          <span class="ss-code__box"></span><span class="ss-code__box"></span><span class="ss-code__box"></span>
+          <input name="code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" aria-label="인증 코드 6자리">
+        </div>
+        <button class="ss-btn ss-btn--main ss-btn--lg" type="submit" data-confirm>확인</button>
+        <div class="ss-auth__row">
+          <button class="ss-btn ss-btn--sm" type="button" data-resend>코드 다시 받기</button>
+          <button class="ss-btn ss-btn--sm" type="button" data-change-mail>메일 바꾸기</button>
+        </div>
+      </form>
+
+      <div class="ss-alert">코드는 10분 동안 유효해요. 메일이 오지 않으면 스팸함을 확인해 주세요.</div>
+      <div class="ss-auth__row ss-auth__row--between">
+        <button class="ss-btn ss-btn--sm" type="button" data-logout>로그아웃</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ss-auth__foot">교사 전용 서비스</footer>
+
+
+  <script src="/shared/ui/js/ui.js"></script>
+  <script type="module" src="/js/verify.js"></script>
 </body>
 </html>

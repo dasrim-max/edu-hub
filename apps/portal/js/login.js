@@ -1,0 +1,28 @@
+// 교사 로그인: 카카오 로그인을 시작하고, 로그인에서 돌아오면 원래 가려던 곳(기본: 교사 홈)으로 보낸다.
+// 처음 로그인한 교사(인증 전)는 교사 홈이 교사 인증 화면으로 보낸다.
+import { getAuthState, signInWithKakao, takeNext, rememberNext } from "/shared/index.js";
+import { sanitizeNext } from "/shared/util.js";
+
+const $ = (s) => document.querySelector(s);
+const q = new URLSearchParams(location.search);
+const h = new URLSearchParams(location.hash.slice(1));
+const alertBox = $("[data-login-error]");
+const say = (t) => { alertBox.textContent = t; alertBox.hidden = !t; };
+
+if (q.get("next")) rememberNext(q.get("next"));
+// 카카오·Supabase 가 실패를 주소에 실어 돌려보낸 경우
+if (q.get("error") || h.get("error")) say("카카오 로그인에 실패했어요. 잠시 뒤에 다시 시도해 주세요.");
+
+const btn = $("[data-kakao]");
+btn.addEventListener("click", async () => {
+  btn.disabled = true; say("");
+  try { await signInWithKakao(sanitizeNext(q.get("next"))); }
+  catch { btn.disabled = false; say("카카오 로그인을 시작하지 못했어요. 잠시 뒤에 다시 시도해 주세요."); }
+});
+
+try {
+  const st = await getAuthState();
+  if (st.status !== "signed_out") location.replace(takeNext());
+} catch {
+  say("연결에 문제가 있어요. 잠시 후 새로고침해 주세요.");
+}
