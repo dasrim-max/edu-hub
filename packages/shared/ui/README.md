@@ -1,14 +1,13 @@
 # 쌤허브 UI 묶음 (디자인 토큰 + 공통 컴포넌트 + 전체 화면)
 
 HTML + CSS + 바닐라 JS 만 써요. 프레임워크, 빌드 도구는 필요 없어요.
-`pages.html`(화면 목록)을 브라우저로 열면 모든 화면으로 갈 수 있어요.
+여기 화면(*.html)은 디자인 원본이에요. 실제 화면은 `apps/portal/*.html` 이에요.
 
 ## 폴더
 
 ```
 DESIGN.md               디자인 규칙·용어·화면별 결정 사항 (화면을 만들거나 고치기 전에 먼저 읽기)
 CLAUDE.snippet.md       기능 레포의 CLAUDE.md 에 붙여 넣을 UI 규칙
-pages.html              화면 목록 (검토용)
 
 index.html              첫 화면(로그아웃): 학생 입장 + 교사 로그인
 login.html              교사 로그인 (카카오)
@@ -30,7 +29,6 @@ css/home.css            교사 홈 전용
 css/teacher.css         교사 화면 공통 틀 (수업 흐름 만들기, 학생 명단, 내 정보, 관리자)
 css/app-window.css      앱 창 틀 (--as-* 변수 사용)
 css/student.css         학생 화면 (휴대폰 세로 기본, 큰 글자·큰 버튼)
-css/demo.css            시안 확인용 DEMO 상자 ← 배포 전에 지우기
 
 js/theme.js             교사 개인 설정: 화면 색상(팔레트) + 홈 앱 목록 방식
 js/ui.js                탭, 6칸 코드 입력, 모달, 토스트, 복사, 분류 필터, 안내 닫기, 모바일 메뉴
@@ -198,11 +196,9 @@ ES 모듈로 된 화면(쌤허브 포털·앱)은 `/shared/idle.js` 의 `startId
 - QR 은 모양만 흉내 낸 그림이에요. 입장 링크로 실제 QR 을 만들어 넣으세요.
 - Pretendard 는 모든 화면의 `<head>` 에서 jsDelivr 의 고정 버전으로 불러와요: `https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css` (Google Fonts 줄 바로 앞). 제목·라벨 글꼴(Do Hyeon, Silkscreen)만 Google Fonts 로 받아요.
 
-### 배포 전에 지울 것 (시안 확인용)
+### 시안 확인용 요소
 
-- `css/demo.css`, 각 HTML 의 `<details class="ss-demo" data-demo>` 블록
-- JS 안의 "시안 확인용" 표시가 붙은 부분 (verify.js, flow.js, student.js 의 DEMO 버튼 처리, app-window.html 맨 아래 스크립트)
-- `pages.html` (검토용 목록)
+DEMO 상자(`css/demo.css`, `[data-demo]` 블록), JS 의 "시안 확인용" 부분, `pages.html` 은 배포 전에 지웠어요. 새 시안을 넣을 때도 배포 전에 지워 주세요.
 
 ## 7. 캐릭터
 

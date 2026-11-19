@@ -3,8 +3,7 @@
    팝업의 구성과 문구는 고정이고, 색·모서리·글꼴은 --pop-* 변수(앱 스타일)로 바뀌어요.
 
    SSIdle.start({ idleMs: 20*60*1000, warnMs: 60*1000, onLogout: function(){ ... } });
-   SSIdle.stop();          // 결과만 보는 화면처럼 경고가 필요 없을 때
-   SSIdle.showNow(30);     // (시안 확인용) 30초 남은 경고를 바로 띄우기                      */
+   SSIdle.stop();          // 결과만 보는 화면처럼 경고가 필요 없을 때 */
 (function () {
   'use strict';
   var opts, idleTimer, tick, left = 0, box = null, lastFocus = null;
@@ -61,5 +60,5 @@
     opts = null;
   }
 
-  window.SSIdle = { start: start, stop: stop, showNow: function (s) { warn(s || 60); } };
+  window.SSIdle = { start: start, stop: stop };
 })();

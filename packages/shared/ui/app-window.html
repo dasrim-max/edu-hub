@@ -13,7 +13,6 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/app-styles.css">
   <link rel="stylesheet" href="css/app-window.css">
-  <link rel="stylesheet" href="css/demo.css">
 </head>
 <!-- 앱 스타일 번호는 관리자 > 앱 등록 표의 "스타일 번호" 값. 여기서는 보드 = STYLE-B1 -->
 <body class="ss-appwin" data-app-style="B1">
@@ -60,31 +59,6 @@
     </div>
   </div>
 
-  <details class="ss-demo" data-demo open>
-    <summary>DEMO · 앱 스타일 바꿔 보기</summary>
-    <p>스타일 번호</p>
-    <select data-demo-style aria-label="앱 스타일 번호"></select>
-    <p>상단 줄</p>
-    <div class="row"><button type="button" data-demo-bar aria-pressed="false">앱 전용 버튼 없음 (상단 줄 없애기)</button></div>
-    <p>공통 팝업</p>
-    <div class="row"><button type="button" data-ss-open="#invite">학생 초대 창 열기</button></div>
-  </details>
-
   <script src="js/ui.js"></script>
-  <script>
-    /* 시안 확인용: 앱 스타일 번호 바꿔 보기 (배포 전에 지우기) */
-    (function () {
-      var S = ['Q1 퀴즈쇼','Q2 시험지','Q3 연습장','Q4 깔끔 모던','Q5 파스텔 노트','B1 스티커 메모','B2 칠판 아이디어','B3 코르크 게시판','B4 화이트보드 마커','B5 블루프린트','B6 종이 콜라주','G1 하늘 도트','G2 별밤','G3 정글 모험','G4 캔디 팝','G5 레트로 아케이드','G6 마법 학교','G7 우주 정거장','G8 바닷속','G9 운동회'];
-      var sel = document.querySelector('[data-demo-style]');
-      sel.innerHTML = S.map(function (s) { var id = s.split(' ')[0]; return '<option value="' + id + '"' + (id === 'B1' ? ' selected' : '') + '>STYLE-' + s + '</option>'; }).join('');
-      sel.addEventListener('change', function () { document.body.setAttribute('data-app-style', sel.value); });
-      var bar = document.querySelector('[data-demo-bar]');
-      bar.addEventListener('click', function () {
-        var off = bar.getAttribute('aria-pressed') !== 'true';
-        bar.setAttribute('aria-pressed', off ? 'true' : 'false');
-        document.querySelector('[data-appbar]').hidden = off;
-      });
-    })();
-  </script>
 </body>
 </html>

@@ -98,7 +98,5 @@
     }
     render();
   }
-  /* 시안 확인용 (배포 전에 지우기) */
-  $$('[data-demo] [data-demo]').forEach(function (b) { b.addEventListener('click', function () { load(b.getAttribute('data-demo')); }); });
   load();
 })();

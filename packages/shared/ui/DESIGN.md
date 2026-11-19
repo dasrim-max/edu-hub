@@ -79,7 +79,7 @@
   - **활동 아이콘 클릭 = 수업 시작.** 진행 중인 다른 수업이 있으면 확인 창 "진행 중인 '○○' 수업이 끝나고 '△△'이 시작됩니다. 계속할까요?".
   - **수업 종료는 확인 창 없이 바로 끝낸다.** 대신 5초 동안 "되돌리기"를 보여 준다.
   - 공통 팝업: 학생 초대 창, 수업 바꾸기 확인, 화면 색상 선택.
-- **로그인** `login.html`, **교사 인증** `verify.html`, **수업 흐름 만들기·고치기** `flow-edit.html`, **학생 명단** `roster.html`, **관리자** `admin.html`, **앱 창 예시** `app-window.html`, **학생 화면** `student.html` 도 아래 6번의 결정 사항대로 코드로 만들었다. 화면 목록은 `pages.html`.
+- **로그인** `login.html`, **교사 인증** `verify.html`, **수업 흐름 만들기·고치기** `flow-edit.html`, **학생 명단** `roster.html`, **관리자** `admin.html`, **앱 창 예시** `app-window.html`, **학생 화면** `student.html` 도 아래 6번의 결정 사항대로 코드로 만들었다.
 
 ## 6. 화면별 결정 사항 (모두 코드로 구현됨)
 
@@ -117,4 +117,4 @@
 
 ## 9. 배포 전에 지울 것
 
-`css/demo.css`, 각 화면의 `<details class="ss-demo" data-demo>` 블록, JS 의 "시안 확인용" 부분, `pages.html`. 지워도 화면은 그대로 동작한다.
+DEMO 상자(`css/demo.css`, `[data-demo]` 블록), JS 의 "시안 확인용" 부분, `pages.html` 은 지웠다. 새 시안을 넣을 때도 배포 전에 지운다.

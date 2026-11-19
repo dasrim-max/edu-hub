@@ -4,8 +4,7 @@
      shelf        : 분류별 선반 + 가로 넘기기 (마우스를 좌우로 움직이면 줄이 따라 움직여요)
    실제 화면(apps/portal/home.html)은 SSAppList.set(apps) 로 앱 목록(관리자 앱 등록 표의 "보임" 앱 + 이번 주 사용 횟수)을 넣어요.
      앱 하나: { n: 이름, e: 이모지, c: 색 번호 1~10, k: 'app'|'game'|'class'|'work', d: 설명, uses: 이번 주 사용 횟수, url: 여는 주소, slug }
-   SSAppList.onLaunch = function (app) {…} 는 앱을 단독으로 열 때(새 탭) 불러요(사용 기록 남기기).
-   [data-applist-demo] 가 있는 시안 페이지만 아래 예시 데이터(DEMO_APPS)로 그려요. ← 배포 전에 예시 데이터와 함께 지우기 */
+   SSAppList.onLaunch = function (app) {…} 는 앱을 단독으로 열 때(새 탭) 불러요(사용 기록 남기기). */
 (function () {
   'use strict';
   var box = document.querySelector('[data-applist]');
@@ -16,19 +15,6 @@
     { k: 'game',  n: '학습용 게임', e: '🎮', c: 3, d: '낱말·개념을 놀이로 익히는 게임' },
     { k: 'class', n: '학급 운영',   e: '🏫', c: 2, d: '출석, 자리, 모둠처럼 반을 꾸리는 도구' },
     { k: 'work',  n: '업무',        e: '🗂️', c: 9, d: '공지, 기록처럼 교사 업무를 돕는 도구' }
-  ];
-  var DEMO_APPS = [   /* 시안 확인용 예시 데이터 (배포 전에 지우기) */
-    { n: '설문', e: '📋', c: 1, k: 'app', d: '문항을 만들고 학생 응답을 모아요', uses: 21, url: 'app-window.html' },
-    { n: '보드', e: '📌', c: 4, k: 'app', d: '메모를 붙여 생각을 모아요', uses: 17, url: 'app-window.html' },
-    { n: '날씨 게임', e: '🌦️', c: 3, k: 'game', d: '날씨 낱말을 놀이로 익혀요', uses: 9, url: 'app-window.html' },
-    { n: '낱말 퀴즈', e: '❓', c: 5, k: 'game', d: '빈칸 낱말을 맞히는 퀴즈 게임', uses: 6, isNew: true, sample: true, url: 'app-window.html' },
-    { n: '구구단 달리기', e: '🏃', c: 7, k: 'game', d: '구구단을 풀며 결승선까지', uses: 4, sample: true, url: 'app-window.html' },
-    { n: '출석 체크', e: '✅', c: 2, k: 'class', d: '아침 출석과 기분을 한 번에', uses: 15, sample: true, url: 'app-window.html' },
-    { n: '자리 바꾸기', e: '🪑', c: 6, k: 'class', d: '규칙에 맞춰 자리를 무작위로', uses: 3, sample: true, url: 'app-window.html' },
-    { n: '모둠 나누기', e: '🧩', c: 10, k: 'class', d: '인원과 조건으로 모둠 편성', uses: 5, isNew: true, sample: true, url: 'app-window.html' },
-    { n: '수업 타이머', e: '⏱️', c: 8, k: 'class', d: '큰 화면용 활동 타이머', uses: 12, sample: true, url: 'app-window.html' },
-    { n: '가정통신 알림', e: '📢', c: 9, k: 'work', d: '안내문을 만들고 확인을 모아요', uses: 2, sample: true, url: 'app-window.html' },
-    { n: '상담 기록', e: '📝', c: 5, k: 'work', d: '학생 상담 내용을 정리해요', uses: 1, sample: true, url: 'app-window.html' }
   ];
 
   var APPS = [];
@@ -232,5 +218,4 @@
     render: render,
     onLaunch: null
   };
-  if (box.hasAttribute('data-applist-demo')) window.SSAppList.set(DEMO_APPS);   /* 시안 확인용 */
 })();

@@ -79,15 +79,6 @@
   /* 자동 로그아웃: 20분 무조작 → 1분 전 경고 → 입장 화면으로 */
   SSIdle.start({ onLogout: function () { st.prev = null; SSUI.resetCode($('#code-form')); go('code'); } });
 
-  /* 시안 확인용 (배포 전에 지우기) */
-  $$('[data-go]').forEach(function (b) { b.addEventListener('click', function () { var v = b.getAttribute('data-go'); if (v === 'confirm' && !st.prev) st.prev = { cls: '3학년 2반', name: '김민준A' }; go(v); }); });
-  $$('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); go('name'); }); });
-  $$('[data-wait]').forEach(function (b) { b.addEventListener('click', function () { wait(b.getAttribute('data-wait')); }); });
-  $$('[data-err]').forEach(function (b) {
-    b.addEventListener('click', function () { var k = b.getAttribute('data-err'); var v = (k === 'roster' || k === 'homeroom') ? 'name' : 'code'; go(v); err(v, k); });
-  });
-  $('[data-idle]').addEventListener('click', function () { SSIdle.showNow(30); });
-
   /* QR 로 들어온 경우: ?code=… 가 있으면 ① 을 건너뛰어요. */
   var q = new URLSearchParams(location.search).get('code');
   setMode('auto');

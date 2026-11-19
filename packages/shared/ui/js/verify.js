@@ -54,17 +54,4 @@
   });
   $('[data-resend]').addEventListener('click', function () { toStep(1); send(); });
   $('[data-change-mail]').addEventListener('click', function () { show('', ''); toStep(1); mailInput.focus(); });
-
-  /* 시안 확인용: 상태 문구 바로 보기 (배포 전에 지우기) */
-  document.querySelectorAll('[data-demo-state]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var k = b.getAttribute('data-demo-state');
-      if (k === 'sending') { toStep(1); sendBtn.disabled = true; sendBtn.textContent = '보내는 중…'; show('', ''); }
-      else { sendBtn.disabled = false; sendBtn.textContent = '인증코드 보내기'; }
-      if (k === 'sent') { toStep(2); show('ok', '인증 코드를 보냈어요. 메일함을 확인해 주세요.'); }
-      if (k === 'wrong') { toStep(2); show('error', '코드가 맞지 않아요. 다시 확인해 주세요. (남은 기회 2번)'); }
-      if (k === 'locked') { toStep(2); show('error', '시도가 너무 많아요. 10분 뒤에 다시 해 주세요.'); }
-      if (k === 'domain') { toStep(1); mailInput.value = 'teacher@gmail.com'; show('error', '이 메일은 쓸 수 없어요. 학교·공무원 메일(@goedu.kr, @korea.kr 등)을 입력해 주세요.'); }
-    });
-  });
 })();

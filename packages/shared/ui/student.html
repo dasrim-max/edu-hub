@@ -12,7 +12,6 @@
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/app-styles.css">
   <link rel="stylesheet" href="css/student.css">
-  <link rel="stylesheet" href="css/demo.css">
 </head>
 <!-- 학생 화면은 교사의 화면 색상 선택과 상관없이 쌤허브 기본(C)을 써요. -->
 <body class="ss-student">
@@ -74,25 +73,6 @@
     <button class="ss-stu__opt" type="button" aria-pressed="false">④ 잘 모르겠어요</button>
     <button class="ss-stu__submit" type="button">제출</button>
   </section>
-
-  <details class="ss-demo" data-demo>
-    <summary>DEMO · 학생 화면 바꿔 보기</summary>
-    <p>단계</p>
-    <div class="row">
-      <button type="button" data-go="code">① 코드</button><button type="button" data-go="confirm">② 이전 학생</button><button type="button" data-go="name">③ 이름</button><button type="button" data-go="class">수업 중</button>
-    </div>
-    <p>이름 입력 방식</p>
-    <div class="row"><button type="button" data-mode="auto" aria-pressed="true">자동 (담임 반)</button><button type="button" data-mode="manual" aria-pressed="false">학생이 선택</button></div>
-    <p>대기·안내</p>
-    <div class="row"><button type="button" data-wait="off">수업 시간 아님</button><button type="button" data-wait="prep">활동 준비 중</button><button type="button" data-wait="no">참여 불가</button></div>
-    <p>오류 문구</p>
-    <div class="row">
-      <button type="button" data-err="roster">명단에 없음</button><button type="button" data-err="code">코드 무효</button><button type="button" data-err="many">시도 많음</button><button type="button" data-err="time">입장 시간 끝</button><button type="button" data-err="homeroom">담임 반 없음</button>
-    </div>
-    <p>자동 로그아웃</p>
-    <div class="row"><button type="button" data-idle>경고 바로 보기 (30초)</button></div>
-    <p>시안 코드: K7M2QX(수업 중) · WAIT01(수업 전) · END000(시간 끝). 명단: 김민준A, 이서연, 박지호</p>
-  </details>
 
   <script src="js/ui.js"></script>
   <script src="js/idle.js"></script>
