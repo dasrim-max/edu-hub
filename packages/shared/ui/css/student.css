@@ -1,0 +1,39 @@
+/* ==========================================================================
+   학생 화면 — student.css  (휴대폰 세로가 기본)
+   한 번에 하나만. 글자 20px 이상, 터치 영역 56px 이상, 스크롤 없이 한 화면.
+   수업 중에는 앱만 전체 화면이고 쌤허브 요소는 보이지 않아요.
+   ========================================================================== */
+.ss-student {
+  margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
+  background: var(--ss-bg) radial-gradient(var(--ss-dot) 2px, transparent 2.5px) 12px 20px / 48px 48px;
+  color: var(--ss-on-bg); font: 20px/1.5 var(--ss-font-body); word-break: keep-all;
+}
+.ss-student *, .ss-student *::before, .ss-student *::after { box-sizing: border-box; }
+.ss-student :is(h1, h2, p) { margin: 0; }
+.ss-stu__top { display: flex; align-items: center; height: 56px; padding: 0 max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px)); }
+.ss-stu__logo { font: 400 26px/1 var(--ss-font-display); }
+.ss-stu__view { flex: 1; width: 100%; max-width: 480px; margin: 0 auto; display: grid; align-content: center; gap: 20px;
+  padding: 16px max(20px, env(safe-area-inset-right, 0px)) 32px max(20px, env(safe-area-inset-left, 0px)); }
+.ss-stu__view h1 { font: 400 34px/1.2 var(--ss-font-display); }
+.ss-stu__sub { font-size: 18px; color: var(--ss-soft); }
+.ss-stu__label { display: block; margin-bottom: 6px; font-weight: 700; font-size: 16px; }
+.ss-stu__chips { display: flex; gap: 8px; }
+.ss-stu__chip { padding: 6px 14px; background: var(--ss-yellow); color: var(--ss-ink); border: var(--ss-bw) solid var(--ss-ink); font: 400 22px var(--ss-font-display); }
+.ss-stu__grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ss-stu__btns { display: grid; gap: 12px; }
+.ss-stu__big { font-size: 84px; line-height: 1; text-align: center; }
+.ss-stu__center { text-align: center; }
+.ss-student .ss-btn--lg { font-size: 22px; }
+.ss-student .ss-code__box { height: 64px; font-size: 34px; }
+.ss-student .ss-alert { font-size: 17px; }
+.ss-student .ss-input--lg, .ss-student .ss-select--lg { font-size: 20px; }
+
+/* 수업 중: 앱만 전체 화면 (여기서는 예시로 STYLE-Q4 설문 화면을 그려요) */
+.ss-stu__app { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 28px max(20px, env(safe-area-inset-right, 0px)) 24px max(20px, env(safe-area-inset-left, 0px));
+  background-color: var(--as-bg); background-image: var(--as-pat, none); background-size: var(--as-patsz, auto); color: var(--as-ink); font-family: var(--as-ff); }
+.ss-stu__app h1 { font: 700 28px/1.3 var(--as-fh); }
+.ss-stu__app small { font-weight: 700; opacity: .8; font-size: 16px; }
+.ss-stu__opt { display: block; width: 100%; min-height: 60px; padding: 0 16px; text-align: left; cursor: pointer;
+  background: var(--as-card); color: var(--as-ink); border: var(--as-bw) solid var(--as-bd); border-radius: var(--as-rad); box-shadow: var(--as-sh); font: 700 20px var(--as-ff); }
+.ss-stu__opt[aria-pressed="true"] { background: var(--as-acc2); color: var(--as-on2); }
+.ss-stu__submit { margin-top: auto; min-height: 60px; cursor: pointer; background: var(--as-acc); color: var(--as-on-acc); border: var(--as-bw) solid var(--as-bd); border-radius: var(--as-rad); box-shadow: var(--as-sh); font: 700 22px var(--as-fh); }

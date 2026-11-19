@@ -1,0 +1,445 @@
+/* ==========================================================================
+   쌤허브 앱 스타일 20가지 (app-styles.css)
+   - 앱 최상위 요소에 data-app-style="G4" 처럼 번호를 지정하면 돼요.
+   - 변수는 --as-* 로 정의하고, 마지막 블록이 공통 팝업 스킨(--pop-*)에 연결해 줘요.
+   - 번호 지정은 관리자 > 앱 등록 표의 "스타일 번호" 값을 그대로 쓰면 돼요.
+   - 글꼴은 Google Fonts 의 Black Han Sans, Gaegu, Gowun Batang, Gowun Dodum, Hi Melody, Jua 가 필요해요.
+   ========================================================================== */
+
+/* STYLE-Q1 퀴즈쇼 — 긴장감 있는 TV 퀴즈 프로그램. 진한 보라와 노랑. (어울림: 객관식 퀴즈 · 투표) */
+[data-app-style="Q1"] {
+  --as-bg: #1d1040;
+  --as-ink: #ffffff;
+  --as-card: #2f1c66;
+  --as-acc: #ffd23f;
+  --as-on-acc: #1d1040;
+  --as-acc2: #ff7ab6;
+  --as-on2: #1d1040;
+  --as-bd: #ffd23f;
+  --as-bw: 3px;
+  --as-rad: 0;
+  --as-sh: 4px 4px 0 #0a0420;
+  --as-ff: 'Noto Sans KR',sans-serif;
+  --as-fh: 'Do Hyeon','Noto Sans KR',sans-serif;
+}
+
+/* STYLE-Q2 시험지 — 줄 쳐진 종이와 빨간 색연필. 차분한 시험 분위기. (어울림: 확인 문제 · 서술형 설문) */
+[data-app-style="Q2"] {
+  --as-bg: #fffdf5;
+  --as-ink: #2b2b2b;
+  --as-card: #fffdf5;
+  --as-acc: #d33333;
+  --as-on-acc: #ffffff;
+  --as-acc2: #2f5fd6;
+  --as-on2: #ffffff;
+  --as-bd: #2b2b2b;
+  --as-bw: 2px;
+  --as-rad: 2px;
+  --as-sh: none;
+  --as-ff: 'Gowun Batang','Noto Sans KR',serif;
+  --as-fh: 'Gowun Batang','Noto Sans KR',serif;
+  --as-pat: repeating-linear-gradient(#fffdf5 0 27px,#d8e6ff 27px 28px);
+}
+
+/* STYLE-Q3 연습장 — 모눈종이에 파란 펜으로 쓴 손글씨 느낌. (어울림: 수학 · 과학 문제, 낱말 퀴즈) */
+[data-app-style="Q3"] {
+  --as-bg: #f4f7ff;
+  --as-ink: #1f3a8a;
+  --as-card: #ffffff;
+  --as-acc: #ff9f1c;
+  --as-on-acc: #1f1f1f;
+  --as-acc2: #2ec4b6;
+  --as-on2: #0d2b28;
+  --as-bd: #1f3a8a;
+  --as-bw: 2px;
+  --as-rad: 6px;
+  --as-sh: 2px 3px 0 rgba(31,58,138,.25);
+  --as-ff: 'Gaegu','Noto Sans KR',sans-serif;
+  --as-fh: 'Gaegu','Noto Sans KR',sans-serif;
+  --as-pat: linear-gradient(rgba(31,58,138,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(31,58,138,.12) 1px,transparent 1px);
+  --as-patsz: 20px 20px;
+}
+
+/* STYLE-Q4 깔끔 모던 — 흰 카드와 인디고. 교사 화면과 어울리는 단정한 스타일. (어울림: 설문 · 출석 · 의견 모으기) */
+[data-app-style="Q4"] {
+  --as-bg: #f6f7fb;
+  --as-ink: #22254a;
+  --as-card: #ffffff;
+  --as-acc: #5b5bd6;
+  --as-on-acc: #ffffff;
+  --as-acc2: #e8e9fb;
+  --as-on2: #22254a;
+  --as-bd: #e2e4f3;
+  --as-bw: 1px;
+  --as-rad: 14px;
+  --as-sh: 0 6px 18px rgba(34,37,74,.08);
+  --as-ff: 'Noto Sans KR',sans-serif;
+  --as-fh: 'Noto Sans KR',sans-serif;
+}
+
+/* STYLE-Q5 파스텔 노트 — 연분홍 다이어리에 보라 펜. 포근하고 다정한 느낌. (어울림: 소감 쓰기 · 마음 나누기 설문) */
+[data-app-style="Q5"] {
+  --as-bg: #fdf0f7;
+  --as-ink: #4a3a66;
+  --as-card: #ffffff;
+  --as-acc: #7a56e0;
+  --as-on-acc: #ffffff;
+  --as-acc2: #ffd9ec;
+  --as-on2: #4a3a66;
+  --as-bd: #4a3a66;
+  --as-bw: 2px;
+  --as-rad: 18px;
+  --as-sh: 3px 3px 0 #e6cfe6;
+  --as-ff: 'Gowun Dodum','Noto Sans KR',sans-serif;
+  --as-fh: 'Gowun Dodum','Noto Sans KR',sans-serif;
+  --as-pat: radial-gradient(#e7cfe6 1.5px,transparent 2px);
+  --as-patsz: 18px 18px;
+}
+
+/* STYLE-B1 스티커 메모 — 삐뚤게 붙인 파스텔 포스트잇. 가볍고 장난기 있는 느낌. (어울림: 아이디어 모으기 · 모둠 활동) */
+[data-app-style="B1"] {
+  --as-bg: #fff7d6;
+  --as-ink: #3b2f10;
+  --as-card: #fffdf0;
+  --as-acc: #ff7ab6;
+  --as-on-acc: #3b2f10;
+  --as-acc2: #ffd23f;
+  --as-on2: #3b2f10;
+  --as-bd: #3b2f10;
+  --as-bw: 2px;
+  --as-rad: 4px;
+  --as-sh: 0 6px 10px rgba(59,47,16,.18);
+  --as-ff: 'Hi Melody','Noto Sans KR',sans-serif;
+  --as-fh: 'Hi Melody','Noto Sans KR',sans-serif;
+  --as-barbg: #ffd23f;
+  --as-barink: #3b2f10;
+  --as-n1: #ffd0ee;
+  --as-n2: #c9f0ff;
+  --as-n3: #d6f6c4;
+  --as-n4: #ffffff;
+}
+
+/* STYLE-B2 칠판 아이디어 — 초록 칠판에 분필 점선. 교실 느낌이 가장 강해요. (어울림: 토론 · 브레인스토밍) */
+[data-app-style="B2"] {
+  --as-bg: #1f4d3f;
+  --as-ink: #f4fff9;
+  --as-card: #265a49;
+  --as-acc: #ffe27a;
+  --as-on-acc: #1f4d3f;
+  --as-acc2: #cfeee1;
+  --as-on2: #1f4d3f;
+  --as-bd: #cfeee1;
+  --as-bw: 2px;
+  --as-rad: 6px;
+  --as-sh: none;
+  --as-ff: 'Gaegu','Noto Sans KR',sans-serif;
+  --as-fh: 'Gaegu','Noto Sans KR',sans-serif;
+  --as-frame: 6px solid #8a5a2b;
+  --as-barbg: #1f4d3f;
+  --as-n1: transparent;
+  --as-n2: transparent;
+  --as-n3: transparent;
+  --as-n4: transparent;
+  --as-nbd: 2px dashed #cfeee1;
+  --as-r1: 0deg;
+  --as-r2: 0deg;
+  --as-r3: 0deg;
+  --as-r4: 0deg;
+}
+
+/* STYLE-B3 코르크 게시판 — 코르크 판에 압정으로 꽂은 종이. 따뜻하고 아날로그. (어울림: 우리 반 게시판 · 전시) */
+[data-app-style="B3"] {
+  --as-bg: #c79a62;
+  --as-ink: #3a2a14;
+  --as-card: #fffdf0;
+  --as-acc: #c93d36;
+  --as-on-acc: #ffffff;
+  --as-acc2: #ffd23f;
+  --as-on2: #3a2a14;
+  --as-bd: #3a2a14;
+  --as-bw: 2px;
+  --as-rad: 3px;
+  --as-sh: 2px 3px 0 rgba(58,42,20,.3);
+  --as-ff: 'Gowun Dodum','Noto Sans KR',sans-serif;
+  --as-fh: 'Gowun Dodum','Noto Sans KR',sans-serif;
+  --as-pat: radial-gradient(#b58650 2px,transparent 2.5px);
+  --as-patsz: 16px 16px;
+  --as-barbg: #8a5a2b;
+  --as-barink: #fff7e6;
+  --as-n1: #fffdf0;
+  --as-n2: #ffeab8;
+  --as-n3: #e1f3ff;
+  --as-n4: #ffe0e0;
+}
+
+/* STYLE-B4 화이트보드 마커 — 흰 보드에 색 마커로 쓴 글씨. 밝고 깨끗해요. (어울림: 모둠 정리 · 발표 준비) */
+[data-app-style="B4"] {
+  --as-bg: #ffffff;
+  --as-ink: #1c2b4a;
+  --as-card: #ffffff;
+  --as-acc: #1f6bdc;
+  --as-on-acc: #ffffff;
+  --as-acc2: #e8f0ff;
+  --as-on2: #1c2b4a;
+  --as-bd: #c8ccd4;
+  --as-bw: 2px;
+  --as-rad: 12px;
+  --as-sh: none;
+  --as-ff: 'Jua','Noto Sans KR',sans-serif;
+  --as-fh: 'Jua','Noto Sans KR',sans-serif;
+  --as-frame: 6px solid #c8ccd4;
+  --as-n1: #ffffff;
+  --as-n2: #ffffff;
+  --as-n3: #ffffff;
+  --as-n4: #ffffff;
+  --as-nbd: 2px solid #e0e3ea;
+  --as-m1: #d32f2f;
+  --as-m2: #1f6bdc;
+  --as-m3: #14804a;
+  --as-m4: #b25e00;
+  --as-r1: 0deg;
+  --as-r2: 0deg;
+  --as-r3: 0deg;
+  --as-r4: 0deg;
+}
+
+/* STYLE-B5 블루프린트 — 파란 설계도에 흰 선. 과학·실험 보고에 어울려요. (어울림: 실험 기록 · 설계 활동) */
+[data-app-style="B5"] {
+  --as-bg: #173d7a;
+  --as-ink: #e6f1ff;
+  --as-card: #1d4b92;
+  --as-acc: #ffe066;
+  --as-on-acc: #12306a;
+  --as-acc2: #7fd1ff;
+  --as-on2: #0b2552;
+  --as-bd: #cfe5ff;
+  --as-bw: 2px;
+  --as-rad: 0;
+  --as-sh: none;
+  --as-ff: 'Noto Sans KR',sans-serif;
+  --as-fh: 'Noto Sans KR',sans-serif;
+  --as-pat: linear-gradient(rgba(207,229,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(207,229,255,.16) 1px,transparent 1px);
+  --as-patsz: 20px 20px;
+  --as-barbg: #12306a;
+  --as-n1: transparent;
+  --as-n2: transparent;
+  --as-n3: transparent;
+  --as-n4: transparent;
+  --as-nbd: 2px solid #cfe5ff;
+  --as-r1: 0deg;
+  --as-r2: 0deg;
+  --as-r3: 0deg;
+  --as-r4: 0deg;
+}
+
+/* STYLE-B6 종이 콜라주 — 크래프트지에 오려 붙인 색종이. 손맛이 있어요. (어울림: 미술 · 모둠 포스터) */
+[data-app-style="B6"] {
+  --as-bg: #f3e9d2;
+  --as-ink: #2d2a26;
+  --as-card: #fffaf0;
+  --as-acc: #cc4125;
+  --as-on-acc: #ffffff;
+  --as-acc2: #ffd23f;
+  --as-on2: #2d2a26;
+  --as-bd: #2d2a26;
+  --as-bw: 2px;
+  --as-rad: 2px;
+  --as-sh: 3px 3px 0 rgba(45,42,38,.35);
+  --as-ff: 'Gowun Dodum','Noto Sans KR',sans-serif;
+  --as-fh: 'Gowun Dodum','Noto Sans KR',sans-serif;
+  --as-barbg: #ffd23f;
+  --as-n1: #ffb3a7;
+  --as-n2: #a8d8ea;
+  --as-n3: #ffe082;
+  --as-n4: #c5e1a5;
+  --as-r1: -4deg;
+  --as-r2: 3deg;
+  --as-r3: -2deg;
+  --as-r4: 4deg;
+}
+
+/* STYLE-G1 하늘 도트 — 맑은 하늘색과 두꺼운 도트 테두리. 쌤허브 셸과 가장 닮았어요. (어울림: 낱말 · 날씨 · 저학년 게임) */
+[data-app-style="G1"] {
+  --as-bg: #8fd3ff;
+  --as-ink: #1d1040;
+  --as-card: #ffffff;
+  --as-acc: #ffd23f;
+  --as-on-acc: #1d1040;
+  --as-acc2: #ff7ab6;
+  --as-on2: #1d1040;
+  --as-bd: #1d1040;
+  --as-bw: 4px;
+  --as-rad: 0;
+  --as-sh: 4px 4px 0 #1d1040;
+  --as-ff: 'Noto Sans KR',sans-serif;
+  --as-fh: 'Do Hyeon','Noto Sans KR',sans-serif;
+  --as-pat: radial-gradient(rgba(255,255,255,.55) 2px,transparent 2.5px);
+  --as-patsz: 28px 28px;
+}
+
+/* STYLE-G2 별밤 — 깊은 밤하늘과 금빛 별. 차분하게 집중하는 게임. (어울림: 암기 · 순서 맞추기 · 타이머 게임) */
+[data-app-style="G2"] {
+  --as-bg: #0f1236;
+  --as-ink: #ffffff;
+  --as-card: #1c2158;
+  --as-acc: #ffd23f;
+  --as-on-acc: #0f1236;
+  --as-acc2: #8fd3ff;
+  --as-on2: #0f1236;
+  --as-bd: #ffd23f;
+  --as-bw: 2px;
+  --as-rad: 14px;
+  --as-sh: 0 0 14px rgba(255,210,63,.3);
+  --as-ff: 'Noto Sans KR',sans-serif;
+  --as-fh: 'Do Hyeon','Noto Sans KR',sans-serif;
+  --as-pat: radial-gradient(#ffffff 1.2px,transparent 1.8px);
+  --as-patsz: 34px 34px;
+}
+
+/* STYLE-G3 정글 모험 — 나무 간판과 초록 숲. 굵고 힘 있는 제목 글꼴. (어울림: 탐험 · 미션형 게임) */
+[data-app-style="G3"] {
+  --as-bg: #2f7a4b;
+  --as-ink: #ffffff;
+  --as-card: #7a5230;
+  --as-acc: #ffd23f;
+  --as-on-acc: #3a2a10;
+  --as-acc2: #f2994a;
+  --as-on2: #3a2a10;
+  --as-bd: #4a3119;
+  --as-bw: 3px;
+  --as-rad: 10px;
+  --as-sh: 0 5px 0 #1b4a2d;
+  --as-ff: 'Noto Sans KR',sans-serif;
+  --as-fh: 'Black Han Sans','Noto Sans KR',sans-serif;
+}
+
+/* STYLE-G4 캔디 팝 — 말랑한 분홍과 민트, 큰 둥근 모서리. 저학년에 잘 맞아요. (어울림: 저학년 놀이 · 짝 맞추기) */
+[data-app-style="G4"] {
+  --as-bg: #ffe3f1;
+  --as-ink: #5a2a4a;
+  --as-card: #ffffff;
+  --as-acc: #ff6fae;
+  --as-on-acc: #4a1033;
+  --as-acc2: #7ee8d0;
+  --as-on2: #4a1033;
+  --as-bd: #5a2a4a;
+  --as-bw: 3px;
+  --as-rad: 26px;
+  --as-sh: 0 5px 0 #d78bb2;
+  --as-ff: 'Jua','Noto Sans KR',sans-serif;
+  --as-fh: 'Jua','Noto Sans KR',sans-serif;
+  --as-pat: radial-gradient(rgba(255,255,255,.8) 5px,transparent 6px);
+  --as-patsz: 40px 40px;
+}
+
+/* STYLE-G5 레트로 아케이드 — 검은 화면에 네온 분홍·하늘색 선. 고학년 대결 게임. (어울림: 점수 경쟁 · 속도 게임) */
+[data-app-style="G5"] {
+  --as-bg: #0b0b14;
+  --as-ink: #e8fbff;
+  --as-card: #14142a;
+  --as-acc: #ff2d95;
+  --as-on-acc: #0b0b14;
+  --as-acc2: #19e6ff;
+  --as-on2: #0b0b14;
+  --as-bd: #19e6ff;
+  --as-bw: 2px;
+  --as-rad: 0;
+  --as-sh: 0 0 12px rgba(25,230,255,.45);
+  --as-ff: 'Noto Sans KR',sans-serif;
+  --as-fh: 'Do Hyeon','Noto Sans KR',sans-serif;
+  --as-pat: linear-gradient(rgba(25,230,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(25,230,255,.12) 1px,transparent 1px);
+  --as-patsz: 24px 24px;
+  --as-tsh: 0 0 8px rgba(25,230,255,.7);
+}
+
+/* STYLE-G6 마법 학교 — 깊은 보라에 금색 장식. 이야기가 있는 퀴즈 게임. (어울림: 독서 · 역사 · 스토리형 게임) */
+[data-app-style="G6"] {
+  --as-bg: #2a1560;
+  --as-ink: #f6eeff;
+  --as-card: #3b2380;
+  --as-acc: #f5c542;
+  --as-on-acc: #2a1560;
+  --as-acc2: #b69cff;
+  --as-on2: #2a1560;
+  --as-bd: #f5c542;
+  --as-bw: 2px;
+  --as-rad: 12px;
+  --as-sh: 0 5px 0 #170a3a;
+  --as-ff: 'Gowun Batang','Noto Sans KR',serif;
+  --as-fh: 'Gowun Batang','Noto Sans KR',serif;
+  --as-pat: radial-gradient(rgba(245,197,66,.35) 1.5px,transparent 2px);
+  --as-patsz: 30px 30px;
+}
+
+/* STYLE-G7 우주 정거장 — 검은 우주에 주황·하늘색 신호등. 미션 느낌이 나요. (어울림: 과학 · 코딩 · 미션형 게임) */
+[data-app-style="G7"] {
+  --as-bg: #0a1020;
+  --as-ink: #e9f3ff;
+  --as-card: #131c33;
+  --as-acc: #ff8a3d;
+  --as-on-acc: #0a1020;
+  --as-acc2: #5ee0f0;
+  --as-on2: #0a1020;
+  --as-bd: #5ee0f0;
+  --as-bw: 2px;
+  --as-rad: 4px;
+  --as-sh: 0 0 10px rgba(94,224,240,.35);
+  --as-ff: 'Noto Sans KR',sans-serif;
+  --as-fh: 'Black Han Sans','Noto Sans KR',sans-serif;
+  --as-pat: radial-gradient(#ffffff 1.2px,transparent 1.8px);
+  --as-patsz: 40px 40px;
+}
+
+/* STYLE-G8 바닷속 — 맑은 물빛과 방울. 산호색 버튼이 통통 튀어요. (어울림: 생물 · 환경 · 저학년 게임) */
+[data-app-style="G8"] {
+  --as-bg: #bfeaf2;
+  --as-ink: #0d3b4a;
+  --as-card: #ffffff;
+  --as-acc: #ff7a59;
+  --as-on-acc: #3a1208;
+  --as-acc2: #ffe28a;
+  --as-on2: #0d3b4a;
+  --as-bd: #0d3b4a;
+  --as-bw: 3px;
+  --as-rad: 20px;
+  --as-sh: 0 5px 0 #6bb8c7;
+  --as-ff: 'Jua','Noto Sans KR',sans-serif;
+  --as-fh: 'Jua','Noto Sans KR',sans-serif;
+  --as-pat: radial-gradient(rgba(255,255,255,.7) 6px,transparent 7px);
+  --as-patsz: 46px 46px;
+}
+
+/* STYLE-G9 운동회 — 빨강·파랑 팀 색과 굵은 제목. 에너지가 넘쳐요. (어울림: 팀 대항 · 체육 · 퀴즈 대회) */
+[data-app-style="G9"] {
+  --as-bg: #fff4e0;
+  --as-ink: #1b2a4a;
+  --as-card: #ffffff;
+  --as-acc: #e53935;
+  --as-on-acc: #ffffff;
+  --as-acc2: #1565c0;
+  --as-on2: #ffffff;
+  --as-bd: #1b2a4a;
+  --as-bw: 3px;
+  --as-rad: 8px;
+  --as-sh: 3px 3px 0 #1b2a4a;
+  --as-ff: 'Noto Sans KR',sans-serif;
+  --as-fh: 'Black Han Sans','Noto Sans KR',sans-serif;
+  --as-pat: repeating-linear-gradient(45deg,#fff4e0 0 14px,#ffe8c2 14px 28px);
+}
+
+/* 앱 스타일 → 공통 팝업 스킨(학생 초대 창, 자동 로그아웃 경고) 연결 */
+[data-app-style] {
+  --pop-bg: var(--as-card);
+  --pop-ink: var(--as-ink);
+  --pop-head-bg: var(--as-acc);
+  --pop-head-ink: var(--as-on-acc);
+  --pop-foot-bg: var(--as-bg);
+  --pop-border: var(--as-bd);
+  --pop-bw: var(--as-bw);
+  --pop-radius: var(--as-rad);
+  --pop-shadow: var(--as-sh);
+  --pop-btn-bg: var(--as-acc2);
+  --pop-btn-ink: var(--as-on2);
+  --pop-font: var(--as-ff);
+  --pop-font-head: var(--as-fh);
+}

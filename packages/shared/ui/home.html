@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쌤허브 · 교사 홈</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Silkscreen:wght@400;700&display=swap">
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/home.css">
+</head>
+<body class="ss-home">
+
+  <!-- 공통 상단 바(전체형) + 진행 중 띠: 스크롤해도 따라와요 -->
+  <div class="ss-home__bar">
+    <header class="ss-topbar">
+      <a class="ss-topbar__logo" href="home.html">쌤허브</a>
+      <span class="ss-topbar__sp"></span>
+      <button class="ss-btn ss-btn--ghost ss-btn--sm ss-topbar__menu-btn" type="button" aria-expanded="false" aria-label="메뉴 열기">☰</button>
+      <nav class="ss-topbar__nav" aria-label="쌤허브 메뉴">
+        <a href="roster.html">학생 명단</a>
+        <a href="profile.html">내 정보</a>
+        <a href="#" data-ss-open="#palette">화면 색상</a>
+        <span class="ss-topbar__user" style="font-weight:700">박서윤</span>
+        <span class="ss-badge ss-badge--teacher">교사</span>
+        <a class="ss-btn ss-btn--ghost ss-btn--sm" href="index.html">로그아웃</a>
+      </nav>
+    </header>
+
+    <div class="ss-strip" id="strip-live" aria-live="polite">
+      <span class="ss-badge ss-badge--live">진행 중</span>
+      <b data-live-name>3교시 과학 · 소리의 성질</b>
+      <span class="ss-strip__now">지금 <span class="ss-icon ss-icon--xs" data-now-icon data-c="4">📌</span> <span data-now-name>보드</span></span>
+      <span class="ss-strip__sp"></span>
+      <button class="ss-btn ss-btn--sm" type="button" data-qr>QR</button>
+      <button class="ss-btn ss-btn--sm ss-btn--danger" type="button" data-end>수업 종료</button>
+    </div>
+    <div class="ss-strip ss-strip--idle" id="strip-idle" hidden>
+      <span class="ss-badge">쉬는 중</span>
+      <b style="color:var(--ss-ink)">진행 중인 수업이 없어요</b>
+      <span>수업 흐름의 활동 아이콘을 누르면 수업이 시작돼요</span>
+    </div>
+  </div>
+
+  <div class="ss-home__hello">
+    <small>박서윤 선생님</small>
+    <h1>오늘은 어떤 수업을 할까요?</h1>
+  </div>
+
+  <div class="ss-home__grid">
+    <div class="ss-home__col">
+
+      <!-- ① 내 수업 흐름 -->
+      <section class="ss-panel ss-panel--rel" aria-labelledby="h-flows">
+        <div class="ss-peek--home" aria-hidden="true"><img src="img/poses/girl-point.png" alt=""></div>
+        <div class="ss-panel__head"><h2 id="h-flows">내 수업 흐름</h2><a class="ss-btn ss-btn--sm ss-btn--yellow" href="flow-edit.html">+ 새 수업 흐름</a></div>
+        <div id="flows">
+          <article class="ss-flow ss-flow--live" data-flow="f1" data-title="3교시 과학 · 소리의 성질">
+            <div class="ss-flow__name"><b>3교시 과학 · 소리의 성질 <span class="ss-badge ss-badge--live" data-live-badge>진행 중</span></b><small>활동 4개 · 약 40분</small></div>
+            <div class="ss-flow__icons">
+              <button class="ss-icon ss-icon--xs" data-c="1" data-app="설문" aria-label="설문 활동">📋</button><s>›</s>
+              <button class="ss-icon ss-icon--xs ss-icon--now" data-c="4" data-app="보드" aria-label="보드 활동">📌</button><s>›</s>
+              <button class="ss-icon ss-icon--xs" data-c="3" data-app="날씨 게임" aria-label="날씨 게임 활동">🌦️</button><s>›</s>
+              <button class="ss-icon ss-icon--xs" data-c="1" data-app="설문" aria-label="설문 활동">📋</button>
+            </div>
+            <div class="ss-flow__actions">
+              <button class="ss-btn ss-btn--sm" type="button" data-qr>QR</button>
+              <button class="ss-btn ss-btn--sm ss-btn--danger" type="button" data-end data-when="live">수업 종료</button>
+              <span data-when="idle" hidden><button class="ss-btn ss-btn--sm" type="button">고치기</button> <button class="ss-btn ss-btn--sm" type="button">삭제</button></span>
+            </div>
+          </article>
+          <article class="ss-flow" data-flow="f2" data-title="1교시 국어 · 시 감상">
+            <div class="ss-flow__name"><b>1교시 국어 · 시 감상 <span class="ss-badge ss-badge--live" data-live-badge hidden>진행 중</span></b><small>활동 2개 · 약 20분</small></div>
+            <div class="ss-flow__icons">
+              <button class="ss-icon ss-icon--xs" data-c="4" data-app="보드" aria-label="보드 활동">📌</button><s>›</s>
+              <button class="ss-icon ss-icon--xs" data-c="1" data-app="설문" aria-label="설문 활동">📋</button>
+            </div>
+            <div class="ss-flow__actions">
+              <button class="ss-btn ss-btn--sm" type="button" data-qr>QR</button>
+              <button class="ss-btn ss-btn--sm ss-btn--danger" type="button" data-end data-when="live" hidden>수업 종료</button>
+              <span data-when="idle"><a class="ss-btn ss-btn--sm" href="flow-edit.html?id=f2">고치기</a> <button class="ss-btn ss-btn--sm" type="button">삭제</button></span>
+            </div>
+          </article>
+          <article class="ss-flow" data-flow="f3" data-title="금요일 복습 놀이">
+            <div class="ss-flow__name"><b>금요일 복습 놀이 <span class="ss-badge ss-badge--live" data-live-badge hidden>진행 중</span></b><small>활동 12개 · 약 1시간 10분</small></div>
+            <div class="ss-flow__icons">
+              <button class="ss-icon ss-icon--xs" data-c="1" data-app="설문" aria-label="설문 활동">📋</button><s>›</s><button class="ss-icon ss-icon--xs" data-c="3" data-app="날씨 게임" aria-label="날씨 게임 활동">🌦️</button><s>›</s>
+              <button class="ss-icon ss-icon--xs" data-c="4" data-app="보드" aria-label="보드 활동">📌</button><s>›</s><button class="ss-icon ss-icon--xs" data-c="1" data-app="설문" aria-label="설문 활동">📋</button><s>›</s>
+              <button class="ss-icon ss-icon--xs" data-c="3" data-app="날씨 게임" aria-label="날씨 게임 활동">🌦️</button><s>›</s><button class="ss-icon ss-icon--xs" data-c="4" data-app="보드" aria-label="보드 활동">📌</button><s>›</s>
+              <button class="ss-icon ss-icon--xs" data-c="1" data-app="설문" aria-label="설문 활동">📋</button><s>›</s><button class="ss-icon ss-icon--xs" data-c="3" data-app="날씨 게임" aria-label="날씨 게임 활동">🌦️</button><s>›</s>
+              <button class="ss-icon ss-icon--xs" data-c="4" data-app="보드" aria-label="보드 활동">📌</button><s>›</s><button class="ss-icon ss-icon--xs" data-c="1" data-app="설문" aria-label="설문 활동">📋</button><s>›</s>
+              <button class="ss-icon ss-icon--xs" data-c="3" data-app="날씨 게임" aria-label="날씨 게임 활동">🌦️</button><s>›</s><button class="ss-icon ss-icon--xs" data-c="4" data-app="보드" aria-label="보드 활동">📌</button>
+            </div>
+            <div class="ss-flow__actions">
+              <button class="ss-btn ss-btn--sm" type="button" data-qr>QR</button>
+              <button class="ss-btn ss-btn--sm ss-btn--danger" type="button" data-end data-when="live" hidden>수업 종료</button>
+              <span data-when="idle"><a class="ss-btn ss-btn--sm" href="flow-edit.html?id=f2">고치기</a> <button class="ss-btn ss-btn--sm" type="button">삭제</button></span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ② 최근 사용한 앱: "분류 타일"·"분류별 선반" 방식에서만 보여요. 기본(빠른 시작) 방식에서는 위쪽 빠른 시작 카드가 이 역할을 해요.
+           기록이 없으면 이 칸 전체를 숨겨요. -->
+      <section class="ss-panel ss-home__recent" aria-labelledby="h-recent">
+        <div class="ss-panel__head"><h2 id="h-recent">최근 사용한 앱</h2><span style="font-size:12px;color:var(--ss-mut)">최대 8개 · 기록이 없으면 이 칸은 숨겨요</span></div>
+        <div class="ss-panel__body"><div class="ss-apptiles">
+          <a class="ss-apptile" href="#"><span class="ss-icon" data-c="4">📌</span>보드</a>
+          <a class="ss-apptile" href="#"><span class="ss-icon" data-c="1">📋</span>설문</a>
+          <a class="ss-apptile" href="#"><span class="ss-icon" data-c="3">🌦️</span>날씨 게임</a>
+        </div></div>
+      </section>
+
+      <!-- ③ 앱 목록: 교사가 내 정보에서 고른 방식(quick · tiles · shelf)으로 js/applist.js 가 그려요. -->
+      <section class="ss-panel" aria-labelledby="h-apps">
+        <div class="ss-panel__head"><h2 id="h-apps">앱 목록</h2><a class="ss-al__switch" href="profile.html#home-layout">보기 방식 바꾸기</a></div>
+        <div class="ss-panel__body" data-applist></div>
+      </section>
+    </div>
+
+    <!-- ④ 내가 만든 활동 (넓은 화면에서 스크롤해도 고정) -->
+    <aside class="ss-home__side">
+      <section class="ss-panel" aria-labelledby="h-acts">
+        <div class="ss-panel__head"><h2 id="h-acts">내가 만든 활동</h2></div>
+        <div class="ss-home__split">
+          <select class="ss-select" aria-label="분류"><option>학습용 앱</option><option>학습용 게임</option></select>
+          <select class="ss-select" aria-label="앱"><option>전체 앱</option><option>설문</option><option>보드</option></select>
+        </div>
+        <ul>
+          <li class="ss-row"><span class="ss-icon ss-icon--sm" data-c="4">📌</span><div class="ss-row__text"><b>모둠 아이디어 보드</b><small>보드 · 12분 전</small></div></li>
+          <li class="ss-row"><span class="ss-icon ss-icon--sm" data-c="1">📋</span><div class="ss-row__text"><b>소리의 성질 확인 문제</b><small>설문 · 1시간 전</small></div></li>
+          <li class="ss-row"><span class="ss-icon ss-icon--sm" data-c="3">🌦️</span><div class="ss-row__text"><b>날씨 낱말 게임</b><small>날씨 게임 · 어제</small></div></li>
+          <li class="ss-row"><span class="ss-icon ss-icon--sm" data-c="1">📋</span><div class="ss-row__text"><b>시 감상 소감</b><small>설문 · 2일 전</small></div></li>
+          <li class="ss-row"><span class="ss-icon ss-icon--sm" data-c="4">📌</span><div class="ss-row__text"><b>우리 반 규칙 정하기</b><small>보드 · 3일 전</small></div></li>
+        </ul>
+      </section>
+      <!-- 마스코트(장식): 지워도 레이아웃은 그대로예요 -->
+      <div class="ss-buddies" aria-hidden="true">
+        <img class="ss-buddy ss-buddy--clock" src="img/props/clock.png" alt="">
+        <img class="ss-buddy" src="img/poses/boy-glasses.png" alt="">
+        <img class="ss-buddy" src="img/poses/girl-tablet.png" alt="">
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===== 공통 팝업: 학생 초대 창 ===== -->
+  <div class="ss-scrim" id="invite" hidden role="dialog" aria-modal="true" aria-labelledby="invite-title">
+    <div class="ss-modal" style="width:min(100%,860px)">
+      <div class="ss-modal__head"><h2 id="invite-title">학생 초대</h2><span class="ss-badge ss-badge--on">사용 중</span></div>
+      <div class="ss-modal__body">
+        <div class="ss-alert">QR 하나로 모든 활동에 입장합니다.</div>
+        <div class="ss-invite">
+          <div class="ss-invite__main">
+            <div>
+              <label class="ss-label" for="invite-link">입장 링크</label>
+              <div style="display:flex;gap:6px"><input class="ss-input" id="invite-link" readonly value="https://ssaemhub.example/j/3f9a2c"><button class="ss-btn ss-btn--yellow" type="button" data-ss-copy="#invite-link" data-ss-label="복사">복사</button></div>
+            </div>
+            <div>
+              <span class="ss-label">참여 코드</span>
+              <div class="ss-code-big">K7M2QX</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><span style="font-size:13px;color:var(--ss-mut)">QR을 못 쓰는 기기는 코드로 들어와요.</span><button class="ss-btn ss-btn--sm" type="button">새로 만들기</button></div>
+            </div>
+            <div class="ss-invite__opts">
+              <div><span class="ss-label">반 입력 방식</span>
+                <label class="ss-check"><input type="radio" name="inv-mode" checked> 자동 (내 담임 반, 이름만)</label>
+                <label class="ss-check" style="margin-top:4px"><input type="radio" name="inv-mode"> 학생이 학년·반·이름 입력</label></div>
+              <div><label class="ss-label" for="inv-exp">유효 기간</label><select class="ss-select" id="inv-exp"><option>7일</option><option>1일</option><option>제한 없음</option></select></div>
+            </div>
+          </div>
+          <div><svg class="ss-invite__qr" data-ss-fakeqr="3f9a2c" aria-label="입장 QR (자리 표시)" shape-rendering="crispEdges"></svg><p style="font-size:12px;color:var(--ss-mut);margin-top:6px;text-align:center">QR 자리 표시 이미지예요.</p></div>
+        </div>
+      </div>
+      <div class="ss-modal__foot"><button class="ss-btn ss-btn--danger" type="button" style="margin-right:auto">링크 사용 중지</button><button class="ss-btn ss-btn--main" type="button" data-ss-close>닫기</button></div>
+    </div>
+  </div>
+
+  <!-- ===== 다른 수업을 시작할 때 확인 ===== -->
+  <div class="ss-scrim" id="switch" hidden role="dialog" aria-modal="true" aria-labelledby="switch-title">
+    <div class="ss-modal">
+      <div class="ss-modal__head"><h2 id="switch-title">수업을 바꿀까요?</h2></div>
+      <div class="ss-modal__body">
+        <p style="line-height:1.5">진행 중인 <b data-from></b> 수업이 끝나고 <b data-to></b>이 시작됩니다. 계속할까요?</p>
+        <div class="ss-alert">그 수업의 학생 화면은 "지금은 수업 시간이 아니에요"로 바뀌어요.</div>
+      </div>
+      <div class="ss-modal__foot"><button class="ss-btn" type="button" data-ss-close>취소</button><button class="ss-btn ss-btn--main" type="button" id="switch-go">계속하기</button></div>
+    </div>
+  </div>
+
+  <!-- ===== 화면 색상 선택 (내 정보 화면에도 같은 선택을 넣어요) ===== -->
+  <div class="ss-scrim" id="palette" hidden role="dialog" aria-modal="true" aria-labelledby="pal-title">
+    <div class="ss-modal">
+      <div class="ss-modal__head"><h2 id="pal-title">화면 색상</h2></div>
+      <div class="ss-modal__body">
+        <p style="font-size:14px">오래 봐도 편한 배경색을 골라 주세요. 선택은 내 계정에 저장돼요.</p>
+        <p class="ss-palopt__group">어두운 색</p><div class="ss-palopt"><label><input type="radio" name="pal" value="c"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#34493f"></i><i style="background:#283a32"></i><i style="background:#12241c"></i></span><b>C 이끼 녹색</b><small>기본 · 칠판처럼 차분해요</small></span></label><label><input type="radio" name="pal" value="a"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#38344f"></i><i style="background:#2a2740"></i><i style="background:#1a1730"></i></span><b>A 먼지 보라</b><small>보라 느낌이 남은 부드러운 색</small></span></label><label><input type="radio" name="pal" value="b"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#2f4358"></i><i style="background:#243547"></i><i style="background:#111e2b"></i></span><b>B 슬레이트 블루</b><small>차분하고 선명한 청회색</small></span></label></div>
+        <p class="ss-palopt__group">밝은 색</p><div class="ss-palopt"><label><input type="radio" name="pal" value="d"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#f3ecd6"></i><i style="background:#e9e0c4"></i><i style="background:#2a2418"></i></span><b>D 크림</b><small>따뜻하고 환한 종이 느낌</small></span></label><label><input type="radio" name="pal" value="e"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#d8efe3"></i><i style="background:#c5e4d4"></i><i style="background:#12301f"></i></span><b>E 연민트</b><small>맑고 산뜻한 연두빛</small></span></label><label><input type="radio" name="pal" value="f"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#d9e8f6"></i><i style="background:#c6dcf0"></i><i style="background:#14283d"></i></span><b>F 연하늘</b><small>시원하고 깨끗한 하늘빛</small></span></label></div>
+      </div>
+      <div class="ss-modal__foot"><button class="ss-btn ss-btn--main" type="button" data-ss-close>닫기</button></div>
+    </div>
+  </div>
+
+  <script src="js/ui.js"></script>
+  <script src="js/applist.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>

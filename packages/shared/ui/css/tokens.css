@@ -1,0 +1,102 @@
+/* ==========================================================================
+   쌤허브 디자인 토큰 (tokens.css)
+   - 기본 배경색은 C 이끼 녹색. <html data-ss-palette="a|b"> 로 A·B 선택.
+   - 앱은 이 파일 값을 그대로 쓰거나, app-styles.css 의 STYLE-번호로 덮어써요.
+   ========================================================================== */
+:root {
+  /* 배경·중립색 (팔레트 C 이끼 녹색: 기본) */
+  --ss-bg:      #34493f;
+  --ss-bg-2:    #283a32;
+  --ss-ink:     #12241c;
+  --ss-deep:    #0a1611;
+  --ss-cell:    #e8f0ea;
+  --ss-line:    #cfdfd4;
+  --ss-mut:     #4d6a58;
+  --ss-soft:    #d6e6db;
+  --ss-scrim:   rgba(10, 22, 17, .78);
+  --ss-paper:   #ffffff;
+  --ss-on-bg:   #ffffff;               /* 배경(--ss-bg) 위에 바로 놓이는 글자색 */
+  --ss-dot:     rgba(255, 255, 255, .2);/* 배경 점 무늬 색 */
+
+  /* 포인트색 (팔레트가 바뀌어도 그대로) */
+  --ss-yellow:  #ffd23f;
+  --ss-pink:    #ff7ab6;
+  --ss-mint:    #5eead4;
+  --ss-sky:     #8fd3ff;
+  --ss-lilac:   #c9b6ff;
+  --ss-danger:  #ff5d7a;
+  --ss-kakao:   #fee500;
+  --ss-on-kakao:#191919;
+
+  /* 앱 아이콘 배경 10가지: 모든 팔레트(어두운 C·A·B, 밝은 D·E·F)에서 같은 진한 색을 써요 (이모지가 모두 잘 보여요) */
+  --ss-icon-1:#f5a800; --ss-icon-2:#1fae91; --ss-icon-3:#e8509f; --ss-icon-4:#3b8fe0; --ss-icon-5:#8b6be0;
+  --ss-icon-6:#f27a3d; --ss-icon-7:#5cb33a; --ss-icon-8:#e8566a; --ss-icon-9:#c9993a; --ss-icon-10:#1fa7c4;
+
+  /* 글꼴: 한글은 Pretendard 계열, 제목은 Do Hyeon, 작은 영문 라벨만 Silkscreen */
+  --ss-font-body:    "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+  --ss-font-display: "Do Hyeon", "Pretendard", "Noto Sans KR", sans-serif;
+  --ss-font-pixel:   "Silkscreen", ui-monospace, monospace;
+
+  /* 모서리 · 테두리 · 그림자 (도트 스타일: 각진 모서리 + 두꺼운 테두리 + 딱딱한 그림자) */
+  --ss-radius:      0;
+  --ss-radius-pill: 999px;
+  --ss-bw:          3px;
+  --ss-bw-s:        2px;
+  --ss-shadow-btn:   0 3px 0 var(--ss-deep);
+  --ss-shadow-panel: 4px 4px 0 var(--ss-deep);
+  --ss-shadow-card:  8px 8px 0 var(--ss-ink);
+
+  /* 간격 (4px 기준) */
+  --ss-s1: 4px; --ss-s2: 8px; --ss-s3: 12px; --ss-s4: 16px; --ss-s5: 24px; --ss-s6: 32px; --ss-s7: 48px;
+
+  /* 반응형 기준: 480 / 720 / 1000px (CSS 에서는 이 값을 직접 써요) */
+
+  /* 공통 팝업 스킨 (앱이 이 변수만 바꿔 색·모서리·글꼴을 입힐 수 있어요) */
+  --pop-bg:       var(--ss-paper);
+  --pop-ink:      var(--ss-ink);
+  --pop-head-bg:  var(--ss-yellow);
+  --pop-head-ink: var(--ss-ink);
+  --pop-foot-bg:  var(--ss-cell);
+  --pop-border:   var(--ss-ink);
+  --pop-bw:       4px;
+  --pop-radius:   var(--ss-radius);
+  --pop-shadow:   var(--ss-shadow-card);
+  --pop-btn-bg:   var(--ss-ink);
+  --pop-btn-ink:  #ffffff;
+  --pop-font:     var(--ss-font-body);
+  --pop-font-head:var(--ss-font-display);
+
+  color-scheme: dark;
+}
+
+/* 교사가 "내 정보 > 화면 색상"에서 고르는 배경색 (6가지)
+   어두운 3가지: C 이끼 녹색(기본) · A 먼지 보라 · B 슬레이트 블루
+   밝은 3가지:   D 크림 · E 연민트 · F 연하늘
+   <html> 뿐 아니라 어느 요소에든 data-ss-palette 를 달면 그 안쪽만 바뀌어요. */
+[data-ss-palette="a"] { /* A 먼지 보라 */
+  --ss-bg:#38344f; --ss-bg-2:#2a2740; --ss-ink:#1a1730; --ss-deep:#0d0b1b;
+  --ss-cell:#ece9f5; --ss-line:#d3cfe6; --ss-mut:#53507a; --ss-soft:#dcd8ec; --ss-scrim:rgba(13,11,27,.78);
+}
+[data-ss-palette="b"] { /* B 슬레이트 블루 */
+  --ss-bg:#2f4358; --ss-bg-2:#243547; --ss-ink:#111e2b; --ss-deep:#09121a;
+  --ss-cell:#e6eef3; --ss-line:#cddae2; --ss-mut:#4a6272; --ss-soft:#d5e2ea; --ss-scrim:rgba(9,18,26,.78);
+}
+/* 밝은 팔레트: 배경 위 글자(--ss-on-bg)와 점 무늬(--ss-dot)가 짙은 색으로 바뀌어요. */
+[data-ss-palette="d"] { /* D 크림 */
+  --ss-bg:#f3ecd6; --ss-bg-2:#e9e0c4; --ss-ink:#2a2418; --ss-deep:#17130a;
+  --ss-cell:#f7f1de; --ss-line:#e3d9bb; --ss-mut:#6b5f3d; --ss-soft:#5c5233; --ss-scrim:rgba(23,19,10,.6);
+  --ss-on-bg:#2a2418; --ss-dot:rgba(42,36,24,.14);
+  color-scheme: light;
+}
+[data-ss-palette="e"] { /* E 연민트 */
+  --ss-bg:#d8efe3; --ss-bg-2:#c5e4d4; --ss-ink:#12301f; --ss-deep:#082015;
+  --ss-cell:#e6f5ec; --ss-line:#bfdccb; --ss-mut:#3f6a52; --ss-soft:#2f5a43; --ss-scrim:rgba(8,32,21,.6);
+  --ss-on-bg:#12301f; --ss-dot:rgba(18,48,31,.14);
+  color-scheme: light;
+}
+[data-ss-palette="f"] { /* F 연하늘 */
+  --ss-bg:#d9e8f6; --ss-bg-2:#c6dcf0; --ss-ink:#14283d; --ss-deep:#0a1626;
+  --ss-cell:#e7f0f9; --ss-line:#c4d6e8; --ss-mut:#44627f; --ss-soft:#34526f; --ss-scrim:rgba(10,22,38,.6);
+  --ss-on-bg:#14283d; --ss-dot:rgba(20,40,61,.14);
+  color-scheme: light;
+}

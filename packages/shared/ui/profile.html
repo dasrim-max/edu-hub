@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쌤허브 · 내 정보</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Silkscreen:wght@400;700&display=swap">
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/teacher.css">
+</head>
+<body class="ss-page">
+
+  <!-- 공통 상단 바(전체형) -->
+  <header class="ss-topbar">
+    <a class="ss-topbar__logo" href="home.html">쌤허브</a>
+    <span class="ss-topbar__app">내 정보</span>
+    <span class="ss-topbar__sp"></span>
+    <button class="ss-btn ss-btn--ghost ss-btn--sm ss-topbar__menu-btn" type="button" aria-expanded="false" aria-label="메뉴 열기">☰</button>
+    <nav class="ss-topbar__nav" aria-label="쌤허브 메뉴">
+      <a href="roster.html">학생 명단</a>
+      <a href="profile.html" aria-current="page">내 정보</a>
+      <span class="ss-topbar__user" style="font-weight:700">박서윤</span>
+      <span class="ss-badge ss-badge--teacher">교사</span>
+      <button class="ss-btn ss-btn--ghost ss-btn--sm" type="button">로그아웃</button>
+    </nav>
+  </header>
+
+  <main class="ss-page__main">
+    <h1 class="ss-page__title">내 정보</h1>
+
+    <!-- 기본 정보 -->
+    <section class="ss-panel" aria-labelledby="h-basic">
+      <div class="ss-panel__head"><h2 id="h-basic">기본 정보</h2></div>
+      <form class="ss-panel__body ss-stack" id="basic-form" novalidate>
+        <div>
+          <label class="ss-label" for="p-name">표시 이름</label>
+          <input class="ss-input" id="p-name" value="박서윤">
+        </div>
+        <div class="ss-grid2">
+          <div><label class="ss-label" for="p-grade">담임 학년</label>
+            <select class="ss-select" id="p-grade"><option>3학년</option><option>담임 아님</option></select></div>
+          <div><label class="ss-label" for="p-class">담임 반</label>
+            <select class="ss-select" id="p-class"><option>2반</option></select></div>
+        </div>
+        <p class="ss-hint">담임 반은 학생이 "자동" 방식으로 입장할 때 학년·반을 채우는 데 써요.</p>
+        <div class="ss-inline">
+          <button class="ss-btn ss-btn--main" type="submit">저장</button>
+          <a class="ss-link" href="roster.html">학생 명단으로 가기 →</a>
+        </div>
+      </form>
+    </section>
+
+    <!-- 화면 색상: 어두운 3가지 + 밝은 3가지. 고르면 바로 적용돼요. -->
+    <section class="ss-panel" aria-labelledby="h-color">
+      <div class="ss-panel__head"><h2 id="h-color">화면 색상</h2><span class="ss-badge">내 계정에 저장</span></div>
+      <div class="ss-panel__body ss-stack">
+        <p>오래 봐도 편한 배경색을 골라 주세요. 쌤허브 교사 화면 전체에 바로 적용돼요. 학생 화면과 앱에는 영향이 없어요.</p>
+        <p class="ss-palopt__group">어두운 색</p>
+        <div class="ss-palopt">
+          <label><input type="radio" name="pal" value="c"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#34493f"></i><i style="background:#283a32"></i><i style="background:#12241c"></i></span><b>C 이끼 녹색</b><small>기본 · 칠판처럼 차분해요</small></span></label>
+          <label><input type="radio" name="pal" value="a"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#38344f"></i><i style="background:#2a2740"></i><i style="background:#1a1730"></i></span><b>A 먼지 보라</b><small>보라 느낌이 남은 부드러운 색</small></span></label>
+          <label><input type="radio" name="pal" value="b"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#2f4358"></i><i style="background:#243547"></i><i style="background:#111e2b"></i></span><b>B 슬레이트 블루</b><small>차분하고 선명한 청회색</small></span></label>
+        </div>
+        <p class="ss-palopt__group">밝은 색</p>
+        <div class="ss-palopt">
+          <label><input type="radio" name="pal" value="d"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#f3ecd6"></i><i style="background:#e9e0c4"></i><i style="background:#2a2418"></i></span><b>D 크림</b><small>따뜻하고 환한 종이 느낌</small></span></label>
+          <label><input type="radio" name="pal" value="e"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#d8efe3"></i><i style="background:#c5e4d4"></i><i style="background:#12301f"></i></span><b>E 연민트</b><small>맑고 산뜻한 연두빛</small></span></label>
+          <label><input type="radio" name="pal" value="f"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#d9e8f6"></i><i style="background:#c6dcf0"></i><i style="background:#14283d"></i></span><b>F 연하늘</b><small>시원하고 깨끗한 하늘빛</small></span></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- 홈 화면 앱 목록 방식: 3가지 중 하나. 고르면 바로 저장돼요. -->
+    <section class="ss-panel" aria-labelledby="h-layout" id="home-layout">
+      <div class="ss-panel__head"><h2 id="h-layout">홈 화면 앱 목록</h2><span class="ss-badge">내 계정에 저장</span></div>
+      <div class="ss-panel__body ss-stack">
+        <p>교사 홈에서 앱 목록을 어떤 모습으로 볼지 골라 주세요. 언제든 바꿀 수 있어요.</p>
+        <div class="ss-layopt">
+          <label><input type="radio" name="home" value="quick"><span class="ss-layopt__card"><span class="ss-mini ss-mini--quick" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>빠른 시작 + 순위 목록</b><small>기본 · 자주 쓰는 앱 4개를 큰 카드로, 나머지는 쓴 순서대로 촘촘하게. "최근 사용한 앱" 칸이 여기에 합쳐져요.</small></span></label>
+          <label><input type="radio" name="home" value="tiles"><span class="ss-layopt__card"><span class="ss-mini ss-mini--tiles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>분류 타일 + 카드 격자</b><small>분류를 눌러 고르고, 카드마다 앱 설명이 보여요. 처음 쓰는 앱을 찾기 쉬워요.</small></span></label>
+          <label><input type="radio" name="home" value="shelf"><span class="ss-layopt__card"><span class="ss-mini ss-mini--shelf" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>분류별 선반</b><small>분류마다 한 줄. 마우스를 좌우로 움직이면 앱 줄이 따라 움직여요. 앱이 많아도 화면이 짧아요.</small></span></label>
+        </div>
+        <a class="ss-link" href="home.html">홈에서 확인하기 →</a>
+      </div>
+    </section>
+
+    <!-- 탈퇴 -->
+    <section class="ss-panel ss-panel--danger" aria-labelledby="h-leave">
+      <div class="ss-panel__head"><h2 id="h-leave">탈퇴</h2></div>
+      <div class="ss-panel__body ss-stack">
+        <div class="ss-alert ss-alert--error">탈퇴하면 계정, 학생 명단, 만든 활동, 올린 파일이 모두 삭제되고 되돌릴 수 없어요.</div>
+        <label class="ss-check"><input type="checkbox" id="leave-ok"> 내용을 확인했고 모두 삭제해도 괜찮아요</label>
+        <button class="ss-btn" type="button" id="leave-btn" disabled style="justify-self:start">탈퇴하기</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/ui.js"></script>
+  <script src="js/profile.js"></script>
+</body>
+</html>

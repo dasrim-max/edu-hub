@@ -1,0 +1,12 @@
+/* ==========================================================================
+   시안 확인용 패널 — demo.css  (배포 전에 이 파일과 js/demo-*.js, [data-demo] 블록을 지우세요)
+   화면 상태(오류, 대기, 경고 등)를 버튼으로 바꿔 볼 수 있게 해 주는 떠 있는 상자예요.
+   ========================================================================== */
+.ss-demo { position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 90;
+  width: min(300px, calc(100vw - 24px)); max-height: 70vh; overflow: auto; padding: 10px 12px;
+  background: #1b1b1b; color: #fff; border: 3px solid #ffd23f; box-shadow: 4px 4px 0 #000; font: 13px/1.4 "Noto Sans KR", system-ui, sans-serif; }
+.ss-demo summary { cursor: pointer; font: 700 12px "Silkscreen", monospace; letter-spacing: .06em; color: #ffd23f; }
+.ss-demo p { margin: 8px 0 4px; color: #ccc; font-size: 12px; }
+.ss-demo .row { display: flex; flex-wrap: wrap; gap: 4px; }
+.ss-demo button, .ss-demo select { font: inherit; font-size: 12px; padding: 4px 8px; border: 1px solid #777; background: #333; color: #fff; cursor: pointer; }
+.ss-demo button[aria-pressed="true"] { background: #ffd23f; color: #111; border-color: #ffd23f; }

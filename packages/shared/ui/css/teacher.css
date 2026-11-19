@@ -1,0 +1,38 @@
+/* ==========================================================================
+   교사 화면 공통 틀 — teacher.css
+   내 정보, 학생 명단, 수업 흐름 만들기, 관리자처럼 상단 바 + 패널로 된 교사 화면에서 같이 써요.
+   교사 화면이라 밀도를 높게(글자 14~15px, 촘촘한 표).
+   ========================================================================== */
+.ss-page { margin: 0; min-height: 100dvh; background: var(--ss-bg); color: var(--ss-on-bg); font: 15px/1.5 var(--ss-font-body); word-break: keep-all; }
+.ss-page *, .ss-page *::before, .ss-page *::after { box-sizing: border-box; }
+.ss-page :is(h1, h2, h3, p, ul, ol) { margin: 0; padding: 0; }
+.ss-page :is(ul, ol) { list-style: none; }
+.ss-page > .ss-topbar { position: sticky; top: 0; z-index: 30; }
+.ss-page__main { display: grid; gap: 18px; max-width: 760px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
+.ss-page__main--wide { max-width: 1280px; }
+.ss-page__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ss-page__title { font: 400 32px/1.2 var(--ss-font-display); }
+.ss-page__desc { margin-top: 4px; color: var(--ss-soft); font-size: 14px; }
+.ss-page .ss-stack { display: grid; gap: 12px; }
+.ss-page .ss-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ss-page .ss-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ss-page .ss-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.ss-page .ss-cols--side { grid-template-columns: 400px minmax(0, 1fr); }
+.ss-page .ss-inline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ss-page .ss-hint { font-size: 13px; color: var(--ss-mut); }
+.ss-page .ss-link { color: var(--ss-ink); font-size: 14px; font-weight: 700; }
+.ss-page .ss-panel--danger { border-color: var(--ss-danger); }
+.ss-page .ss-panel--danger .ss-panel__head { background: #ffd6de; }
+.ss-page .ss-palopt { grid-template-columns: repeat(3, 1fr); }
+.ss-page .ss-count { font-size: 12px; color: var(--ss-mut); font-weight: 400; }
+.ss-page .ss-num { display: grid; place-items: center; width: 26px; height: 26px; flex: none; background: var(--ss-ink); color: #fff; font: 400 15px var(--ss-font-display); }
+.ss-page .ss-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.ss-page .ss-table td .ss-input, .ss-page .ss-table td .ss-select { height: 28px; font-size: 13px; border-width: 2px; }
+
+@media (max-width: 1000px) {
+  .ss-page .ss-cols, .ss-page .ss-cols--side { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .ss-page .ss-palopt, .ss-page .ss-grid2 { grid-template-columns: 1fr; }
+  .ss-page__title { font-size: 26px; }
+}

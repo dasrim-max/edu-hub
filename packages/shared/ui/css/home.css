@@ -1,0 +1,166 @@
+/* ==========================================================================
+   교사 홈 전용 스타일 — home.css
+   홈은 수업을 시작하고 끝내는 조작 공간. 위에서 아래로 내 수업 흐름 → 최근 사용한 앱 → 앱 목록,
+   오른쪽 열은 내가 만든 활동(넓은 화면에서 스크롤해도 고정). 교사 화면이라 밀도를 높게.
+   ========================================================================== */
+.ss-home { margin: 0; min-height: 100dvh; background: var(--ss-bg); color: var(--ss-on-bg); font: 15px/1.5 var(--ss-font-body); word-break: keep-all; }
+.ss-home *, .ss-home *::before, .ss-home *::after { box-sizing: border-box; }
+.ss-home :is(h1, h2, h3, p, ul) { margin: 0; padding: 0; }
+.ss-home ul { list-style: none; }
+.ss-home__bar { position: sticky; top: 0; z-index: 30; }
+.ss-home__hello { max-width: 1360px; margin: 0 auto; padding: 22px 24px 4px; }
+.ss-home__hello small { color: var(--ss-soft); font-size: 14px; }
+.ss-home__hello h1 { font: 400 32px/1.2 var(--ss-font-display); }
+.ss-home__grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; max-width: 1360px; margin: 0 auto; padding: 16px 24px 40px; }
+.ss-home__col { display: grid; gap: 16px; min-width: 0; }
+.ss-home__side { position: sticky; top: 124px; }
+
+.ss-topbar__nav { display: flex; align-items: center; gap: 14px; }
+.ss-topbar .ss-badge { font-size: 12px; }
+
+/* 수업 흐름 줄 */
+.ss-flow { display: grid; grid-template-columns: 230px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 14px; border-bottom: 2px solid var(--ss-line); }
+.ss-flow:last-child { border-bottom: 0; }
+.ss-flow__name b { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 15px; line-height: 1.3; }
+.ss-flow__name small { color: var(--ss-mut); font-size: 12px; }
+.ss-flow__icons { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.ss-flow__icons button.ss-icon { padding: 0; cursor: pointer; font-family: inherit; }
+.ss-flow__icons s { color: var(--ss-mut); font-weight: 700; font-size: 12px; text-decoration: none; }
+.ss-flow__actions { display: flex; align-items: center; gap: 6px; }
+.ss-flow--live { background: #fff3b8; border-left: 8px solid var(--ss-pink); border-bottom-color: var(--ss-ink); }
+
+/* 앱 타일 */
+.ss-apptiles { display: flex; flex-wrap: wrap; gap: 14px; }
+.ss-apptile { position: relative; display: grid; justify-items: center; gap: 6px; width: 96px; padding: 0; border: 0; background: none; color: var(--ss-ink); font: 700 13px var(--ss-font-body); text-align: center; text-decoration: none; cursor: pointer; }
+.ss-apptile[data-tip]:hover::after, .ss-apptile[data-tip]:focus-visible::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 0; width: 210px; padding: 6px 10px;
+  background: var(--ss-ink); color: #fff; border: 2px solid #fff; font-weight: 500; font-size: 12px; text-align: left; z-index: 5;
+}
+.ss-home__hint { margin-top: 12px; font-size: 12px; color: var(--ss-mut); }
+.ss-home__tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ss-home__tools .ss-input { width: 170px; }
+.ss-home__split { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 14px 14px 8px; }
+
+/* 마스코트(장식): 수업 흐름 패널 위에서 내다보기 + 최근 앱 칸의 빈자리 */
+.ss-peek--home { position: absolute; right: 170px; top: -66px; width: 92px; height: 66px; overflow: hidden; pointer-events: none; }
+.ss-peek--home img { display: block; height: 150px; width: auto; }
+.ss-buddies { display: flex; align-items: flex-end; justify-content: center; gap: 14px; padding: 18px 0 0; border-bottom: 4px dotted var(--ss-dot); pointer-events: none; }
+.ss-buddy { height: 104px; width: auto; }
+.ss-buddy--clock { height: 54px; }
+.ss-panel--rel { position: relative; }
+
+/* ==========================================================================
+   앱 목록 3가지 방식 — <html data-ss-home="quick|tiles|shelf"> (내 정보에서 교사가 골라요, 기본 quick)
+   ========================================================================== */
+[data-ss-home="quick"] .ss-home__recent { display: none; }  /* 빠른 시작 카드가 최근 사용한 앱 역할 */
+.ss-al__switch { font-size: 13px; font-weight: 700; color: var(--ss-ink); }
+.ss-al__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ss-al__head h3 { margin: 0; font: 400 20px var(--ss-font-display); }
+.ss-al__note { font-size: 12px; color: var(--ss-mut); }
+.ss-al__tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ss-al__tools .ss-input { width: 190px; }
+.ss-al__tools .ss-select { width: 140px; }
+.ss-al__cat { display: inline-block; padding: 0 6px; border: 2px solid var(--ss-ink); background: var(--ss-cell); color: var(--ss-ink); font: 400 12px var(--ss-font-display); }
+.ss-al__new { display: inline-block; padding: 0 6px; background: var(--ss-pink); color: var(--ss-ink); border: 2px solid var(--ss-ink); font: 700 11px var(--ss-font-pixel); letter-spacing: .04em; }
+.ss-al__empty { grid-column: 1 / -1; }
+
+/* quick: 빠른 시작 카드 + 순위 목록 (기본) */
+.ss-al-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 12px 0 22px; }
+.ss-al-q { display: grid; grid-template-rows: auto 1fr auto; gap: 10px; min-height: 150px; padding: 14px; color: var(--ss-ink); border: 3px solid var(--ss-ink); box-shadow: 4px 4px 0 var(--ss-deep); }
+.ss-al-q__top { display: flex; gap: 10px; align-items: center; }
+.ss-al-q b { font: 400 20px/1.2 var(--ss-font-display); }
+.ss-al-q p { margin: 0; font-size: 13px; line-height: 1.45; }
+.ss-al-q__acts { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ss-al-q__hint { font: 700 11px var(--ss-font-pixel); letter-spacing: .04em; background: var(--ss-paper); border: 2px solid var(--ss-ink); padding: 1px 6px; }
+.ss-al-rank { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; margin: 12px 0 0; padding: 0; list-style: none; }
+.ss-al-r { display: grid; grid-template-columns: 34px auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; background: var(--ss-paper); color: var(--ss-ink); border: 3px solid var(--ss-ink); text-decoration: none; }
+.ss-al-r:hover { background: #fff8d6; }
+.ss-al-r__n { font: 400 30px/1 var(--ss-font-display); text-align: center; }
+.ss-al-r b { display: block; font-size: 15px; }
+.ss-al-r small { font-size: 12px; color: var(--ss-mut); }
+.ss-al-r__go { font: 400 18px var(--ss-font-display); }
+
+/* tiles: 분류 타일 + 카드 격자 */
+.ss-al-cats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 12px 0 18px; }
+.ss-al-catbtn { position: relative; display: grid; gap: 2px; align-content: end; min-height: 92px; padding: 12px; text-align: left; cursor: pointer; color: var(--ss-ink); border: 3px solid var(--ss-ink); box-shadow: 4px 4px 0 var(--ss-deep); overflow: hidden; font: inherit; }
+.ss-al-catbtn b { font: 400 20px var(--ss-font-display); }
+.ss-al-catbtn small { font-size: 12px; font-weight: 700; opacity: .85; }
+.ss-al-catbtn i { position: absolute; right: 8px; top: 6px; font-style: normal; font-size: 34px; line-height: 1; }
+.ss-al-catbtn[aria-pressed="true"] { outline: 4px solid var(--ss-yellow); outline-offset: 2px; transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ss-deep); }
+.ss-al-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+.ss-al-card { display: grid; grid-template-rows: auto 1fr auto; background: var(--ss-paper); color: var(--ss-ink); border: 3px solid var(--ss-ink); box-shadow: 4px 4px 0 var(--ss-deep); min-width: 0; }
+.ss-al-card__top { position: relative; display: grid; place-items: center; padding: 16px 0 12px; background: var(--ss-cell); border-bottom: 3px solid var(--ss-ink); }
+.ss-al-card__top .ss-al__new { position: absolute; left: 8px; top: 8px; }
+.ss-al-card__mid { display: grid; gap: 4px; padding: 10px 12px; }
+.ss-al-card__mid b { font-size: 16px; }
+.ss-al-card__mid p { margin: 0; font-size: 13px; color: var(--ss-mut); line-height: 1.45; }
+.ss-al-card__bot { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 12px 12px; }
+
+/* shelf: 분류별 선반 + 가로 넘기기 (마우스를 좌우로 움직이면 줄이 따라 움직여요) */
+.ss-al-shelf { display: grid; grid-template-columns: 220px minmax(0, 1fr); margin-top: 14px; background: var(--ss-paper); border: 3px solid var(--ss-ink); box-shadow: 4px 4px 0 var(--ss-deep); }
+.ss-al-shelf__info { display: grid; align-content: start; gap: 8px; padding: 16px; color: var(--ss-ink); border-right: 3px solid var(--ss-ink); }
+.ss-al-shelf__info i { font-style: normal; font-size: 40px; line-height: 1; }
+.ss-al-shelf__info b { font: 400 22px var(--ss-font-display); }
+.ss-al-shelf__info p { margin: 0; font-size: 13px; line-height: 1.5; }
+.ss-al-rail { position: relative; min-width: 0; }
+.ss-al-track { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 18px 56px 16px 16px; scrollbar-width: thin; }
+.ss-al-tile { position: relative; flex: 0 0 150px; scroll-snap-align: start; display: grid; justify-items: center; gap: 6px; padding: 12px 8px; text-align: center; color: var(--ss-ink); text-decoration: none; background: var(--ss-paper); border: 3px solid var(--ss-ink); transition: transform .15s; }
+.ss-al-tile:hover, .ss-al-tile:focus-visible { background: #fff8d6; transform: translateY(-3px); }
+.ss-al-tile b { font-size: 14px; }
+.ss-al-tile small { font-size: 12px; color: var(--ss-mut); line-height: 1.35; }
+.ss-al-tile .ss-al__new { position: absolute; left: -3px; top: -12px; }
+.ss-al-next { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+.ss-al-rail::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 40px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--ss-paper)); }
+.ss-al-rail.is-end::after { display: none; }
+@media (hover: hover) and (pointer: fine) { .ss-al-track { scroll-snap-type: none; } }
+@media (prefers-reduced-motion: reduce) { .ss-al-tile { transition: none; } .ss-al-tile:hover { transform: none; } }
+
+@media (max-width: 1000px) {
+  .ss-al-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ss-al-rank { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ss-al-cats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .ss-al-quick, .ss-al-rank { grid-template-columns: 1fr; }
+  .ss-al-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ss-al-shelf { grid-template-columns: 1fr; }
+  .ss-al-shelf__info { border-right: 0; border-bottom: 3px solid var(--ss-ink); }
+  .ss-al__tools .ss-input, .ss-al__tools .ss-select { width: 100%; }
+}
+
+/* 앱 목록에서 "수업 흐름으로 이동"했을 때 그 줄을 잠깐 강조 */
+@keyframes ss-found { 0%, 60% { box-shadow: inset 0 0 0 4px var(--ss-yellow); background-color: #fff3b8; } 100% { box-shadow: inset 0 0 0 0 var(--ss-yellow); } }
+.ss-flow.is-found { animation: ss-found 1.8s ease-out 1; }
+@media (prefers-reduced-motion: reduce) { .ss-flow.is-found { animation: none; box-shadow: inset 0 0 0 4px var(--ss-yellow); } }
+.ss-al__route { font-weight: 700; color: var(--ss-ink) !important; }
+.ss-al-pick { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ss-al-pick .ss-btn { width: 100%; justify-content: flex-start; min-height: 44px; }
+
+/* 학생 초대 창 안쪽 배치 */
+.ss-invite { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 18px; align-items: start; }
+.ss-invite__main { display: grid; gap: 14px; min-width: 0; }
+.ss-invite__opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ss-invite__qr { display: block; width: 250px; max-width: 100%; height: auto; aspect-ratio: 1; padding: 10px; background: #fff; border: var(--ss-bw) solid var(--ss-ink); }
+
+@media (max-width: 720px) {
+  .ss-invite { grid-template-columns: 1fr; }
+  .ss-invite__qr { margin: 0 auto; }
+  .ss-invite__opts { grid-template-columns: 1fr; }
+}
+@media (max-width: 1000px) {
+  .ss-home__grid { grid-template-columns: 1fr; }
+  .ss-home__side { position: static; }
+  .ss-flow { grid-template-columns: 1fr; }
+  .ss-peek--home, .ss-buddies { display: none; }
+}
+@media (max-width: 720px) {
+  .ss-home__hello { padding: 16px 16px 0; }
+  .ss-home__hello h1 { font-size: 26px; }
+  .ss-home__grid { padding: 12px 16px 32px; }
+  .ss-topbar { flex-wrap: wrap; height: auto; min-height: 52px; padding: 8px 16px; row-gap: 8px; }
+  .ss-topbar__menu-btn { display: inline-flex; }
+  .ss-topbar__nav { display: none; width: 100%; flex-wrap: wrap; }
+  .ss-topbar.is-open .ss-topbar__nav { display: flex; }
+  .ss-topbar__user { display: none; }
+  .ss-strip { padding: 8px 16px; }
+}

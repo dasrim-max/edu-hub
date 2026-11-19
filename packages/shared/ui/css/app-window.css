@@ -1,0 +1,39 @@
+/* ==========================================================================
+   앱 창 예시 — app-window.css
+   교사가 활동 아이콘을 누르면 별도 창으로 열리는 앱 화면의 틀이에요.
+   쌤허브 메뉴 없이 앱 자체 메뉴(앱 이름 + 앱 전용 버튼)만 있어요. 앱 전용 버튼이 없으면 상단 줄 자체를 없애요.
+   색·글꼴·모서리는 data-app-style 번호의 --as-* 변수에서 와요 (css/app-styles.css).
+   ========================================================================== */
+.ss-appwin { margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
+  background-color: var(--as-bg, var(--ss-bg)); background-image: var(--as-pat, none); background-size: var(--as-patsz, auto);
+  color: var(--as-ink, var(--ss-on-bg)); font: 15px/1.5 var(--as-ff, var(--ss-font-body)); word-break: keep-all; }
+.ss-appwin *, .ss-appwin *::before, .ss-appwin *::after { box-sizing: border-box; }
+.ss-appwin :is(h1, h2, p) { margin: 0; }
+
+/* 앱 자체 메뉴(최소형 상단 바) */
+.ss-appbar { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px));
+  background: var(--as-barbg, var(--as-card, var(--ss-ink))); color: var(--as-barink, var(--as-ink, #fff));
+  border-bottom: var(--as-bw, 3px) solid var(--as-bd, var(--ss-ink)); font-family: var(--as-fh, var(--ss-font-display)); }
+.ss-appbar__name { font-size: 20px; }
+.ss-appbar__sp { flex: 1; }
+.ss-appbtn { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; cursor: pointer;
+  background: var(--as-acc, var(--ss-yellow)); color: var(--as-on-acc, var(--ss-ink));
+  border: var(--as-bw, 3px) solid var(--as-bd, var(--ss-ink)); border-radius: var(--as-rad, 0); box-shadow: var(--as-sh, none);
+  font: inherit; font-size: 16px; }
+.ss-appbtn--sub { background: var(--as-card, #fff); color: var(--as-ink, var(--ss-ink)); }
+
+/* 보드 예시 내용 */
+.ss-appwin__main { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 16px; align-content: start; }
+.ss-appwin__title { font: 400 30px/1.2 var(--as-fh, var(--ss-font-display)); }
+.ss-appwin__meta { opacity: .85; font-size: 14px; }
+.ss-notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 16px; }
+.ss-note { min-height: 120px; padding: 14px; font-weight: 700; font-size: 16px; line-height: 1.4;
+  color: var(--as-ink, var(--ss-ink)); border: var(--as-nbd, var(--as-bw, 2px) solid var(--as-bd, var(--ss-ink))); border-radius: var(--as-rad, 0); box-shadow: var(--as-sh, none); }
+.ss-note small { display: block; margin-top: 10px; font-weight: 400; font-size: 13px; opacity: .8; }
+.ss-note:nth-child(4n+1) { background: var(--as-n1, var(--as-card, #fff)); transform: rotate(var(--as-r1, 0deg)); }
+.ss-note:nth-child(4n+2) { background: var(--as-n2, var(--as-acc2, #fff)); transform: rotate(var(--as-r2, 0deg)); color: var(--as-m2, var(--as-on2, var(--as-ink))); }
+.ss-note:nth-child(4n+3) { background: var(--as-n3, var(--as-card, #fff)); transform: rotate(var(--as-r3, 0deg)); }
+.ss-note:nth-child(4n+4) { background: var(--as-n4, var(--as-card, #fff)); transform: rotate(var(--as-r4, 0deg)); }
+.ss-appwin__hint { font-size: 13px; opacity: .8; }
+
+@media (prefers-reduced-motion: reduce) { .ss-note { transform: none !important; } }

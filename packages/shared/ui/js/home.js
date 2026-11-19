@@ -1,0 +1,97 @@
+/* home.js — 교사 홈 동작(시안 수준). 실제 서비스에서는 아래 "개발 시" 주석 자리에 서버 호출을 연결하세요.
+   - 한 번에 하나의 수업 흐름만 진행해요(live 는 항상 0개 또는 1개).
+   - 수업 종료는 확인 창 없이 바로 끝내고, 5초 동안 되돌리기를 보여 줘요. */
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  var flows = $$('.ss-flow');
+  var stripLive = $('#strip-live'), stripIdle = $('#strip-idle');
+  var state = { live: 'f1', now: null };
+
+  function flowById(id) { return flows.filter(function (f) { return f.getAttribute('data-flow') === id; })[0]; }
+  function nowIcon(f) { return $('.ss-icon--now', f); }
+
+  function render() {
+    flows.forEach(function (f) {
+      var on = f.getAttribute('data-flow') === state.live;
+      f.classList.toggle('ss-flow--live', on);
+      $('[data-live-badge]', f).hidden = !on;
+      $$('[data-when="live"]', f).forEach(function (el) { el.hidden = !on; });
+      $$('[data-when="idle"]', f).forEach(function (el) { el.hidden = on; });
+      $$('.ss-icon', f).forEach(function (i) { if (!on) i.classList.remove('ss-icon--now'); });
+    });
+    var f = state.live ? flowById(state.live) : null;
+    stripLive.hidden = !f; stripIdle.hidden = !!f;
+    if (f) {
+      $('[data-live-name]', stripLive).textContent = f.getAttribute('data-title');
+      var n = nowIcon(f);
+      if (n) {
+        var ico = $('[data-now-icon]', stripLive);
+        ico.textContent = n.textContent; ico.setAttribute('data-c', n.getAttribute('data-c'));
+        $('[data-now-name]', stripLive).textContent = n.getAttribute('data-app');
+      }
+    }
+  }
+
+  function setLive(id, icon) {
+    state.live = id;
+    if (id) {
+      var f = flowById(id);
+      $$('.ss-icon', f).forEach(function (i) { i.classList.remove('ss-icon--now'); });
+      (icon || $('.ss-icon', f)).classList.add('ss-icon--now');
+    }
+    render();
+  }
+
+  /* 활동 아이콘: 진행 중이 아니면 그 활동부터 수업 시작, 다른 수업이 진행 중이면 확인 창 */
+  var pending = null;
+  $$('.ss-flow__icons .ss-icon').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var f = btn.closest('.ss-flow'), id = f.getAttribute('data-flow');
+      if (state.live === id) { setLive(id, btn); return; }      /* 같은 수업 안에서 활동 전환 */
+      if (state.live) {                                           /* 다른 수업이 진행 중 → 확인 */
+        pending = { id: id, icon: btn };
+        $('[data-from]', $('#switch')).textContent = "'" + flowById(state.live).getAttribute('data-title') + "'";
+        $('[data-to]', $('#switch')).textContent = "'" + f.getAttribute('data-title') + "'";
+        SSUI.openModal($('#switch'));
+        return;
+      }
+      setLive(id, btn);                                           /* 진행 중인 수업이 없으면 바로 시작 */
+      /* 개발 시: 이 자리에서 앱을 별도 창으로 열고 학생 화면을 그 활동으로 전환 */
+    });
+  });
+  $('#switch-go').addEventListener('click', function () {
+    SSUI.closeModal($('#switch'));
+    if (pending) { setLive(pending.id, pending.icon); pending = null; }
+  });
+
+  /* 수업 종료: 확인 창 없이 바로, 대신 5초 되돌리기 */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-end]');
+    if (!b || !state.live) return;
+    var prev = { id: state.live, icon: nowIcon(flowById(state.live)) };
+    state.live = null; render();
+    /* 개발 시: 여기서 수업 종료 요청을 서버에 보내세요. 되돌리기는 종료 취소 요청이에요. */
+    SSUI.toast('수업을 종료했어요', { action: '되돌리기 (5초)', timeout: 5000, onAction: function () { setLive(prev.id, prev.icon); } });
+  });
+
+  /* QR 버튼 → 학생 초대 창 */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-qr]');
+    if (!b) return;
+    var f = b.closest('.ss-flow'), title = f ? f.getAttribute('data-title') : $('[data-live-name]', stripLive).textContent;
+    $('#invite-title').textContent = title;
+    SSUI.openModal($('#invite'));
+  });
+
+  /* 화면 색상: 선택하면 바로 적용(SSTheme.set 안에서 서버 저장을 연결하세요) */
+  function syncPal() { $$('input[name="pal"]').forEach(function (r) { r.checked = r.value === SSTheme.get(); }); }
+  $$('input[name="pal"]').forEach(function (r) { r.addEventListener('change', function () { if (r.checked) SSTheme.set(r.value); }); });
+  document.addEventListener('ss:modal-open', function (e) { if (e.detail && e.detail.id === 'palette') syncPal(); });
+  document.addEventListener('ss:palette', syncPal);
+  syncPal();
+
+  render();
+})();

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쌤허브 · 학생 입장</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Silkscreen:wght@400;700&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/app-styles.css">
+  <link rel="stylesheet" href="css/student.css">
+  <link rel="stylesheet" href="css/demo.css">
+</head>
+<!-- 학생 화면은 교사의 화면 색상 선택과 상관없이 쌤허브 기본(C)을 써요. -->
+<body class="ss-student">
+
+  <header class="ss-stu__top" data-stu-top><span class="ss-stu__logo">쌤허브</span></header>
+
+  <!-- ① 참여 코드 입력 (QR 로 왔으면 건너뜀) -->
+  <section class="ss-stu__view" data-view="code" aria-labelledby="t-code">
+    <div><h1 id="t-code">참여 코드를<br>입력하세요</h1><p class="ss-stu__sub" style="margin-top:8px">선생님이 알려 준 6글자예요.</p></div>
+    <form data-ss-code data-ss-code-custom id="code-form" novalidate style="display:grid;gap:16px">
+      <div class="ss-code">
+        <span class="ss-code__box is-active"></span><span class="ss-code__box"></span><span class="ss-code__box"></span>
+        <span class="ss-code__box"></span><span class="ss-code__box"></span><span class="ss-code__box"></span>
+        <input name="code" maxlength="6" autocomplete="off" autocapitalize="characters" aria-label="참여 코드 6글자">
+      </div>
+      <div class="ss-alert ss-alert--error" role="alert" data-error hidden></div>
+      <button class="ss-btn ss-btn--main ss-btn--lg" type="submit">입장</button>
+    </form>
+  </section>
+
+  <!-- ② 같은 기기에 이전 학생이 있을 때 -->
+  <section class="ss-stu__view" data-view="confirm" hidden aria-labelledby="t-confirm">
+    <h1 id="t-confirm"><span data-prev-class>3학년 2반</span><br><span data-prev-name>김민준A</span> 학생이<br>맞나요?</h1>
+    <div class="ss-stu__btns">
+      <button class="ss-btn ss-btn--yellow ss-btn--lg" type="button" data-yes>네, 맞아요</button>
+      <button class="ss-btn ss-btn--lg" type="button" data-no>아니요, 다른 학생이에요</button>
+    </div>
+  </section>
+
+  <!-- ③ 이름 입력: 자동(담임 반 고정) / 학생이 학년·반 선택 -->
+  <section class="ss-stu__view" data-view="name" hidden aria-labelledby="t-name">
+    <h1 id="t-name" data-name-title>이름을<br>입력하세요</h1>
+    <form id="name-form" novalidate style="display:grid;gap:16px">
+      <div class="ss-stu__chips" data-auto><span class="ss-stu__chip">3학년</span><span class="ss-stu__chip">2반</span></div>
+      <div class="ss-stu__grid2" data-manual hidden>
+        <div><label class="ss-stu__label" for="s-grade">학년</label><select class="ss-select ss-select--lg" id="s-grade"><option value="3">3학년</option><option value="1">1학년</option><option value="2">2학년</option><option value="4">4학년</option><option value="5">5학년</option><option value="6">6학년</option></select></div>
+        <div><label class="ss-stu__label" for="s-class">반</label><select class="ss-select ss-select--lg" id="s-class"><option value="2">2반</option><option value="1">1반</option><option value="3">3반</option></select></div>
+      </div>
+      <div><label class="ss-stu__label" for="s-name">이름</label><input class="ss-input ss-input--lg" id="s-name" autocomplete="off" placeholder="이름"></div>
+      <div class="ss-alert ss-alert--error" role="alert" data-error hidden></div>
+      <button class="ss-btn ss-btn--main ss-btn--lg" type="submit">입장</button>
+    </form>
+  </section>
+
+  <!-- 대기·안내 3종 -->
+  <section class="ss-stu__view ss-stu__center" data-view="wait" hidden aria-live="polite">
+    <div class="ss-stu__big" data-wait-emoji aria-hidden="true">🌙</div>
+    <h1 data-wait-title>지금은 수업 시간이<br>아니에요</h1>
+    <p class="ss-stu__sub" data-wait-text>선생님이 수업을 시작하면 화면이 바뀌어요.</p>
+  </section>
+
+  <!-- 수업 중: 앱만 전체 화면. 쌤허브 요소 없음. (예시: 설문 앱, STYLE-Q4) -->
+  <section class="ss-stu__app" data-view="class" data-app-style="Q4" hidden>
+    <small>문제 2 / 5</small>
+    <h1>소리는 어떻게 전해질까요?</h1>
+    <button class="ss-stu__opt" type="button" aria-pressed="false">① 진동으로 전해져요</button>
+    <button class="ss-stu__opt" type="button" aria-pressed="false">② 빛과 함께 전해져요</button>
+    <button class="ss-stu__opt" type="button" aria-pressed="false">③ 바람으로만 전해져요</button>
+    <button class="ss-stu__opt" type="button" aria-pressed="false">④ 잘 모르겠어요</button>
+    <button class="ss-stu__submit" type="button">제출</button>
+  </section>
+
+  <details class="ss-demo" data-demo>
+    <summary>DEMO · 학생 화면 바꿔 보기</summary>
+    <p>단계</p>
+    <div class="row">
+      <button type="button" data-go="code">① 코드</button><button type="button" data-go="confirm">② 이전 학생</button><button type="button" data-go="name">③ 이름</button><button type="button" data-go="class">수업 중</button>
+    </div>
+    <p>이름 입력 방식</p>
+    <div class="row"><button type="button" data-mode="auto" aria-pressed="true">자동 (담임 반)</button><button type="button" data-mode="manual" aria-pressed="false">학생이 선택</button></div>
+    <p>대기·안내</p>
+    <div class="row"><button type="button" data-wait="off">수업 시간 아님</button><button type="button" data-wait="prep">활동 준비 중</button><button type="button" data-wait="no">참여 불가</button></div>
+    <p>오류 문구</p>
+    <div class="row">
+      <button type="button" data-err="roster">명단에 없음</button><button type="button" data-err="code">코드 무효</button><button type="button" data-err="many">시도 많음</button><button type="button" data-err="time">입장 시간 끝</button><button type="button" data-err="homeroom">담임 반 없음</button>
+    </div>
+    <p>자동 로그아웃</p>
+    <div class="row"><button type="button" data-idle>경고 바로 보기 (30초)</button></div>
+    <p>시안 코드: K7M2QX(수업 중) · WAIT01(수업 전) · END000(시간 끝). 명단: 김민준A, 이서연, 박지호</p>
+  </details>
+
+  <script src="js/ui.js"></script>
+  <script src="js/idle.js"></script>
+  <script src="js/student.js"></script>
+</body>
+</html>

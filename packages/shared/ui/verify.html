@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쌤허브 · 교사 인증</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Silkscreen:wght@400;700&display=swap">
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <link rel="stylesheet" href="css/demo.css">
+</head>
+<body class="ss-auth">
+  <header class="ss-auth__top"><a class="ss-auth__logo" href="index.html">쌤허브</a><span class="ss-auth__tag">TEACHER ONLY</span></header>
+
+  <main class="ss-auth__main">
+    <section class="ss-auth__card" aria-labelledby="verify-title">
+      <span class="ss-badge ss-auth__step" data-step-label>교사 인증 1 / 2</span>
+      <h1 id="verify-title">학교 메일로 인증하기</h1>
+      <p class="ss-auth__help">처음 한 번만 하면 돼요. 인증하면 모든 앱을 쓸 수 있어요.</p>
+
+      <!-- 상태 메시지: 발송 중 / 성공 / 코드 오류 / 시도 초과 / 허용되지 않는 메일 -->
+      <div class="ss-alert" role="status" data-status hidden></div>
+
+      <!-- 1단계: 메일 입력 -->
+      <form class="ss-auth__card-step" id="step-mail" novalidate style="display:grid;gap:12px">
+        <div>
+          <label class="ss-label" for="v-mail">학교·공무원 메일</label>
+          <input class="ss-input ss-input--lg" id="v-mail" type="email" inputmode="email" autocomplete="email" placeholder="name@goedu.kr">
+          <p class="ss-auth__small" style="margin-top:4px">@goedu.kr, @korea.kr, @○○.go.kr 메일만 쓸 수 있어요.</p>
+        </div>
+        <button class="ss-btn ss-btn--main ss-btn--lg" type="submit" data-send>인증코드 보내기</button>
+      </form>
+
+      <!-- 2단계: 6자리 코드 입력 -->
+      <form id="step-code" data-ss-code="digits" data-ss-code-custom novalidate hidden style="display:grid;gap:12px">
+        <p class="ss-auth__help"><b data-mail></b> 로 보낸 6자리 코드를 입력하세요.</p>
+        <div class="ss-code">
+          <span class="ss-code__box is-active"></span><span class="ss-code__box"></span><span class="ss-code__box"></span>
+          <span class="ss-code__box"></span><span class="ss-code__box"></span><span class="ss-code__box"></span>
+          <input name="code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" aria-label="인증 코드 6자리">
+        </div>
+        <button class="ss-btn ss-btn--main ss-btn--lg" type="submit" data-confirm>확인</button>
+        <div class="ss-auth__row">
+          <button class="ss-btn ss-btn--sm" type="button" data-resend>코드 다시 받기</button>
+          <button class="ss-btn ss-btn--sm" type="button" data-change-mail>메일 바꾸기</button>
+        </div>
+      </form>
+
+      <div class="ss-alert">코드는 10분 동안 유효해요. 메일이 오지 않으면 스팸함을 확인해 주세요.</div>
+      <div class="ss-auth__row" style="justify-content:space-between">
+        <a class="ss-btn ss-btn--sm" href="index.html">로그아웃</a>
+        <span class="ss-auth__small">시안에서는 코드 <b>123456</b> 이 맞는 코드예요.</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ss-auth__foot">교사 전용 서비스</footer>
+
+  <!-- 시안 확인용 (배포 전에 지우기) -->
+  <details class="ss-demo" data-demo>
+    <summary>DEMO · 상태 바꿔 보기</summary>
+    <p>상태 문구 5가지</p>
+    <div class="row">
+      <button type="button" data-demo-state="sending">발송 중</button>
+      <button type="button" data-demo-state="sent">성공</button>
+      <button type="button" data-demo-state="wrong">코드 오류</button>
+      <button type="button" data-demo-state="locked">시도 초과</button>
+      <button type="button" data-demo-state="domain">허용 안 되는 메일</button>
+    </div>
+  </details>
+
+  <script src="js/ui.js"></script>
+  <script src="js/verify.js"></script>
+</body>
+</html>

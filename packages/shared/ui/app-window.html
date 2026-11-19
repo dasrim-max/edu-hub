@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>보드 · 앱 창</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- 앱 스타일에 쓰이는 글꼴까지 함께 불러와요 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Hi+Melody&family=Jua&family=Silkscreen:wght@400;700&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/app-styles.css">
+  <link rel="stylesheet" href="css/app-window.css">
+  <link rel="stylesheet" href="css/demo.css">
+</head>
+<!-- 앱 스타일 번호는 관리자 > 앱 등록 표의 "스타일 번호" 값. 여기서는 보드 = STYLE-B1 -->
+<body class="ss-appwin" data-app-style="B1">
+
+  <!-- 앱 자체 메뉴: 쌤허브 메뉴(학생 명단·내 정보 등)는 넣지 않아요. 앱 전용 버튼이 없으면 이 줄 자체를 빼요. -->
+  <header class="ss-appbar" data-appbar>
+    <span class="ss-icon ss-icon--xs" data-c="4" aria-hidden="true">📌</span>
+    <span class="ss-appbar__name">보드</span>
+    <span class="ss-appbar__sp"></span>
+    <button class="ss-appbtn" type="button" data-ss-open="#invite">학생 초대</button>
+    <button class="ss-appbtn ss-appbtn--sub" type="button">결과 보기</button>
+  </header>
+
+  <main class="ss-appwin__main">
+    <div>
+      <h1 class="ss-appwin__title">우리 반 환경 캠페인</h1>
+      <p class="ss-appwin__meta">3교시 과학 · 학생 24명 참여 중 (예시)</p>
+    </div>
+    <div class="ss-notes">
+      <div class="ss-note">분리수거 포스터 만들기<small>김민준A</small></div>
+      <div class="ss-note">교실 식물 키우기<small>이서연</small></div>
+      <div class="ss-note">점심시간 독서 캠페인<small>박지호</small></div>
+      <div class="ss-note">쓰레기 줄이기 퀴즈<small>최하윤</small></div>
+      <div class="ss-note">우리 반 규칙 정하기<small>정우진</small></div>
+      <div class="ss-note">친구 칭찬 릴레이<small>한도윤</small></div>
+    </div>
+    <p class="ss-appwin__hint">다른 활동 아이콘을 누르면 이 창의 내용만 바뀌고, 창을 닫으면 이 앱이 끝나요.</p>
+  </main>
+
+  <!-- 공통 팝업: 학생 초대 창 (구성·문구 고정, 색·모서리·글꼴은 앱 스타일을 따라요) -->
+  <div class="ss-scrim" id="invite" hidden role="dialog" aria-modal="true" aria-labelledby="invite-title">
+    <div class="ss-modal" style="width:min(100%,560px)">
+      <div class="ss-modal__head"><h2 id="invite-title">우리 반 환경 캠페인</h2><span class="ss-badge ss-badge--on">사용 중</span></div>
+      <div class="ss-modal__body">
+        <div><label class="ss-label" for="invite-link" style="color:inherit">입장 링크</label>
+          <div style="display:flex;gap:6px"><input class="ss-input" id="invite-link" readonly value="https://ssaemhub.example/j/b1c2d3"><button class="ss-btn ss-btn--yellow" type="button" data-ss-copy="#invite-link" data-ss-label="복사">복사</button></div></div>
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:14px;align-items:center">
+          <div><span class="ss-label" style="color:inherit">참여 코드</span><div class="ss-code-big" style="font-size:44px">B1C2D3</div>
+            <p style="font-size:13px;margin-top:6px">QR을 못 쓰는 기기는 코드로 들어와요.</p></div>
+          <svg data-ss-fakeqr="b1c2d3" aria-label="입장 QR (자리 표시)" shape-rendering="crispEdges" style="width:180px;height:180px;background:#fff;padding:8px;border:3px solid var(--pop-border)"></svg>
+        </div>
+      </div>
+      <div class="ss-modal__foot"><button class="ss-btn" type="button" data-ss-close style="background:var(--pop-btn-bg);color:var(--pop-btn-ink)">닫기</button></div>
+    </div>
+  </div>
+
+  <details class="ss-demo" data-demo open>
+    <summary>DEMO · 앱 스타일 바꿔 보기</summary>
+    <p>스타일 번호</p>
+    <select data-demo-style aria-label="앱 스타일 번호"></select>
+    <p>상단 줄</p>
+    <div class="row"><button type="button" data-demo-bar aria-pressed="false">앱 전용 버튼 없음 (상단 줄 없애기)</button></div>
+    <p>공통 팝업</p>
+    <div class="row"><button type="button" data-ss-open="#invite">학생 초대 창 열기</button></div>
+  </details>
+
+  <script src="js/ui.js"></script>
+  <script>
+    /* 시안 확인용: 앱 스타일 번호 바꿔 보기 (배포 전에 지우기) */
+    (function () {
+      var S = ['Q1 퀴즈쇼','Q2 시험지','Q3 연습장','Q4 깔끔 모던','Q5 파스텔 노트','B1 스티커 메모','B2 칠판 아이디어','B3 코르크 게시판','B4 화이트보드 마커','B5 블루프린트','B6 종이 콜라주','G1 하늘 도트','G2 별밤','G3 정글 모험','G4 캔디 팝','G5 레트로 아케이드','G6 마법 학교','G7 우주 정거장','G8 바닷속','G9 운동회'];
+      var sel = document.querySelector('[data-demo-style]');
+      sel.innerHTML = S.map(function (s) { var id = s.split(' ')[0]; return '<option value="' + id + '"' + (id === 'B1' ? ' selected' : '') + '>STYLE-' + s + '</option>'; }).join('');
+      sel.addEventListener('change', function () { document.body.setAttribute('data-app-style', sel.value); });
+      var bar = document.querySelector('[data-demo-bar]');
+      bar.addEventListener('click', function () {
+        var off = bar.getAttribute('aria-pressed') !== 'true';
+        bar.setAttribute('aria-pressed', off ? 'true' : 'false');
+        document.querySelector('[data-appbar]').hidden = off;
+      });
+    })();
+  </script>
+</body>
+</html>
