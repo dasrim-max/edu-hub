@@ -67,3 +67,44 @@ export function fillTopbar(hub) {
   q("[data-logout]")?.addEventListener("click", () => hub.logout());
   return who;
 }
+
+/** 수업 흐름 학생 화면에 "바뀌었다"는 신호를 보낸다(학생 화면은 신호를 받으면 서버에서 상태를 다시 읽는다) */
+const flowChannels = new Map();
+export async function notifyFlow(hub, channelKey) {
+  if (!channelKey) return;
+  if (!flowChannels.has(channelKey)) {
+    const ch = hub.sb.channel(`flow-${channelKey}`);
+    const ready = new Promise((ok) => { ch.subscribe((s) => { if (s === "SUBSCRIBED") ok(); }); setTimeout(ok, 3000); });
+    flowChannels.set(channelKey, { ch, ready });
+  }
+  const { ch, ready } = flowChannels.get(channelKey);
+  await ready;
+  ch.send({ type: "broadcast", event: "switch", payload: {} }).catch(() => {});
+}
+
+/** 학생 명단·내 정보 화면의 진행 중 띠(#strip-live): 진행 중인 수업이 있을 때만 보이고, QR·수업 종료(5초 되돌리기)를 할 수 있다 */
+export async function mountLiveStrip(hub, openInvite) {
+  const strip = document.querySelector("#strip-live");
+  if (!strip) return;
+  const { data: f } = await hub.sb.from("lesson_flows")
+    .select("id,title,current_step,channel_key,lesson_flow_steps(position,app_slug,title)").eq("is_live", true).maybeSingle();
+  if (!f) return;
+  const st = (f.lesson_flow_steps || []).find((s) => s.position === f.current_step) || f.lesson_flow_steps?.[0];
+  let app = null;
+  if (st) { const r = await hub.sb.from("apps").select("slug,name,icon,color").eq("slug", st.app_slug).maybeSingle(); app = r.data || { slug: st.app_slug, name: st.app_slug }; }
+  strip.querySelector("[data-live-name]").textContent = f.title;
+  const ico = strip.querySelector("[data-now-icon]");
+  ico.textContent = app ? iconText(app) : ""; ico.setAttribute("data-c", app ? iconColor(app) : 1);
+  strip.querySelector("[data-now-name]").textContent = app ? app.name : "";
+  strip.hidden = false;
+  strip.querySelector("[data-qr]").onclick = () => openInvite(hub, { appSlug: "flow", contentId: f.id, title: f.title });
+  const setLive = async (live) => {
+    const r = await hub.sb.rpc("lesson_flow_set_live", { p_flow_id: f.id, p_live: live });
+    if (r.error) return false;
+    notifyFlow(hub, f.channel_key); strip.hidden = !live; return true;
+  };
+  strip.querySelector("[data-end]").onclick = async () => {
+    if (!(await setLive(false))) { SSUI.toast("수업을 끝내지 못했어요. 다시 시도해 주세요."); return; }
+    SSUI.toast("수업을 종료했어요", { action: "되돌리기 (5초)", timeout: 5000, onAction: async () => { if (!(await setLive(true))) SSUI.toast("되돌리지 못했어요. 홈에서 다시 시작해 주세요."); } });
+  };
+}

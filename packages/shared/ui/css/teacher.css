@@ -40,3 +40,17 @@
 /* ---- 실제 화면에서 쓰는 작은 보탬(인라인 스타일 대신) ---- */
 .ss-page .ss-page__err { margin-top: 8px; }
 .ss-page .ss-hint--pad { padding: 8px 14px; }
+.ss-page .ss-start { justify-self: start; }
+.ss-page .ss-file { padding-top: 4px; }
+.ss-page .ss-w-grade { width: 100px; }
+.ss-page .ss-w-class { width: 90px; }
+.ss-page .ss-col-manage { width: 150px; }
+.ss-page .ss-table--apps { min-width: 1320px; }
+.ss-page .ss-table--teachers { min-width: 900px; }
+.ss-page .ss-table--apps .ss-input, .ss-page .ss-table--apps .ss-select { min-width: 0; }
+.ss-page .ss-w-60 { width: 60px; } .ss-page .ss-w-90 { width: 90px; } .ss-page .ss-w-100 { width: 100px; }
+.ss-page .ss-w-120 { width: 120px; } .ss-page .ss-w-140 { width: 140px; } .ss-page .ss-w-190 { width: 190px; } .ss-page .ss-w-220 { width: 220px; }
+.ss-page tr.is-new { outline: 3px dashed var(--ss-ink); outline-offset: -3px; }
+.ss-page tr.is-dirty td:first-child { box-shadow: inset 4px 0 0 var(--ss-yellow); }
+/* 학생 명단·내 정보 화면의 진행 중 띠: 스크롤해도 상단 바와 함께 따라와요 */
+.ss-page__bar { position: sticky; top: 0; z-index: 20; }

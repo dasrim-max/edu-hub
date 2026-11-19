@@ -1,69 +1,127 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>내 정보</title>
-<style>
-  body{margin:0;font:16px/1.6 system-ui,sans-serif}
-  main{max-width:520px;margin:1.5rem auto;padding:0 16px}
-  label{display:block;margin:.8rem 0 .2rem}
-  input,select{font:inherit;padding:.5rem;border:1px solid #bbb;border-radius:8px;width:100%;box-sizing:border-box}
-  .two{display:flex;gap:.6rem}.two>div{flex:1}
-  section{border:1px solid #ddd;border-radius:12px;padding:1rem;margin:1rem 0}
-  #msg{min-height:1.5em}.ok{color:#0a7d3b}.ng{color:#b00020}
-</style>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쌤허브 · 내 정보</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Silkscreen:wght@400;700&display=swap">
+  <script src="/shared/ui/js/theme.js"></script>
+  <link rel="stylesheet" href="/shared/ui/css/tokens.css">
+  <link rel="stylesheet" href="/shared/ui/css/components.css">
+  <link rel="stylesheet" href="/shared/ui/css/teacher.css">
 </head>
-<body>
-<!-- 임시 화면: 6단계 포털 디자인으로 교체된다. 경로(/me.html)와 동작은 유지한다. -->
-<div id="bar"></div>
-<main>
-  <h1>내 정보</h1>
-  <section>
-    <label for="dn">표시 이름</label>
-    <input id="dn" maxlength="50">
-    <label>담임 학년·반 <span class="hub-muted">(학생이 링크로 들어올 때 "자동" 방식에 쓰입니다)</span></label>
-    <div class="two">
-      <div><select id="hg" aria-label="담임 학년"><option value="">담임 아님</option></select></div>
-      <div><select id="hc" aria-label="담임 반"><option value="">-</option></select></div>
+<body class="ss-page">
+
+  <!-- 공통 상단 바(전체형) -->
+  <div class="ss-page__bar">
+  <header class="ss-topbar">
+    <a class="ss-topbar__logo" href="/home.html">쌤허브</a>
+    <span class="ss-topbar__app">내 정보</span>
+    <span class="ss-topbar__sp"></span>
+    <button class="ss-btn ss-btn--ghost ss-btn--sm ss-topbar__menu-btn" type="button" aria-expanded="false" aria-label="메뉴 열기">☰</button>
+    <nav class="ss-topbar__nav" aria-label="쌤허브 메뉴">
+      <a href="/students.html">학생 명단</a><a href="/me.html" aria-current="page">내 정보</a><a href="/admin.html" data-admin-only hidden>관리자</a>
+      <span class="ss-topbar__user" data-user-name></span><span class="ss-badge ss-badge--teacher" data-role>교사</span>
+      <button class="ss-btn ss-btn--ghost ss-btn--sm" type="button" data-logout>로그아웃</button>
+    </nav>
+  </header>
+  <!-- 진행 중 띠: 진행 중인 수업이 있을 때만 보여요(/js/lib.js mountLiveStrip) -->
+  <div class="ss-strip" id="strip-live" aria-live="polite" hidden>
+    <span class="ss-badge ss-badge--live">진행 중</span>
+    <b data-live-name></b>
+    <span class="ss-strip__now">지금 <span class="ss-icon ss-icon--xs" data-now-icon aria-hidden="true"></span> <span data-now-name></span></span>
+    <span class="ss-strip__sp"></span>
+    <a class="ss-btn ss-btn--sm" href="/home.html">홈</a>
+    <button class="ss-btn ss-btn--sm" type="button" data-qr>QR</button>
+    <button class="ss-btn ss-btn--sm ss-btn--danger" type="button" data-end>수업 종료</button>
+  </div>
+  </div>
+
+  <main class="ss-page__main">
+    <h1 class="ss-page__title">내 정보</h1>
+
+    <!-- 기본 정보 -->
+    <section class="ss-panel" aria-labelledby="h-basic">
+      <div class="ss-panel__head"><h2 id="h-basic">기본 정보</h2></div>
+      <form class="ss-panel__body ss-stack" id="basic-form" novalidate>
+        <div>
+          <label class="ss-label" for="p-name">표시 이름</label>
+          <input class="ss-input" id="p-name" maxlength="50">
+        </div>
+        <div class="ss-grid2">
+          <div><label class="ss-label" for="p-grade">담임 학년</label>
+            <select class="ss-select" id="p-grade"></select></div>
+          <div><label class="ss-label" for="p-class">담임 반</label>
+            <select class="ss-select" id="p-class"></select></div>
+        </div>
+        <p class="ss-hint">담임 반은 학생이 "자동" 방식으로 입장할 때 학년·반을 채우는 데 써요.</p>
+        <div class="ss-inline">
+          <button class="ss-btn ss-btn--main" type="submit">저장</button>
+          <a class="ss-link" href="/students.html">학생 명단으로 가기 →</a>
+        </div>
+      </form>
+    </section>
+
+    <!-- 화면 색상: 어두운 3가지 + 밝은 3가지. 고르면 바로 적용돼요. -->
+    <section class="ss-panel" aria-labelledby="h-color">
+      <div class="ss-panel__head"><h2 id="h-color">화면 색상</h2><span class="ss-badge">내 계정에 저장</span></div>
+      <div class="ss-panel__body ss-stack">
+        <p>오래 봐도 편한 배경색을 골라 주세요. 쌤허브 교사 화면 전체에 바로 적용돼요. 학생 화면과 앱에는 영향이 없어요.</p>
+        <p class="ss-palopt__group">어두운 색</p>
+        <div class="ss-palopt">
+          <label><input type="radio" name="pal" value="c"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#34493f"></i><i style="background:#283a32"></i><i style="background:#12241c"></i></span><b>C 이끼 녹색</b><small>기본 · 칠판처럼 차분해요</small></span></label>
+          <label><input type="radio" name="pal" value="a"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#38344f"></i><i style="background:#2a2740"></i><i style="background:#1a1730"></i></span><b>A 먼지 보라</b><small>보라 느낌이 남은 부드러운 색</small></span></label>
+          <label><input type="radio" name="pal" value="b"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#2f4358"></i><i style="background:#243547"></i><i style="background:#111e2b"></i></span><b>B 슬레이트 블루</b><small>차분하고 선명한 청회색</small></span></label>
+        </div>
+        <p class="ss-palopt__group">밝은 색</p>
+        <div class="ss-palopt">
+          <label><input type="radio" name="pal" value="d"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#f3ecd6"></i><i style="background:#e9e0c4"></i><i style="background:#2a2418"></i></span><b>D 크림</b><small>따뜻하고 환한 종이 느낌</small></span></label>
+          <label><input type="radio" name="pal" value="e"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#d8efe3"></i><i style="background:#c5e4d4"></i><i style="background:#12301f"></i></span><b>E 연민트</b><small>맑고 산뜻한 연두빛</small></span></label>
+          <label><input type="radio" name="pal" value="f"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#d9e8f6"></i><i style="background:#c6dcf0"></i><i style="background:#14283d"></i></span><b>F 연하늘</b><small>시원하고 깨끗한 하늘빛</small></span></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- 홈 화면 앱 목록 방식: 3가지 중 하나. 고르면 바로 저장돼요. -->
+    <section class="ss-panel" aria-labelledby="h-layout" id="home-layout">
+      <div class="ss-panel__head"><h2 id="h-layout">홈 화면 앱 목록</h2><span class="ss-badge">내 계정에 저장</span></div>
+      <div class="ss-panel__body ss-stack">
+        <p>교사 홈에서 앱 목록을 어떤 모습으로 볼지 골라 주세요. 언제든 바꿀 수 있어요.</p>
+        <div class="ss-layopt">
+          <label><input type="radio" name="home" value="quick"><span class="ss-layopt__card"><span class="ss-mini ss-mini--quick" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>빠른 시작 + 순위 목록</b><small>기본 · 자주 쓰는 앱 4개를 큰 카드로, 나머지는 쓴 순서대로 촘촘하게. "최근 사용한 앱" 칸이 여기에 합쳐져요.</small></span></label>
+          <label><input type="radio" name="home" value="tiles"><span class="ss-layopt__card"><span class="ss-mini ss-mini--tiles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>분류 타일 + 카드 격자</b><small>분류를 눌러 고르고, 카드마다 앱 설명이 보여요. 처음 쓰는 앱을 찾기 쉬워요.</small></span></label>
+          <label><input type="radio" name="home" value="shelf"><span class="ss-layopt__card"><span class="ss-mini ss-mini--shelf" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>분류별 선반</b><small>분류마다 한 줄. 마우스를 좌우로 움직이면 앱 줄이 따라 움직여요. 앱이 많아도 화면이 짧아요.</small></span></label>
+        </div>
+        <a class="ss-link" href="/home.html">홈에서 확인하기 →</a>
+      </div>
+    </section>
+
+    <!-- 탈퇴 -->
+    <section class="ss-panel ss-panel--danger" aria-labelledby="h-leave">
+      <div class="ss-panel__head"><h2 id="h-leave">탈퇴</h2></div>
+      <div class="ss-panel__body ss-stack">
+        <div class="ss-alert ss-alert--error">탈퇴하면 계정, 학생 명단, 만든 활동, 올린 파일이 모두 삭제되고 되돌릴 수 없어요.</div>
+        <label class="ss-check"><input type="checkbox" id="leave-ok"> 내용을 확인했고 모두 삭제해도 괜찮아요</label>
+        <button class="ss-btn ss-start" type="button" id="leave-btn" disabled>탈퇴하기</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 탈퇴 마지막 확인 -->
+  <div class="ss-scrim" id="leave-confirm" hidden role="dialog" aria-modal="true" aria-labelledby="leave-title">
+    <div class="ss-modal">
+      <div class="ss-modal__head"><h2 id="leave-title">정말 탈퇴할까요?</h2></div>
+      <div class="ss-modal__body"><div class="ss-alert ss-alert--error">계정, 학생 명단, 만든 활동, 올린 파일이 모두 지워지고 되돌릴 수 없어요.</div>
+        <div class="ss-alert ss-alert--error" role="alert" data-leave-error hidden></div></div>
+      <div class="ss-modal__foot"><button class="ss-btn" type="button" data-ss-close>취소</button><button class="ss-btn ss-btn--danger" type="button" id="leave-go">탈퇴하기</button></div>
     </div>
-    <p><button id="save" class="hub-btn hub-primary" type="button">저장</button></p>
-    <p id="msg" role="status"></p>
-  </section>
-  <section>
-    <p><a href="/students.html">학생 명단 관리 →</a></p>
-  </section>
-  <section>
-    <h2 style="font-size:1.1em">탈퇴</h2>
-    <p class="hub-muted">계정과 학생 명단, 만든 활동, 올린 파일이 모두 지워지며 되돌릴 수 없습니다.</p>
-    <button id="del" class="hub-btn" type="button">탈퇴하기</button>
-  </section>
-</main>
-<script type="module">
-import { initHub, deleteAccount } from "/shared/index.js";
-const hub = await initHub({ appName: "내 정보", topbar: "#bar" });
-const $ = (id) => document.getElementById(id);
-for (let g = 1; g <= 6; g++) $("hg").append(new Option(`${g}학년`, g));
-for (let c = 1; c <= 30; c++) $("hc").append(new Option(`${c}반`, c));
-$("dn").value = hub.profile.display_name || "";
-$("hg").value = hub.profile.homeroom_grade ?? "";
-$("hc").value = hub.profile.homeroom_class ?? "";
-const say = (t, ok) => { $("msg").textContent = t; $("msg").className = ok ? "ok" : "ng"; };
-$("save").onclick = async () => {
-  const g = $("hg").value, c = $("hc").value;
-  if ((g === "") !== (c === "")) { say("담임 학년과 반을 함께 고르거나, 둘 다 비워 주세요."); return; }
-  const dn = $("dn").value.trim();
-  const { error } = await hub.sb.from("profiles").update({
-    display_name: dn || null, homeroom_grade: g === "" ? null : Number(g), homeroom_class: c === "" ? null : Number(c),
-  }).eq("id", hub.user.id);
-  say(error ? "저장하지 못했습니다." : "저장했습니다.", !error);
-};
-$("del").onclick = async () => {
-  if (prompt('정말 탈퇴하려면 "탈퇴"라고 입력해 주세요.') !== "탈퇴") return;
-  const r = await deleteAccount();
-  if (r.data.ok) { alert("탈퇴가 완료되었습니다."); await hub.sb.auth.signOut(); location.replace("/"); }
-  else say(r.data.message || "탈퇴하지 못했습니다.");
-};
-</script>
+  </div>
+
+  <script src="/shared/ui/js/ui.js"></script>
+  <script type="module" src="/js/me.js"></script>
 </body>
 </html>
