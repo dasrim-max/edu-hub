@@ -7,6 +7,7 @@ import { openInvite } from "./invite.js";
 import { startIdleLogout } from "./idle.js";
 import { recordActivity } from "./activity.js";
 import { isEmbedded, isLaunchedFromHub } from "./embed.js";
+import { syncTeacherPrefs } from "./prefs.js";
 
 /**
  * @param {object}  o
@@ -24,6 +25,7 @@ export async function initHub({ appName = "", topbar, admin = false, idle = fals
     recordActivity: (o) => recordActivity(hub, o),
   };
   if (topbar) hub.topbar = mountTopBar(topbar, { appName, hub });
+  syncTeacherPrefs(hub);   // 화면 색상·홈 앱 목록 방식: 계정 값을 적용하고, 바꾸면 계정에 저장(디자인 테마를 쓰는 화면만)
   // 수업 흐름 틀 안에서는 자동 로그아웃을 바깥 화면에 맡긴다
   if (idle && !isEmbedded()) hub.idle = startIdleLogout(hub, typeof idle === "object" ? idle : {});
   // 다른 탭에서 로그아웃하면 이 탭도 로그인 화면으로 간다

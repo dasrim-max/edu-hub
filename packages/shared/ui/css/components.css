@@ -143,6 +143,25 @@
 :where(.ss-code input) { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; font-size: 16px; text-transform: uppercase; cursor: text; }
 :where(.ss-code-big) { padding: 10px 0 10px .18em; text-align: center; letter-spacing: .18em; font: 400 54px/1 var(--ss-font-display); background: var(--ss-cell); border: var(--ss-bw) solid var(--ss-ink); color: var(--ss-ink); }
 
+/* ---- 학생 초대 창 (공통 팝업: 구성·문구 고정, 색·모서리·글꼴은 --pop-*) ---- */
+:where(.ss-modal--wide) { width: min(100%, 860px); }
+:where(.ss-modal__foot-start) { margin-right: auto; }
+:where(.ss-invite) { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 18px; align-items: start; }
+:where(.ss-invite__main) { display: grid; gap: 14px; min-width: 0; }
+:where(.ss-invite__opts) { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+:where(.ss-invite__opts .ss-check + .ss-check) { margin-top: 4px; }
+:where(.ss-invite__link) { display: flex; gap: 6px; }
+:where(.ss-invite__coderow) { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
+:where(.ss-invite__hint) { font-size: 13px; color: var(--ss-mut); }
+:where(.ss-invite__qr) { display: block; width: 250px; max-width: 100%; height: auto; aspect-ratio: 1; padding: 10px; background: #fff; border: var(--ss-bw) solid var(--ss-ink); }
+:where(.ss-invite__qr.is-off) { opacity: .25; }
+:where(.ss-invite__qrnote) { margin-top: 6px; font-size: 12px; color: var(--ss-mut); text-align: center; }
+@media (max-width: 720px) {
+  :where(.ss-invite) { grid-template-columns: 1fr; }
+  :where(.ss-invite__qr) { margin: 0 auto; }
+  :where(.ss-invite__opts) { grid-template-columns: 1fr; }
+}
+
 /* ---- 화면 색상 선택 카드 (내 정보 화면, 홈의 화면 색상 창에서 같이 써요) ---- */
 .ss-palopt { display: grid; gap: 10px; }
 .ss-palopt__group { margin: 4px 0 -2px; font: 700 12px var(--ss-font-pixel); letter-spacing: .08em; color: var(--pop-ink); }

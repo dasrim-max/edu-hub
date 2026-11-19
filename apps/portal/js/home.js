@@ -1,0 +1,267 @@
+// 교사 홈: 내 수업 흐름(시작·전환·종료·되돌리기, QR, 고치기, 삭제), 진행 중 띠, 최근 사용한 앱, 앱 목록, 내가 만든 활동.
+//  - 한 번에 하나의 수업 흐름만 진행한다(DB 가 보장). 활동 아이콘을 누르면 수업 시작, "수업 종료"는 확인 없이 + 5초 되돌리기.
+//  - 앱은 별도 창(같은 이름의 창 하나)에서 열고, 학생 화면 전환은 서버(lesson_flow_switch) + 실시간 신호로 알린다.
+//  - 교사가 입력한 글(수업 흐름·활동 제목)은 textContent 로만 넣는다.
+import { initHub, openInvite } from "/shared/index.js";
+import { CATEGORIES } from "/shared/config.js";
+import { h } from "/shared/ui.js";
+import { isSafeRelativePath } from "/shared/util.js";
+import { appLaunchUrl, openAppWindow, iconEl, iconColor, iconText, CAT_KEY, recordLaunch, timeAgo, fillTopbar } from "/js/lib.js";
+
+const $ = (s, r = document) => r.querySelector(s);
+const hub = await initHub({});            // 상단 바는 화면에 있는 디자인 상단 바를 쓴다
+
+/* ───────── 상단 바 · 인사 ───────── */
+$("[data-hello]").textContent = `${fillTopbar(hub)} 선생님`;
+
+/* ───────── 화면 색상 창(고르면 바로 적용 → 계정에 저장은 공통 모듈이 맡는다) ───────── */
+const palRadios = [...document.querySelectorAll('input[name="pal"]')];
+const syncPal = () => palRadios.forEach((r) => { r.checked = r.value === SSTheme.get(); });
+palRadios.forEach((r) => r.addEventListener("change", () => { if (r.checked) SSTheme.set(r.value); }));
+document.addEventListener("ss:modal-open", (e) => { if (e.detail?.id === "palette") syncPal(); });
+document.addEventListener("ss:palette", syncPal);
+syncPal();
+
+/* ───────── 데이터 ───────── */
+const [appsR, actsR, flowsR, usesR] = await Promise.all([
+  hub.sb.from("apps").select("slug,name,url,icon,color,description,category,sort_order,is_active").order("sort_order").order("name"),
+  hub.sb.from("activity_index").select("app_slug,content_id,title,url,last_used_at").order("last_used_at", { ascending: false }).limit(300),
+  hub.sb.from("lesson_flows").select("id,title,updated_at,is_live,current_step,channel_key,lesson_flow_steps(position,app_slug,content_id,title)")
+    .order("updated_at", { ascending: false }).limit(50),
+  hub.sb.rpc("my_app_uses_this_week"),
+]);
+if (appsR.error || actsR.error || flowsR.error) {
+  loadFailed();
+} else {
+  start(appsR.data, actsR.data, flowsR.data, usesR.error ? [] : usesR.data);
+}
+
+function loadFailed() {
+  const retry = () => h("div", { class: "ss-home__retry" },
+    h("div", { class: "ss-alert ss-alert--error", role: "alert", text: "목록을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요." }),
+    h("button", { class: "ss-btn ss-btn--main ss-btn--sm", type: "button", text: "다시 시도", onclick: () => location.reload() }));
+  $("#flows").replaceChildren(retry()); $("#flows").removeAttribute("aria-busy");
+  $("[data-applist]").replaceChildren(retry());
+  $("#acts").replaceChildren(h("li", { class: "ss-row" }, h("span", { class: "ss-home__note", text: "불러오지 못했어요." })));
+}
+
+function start(apps, acts, flows, uses) {
+  const bySlug = new Map(apps.map((a) => [a.slug, a]));
+  const actByKey = new Map(acts.map((a) => [`${a.app_slug}:${a.content_id}`, a]));
+  // 앱 목록·최근 앱에는 "보임" 앱만(수업 흐름 자신은 홈 위쪽 칸이 입구라 빼고, 주소가 이상한 앱도 뺀다)
+  const visible = apps.filter((a) => a.is_active && a.slug !== "flow" && (isSafeRelativePath(a.url) || /^https:\/\//.test(a.url)));
+  const useMap = new Map((uses || []).map((u) => [u.app_slug, Number(u.uses) || 0]));
+  flows.forEach((f) => f.lesson_flow_steps.sort((a, b) => a.position - b.position));
+
+  /* ───── 실시간 신호: 수업 흐름마다 채널 하나. 학생 화면은 신호를 받으면 서버에서 상태를 다시 읽는다 ───── */
+  const chans = new Map();
+  function channelFor(f) {
+    if (!chans.has(f.id)) {
+      const ch = hub.sb.channel(`flow-${f.channel_key}`);
+      const ready = new Promise((ok) => { ch.subscribe((s) => { if (s === "SUBSCRIBED") ok(); }); setTimeout(ok, 3000); });
+      chans.set(f.id, { ch, ready });
+    }
+    return chans.get(f.id);
+  }
+  async function notify(f) {
+    const { ch, ready } = channelFor(f);
+    await ready;
+    ch.send({ type: "broadcast", event: "switch", payload: {} }).catch(() => {});
+  }
+  const liveFlow = () => flows.find((f) => f.is_live) || null;
+  if (liveFlow()) channelFor(liveFlow());
+
+  /* ───── ① 내 수업 흐름 ───── */
+  const box = $("#flows");
+  box.removeAttribute("aria-busy");
+  const appOf = (st) => bySlug.get(st.app_slug) || { slug: st.app_slug, name: st.app_slug };
+
+  function flowRow(f) {
+    const steps = f.lesson_flow_steps;
+    const icons = steps.flatMap((st, i) => {
+      const app = appOf(st);
+      const btn = iconEl(app, { size: "xs", tag: "button", "data-app": app.name, "data-pos": st.position,
+        "aria-label": `${st.title} (${app.name})`, title: `${st.title} · ${f.is_live ? "학생 화면을 이 활동으로 바꾸고 앱을 열어요" : "이 활동부터 수업을 시작해요"}` });
+      if (f.is_live && st.position === f.current_step) btn.classList.add("ss-icon--now");
+      return i ? [h("s", { text: "›", "aria-hidden": "true" }), btn] : [btn];
+    });
+    const art = h("article", { class: "ss-flow" + (f.is_live ? " ss-flow--live" : ""), "data-flow": f.id, "data-title": f.title },
+      h("div", { class: "ss-flow__name" },
+        h("b", {}, f.title, " ", f.is_live && h("span", { class: "ss-badge ss-badge--live", text: "진행 중" })),
+        h("small", { text: `활동 ${steps.length}개 · ${timeAgo(f.updated_at)}` })),
+      h("div", { class: "ss-flow__icons" }, icons),
+      h("div", { class: "ss-flow__actions" },
+        h("button", { class: "ss-btn ss-btn--sm", type: "button", "data-qr": "", text: "QR" }),
+        f.is_live
+          ? h("button", { class: "ss-btn ss-btn--sm ss-btn--danger", type: "button", "data-end": "", text: "수업 종료" })
+          : [h("a", { class: "ss-btn ss-btn--sm", href: `/flow-edit.html?id=${f.id}`, text: "고치기" }), " ",
+             h("button", { class: "ss-btn ss-btn--sm", type: "button", "data-del": "", text: "삭제" })]));
+    return art;
+  }
+  function renderFlows() {
+    box.replaceChildren(...(flows.length ? flows.map(flowRow) : [h("div", { class: "ss-empty" },
+      h("b", { text: "아직 만든 수업 흐름이 없어요" }),
+      h("span", { text: "수업에 쓸 활동을 순서대로 이어 두면, 학생은 QR 한 번으로 들어와 선생님이 바꾸는 대로 따라와요." }),
+      h("a", { class: "ss-btn ss-btn--yellow ss-btn--sm", href: "/flow-edit.html", text: "+ 새 수업 흐름" }))]));
+    renderStrip();
+    SSAppList.render();           // 앱 목록의 "수업 흐름 N개 / 단독 실행"을 다시 센다
+  }
+
+  /* ───── 진행 중 띠(스크롤해도 고정) ───── */
+  const stripLive = $("#strip-live"), stripIdle = $("#strip-idle");
+  function renderStrip() {
+    const f = liveFlow();
+    stripLive.hidden = !f; stripIdle.hidden = !!f;
+    if (!f) return;
+    $("[data-live-name]", stripLive).textContent = f.title;
+    const st = f.lesson_flow_steps.find((s) => s.position === f.current_step) || f.lesson_flow_steps[0];
+    const app = st ? appOf(st) : null;
+    const ico = $("[data-now-icon]", stripLive);
+    ico.textContent = app ? iconText(app) : ""; ico.setAttribute("data-c", app ? iconColor(app) : 1);
+    $("[data-now-name]", stripLive).textContent = app ? app.name : "";
+    $("[data-now-name]", stripLive).title = st ? st.title : "";
+  }
+
+  /* ───── 수업 시작·전환 ───── */
+  const popupBlocked = () => SSUI.toast("브라우저가 앱 창을 막았어요. 주소창의 팝업 차단 표시를 눌러 이 사이트를 허용해 주세요.", { timeout: 9000 });
+  async function go(f, st) {
+    const app = bySlug.get(st.app_slug);
+    if (!app) { SSUI.toast("이 활동의 앱을 지금 쓸 수 없어요. 관리자에게 문의해 주세요."); return; }
+    // 창 열기는 누른 직후에만 허용되므로 서버 응답을 기다리기 전에 먼저 연다
+    if (!openAppWindow(appLaunchUrl(app, actByKey.get(`${st.app_slug}:${st.content_id}`)))) popupBlocked();
+    recordLaunch(hub, st.app_slug);
+    const before = liveFlow();
+    const r = await hub.sb.rpc("lesson_flow_switch", { p_flow_id: f.id, p_position: st.position });
+    if (r.error) { SSUI.toast("학생 화면을 바꾸지 못했어요. 다시 눌러 주세요."); return; }
+    if (before && before !== f) { before.is_live = false; notify(before); }   // 앞 수업의 학생 화면은 "수업 시간이 아니에요"
+    f.is_live = true; f.current_step = st.position;
+    notify(f);
+    renderFlows();
+  }
+  let pending = null;
+  const sw = $("#switch");
+  box.addEventListener("click", (e) => {
+    const icon = e.target.closest(".ss-flow__icons .ss-icon");
+    if (!icon) return;
+    const f = flows.find((x) => x.id === icon.closest(".ss-flow").dataset.flow);
+    const st = f.lesson_flow_steps.find((s) => String(s.position) === icon.dataset.pos);
+    const live = liveFlow();
+    if (live && live !== f) {                                   // 다른 수업이 진행 중 → 확인
+      pending = { f, st };
+      $("[data-from]", sw).textContent = `'${live.title}'`;
+      $("[data-to]", sw).textContent = `'${f.title}'`;
+      SSUI.openModal(sw);
+      return;
+    }
+    go(f, st);
+  });
+  $("#switch-go").addEventListener("click", () => {
+    SSUI.closeModal(sw);
+    if (pending) { const { f, st } = pending; pending = null; go(f, st); }
+  });
+
+  /* ───── 수업 종료: 확인 없이 바로, 5초 되돌리기 ───── */
+  async function end(f) {
+    const r = await hub.sb.rpc("lesson_flow_set_live", { p_flow_id: f.id, p_live: false });
+    if (r.error) { SSUI.toast("수업을 끝내지 못했어요. 다시 시도해 주세요."); return; }
+    f.is_live = false; notify(f); renderFlows();
+    SSUI.toast("수업을 종료했어요", { action: "되돌리기 (5초)", timeout: 5000, onAction: async () => {
+      const other = liveFlow();
+      if (other && other !== f) { SSUI.toast("다른 수업이 진행 중이라 되돌릴 수 없어요."); return; }
+      const r2 = await hub.sb.rpc("lesson_flow_set_live", { p_flow_id: f.id, p_live: true });
+      if (r2.error) { SSUI.toast("되돌리지 못했어요. 활동 아이콘을 눌러 다시 시작해 주세요."); return; }
+      f.is_live = true; notify(f); renderFlows();
+    } });
+  }
+
+  /* ───── QR · 삭제 (수업 흐름 줄과 진행 중 띠의 버튼) ───── */
+  const flowOfBtn = (b) => {
+    const row = b.closest(".ss-flow");
+    return row ? flows.find((x) => x.id === row.dataset.flow) : liveFlow();
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-qr], [data-end], [data-del]");
+    if (!b || !(box.contains(b) || stripLive.contains(b))) return;
+    const f = flowOfBtn(b);
+    if (!f) return;
+    if (b.hasAttribute("data-qr")) openInvite(hub, { appSlug: "flow", contentId: f.id, title: f.title });
+    else if (b.hasAttribute("data-end")) end(f);
+    else askDelete(f);
+  });
+  const del = $("#del-flow");
+  let toDelete = null;
+  function askDelete(f) {
+    toDelete = f;
+    $("[data-del-name]", del).textContent = `'${f.title}'`;
+    $("[data-del-error]", del).hidden = true;
+    SSUI.openModal(del);
+  }
+  $("#del-go").addEventListener("click", async () => {
+    const f = toDelete; if (!f) return;
+    const btn = $("#del-go"); btn.disabled = true;
+    const d = await hub.sb.from("lesson_flows").delete().eq("id", f.id);
+    btn.disabled = false;
+    if (d.error) { const er = $("[data-del-error]", del); er.textContent = "삭제하지 못했어요. 다시 시도해 주세요."; er.hidden = false; return; }
+    // 이 수업 흐름의 학생 입장 링크(QR)와 최근 활동 기록도 함께 지운다
+    await hub.sb.from("share_links").delete().eq("app_slug", "flow").eq("content_id", f.id);
+    await hub.sb.from("activity_index").delete().eq("app_slug", "flow").eq("content_id", f.id);
+    flows.splice(flows.indexOf(f), 1); toDelete = null;
+    SSUI.closeModal(del); renderFlows();
+    SSUI.toast("수업 흐름을 삭제했어요");
+  });
+
+  /* ───── ② 최근 사용한 앱(활동 기록에서 앱별 최신 1건 → 최대 8개) ───── */
+  const visibleSlugs = new Set(visible.map((a) => a.slug));
+  const recent = [...new Set(acts.map((a) => a.app_slug))].filter((s) => visibleSlugs.has(s)).slice(0, 8);
+  if (recent.length) {
+    $(".ss-home__recent").hidden = false;
+    $("#recent").replaceChildren(...recent.map((s) => {
+      const app = bySlug.get(s);
+      return h("a", { class: "ss-apptile", href: appLaunchUrl(app), target: "_blank", rel: "noopener", "data-tip": app.description || null,
+        onclick: () => recordLaunch(hub, s) }, iconEl(app), app.name);
+    }));
+  }
+
+  /* ───── ③ 앱 목록 (교사가 고른 방식으로 applist.js 가 그린다) ───── */
+  SSAppList.onLaunch = (a) => recordLaunch(hub, a.slug);
+  SSAppList.set(visible.map((a) => ({
+    slug: a.slug, n: a.name, e: iconText(a), c: iconColor(a), k: CAT_KEY[a.category] || "app",
+    d: a.description || "", uses: useMap.get(a.slug) || 0, url: appLaunchUrl(a),
+  })));
+
+  /* ───── ④ 내가 만든 활동: 분류 → 앱 두 단계, 기본은 가장 최근 활동이 있는 앱 ───── */
+  const actApps = [...new Set(acts.map((a) => a.app_slug))].map((s) => bySlug.get(s)).filter((a) => a && a.slug !== "flow");
+  const catSel = $("#act-cat"), appSel = $("#act-app"), ul = $("#acts");
+  const myActs = acts.filter((a) => a.app_slug !== "flow" && bySlug.has(a.app_slug));
+  if (!myActs.length) {
+    ul.replaceChildren(h("li", { class: "ss-empty" }, h("b", { text: "아직 만든 활동이 없어요" }),
+      h("span", { text: "앱에서 활동(보드·문제·설문 등)을 만들면 여기에 모여요." })));
+  } else {
+    $("[data-act-filters]").hidden = false;
+    const actCats = CATEGORIES.filter(([k]) => actApps.some((a) => a.category === k));
+    catSel.replaceChildren(new Option("전체 분류", "all"), ...actCats.map(([k, l]) => new Option(l, k)));
+    catSel.value = actApps[0]?.category || "all";
+    const fillApps = (selected = "all") => {
+      const list = actApps.filter((a) => catSel.value === "all" || a.category === catSel.value);
+      appSel.replaceChildren(new Option("전체 앱", "all"), ...list.map((a) => new Option(a.name, a.slug)));
+      appSel.value = list.some((a) => a.slug === selected) ? selected : "all";
+    };
+    const drawActs = () => {
+      const list = myActs.filter((a) => {
+        const app = bySlug.get(a.app_slug);
+        return (catSel.value === "all" || app.category === catSel.value) && (appSel.value === "all" || a.app_slug === appSel.value);
+      });
+      ul.replaceChildren(...(list.length ? list.map((a) => {
+        const app = bySlug.get(a.app_slug);
+        return h("li", {}, h("a", { class: "ss-row", href: appLaunchUrl(app, a), target: "_blank", rel: "noopener", onclick: () => recordLaunch(hub, a.app_slug) },
+          iconEl(app, { size: "sm" }),
+          h("div", { class: "ss-row__text" }, h("b", { text: a.title }), h("small", { text: `${app.name} · ${timeAgo(a.last_used_at)}` }))));
+      }) : [h("li", { class: "ss-empty" }, h("b", { text: "이 조건의 활동이 없어요" }), h("span", { text: "분류나 앱을 바꿔 보세요." }))]));
+    };
+    catSel.onchange = () => { fillApps(); drawActs(); };
+    appSel.onchange = drawActs;
+    fillApps(actApps[0]?.slug); drawActs();
+  }
+
+  renderFlows();
+}

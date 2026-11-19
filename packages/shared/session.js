@@ -17,7 +17,7 @@ export async function getAuthState() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return { status: "signed_out", sb, session: null, user: null, profile: null };
   const { data: profile, error } = await sb.from("profiles")
-    .select("display_name, role, teacher_status, homeroom_grade, homeroom_class")
+    .select("display_name, role, teacher_status, homeroom_grade, homeroom_class, palette, home_layout")
     .eq("id", session.user.id).maybeSingle();
   if (error) return { status: "error", sb, session, user: session.user, profile: null, error };
   return { status: classifyState(session, profile), sb, session, user: session.user, profile };

@@ -2,8 +2,10 @@
      quick (기본) : 자주 쓰는 앱 4개를 큰 카드로("새 활동 만들기") + 전체 앱 순위 목록
      tiles        : 분류 타일 + 앱 카드 격자 (정렬·검색)
      shelf        : 분류별 선반 + 가로 넘기기 (마우스를 좌우로 움직이면 줄이 따라 움직여요)
-   APPS 는 예시 데이터예요(sample: true 는 아직 없는 예시 앱).
-   개발 시: 관리자 앱 등록 표(보임 = 켜짐)와 교사별 사용 기록(uses)을 받아 같은 모양으로 넣으세요. */
+   실제 화면(apps/portal/home.html)은 SSAppList.set(apps) 로 앱 목록(관리자 앱 등록 표의 "보임" 앱 + 이번 주 사용 횟수)을 넣어요.
+     앱 하나: { n: 이름, e: 이모지, c: 색 번호 1~10, k: 'app'|'game'|'class'|'work', d: 설명, uses: 이번 주 사용 횟수, url: 여는 주소, slug }
+   SSAppList.onLaunch = function (app) {…} 는 앱을 단독으로 열 때(새 탭) 불러요(사용 기록 남기기).
+   [data-applist-demo] 가 있는 시안 페이지만 아래 예시 데이터(DEMO_APPS)로 그려요. ← 배포 전에 예시 데이터와 함께 지우기 */
 (function () {
   'use strict';
   var box = document.querySelector('[data-applist]');
@@ -15,7 +17,7 @@
     { k: 'class', n: '학급 운영',   e: '🏫', c: 2, d: '출석, 자리, 모둠처럼 반을 꾸리는 도구' },
     { k: 'work',  n: '업무',        e: '🗂️', c: 9, d: '공지, 기록처럼 교사 업무를 돕는 도구' }
   ];
-  var APPS = [
+  var DEMO_APPS = [   /* 시안 확인용 예시 데이터 (배포 전에 지우기) */
     { n: '설문', e: '📋', c: 1, k: 'app', d: '문항을 만들고 학생 응답을 모아요', uses: 21, url: 'app-window.html' },
     { n: '보드', e: '📌', c: 4, k: 'app', d: '메모를 붙여 생각을 모아요', uses: 17, url: 'app-window.html' },
     { n: '날씨 게임', e: '🌦️', c: 3, k: 'game', d: '날씨 낱말을 놀이로 익혀요', uses: 9, url: 'app-window.html' },
@@ -29,11 +31,12 @@
     { n: '상담 기록', e: '📝', c: 5, k: 'work', d: '학생 상담 내용을 정리해요', uses: 1, sample: true, url: 'app-window.html' }
   ];
 
+  var APPS = [];
   var st = { cat: 'all', q: '', sort: 'use' };
   function esc(s) { return String(s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
   function catOf(k) { return CATS.filter(function (c) { return c.k === k; })[0]; }
   function icon(a, size) { return '<span class="ss-icon' + (size ? ' ss-icon--' + size : '') + '" data-c="' + a.c + '" aria-hidden="true">' + a.e + '</span>'; }
-  function name(a) { return esc(a.n) + (a.sample ? ' <span title="예시 앱" style="font-size:11px;opacity:.7">⚑</span>' : ''); }
+  function name(a) { return esc(a.n); }
   function hit(a) { return !st.q || a.n.indexOf(st.q) > -1 || a.d.indexOf(st.q) > -1; }
   function byUse(x, y) { return y.uses - x.uses; }
   /* 앱 열기: 새 탭. 개발 시 a.url 을 실제 주소로 */
@@ -41,7 +44,7 @@
      href 는 단독 실행 주소라서, 스크립트가 없어도 앱이 새 탭으로 열려요. */
   function link(a, cls, inner) { return '<a class="' + cls + '" href="' + esc(a.url) + '" target="_blank" rel="noopener" data-al-app="' + esc(a.n) + '">' + inner + '</a>'; }
   /* 항상 단독 실행(예: 새 활동 만들기) */
-  function solo(a, cls, inner) { return '<a class="' + cls + '" href="' + esc(a.url) + (a.url.indexOf('?') < 0 ? '?' : '&') + 'mode=new" target="_blank" rel="noopener">' + inner + '</a>'; }
+  function solo(a, cls, inner) { return '<a class="' + cls + '" href="' + esc(a.url) + (a.url.indexOf('?') < 0 ? '?' : '&') + 'mode=new" target="_blank" rel="noopener" data-al-solo-app="' + esc(a.n) + '">' + inner + '</a>'; }
 
   /* 이 앱이 들어 있는 수업 흐름(홈의 "내 수업 흐름" 줄에서 찾아요). 개발 시: 서버 데이터로 바꿔도 돼요. */
   function flowsOf(name) {
@@ -51,22 +54,24 @@
   }
   function flowNote(a) { var n = flowsOf(a.n).length; return n ? ' · 수업 흐름 ' + n + '개' : ' · 단독 실행'; }
   var EMPTY = '<div class="ss-empty ss-al__empty"><b>조건에 맞는 앱이 없어요</b><span>분류나 검색어를 바꿔 보세요.</span></div>';
+  var NONE = '<div class="ss-empty ss-al__empty"><b>등록된 앱이 아직 없어요</b><span>관리자가 앱을 등록하면 여기에 나타나요.</span></div>';
   var usedCats = function () { return CATS.filter(function (c) { return APPS.some(function (a) { return a.k === c.k; }); }); };
 
   /* ---------- quick (기본) ---------- */
   function quick() {
-    var top = APPS.slice().sort(byUse).slice(0, 4);
+    if (!APPS.length) { box.innerHTML = NONE; return; }
+    var top = APPS.filter(function (a) { return a.uses > 0; }).sort(byUse).slice(0, 4);
     var pills = [{ k: 'all', n: '전체' }].concat(usedCats()).map(function (c) {
       return '<button class="ss-pill" type="button" data-al-cat="' + c.k + '" aria-pressed="' + (st.cat === c.k) + '">' + c.n + '</button>';
     }).join('');
     var list = APPS.filter(function (a) { return (st.cat === 'all' || a.k === st.cat) && hit(a); }).sort(byUse);
     box.innerHTML =
-      '<div class="ss-al__head"><h3>자주 쓰는 앱 · 바로 시작</h3><span class="ss-al__note">최근 사용 기록으로 4개까지 · 기록이 없으면 이 줄은 숨겨요</span></div>' +
+      (top.length ? '<div class="ss-al__head"><h3>자주 쓰는 앱 · 바로 시작</h3><span class="ss-al__note">이번 주 사용 기록으로 4개까지</span></div>' +
       '<div class="ss-al-quick">' + top.map(function (a) {
         return '<article class="ss-al-q" style="background:var(--ss-icon-' + a.c + ')"><div class="ss-al-q__top">' + icon(a, 'md') + '<b>' + name(a) + '</b></div>' +
           '<p>' + esc(a.d) + '</p><div class="ss-al-q__acts"><span class="ss-al-q__hint">이번 주 ' + a.uses + '회</span>' +
           solo(a, 'ss-btn ss-btn--sm', '새 활동 만들기') + '</div></article>';
-      }).join('') + '</div>' +
+      }).join('') + '</div>' : '') +
       '<div class="ss-al__head"><h3>전체 앱</h3><div class="ss-al__tools"><div class="ss-pills" role="group" aria-label="분류">' + pills + '</div>' +
       '<input class="ss-input" type="search" placeholder="앱 검색" aria-label="앱 검색" data-al-q value="' + esc(st.q) + '"></div></div>' +
       '<ol class="ss-al-rank">' + (list.length ? list.map(function (a, i) {
@@ -77,6 +82,7 @@
 
   /* ---------- tiles ---------- */
   function tiles() {
+    if (!APPS.length) { box.innerHTML = NONE; return; }
     var cats = [{ k: 'all', n: '전체', e: '✨', c: 1 }].concat(usedCats());
     var list = APPS.filter(function (a) { return (st.cat === 'all' || a.k === st.cat) && hit(a); });
     list.sort(function (x, y) { return st.sort === 'name' ? x.n.localeCompare(y.n, 'ko') : st.sort === 'new' ? ((y.isNew ? 1 : 0) - (x.isNew ? 1 : 0)) : byUse(x, y); });
@@ -97,6 +103,7 @@
 
   /* ---------- shelf ---------- */
   function shelf() {
+    if (!APPS.length) { box.innerHTML = NONE; return; }
     box.innerHTML =
       '<div class="ss-al__head"><span class="ss-al__note">분류마다 한 줄 · 마우스를 좌우로 움직이거나 › 를 눌러 넘겨요</span><div class="ss-al__tools">' +
       '<input class="ss-input" type="search" placeholder="앱 검색" aria-label="앱 검색" data-al-q value="' + esc(st.q) + '"></div></div>' +
@@ -173,10 +180,10 @@
       pick.addEventListener('click', function (e) {
         var b = e.target.closest('[data-al-go]');
         if (b) { goFlow(pick._flows[+b.getAttribute('data-al-go')]); return; }
-        if (e.target.closest('[data-al-solo]')) SSUI.closeModal(pick);
+        if (e.target.closest('[data-al-solo]')) { SSUI.closeModal(pick); launched(pick._app); }
       });
     }
-    pick._flows = flows;
+    pick._flows = flows; pick._app = a;
     pick.innerHTML = '<div class="ss-modal"><div class="ss-modal__head"><h2 id="al-pick-title">' + esc(a.n) + '</h2>' + icon(a, 'sm') + '</div>' +
       '<div class="ss-modal__body"><p>이 앱이 들어 있는 수업 흐름이 ' + flows.length + '개 있어요. 어디로 갈까요?</p><ul class="ss-al-pick">' +
       flows.map(function (f, i) { return '<li><button class="ss-btn" type="button" data-al-go="' + i + '">' + esc(f.title) + (f.live ? ' <span class="ss-badge ss-badge--live">진행 중</span>' : '') + '</button></li>'; }).join('') +
@@ -184,11 +191,13 @@
       '<button class="ss-btn ss-btn--main" type="button" data-ss-close>닫기</button></div></div>';
     SSUI.openModal(pick);
   }
+  function byName(n) { return APPS.filter(function (x) { return x.n === n; })[0]; }
+  function launched(a) { if (a && typeof window.SSAppList.onLaunch === 'function') window.SSAppList.onLaunch(a); }
   function routeApp(e, linkEl) {
-    var a = APPS.filter(function (x) { return x.n === linkEl.getAttribute('data-al-app'); })[0];
+    var a = byName(linkEl.getAttribute('data-al-app'));
     if (!a) return;
     var flows = flowsOf(a.n);
-    if (!flows.length) return;                 /* 단독 실행: 링크가 새 탭으로 열어요 */
+    if (!flows.length) { launched(a); return; } /* 단독 실행: 링크가 새 탭으로 열어요 */
     e.preventDefault();
     if (flows.length === 1) goFlow(flows[0]); else choose(a, flows);
   }
@@ -202,6 +211,8 @@
   box.addEventListener('click', function (e) {
     var app = e.target.closest('[data-al-app]');
     if (app) { routeApp(e, app); return; }
+    var solo1 = e.target.closest('[data-al-solo-app]');
+    if (solo1) { launched(byName(solo1.getAttribute('data-al-solo-app'))); return; }
     var b = e.target.closest('[data-al-cat]');
     if (b) { st.cat = b.getAttribute('data-al-cat'); render(); var again = box.querySelector('[data-al-cat="' + st.cat + '"]'); if (again) again.focus(); }
   });
@@ -213,6 +224,13 @@
   });
   box.addEventListener('change', function (e) { if (e.target.hasAttribute('data-al-sort')) { st.sort = e.target.value; render(); } });
   document.addEventListener('ss:home', function () { st.cat = 'all'; render(); });
-  var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (SSTheme.getHome() === 'shelf') render(); }, 150); });
-  render();
+  var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (window.SSTheme && SSTheme.getHome() === 'shelf') render(); }, 150); });
+
+  /* 실제 화면: 앱 목록을 넣으면 그려요. 앱이 들어 있는 수업 흐름은 홈의 수업 흐름 줄(.ss-flow)에서 찾으므로, 수업 흐름을 다시 그린 뒤 render() 를 불러요. */
+  window.SSAppList = {
+    set: function (apps) { APPS = apps || []; render(); },
+    render: render,
+    onLaunch: null
+  };
+  if (box.hasAttribute('data-applist-demo')) window.SSAppList.set(DEMO_APPS);   /* 시안 확인용 */
 })();

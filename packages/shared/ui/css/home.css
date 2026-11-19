@@ -136,17 +136,7 @@
 .ss-al-pick { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ss-al-pick .ss-btn { width: 100%; justify-content: flex-start; min-height: 44px; }
 
-/* 학생 초대 창 안쪽 배치 */
-.ss-invite { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 18px; align-items: start; }
-.ss-invite__main { display: grid; gap: 14px; min-width: 0; }
-.ss-invite__opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ss-invite__qr { display: block; width: 250px; max-width: 100%; height: auto; aspect-ratio: 1; padding: 10px; background: #fff; border: var(--ss-bw) solid var(--ss-ink); }
-
-@media (max-width: 720px) {
-  .ss-invite { grid-template-columns: 1fr; }
-  .ss-invite__qr { margin: 0 auto; }
-  .ss-invite__opts { grid-template-columns: 1fr; }
-}
+/* 학생 초대 창은 공통 팝업이라 components.css 로 옮겼어요(앱에서도 같은 창을 써요). */
 @media (max-width: 1000px) {
   .ss-home__grid { grid-template-columns: 1fr; }
   .ss-home__side { position: static; }
@@ -164,3 +154,11 @@
   .ss-topbar__user { display: none; }
   .ss-strip { padding: 8px 16px; }
 }
+
+/* ---- 실제 화면(apps/portal/home.html)에서 쓰는 작은 보탬 ---- */
+.ss-home__note { font-size: 12px; color: var(--ss-mut); }
+.ss-strip--idle b { color: var(--ss-ink); }
+.ss-home__side a.ss-row { text-decoration: none; }
+.ss-home__side a.ss-row:hover, .ss-home__side a.ss-row:focus-visible { background: var(--ss-cell); }
+.ss-home__retry { display: grid; gap: 10px; justify-items: start; padding: 16px; }
+.ss-home .ss-modal__body p { margin: 0; line-height: 1.5; }

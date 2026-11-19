@@ -36,3 +36,7 @@
   .ss-page .ss-palopt, .ss-page .ss-grid2 { grid-template-columns: 1fr; }
   .ss-page__title { font-size: 26px; }
 }
+
+/* ---- 실제 화면에서 쓰는 작은 보탬(인라인 스타일 대신) ---- */
+.ss-page .ss-page__err { margin-top: 8px; }
+.ss-page .ss-hint--pad { padding: 8px 14px; }
