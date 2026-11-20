@@ -1,6 +1,6 @@
 # 쌤허브 UI 묶음 v1.0 (디자인 토큰 + 공통 컴포넌트 + 전체 화면)
 
-> v1.0 (2026-11-20): 쿠키런 글꼴(`css/fonts.css`, `fonts/`), 애플 스타일(`css/skin-apple.css` 를 모든 화면 CSS 맨 뒤에 불러옴), 교사 홈 앱 카드(`ss-appcard`, 첫 화면 사진 + 이름),
+> v1.0 (2026-11-20, 수업 흐름 위젯 포함 · 다음 수정부터 v2.0): 쿠키런 글꼴(`css/fonts.css`, `fonts/`), 애플 스타일(`css/skin-apple.css` 를 모든 화면 CSS 맨 뒤에 불러옴), 교사 홈 앱 카드(`ss-appcard`, 첫 화면 사진 + 이름),
 > 수업 흐름 탭, 홈 앱 목록 4가지, 화면 색상 6가지(밝은 C·D·E + 어두운 A·B·F), 캐릭터 없음. 디자인 규칙은 `DESIGN.md`.
 
 HTML + CSS + 바닐라 JS 만 써요. 프레임워크, 빌드 도구는 필요 없어요.
@@ -21,7 +21,7 @@ flow-edit.html          수업 흐름 만들기·고치기 (flow-edit.html?id=f2
 roster.html             학생 명단: 일괄 등록(CSV 미리보기), 한 명 추가, 수정·삭제, 반 전체 삭제
 profile.html            내 정보: 표시 이름, 담임 학년·반, 화면 색상 6가지, 홈 앱 목록 방식 3가지, 탈퇴
 admin.html              관리자: 앱 등록 표(스타일 번호 포함), 교사 목록(정상↔정지)
-app-window.html         앱 창 예시(보드): 앱 자체 메뉴만, data-app-style 로 스타일 적용
+app-window.html         (수업 흐름 위젯 포함) 앱 창 예시(보드): 앱 자체 메뉴만, data-app-style 로 스타일 적용
 student.html            학생: 코드 → 이전 학생 확인 → 이름 → 수업 중 / 대기·안내 3종 / 자동 로그아웃 경고
 
 css/tokens.css          디자인 토큰(색·글꼴·간격·모서리·그림자) + 팔레트 A~F + 공통 팝업 스킨 변수
@@ -110,6 +110,33 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 **개발 때 할 일:** `applist.js` 의 `APPS` 자리에 관리자 앱 등록 데이터(보임 = 켜짐)와 교사별 사용 기록을 넣고, `shot`(첫 화면 사진 주소) 칸을 앱 등록 표에 추가하세요.
 수업 흐름·활동은 서버 데이터로 `.ss-flow` 를 그리면 탭은 `home.js` 가 알아서 만들어요.
 
+## 1-3. 수업 흐름 위젯 (앱 창 위, `ss-dock`)
+
+수업 흐름으로 연 앱 창에만 넣어요(단독 실행·학생 화면에는 넣지 않아요). 예시는 `app-window.html`(데모: `?dock=none` 이면 위젯 없음, `&n=1|5|20`, `&state=open|closed|busy|ended`).
+
+```html
+<aside class="ss-dock ss-dock--float" data-ss-dock data-state="closed" data-live="true" aria-label="수업 흐름 위젯">
+  <div class="ss-dock__edge" data-ss-dock-edge></div>                       <!-- 화면 맨 아래: 마우스를 내리면 펼쳐져요 -->
+  <button class="ss-dock__handle" data-ss-dock-toggle aria-expanded="false">…지금 앱 사진 · 지금 ○○ · 2/5…</button>
+  <div class="ss-dock__panel">
+    <div class="ss-dock__head"> 이름(data-ss-dock-title) · 상태(data-ss-dock-status) · 고정(data-ss-dock-pin) · QR(data-ss-open="#invite") · 수업 종료(data-ss-dock-end) · 접기(data-ss-dock-toggle) </div>
+    <div class="ss-dock__cards" data-ss-dock-cards>
+      <button class="ss-dock__card is-now" data-ss-dock-card data-app="보드" data-shot="img/apps/board.png" aria-current="true">
+        <span class="ss-dock__shot"><img src="img/apps/board.png" alt=""><span class="ss-dock__step">2</span></span><span class="ss-dock__name">보드</span>
+      </button> …
+    </div>
+  </div>
+</aside>
+```
+
+| 속성 · 이벤트 | 뜻 |
+|---|---|
+| `data-state="open|closed"` · `data-live="true|false"` · `data-busy` · `data-pinned` | 펼침/접힘 · 진행 중/아님 · 앱 바꾸는 중 · 늘 펼쳐 두기(ui.js 가 바꿔요) |
+| `ss:dock-go` (detail: `app, index, restart, done`) | 카드를 눌렀을 때. 여기서 앱을 바꾸고, 오래 걸리면 `e.preventDefault()` 후 다 되면 `e.detail.done()` |
+| `ss:dock-end` / `ss:dock-undo` | 수업 종료 / 5초 안에 되돌리기 |
+
+사진이 없는 앱은 `ss-dock__shot--empty`(이모지 + 화면 준비 중). 되돌리기 알림은 body 의 `--dock-h` 로 위젯 위에 떠요.
+
 ## 2. 앱 스타일 (앱마다 번호 지정)
 
 앱은 쌤허브와 스타일을 맞추지 않아도 돼요. 대신 앱 최상위 요소에 번호를 지정해요.
@@ -151,6 +178,7 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | 입력 | `.ss-input`, `.ss-select`, `.ss-label`, `.ss-check`, 6칸 코드 `.ss-code` + `.ss-code__box` |
 | 알림 | `.ss-alert` + `--error / --ok / --warn`, 배지 `.ss-badge` + `--live / --teacher / --admin / --on / --off / --expired` |
 | 탐색 | 알약 탭 `.ss-pills > .ss-pill`, 상단 바 `.ss-topbar`(전체형) / `.ss-topbar--app`(앱 최소형), 진행 중 띠 `.ss-strip` |
+| 수업 흐름 위젯 | `.ss-dock.ss-dock--float` + `__handle / __panel / __head / __cards / __card / __shot / __step / __name / __btn`, 동작 `data-ss-dock`(ui.js) |
 | 앱 카드 | `.ss-appcard` + `__shot / __name / __sub / __step / __tag`, `--flow / --lg / --plain / --add`, 작은 사진 `.ss-thumb` |
 | 아이콘 | `.ss-icon[data-c="1..10"]` (첫 화면, 관리자 표, 수업 흐름 만들기에 남아 있음) |
 | 화면 색상 선택 | `.ss-palopt`(카드 6장, 밝은 3 + 어두운 3) + `SSTheme.set()`, 홈 앱 목록 방식 `.ss-layopt`(4장) |
@@ -172,6 +200,7 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | `data-ss-copy="#id"` | 복사 (복사가 막히면 글을 선택해 줘요) |
 | `data-ss-fakeqr` | QR 자리 표시 그림 (실제 QR 라이브러리로 교체) |
 | `.ss-topbar__menu-btn` | 720px 미만에서 상단 메뉴 ☰ 열고 닫기 |
+| `data-ss-dock` | 수업 흐름 위젯: 펼치기·접기·고정, 카드 ←→/Enter, 앱 바꾸기, 수업 종료 + 되돌리기 (README 1-3) |
 
 자바스크립트로 쓰는 것: `SSUI.toast(문구, {action, onAction, timeout})`, `SSUI.openModal(el)`, `SSUI.closeModal(el)`, `SSUI.resetCode(form)`.
 

@@ -9,6 +9,7 @@ import { recordActivity, removeActivity } from "./activity.js";
 import { isEmbedded, isLaunchedFromHub } from "./embed.js";
 import { syncTeacherPrefs } from "./prefs.js";
 import { setAppStyle } from "./design.js";
+import { mountFlowDock } from "./dock.js";
 
 /**
  * @param {object}  o
@@ -35,6 +36,8 @@ export async function initHub({ appName = "", appSlug = "", topbar, admin = fals
   syncTeacherPrefs(hub);   // 화면 색상·홈 앱 목록 방식: 계정 값을 적용하고, 바꾸면 계정에 저장(디자인 테마를 쓰는 화면만)
   // 수업 흐름 틀 안에서는 자동 로그아웃을 바깥 화면에 맡긴다
   if (idle && !isEmbedded()) hub.idle = startIdleLogout(hub, typeof idle === "object" ? idle : {});
+  // 수업 흐름으로 연 앱 창(주소 flow=)이면 아래 가운데에 수업 흐름 위젯. 단독 실행·틀 안·학생 화면에는 없다
+  if (!isEmbedded()) mountFlowDock(hub).catch((e) => console.warn("flow dock:", e?.message || e));
   // 다른 탭에서 로그아웃하면 이 탭도 로그인 화면으로 간다
   st.sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") goToLogin(); });
   return hub;

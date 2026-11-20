@@ -301,3 +301,100 @@
 :where(.ss-thumb img) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 :where(.ss-thumb--xs) { width: 22px; border-radius: 5px; }
 :where(.ss-thumb--empty) { display: grid; place-items: center; font-size: 15px; }
+
+/* ==========================================================================
+   수업 흐름 위젯 — 앱 창 위에 떠서 수업 흐름의 앱을 바로 바꿔요 (.ss-dock)
+   - 수업 흐름으로 연 앱 창에만 넣어요(단독 실행·학생 화면에는 없음). 동작은 ui.js 의 data-ss-dock.
+   - v1.0 확정 모양: ss-dock--float(떠 있는 받침, 맥 Dock 형). 쌤허브 공통 밝은 유리로 고정 — 앱 스타일(--as-*)을 따라가지 않아요.
+   - 상태: data-state="open|closed", data-live="true|false", data-busy(바꾸는 중), data-pinned="true"(늘 펼쳐 두기)
+   ========================================================================== */
+:where(.ss-dock) { --dock-card: 64px; --dock-p: 0; position: fixed; z-index: 80; pointer-events: none; color: var(--ap-text); font: 400 13px/1.4 var(--ss-font-body); word-break: keep-all; }
+:where(.ss-dock *) { box-sizing: border-box; }
+:where(.ss-dock__panel, .ss-dock__handle, .ss-dock__edge) { pointer-events: auto; }
+:where(.ss-dock__edge) { position: fixed; left: 0; right: 0; bottom: 0; height: 10px; }
+:where(.ss-dock[data-state="open"] .ss-dock__edge) { display: none; }
+:where(.ss-dock__panel) { display: grid; gap: 10px; min-width: 0; padding: 12px 14px 14px; transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .2s, visibility 0s; }
+:where(.ss-dock[data-state="closed"] .ss-dock__panel) { opacity: 0; visibility: hidden; pointer-events: none; transition: transform .24s ease-in, opacity .2s, visibility 0s .24s; }
+
+/* 머리: 수업 흐름 이름 + 진행 중 + 버튼 */
+:where(.ss-dock__head) { display: flex; align-items: center; gap: 8px; min-width: 0; }
+:where(.ss-dock__eyebrow) { flex: none; font-size: 11px; font-weight: 700; color: var(--ap-text-2); }
+:where(.ss-dock__title) { min-width: 0; max-width: 280px; overflow: hidden; font-size: 14px; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+:where(.ss-dock__status) { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+:where(.ss-dock__hint) { font-size: 12px; color: var(--ap-text-2); }
+:where(.ss-dock__busy) { font-size: 12px; font-weight: 700; color: var(--ap-accent-text); }
+:where(.ss-dock__sp) { flex: 1; }
+:where(.ss-dock__acts) { display: flex; align-items: center; gap: 6px; flex: none; }
+:where(.ss-dock__btn) { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 40px; height: 36px; padding: 0 13px; border: 0; border-radius: 980px;
+  background: var(--ap-fill); color: var(--ap-text); font: 700 13px var(--ss-font-body); white-space: nowrap; cursor: pointer; transition: filter .15s; }
+:where(.ss-dock__btn:hover) { filter: brightness(.95); }
+:where(.ss-dock__btn svg) { width: 16px; height: 16px; flex: none; }
+:where(.ss-dock__btn--icon) { padding: 0; width: 36px; }
+:where(.ss-dock__btn--end) { background: var(--ap-red-tint); color: var(--ap-red); }
+:where(.ss-dock__btn[aria-pressed="true"]) { background: var(--ap-accent); color: #fff; }
+:where(.ss-dock[data-live="false"] .ss-dock__btn--end) { display: none; }
+:where(.ss-dock__btn:focus-visible, .ss-dock__handle:focus-visible) { outline: 3px solid var(--ap-accent); outline-offset: 2px; }
+
+/* 앱 카드 줄: 순서 번호 + 첫 화면 사진(3:4) + 앱 이름(두 줄까지). 많으면 가로로 넘겨요 */
+:where(.ss-dock__cards) { display: flex; gap: 10px; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding: 5px 4px 2px; scrollbar-width: thin; }
+:where(.ss-dock__card) { position: relative; flex: none; display: grid; align-content: start; gap: 5px; width: var(--dock-card); margin: 0; padding: 0; border: 0;
+  background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; scroll-snap-align: start; }
+:where(.ss-dock__shot) { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 9px; background: var(--ap-fill);
+  box-shadow: 0 0 0 1px var(--ap-sep), 0 1px 3px rgba(0, 0, 0, .14); transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s; }
+:where(.ss-dock__shot img) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+:where(.ss-dock__shot--empty) { display: grid; place-items: center; align-content: center; gap: 2px; color: var(--ap-text-2); }
+:where(.ss-dock__shot--empty i) { font-style: normal; font-size: 22px; line-height: 1; opacity: .6; }
+:where(.ss-dock__shot--empty small) { font-size: 9px; font-weight: 700; line-height: 1.2; }
+:where(.ss-dock__step) { position: absolute; left: 4px; top: 4px; display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
+  background: rgba(29, 29, 31, .78); color: #fff; font-size: 10px; font-weight: 700; line-height: 1; }
+:where(.ss-dock__name) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11.5px; font-weight: 700; line-height: 1.25; }
+:where(.ss-dock__card.is-now .ss-dock__shot) { box-shadow: 0 0 0 3px var(--ss-pink), 0 4px 12px rgba(255, 45, 85, .3); }
+:where(.ss-dock__card.is-now .ss-dock__shot)::after { content: "지금"; position: absolute; left: 50%; bottom: 4px; translate: -50% 0; padding: 1px 6px; border-radius: 999px;
+  background: var(--ss-pink); color: #fff; font-size: 10px; font-weight: 700; }
+:where(.ss-dock__card.is-busy .ss-dock__shot)::before { content: ""; position: absolute; inset: 0; z-index: 1; background: rgba(255, 255, 255, .6); }
+:where(.ss-dock__card.is-busy .ss-dock__shot)::after { content: ""; position: absolute; inset: 0; z-index: 2; width: 22px; height: 22px; margin: auto; border-radius: 50%;
+  border: 3px solid var(--ap-accent); border-right-color: transparent; animation: ss-dock-spin .8s linear infinite; }
+@keyframes ss-dock-spin { to { rotate: 360deg; } }
+:where(.ss-dock[data-busy] .ss-dock__card:not(.is-busy)) { opacity: .55; }
+:where(.ss-dock__card:focus-visible) { outline: 0; }
+:where(.ss-dock__card:focus-visible .ss-dock__shot) { outline: 3px solid var(--ap-accent); outline-offset: 3px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(.ss-dock__card:hover .ss-dock__shot) { transform: translateY(-3px); box-shadow: 0 0 0 1px var(--ap-sep), 0 10px 20px rgba(0, 0, 0, .18); }
+  :where(.ss-dock__card.is-now:hover .ss-dock__shot) { box-shadow: 0 0 0 3px var(--ss-pink), 0 10px 20px rgba(255, 45, 85, .3); }
+}
+
+/* 손잡이(접힌 상태) */
+:where(.ss-dock__handle) { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 6px; border: 0; border-radius: 980px;
+  background: var(--ap-bar); color: var(--ap-text); font: 700 13px var(--ss-font-body); cursor: pointer;
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: var(--ap-shadow-lg); }
+:where(.ss-dock__hthumb) { display: block; width: 24px; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 5px; background: var(--ap-fill); box-shadow: 0 0 0 1px var(--ap-sep); }
+:where(.ss-dock__hthumb img) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+:where(.ss-dock__hthumb[data-emoji]:not([data-emoji=""])) { display: grid; place-items: center; font-size: 14px; line-height: 1; }
+:where(.ss-dock__hthumb[data-emoji]:not([data-emoji=""]))::after { content: attr(data-emoji); }
+:where(.ss-dock__hlabel) { white-space: nowrap; }
+:where(.ss-dock__hlabel span) { font-weight: 400; color: var(--ap-text-2); }
+:where(.ss-dock__count) { padding: 1px 7px; border-radius: 999px; background: var(--ap-fill); font-size: 11px; }
+:where(.ss-dock__handle svg) { width: 14px; height: 14px; }
+:where(.ss-dock[data-live="false"] .ss-dock__hthumb) { opacity: .5; }
+
+/* 토스트(되돌리기)는 위젯 위로 */
+:where([data-ss-dockstate] .ss-toast-host) { bottom: calc(var(--dock-h, 80px) + 14px); }
+
+/* ---- 떠 있는 받침 (맥 Dock 형) — 쌤허브 공통 밝은 유리로 고정 ---- */
+:where(.ss-dock--float) { left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: grid; justify-items: center; padding: 0 12px; }
+:where(.ss-dock--float .ss-dock__panel) { grid-area: 1 / 1; width: max-content; max-width: min(1000px, 100%); border-radius: 24px; background: var(--ap-bar);
+  -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); box-shadow: var(--ap-shadow-lg), inset 0 0 0 1px rgba(255, 255, 255, .6); transform-origin: bottom center; }
+:where(.ss-dock--float[data-state="closed"] .ss-dock__panel) { transform: translateY(calc(100% + 30px)); }
+:where(.ss-dock--float .ss-dock__handle) { grid-area: 1 / 1; align-self: end; }
+:where(.ss-dock--float[data-state="open"] .ss-dock__handle) { visibility: hidden; }
+
+@media (max-width: 900px) {
+  :where(.ss-dock) { --dock-card: 56px; }
+  :where(.ss-dock__btn span) { display: none; }
+  :where(.ss-dock__btn) { padding: 0 11px; }
+  :where(.ss-dock__eyebrow) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.ss-dock__panel, .ss-dock__shot) { transition: none; }
+  :where(.ss-dock__card.is-busy .ss-dock__shot)::after { animation: none; border-right-color: var(--ap-accent); border-style: dotted; }
+}

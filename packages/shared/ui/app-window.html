@@ -61,6 +61,41 @@
     </div>
   </div>
 
+
+  <!-- 수업 흐름 위젯: 수업 흐름으로 연 앱 창에만 넣어요(단독 실행·학생 화면에는 넣지 않아요).
+       모양은 ss-dock--float(떠 있는 받침, 쌤허브 공통 밝은 유리) 하나예요.
+       카드·이름·진행 상태는 서버의 수업 흐름 데이터로 그려요. 동작은 js/ui.js 의 data-ss-dock. -->
+  <aside class="ss-dock ss-dock--float" data-ss-dock data-state="closed" data-live="true" aria-label="수업 흐름 위젯">
+    <div class="ss-dock__edge" data-ss-dock-edge aria-hidden="true"></div>
+    <button class="ss-dock__handle" type="button" data-ss-dock-toggle aria-expanded="false" aria-controls="dock-panel" title="수업 흐름 펼치기">
+      <span class="ss-dock__hthumb"><img data-ss-dock-nowimg src="img/apps/board.png" alt=""></span>
+      <span class="ss-dock__hlabel"><b>수업 흐름</b> <span data-ss-dock-nowname>지금 보드</span></span>
+      <span class="ss-dock__count" data-ss-dock-count>2/5</span>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 10l4.5-4.5 4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="ss-dock__panel" id="dock-panel">
+      <div class="ss-dock__head">
+        <span class="ss-dock__eyebrow">쌤허브 수업 흐름</span>
+        <b class="ss-dock__title" data-ss-dock-title>3교시 과학 · 소리의 성질</b>
+        <span class="ss-dock__status" data-ss-dock-status><span class="ss-badge ss-badge--live">진행 중</span></span>
+        <span class="ss-dock__sp"></span>
+        <div class="ss-dock__acts">
+          <button class="ss-dock__btn" type="button" data-ss-dock-pin aria-pressed="false" title="늘 펼쳐 두기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4l-.6 4.2 2.6 2.3H4l2.6-2.3zM8 8.5V14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg><span>고정</span></button>
+          <button class="ss-dock__btn ss-dock__btn--qr" type="button" data-ss-open="#invite" title="학생 초대 창 열기"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM10 10h1.5v1.5H10zM12.5 12.5H14V14h-1.5zM9 13h2v1H9zM13 9h1v2h-1z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>QR</span></button>
+          <button class="ss-dock__btn ss-dock__btn--end" type="button" data-ss-dock-end>수업 종료</button>
+          <button class="ss-dock__btn ss-dock__btn--icon" type="button" data-ss-dock-toggle aria-expanded="false" aria-controls="dock-panel" aria-label="위젯 접기 (Esc)" title="접기 (Esc)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+      </div>
+      <div class="ss-dock__cards" role="toolbar" aria-label="수업 흐름 앱 · 왼쪽 오른쪽 화살표로 고르고 Enter 로 바꿔요" data-ss-dock-cards>
+        <button class="ss-dock__card" type="button" data-ss-dock-card data-app="설문" data-shot="img/apps/survey.png" aria-label="1. 설문"><span class="ss-dock__shot"><img src="img/apps/survey.png" alt=""><span class="ss-dock__step">1</span></span><span class="ss-dock__name">설문</span></button>
+        <button class="ss-dock__card is-now" type="button" data-ss-dock-card data-app="보드" data-shot="img/apps/board.png" aria-current="true" aria-label="2. 보드"><span class="ss-dock__shot"><img src="img/apps/board.png" alt=""><span class="ss-dock__step">2</span></span><span class="ss-dock__name">보드</span></button>
+        <button class="ss-dock__card" type="button" data-ss-dock-card data-app="날씨 게임" data-shot="img/apps/weather.png" aria-label="3. 날씨 게임"><span class="ss-dock__shot"><img src="img/apps/weather.png" alt=""><span class="ss-dock__step">3</span></span><span class="ss-dock__name">날씨 게임</span></button>
+        <button class="ss-dock__card" type="button" data-ss-dock-card data-app="수업 타이머" data-shot="img/apps/timer.png" aria-label="4. 수업 타이머"><span class="ss-dock__shot"><img src="img/apps/timer.png" alt=""><span class="ss-dock__step">4</span></span><span class="ss-dock__name">수업 타이머</span></button>
+        <button class="ss-dock__card" type="button" data-ss-dock-card data-app="상담 기록" data-shot="" aria-label="5. 상담 기록"><span class="ss-dock__shot ss-dock__shot--empty"><i aria-hidden="true">📝</i><small>화면 준비 중</small><span class="ss-dock__step">5</span></span><span class="ss-dock__name">상담 기록</span></button>
+      </div>
+    </div>
+  </aside>
+
   <script src="js/ui.js"></script>
 </body>
 </html>

@@ -166,7 +166,10 @@ function start(apps, acts, flows, uses) {
     const app = bySlug.get(st.app_slug);
     if (!app) { SSUI.toast("이 활동의 앱을 지금 쓸 수 없어요. 관리자에게 문의해 주세요."); return; }
     // 창 열기는 누른 직후에만 허용되므로 서버 응답을 기다리기 전에 먼저 연다
-    if (!openAppWindow(appLaunchUrl(app, actByKey.get(`${st.app_slug}:${st.content_id}`)))) popupBlocked();
+    // 주소에 flow=<수업 흐름 id> 를 붙이면 앱 창 아래에 수업 흐름 위젯이 뜬다(/shared/dock.js)
+    const url = new URL(appLaunchUrl(app, actByKey.get(`${st.app_slug}:${st.content_id}`)), location.origin);
+    if (url.origin === location.origin) url.searchParams.set("flow", f.id);
+    if (!openAppWindow(url.origin === location.origin ? url.pathname + url.search + url.hash : url.href)) popupBlocked();
     recordLaunch(hub, st.app_slug);
     const before = liveFlow();
     const r = await hub.sb.rpc("lesson_flow_switch", { p_flow_id: f.id, p_position: st.position });
