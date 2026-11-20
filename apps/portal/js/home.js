@@ -1,5 +1,5 @@
 // 교사 홈: 내 수업 흐름(시작·전환·종료·되돌리기, QR, 고치기, 삭제), 진행 중 띠, 최근 사용한 앱, 앱 목록, 내가 만든 활동.
-//  - 한 번에 하나의 수업 흐름만 진행한다(DB 가 보장). 활동 카드를 누르면 수업 시작, "수업 종료"는 확인 없이 + 5초 되돌리기.
+//  - 한 번에 하나의 수업 흐름만 진행한다(DB 가 보장). 앱 카드를 누르면 수업 시작, "수업 종료"는 확인 없이 + 5초 되돌리기.
 //  - 앱은 별도 창(같은 이름의 창 하나)에서 열고, 학생 화면 전환은 서버(lesson_flow_switch) + 실시간 신호로 알린다.
 //  - 교사가 입력한 글(수업 흐름·활동 제목)은 textContent 로만 넣는다.
 import { initHub, openInvite } from "/shared/index.js";
@@ -80,8 +80,8 @@ function start(apps, acts, flows, uses) {
     const steps = f.lesson_flow_steps;
     const cards = steps.map((st, i) => {
       const app = appOf(st);
-      const card = appCardEl(app, { tag: "button", mod: "flow", step: i + 1, name: st.title, "data-app": app.name, "data-pos": st.position,
-        "aria-label": `${i + 1}. ${st.title} (${app.name})`, title: `${st.title} · ${app.name} · ${f.is_live ? "학생 화면을 이 활동으로 바꾸고 앱을 열어요" : "이 활동부터 수업을 시작해요"}` });
+      const card = appCardEl(app, { tag: "button", mod: "flow", step: i + 1, "data-app": app.name, "data-pos": st.position,
+        "aria-label": `${i + 1}. ${app.name}`, title: `${app.name} · ${f.is_live ? "학생 화면을 이 앱으로 바꾸고 앱을 열어요" : "이 앱부터 수업을 시작해요"}` });
       if (f.is_live && st.position === f.current_step) card.classList.add("is-now");
       return card;
     });
@@ -91,8 +91,8 @@ function start(apps, acts, flows, uses) {
       role: "tabpanel", "aria-labelledby": `flowtab-${f.id}`, hidden: f.id !== selId },
       h("div", { class: "ss-flow__name" },
         h("b", {}, f.title, " ", f.is_live && h("span", { class: "ss-badge ss-badge--live", text: "진행 중" })),
-        h("small", { text: `활동 ${steps.length}개 · ${timeAgo(f.updated_at)}` })),
-      h("div", { class: "ss-flow__cards", role: "group", "aria-label": "활동 순서 · 누르면 그 활동으로 수업 시작" }, cards),
+        h("small", { text: `앱 ${steps.length}개 · ${timeAgo(f.updated_at)}` })),
+      h("div", { class: "ss-flow__cards", role: "group", "aria-label": "앱 순서 · 누르면 그 앱으로 수업 시작" }, cards),
       h("div", { class: "ss-flow__actions" },
         h("button", { class: "ss-btn ss-btn--sm", type: "button", "data-qr": "", text: "QR" }),
         f.is_live
@@ -209,7 +209,7 @@ function start(apps, acts, flows, uses) {
       const other = liveFlow();
       if (other && other !== f) { SSUI.toast("다른 수업이 진행 중이라 되돌릴 수 없어요."); return; }
       const r2 = await hub.sb.rpc("lesson_flow_set_live", { p_flow_id: f.id, p_live: true });
-      if (r2.error) { SSUI.toast("되돌리지 못했어요. 활동 카드를 눌러 다시 시작해 주세요."); return; }
+      if (r2.error) { SSUI.toast("되돌리지 못했어요. 앱 카드를 눌러 다시 시작해 주세요."); return; }
       f.is_live = true; notify(f); renderFlows();
     } });
   }
@@ -277,7 +277,7 @@ function start(apps, acts, flows, uses) {
   const myActs = acts.filter(isMyAct);
   if (!myActs.length) {
     ul.replaceChildren(h("li", { class: "ss-empty" }, h("b", { text: "아직 만든 활동이 없어요" }),
-      h("span", { text: "앱에서 활동(보드·문제·설문 등)을 만들면 여기에 모여요." })));
+      h("span", { text: "게시판·노트·메모처럼 여러 차시에 이어 쓰는 앱에서 만든 것이 여기에 모여요." })));
   } else {
     $("[data-act-filters]").hidden = false;
     const actCats = CATEGORIES.filter(([k]) => actApps.some((a) => a.category === k));

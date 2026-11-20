@@ -177,7 +177,7 @@
     f.el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
     f.el.classList.remove('is-found'); void f.el.offsetWidth; f.el.classList.add('is-found');
     var first = f.el.querySelector('.ss-flow__cards .ss-appcard[data-app]'); if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 400);
-    SSUI.toast("'" + f.title + "' 수업 흐름 탭을 열었어요. 활동 카드를 누르면 수업이 시작돼요");
+    SSUI.toast("'" + f.title + "' 수업 흐름 탭을 열었어요. 앱 카드를 누르면 수업이 시작돼요");
   }
   function choose(a, flows) {
     if (!pick) {

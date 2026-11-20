@@ -32,7 +32,7 @@
   <main class="ss-page__main ss-page__main--wide">
     <div class="ss-page__head">
       <div><h1 class="ss-page__title" data-page-title>수업 흐름 만들기</h1>
-        <p class="ss-page__desc">수업에 쓸 활동을 순서대로 묶어요. 저장하면 홈의 "내 수업 흐름"에 나타나요.</p></div>
+        <p class="ss-page__desc">수업에 쓸 앱을 순서대로 모아요. 저장하면 홈의 "내 수업 흐름"에 나타나요.</p></div>
       <div class="ss-actions"><a class="ss-btn" href="/home.html">취소</a><button class="ss-btn ss-btn--main" type="button" data-save>저장</button></div>
     </div>
 
@@ -50,20 +50,20 @@
         <div class="ss-panel__head"><h2 id="h-order">수업 순서</h2><span class="ss-badge" data-order-count>0 / 20</span></div>
         <ol data-order></ol>
         <div class="ss-panel__body" data-order-empty>
-          <div class="ss-empty"><b>아직 순서가 비었어요</b><span>오른쪽 '앱'에서 수업에 쓸 앱이나 활동을 순서대로 넣어 주세요.</span></div>
+          <div class="ss-empty"><b>아직 순서가 비었어요</b><span>오른쪽 앱 카드를 누르면 순서대로 들어가요.</span></div>
         </div>
       </section>
 
-      <!-- 넣을 앱: 앱 하나에 한 줄. 넣기 = 앱 전체(학생이 앱에서 활동을 고름), 특정 활동은 펼쳐서 -->
+      <!-- 넣을 앱: 앱 카드(첫 화면 사진 + 이름). 누르면 수업 순서 맨 뒤에 들어가요 -->
       <section class="ss-panel" aria-labelledby="h-acts">
         <div class="ss-panel__head"><h2 id="h-acts">앱</h2></div>
         <div class="ss-panel__body" data-pool-loading><div class="ss-skeleton"></div></div>
-        <div class="ss-panel__body" data-load-error hidden><div class="ss-alert ss-alert--error" role="alert">활동을 불러오지 못했어요. 새로고침해 주세요.</div></div>
-        <ul class="ss-pick-list" data-pool></ul>
+        <div class="ss-panel__body" data-load-error hidden><div class="ss-alert ss-alert--error" role="alert">앱 목록을 불러오지 못했어요. 새로고침해 주세요.</div></div>
+        <div class="ss-pick-cards" data-pool></div>
         <div class="ss-panel__body" data-pool-none hidden>
-          <div class="ss-empty"><b>넣을 수 있는 앱이 없어요</b><span>앱에서 활동을 먼저 만들어 주세요.</span><a class="ss-btn ss-btn--sm ss-btn--yellow" href="/home.html">앱 목록 보기</a></div>
+          <div class="ss-empty"><b>넣을 수 있는 앱이 없어요</b><span>관리자가 앱을 등록하면 여기에 나타나요.</span></div>
         </div>
-        <p class="ss-hint ss-hint--pad"><b>넣기</b>는 앱 전체를 넣어요. 학생은 그 앱 첫 화면에서 활동을 스스로 골라요. 특정 활동으로 바로 보내려면 <b>활동 ▾</b>를 펼쳐 골라 주세요. 한 수업 흐름에 최대 20개까지 넣을 수 있어요.</p>
+        <p class="ss-hint ss-hint--pad">앱 카드를 누르면 수업 순서 맨 뒤에 들어가요. 수업 중 그 순서가 되면 학생 화면에 그 앱이 열려요. 같은 앱을 여러 번 넣을 수 있고, 최대 20개까지 넣을 수 있어요.</p>
       </section>
     </div>
   </main>
