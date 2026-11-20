@@ -57,6 +57,7 @@
 .ss-al__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .ss-al__head h3 { margin: 0; font: 400 20px var(--ss-font-display); }
 .ss-al__note { font-size: 12px; color: var(--ss-mut); }
+.ss-al__note--pad { padding: 18px 0; }
 .ss-al__tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ss-al__tools .ss-input { width: 190px; }
 .ss-al__tools .ss-select { width: 140px; }
@@ -162,3 +163,106 @@
 .ss-home__side a.ss-row:hover, .ss-home__side a.ss-row:focus-visible { background: var(--ss-cell); }
 .ss-home__retry { display: grid; gap: 10px; justify-items: start; padding: 16px; }
 .ss-home .ss-modal__body p { margin: 0; line-height: 1.5; }
+/* ==========================================================================
+   앱 카드 배치 (애플 시안): 수업 흐름 = 제목 줄 + 활동 카드 줄, 앱 목록 = 카드 격자
+   ========================================================================== */
+.ss-flow { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name actions" "cards cards"; row-gap: 12px; padding: 14px 18px 16px; }
+.ss-flow__name { grid-area: name; }
+.ss-flow__actions { grid-area: actions; }
+.ss-flow__cards { grid-area: cards; display: flex; gap: 12px; overflow-x: auto; margin: -6px -18px -8px; padding: 6px 18px 10px; scrollbar-width: thin; }
+.ss-strip__now .ss-thumb { display: inline-block; vertical-align: middle; }
+.ss-apptiles { gap: 16px; }
+
+.ss-al__sec { display: grid; gap: 12px; margin-top: 18px; }
+.ss-al__sec:first-child { margin-top: 4px; }
+.ss-al__label { justify-self: start; padding: 3px 11px; border-radius: 999px; background: var(--ss-ink); color: var(--ss-paper); font-size: 12px; font-weight: 600; }
+.ss-al-cards { display: flex; flex-wrap: wrap; gap: 20px 16px; }
+
+/* quick: 자주 쓰는 앱 카드 + 새 활동 */
+.ss-al-favs { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0 22px; }
+.ss-al-fav { display: grid; gap: 6px; justify-items: start; }
+.ss-al-fav .ss-btn { width: 120px; }
+.ss-al-r { grid-template-columns: 22px auto minmax(0, 1fr) auto; }
+.ss-al-r .ss-thumb { width: 30px; }
+
+/* tiles: 왼쪽 분류 목록 + 오른쪽 카드 격자 */
+.ss-al-browse { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 20px; margin-top: 12px; }
+.ss-al-nav { display: grid; align-content: start; gap: 2px; padding-right: 14px; border-right: 1px solid var(--ss-line); }
+.ss-al-nav button { display: flex; justify-content: space-between; align-items: center; height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--ss-ink); font: 500 14px var(--ss-font-body); text-align: left; cursor: pointer; }
+.ss-al-nav button small { color: var(--ss-mut); font-size: 12px; }
+.ss-al-nav button:hover { background: var(--ss-cell); }
+.ss-al-nav button[aria-pressed="true"] { background: var(--ss-ink); color: var(--ss-paper); font-weight: 600; }
+.ss-al-nav button[aria-pressed="true"] small { color: inherit; opacity: .7; }
+
+/* shelf: 분류 제목 + 가로 카드 줄 */
+.ss-al-shelf { display: block; margin-top: 18px; background: none; border: 0; box-shadow: none; }
+.ss-al-shelf__head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+.ss-al-shelf__head b { font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
+.ss-al-shelf__head small { color: var(--ss-mut); font-size: 12px; }
+.ss-al-shelf .ss-al-track { gap: 16px; padding: 10px 56px 12px 2px; }
+.ss-al-shelf .ss-appcard { scroll-snap-align: start; }
+.ss-al-shelf .ss-al-rail::after { background: linear-gradient(90deg, transparent, var(--ss-paper)); }
+
+@media (max-width: 720px) {
+  .ss-flow { grid-template-columns: 1fr; grid-template-areas: "name" "cards" "actions"; }
+  .ss-al-browse { grid-template-columns: 1fr; }
+  .ss-al-nav { display: flex; overflow-x: auto; padding: 0 0 8px; border-right: 0; border-bottom: 1px solid var(--ss-line); }
+  .ss-al-nav button { flex: none; }
+  .ss-al-cards { gap: 16px 12px; }
+  .ss-al-favs { flex-wrap: nowrap; gap: 12px; overflow-x: auto; margin-left: -16px; margin-right: -16px; padding: 0 16px 6px; }
+  .ss-appcard { --w: 96px; } .ss-appcard--lg { --w: 104px; } .ss-al-fav .ss-btn { width: 104px; }
+  .ss-appcard--flow { --w: 72px; }
+}
+
+/* 수업 흐름 탭 — 탭 하나를 고르면 아래 틀 하나에서 그 흐름만 보여요 */
+.ss-flowtabs { display: flex; gap: 6px; overflow-x: auto; padding: 14px 18px 4px; scrollbar-width: none; }
+.ss-flowtabs::-webkit-scrollbar { display: none; }
+.ss-flowtabs [role="tab"] { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 36px; max-width: 260px; padding: 0 14px; border: 0; border-radius: 10px;
+  background: var(--ss-cell); color: var(--ss-ink); font: 500 14px var(--ss-font-body); cursor: pointer; transition: background-color .15s; }
+.ss-flowtabs [role="tab"]:hover { background: var(--ss-line); }
+.ss-flowtabs [role="tab"][aria-selected="true"] { background: var(--ss-ink); color: var(--ss-paper); font-weight: 700; }
+.ss-flowtabs__name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ss-flowtabs [role="tab"] small { padding: 0 6px; border-radius: 999px; background: rgba(127, 127, 127, .18); font-size: 11px; font-weight: 600; }
+.ss-flowtabs__live { display: none; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--ss-pink); box-shadow: 0 0 0 3px rgba(255, 45, 85, .2); }
+.ss-flowtabs .is-live .ss-flowtabs__live { display: block; }
+.ss-flowframe { margin: 8px 18px 18px; border-radius: 16px; background: var(--ss-cell); overflow: hidden; }
+.ss-flowframe .ss-flow { border-bottom: 0; padding: 14px 16px 16px; }
+.ss-flowframe .ss-flow--live { background: rgba(255, 45, 85, .07); box-shadow: inset 0 0 0 1.5px rgba(255, 45, 85, .35); border-radius: 16px; }
+.ss-flowframe .ss-flow__cards { margin: -6px -16px -8px; padding: 6px 16px 10px; }
+.ss-flowframe .ss-appcard__shot { background: var(--ss-paper); }
+[data-live-name] { cursor: pointer; }
+@media (max-width: 720px) {
+  .ss-flowtabs { padding: 12px 16px 4px; }
+  .ss-flowframe { margin: 8px 12px 14px; }
+}
+
+/* tiles: 설명이 있는 카드 격자 */
+.ss-al-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px 20px; margin-top: 14px; }
+.ss-al-gi { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 4px 14px; align-items: start; }
+.ss-al-gi .ss-appcard { grid-row: span 2; }
+.ss-al-gi p { grid-column: 2; grid-row: 1; margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--ss-mut); }
+
+/* catalog: 왼쪽 분류 목록(범례) + 오른쪽 앱 진열 — 사진과 이름만 */
+.ss-al-catalog { display: grid; grid-template-columns: 170px minmax(0, 1fr); margin: -16px -18px -16px; }
+.ss-al-legend { display: grid; align-content: start; gap: 4px; padding: 16px 12px; border-right: 1px solid var(--ss-line); }
+.ss-al-legend button { display: flex; justify-content: space-between; align-items: center; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none;
+  color: var(--ss-ink); font: 500 15px var(--ss-font-body); text-align: left; cursor: pointer; }
+.ss-al-legend button span { opacity: 0; font-size: 17px; }
+.ss-al-legend button:hover { background: var(--ss-cell); }
+.ss-al-legend button[aria-pressed="true"] { background: var(--ap-accent, #0071e3); color: #fff; font-weight: 700; }
+.ss-al-legend button[aria-pressed="true"] span { opacity: 1; }
+.ss-al-catalog__main { min-width: 0; padding: 16px 20px 22px; }
+.ss-al__label--tab { position: relative; border-radius: 999px 999px 999px 4px; background: #3a3a3c; color: #fff; }
+.ss-al-shelfgrid { display: flex; flex-wrap: wrap; gap: 18px 14px; }
+.ss-appcard--plain { --w: 92px; gap: 7px; }
+.ss-appcard--plain .ss-appcard__shot { border-radius: 4px; box-shadow: 0 0 0 1px var(--ss-line); }
+.ss-appcard--plain .ss-appcard__name { font-weight: 500; white-space: normal; line-height: 1.35; }
+@media (max-width: 720px) {
+  .ss-al-catalog { grid-template-columns: 1fr; margin: -16px -18px -16px; }
+  .ss-al-legend { display: flex; overflow-x: auto; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--ss-line); }
+  .ss-al-legend button { flex: none; }
+  .ss-al-legend button span { display: none; }
+  .ss-al-catalog__main { padding: 14px 16px 18px; }
+  .ss-appcard--plain { --w: 84px; }
+  .ss-al-grid { grid-template-columns: 1fr; }
+}

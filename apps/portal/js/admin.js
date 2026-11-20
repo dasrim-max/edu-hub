@@ -3,7 +3,7 @@
 import { initHub } from "/shared/index.js";
 import { CATEGORIES } from "/shared/config.js";
 import { h } from "/shared/ui.js";
-import { fillTopbar, iconColor, safeUrl } from "/js/lib.js";
+import { fillTopbar, iconColor, safeUrl, thumbEl } from "/js/lib.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const hub = await initHub({ admin: true });
@@ -15,7 +15,7 @@ const COLORS = ["노랑", "민트", "분홍", "하늘", "보라", "주황", "연
 /* ───── 앱 등록 표 ───── */
 let rows = [];      // { app(원래 값, 새 행은 null), el(입력 요소들), tr }
 function rowFor(app) {
-  const a = app || { slug: "", name: "", url: "", icon: "", color: null, category: "learning", style_code: null, sort_order: (rows.at(-1)?.read().sort_order ?? 0) + 10, description: "", is_active: false };
+  const a = app || { slug: "", name: "", url: "", icon: "", shot: null, color: null, category: "learning", style_code: null, sort_order: (rows.at(-1)?.read().sort_order ?? 0) + 10, description: "", is_active: false };
   const isNew = !app;
   const colorNo = /^([1-9]|10)$/.test(String(a.color ?? "")) ? String(a.color) : "";
   const el = {
@@ -23,26 +23,28 @@ function rowFor(app) {
     name: h("input", { class: "ss-input ss-w-100", value: a.name, maxlength: 40, placeholder: "이름", "aria-label": "이름" }),
     url: h("input", { class: "ss-input ss-w-140", value: a.url, maxlength: 200, placeholder: "/my-app/", "aria-label": "주소" }),
     icon: h("input", { class: "ss-input ss-w-60", value: a.icon || "", maxlength: 8, placeholder: "😀", "aria-label": "아이콘 이모지" }),
+    shot: h("input", { class: "ss-input ss-w-190", value: a.shot || "", maxlength: 300, placeholder: "/my-app/shot.png", "aria-label": "첫 화면 사진 주소" }),
     color: h("select", { class: "ss-select ss-w-90", "aria-label": "색" }, new Option("자동", ""), ...COLORS.map((n, k) => new Option(n, String(k + 1)))),
     category: h("select", { class: "ss-select ss-w-120", "aria-label": "분류" }, ...CATEGORIES.map(([k, l]) => new Option(l, k))),
-    style_code: h("select", { class: "ss-select ss-w-190", "aria-label": "스타일 번호" }, new Option("기본(도트)", ""), ...STYLES.map(([k, n]) => new Option(`STYLE-${k} ${n}`, k))),
+    style_code: h("select", { class: "ss-select ss-w-190", "aria-label": "스타일 번호" }, new Option("기본(쌤허브)", ""), ...STYLES.map(([k, n]) => new Option(`STYLE-${k} ${n}`, k))),
     sort_order: h("input", { class: "ss-input ss-w-60", value: a.sort_order ?? 0, inputmode: "numeric", "aria-label": "순서" }),
     description: h("input", { class: "ss-input ss-w-220", value: a.description || "", maxlength: 60, placeholder: "한 줄 설명", "aria-label": "설명" }),
     is_active: h("input", { type: "checkbox", "aria-label": "보임" }),
   };
   el.color.value = colorNo; el.category.value = a.category || "learning"; el.style_code.value = a.style_code || ""; el.is_active.checked = !!a.is_active;
   const preview = h("span", { class: "ss-icon ss-icon--sm", "aria-hidden": "true" });
+  const shotPrev = h("span", {});
   const read = () => ({
     slug: el.slug.value.trim().toLowerCase(), name: el.name.value.trim(), url: el.url.value.trim(),
     // 예전에 그림 주소로 넣은 아이콘은 고치지 않으면 그대로 둔다
-    icon: el.icon.value.trim() || null, color: el.color.value || (isNew || colorNo ? null : a.color),
+    icon: el.icon.value.trim() || null, shot: el.shot.value.trim() || null, color: el.color.value || (isNew || colorNo ? null : a.color),
     category: el.category.value, style_code: el.style_code.value || null, sort_order: Number(el.sort_order.value) || 0,
     description: el.description.value.trim() || null, is_active: el.is_active.checked,
   });
-  const paint = () => { const v = read(); preview.textContent = v.icon && !/^(\/|https:\/\/)/.test(v.icon) ? v.icon : (v.name || "?").slice(0, 1); preview.setAttribute("data-c", iconColor(v)); };
+  const paint = () => { const v = read(); preview.textContent = v.icon && !/^(\/|https:\/\/)/.test(v.icon) ? v.icon : (v.name || "?").slice(0, 1); preview.setAttribute("data-c", iconColor(v)); shotPrev.replaceChildren(thumbEl(v)); };
   paint();
-  const tr = h("tr", { class: isNew ? "is-new" : null }, h("td", {}, preview),
-    ...["slug", "name", "url", "icon", "color", "category", "style_code", "sort_order", "description"].map((k) => h("td", {}, el[k])),
+  const tr = h("tr", { class: isNew ? "is-new" : null }, h("td", { class: "ss-cell-prev" }, preview, shotPrev),
+    ...["slug", "name", "url", "icon", "shot", "color", "category", "style_code", "sort_order", "description"].map((k) => h("td", {}, el[k])),
     h("td", {}, h("label", { class: "ss-check" }, el.is_active)));
   const original = JSON.stringify(read());
   const r = { app, el, tr, read, isNew, dirty: () => isNew || JSON.stringify(read()) !== original };
@@ -52,11 +54,12 @@ function rowFor(app) {
 }
 const check = (v) => !/^[a-z0-9][a-z0-9-]{0,39}$/.test(v.slug) ? `slug "${v.slug}": 영문 소문자·숫자·하이픈만 쓸 수 있어요.`
   : !v.name ? "이름을 모두 채워 주세요." : !v.icon ? `${v.name}: 아이콘(이모지)을 넣어 주세요.`
-  : safeUrl(v.url) !== v.url ? `${v.name}: 주소는 /경로 또는 https:// 로 시작해야 해요.` : "";
+  : safeUrl(v.url) !== v.url ? `${v.name}: 주소는 /경로 또는 https:// 로 시작해야 해요.`
+  : v.shot && safeUrl(v.shot) !== v.shot ? `${v.name}: 첫 화면 사진 주소는 /경로 또는 https:// 로 시작해야 해요.` : "";
 
 async function loadApps() {
   const { data, error } = await hub.sb.from("apps").select("*").order("sort_order").order("name");
-  if (error) { $("[data-apps]").replaceChildren(h("tr", {}, h("td", { colspan: 11 }, h("div", { class: "ss-alert ss-alert--error", text: "앱 목록을 불러오지 못했어요. 새로고침해 주세요." })))); return; }
+  if (error) { $("[data-apps]").replaceChildren(h("tr", {}, h("td", { colspan: 12 }, h("div", { class: "ss-alert ss-alert--error", text: "앱 목록을 불러오지 못했어요. 새로고침해 주세요." })))); return; }
   rows = data.map(rowFor);
   $("[data-apps]").replaceChildren(...rows.map((r) => r.tr));
 }

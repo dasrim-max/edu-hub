@@ -49,7 +49,7 @@ document.addEventListener("ss:palette", syncPal);
 syncPal();
 
 /* 홈 화면 앱 목록 방식 */
-const HOME_NAMES = { quick: "빠른 시작 + 순위 목록", tiles: "분류 타일 + 카드 격자", shelf: "분류별 선반" };
+const HOME_NAMES = { quick: "빠른 시작 + 순위 목록", tiles: "분류 탭 + 카드 격자", shelf: "분류별 선반", catalog: "분류 목록 + 앱 진열" };
 const syncHome = () => $$('input[name="home"]').forEach((r) => { r.checked = r.value === SSTheme.getHome(); });
 $$('input[name="home"]').forEach((r) => r.addEventListener("change", () => {
   if (!r.checked) return;

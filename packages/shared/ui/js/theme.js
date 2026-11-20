@@ -7,7 +7,7 @@
   var root = document.documentElement;
   var PAL_KEY = 'ssaem-palette', HOME_KEY = 'ssaem-home-layout';
   var PALS = ['a', 'b', 'c', 'd', 'e', 'f'];
-  var HOMES = ['quick', 'tiles', 'shelf'];
+  var HOMES = ['quick', 'tiles', 'shelf', 'catalog'];
 
   function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }

@@ -47,6 +47,26 @@ export function iconText(app) {
 export function iconEl(app, { size = "", tag = "span", ...attrs } = {}) {
   return h(tag, { class: "ss-icon" + (size ? ` ss-icon--${size}` : ""), "data-c": iconColor(app), ...(tag === "span" ? { "aria-hidden": "true" } : { type: "button" }), ...attrs }, iconText(app));
 }
+/** 앱 첫 화면 사진 주소(관리자 앱 등록 표의 shot). 같은 사이트 경로나 https:// 만, 아니면 null → "화면 준비 중" */
+export const shotUrl = (app) => (typeof app?.shot === "string" && (/^\/[^\s]*$/.test(app.shot) || /^https:\/\/[^\s]+$/.test(app.shot))) ? app.shot : null;
+/** 작은 첫 화면 사진(.ss-thumb). 사진이 없으면 이모지. size: "" | xs */
+export function fillThumb(el, app) {
+  const src = app && shotUrl(app);
+  el.classList.toggle("ss-thumb--empty", !src);
+  el.replaceChildren(src ? h("img", { src, alt: "", loading: "lazy" }) : (app ? iconText(app) : ""));
+  return el;
+}
+export const thumbEl = (app, size = "") => fillThumb(h("span", { class: "ss-thumb" + (size ? ` ss-thumb--${size}` : ""), "aria-hidden": "true" }), app);
+/** 앱 카드(.ss-appcard): 첫 화면 사진(없으면 "화면 준비 중") + 이름. mod: flow | lg | plain, step: 순서 번호, sub: 아래 작은 글 */
+export function appCardEl(app, { tag = "a", mod = "", name, step, sub, ...attrs } = {}) {
+  const src = shotUrl(app);
+  const shot = src
+    ? h("span", { class: "ss-appcard__shot" }, h("img", { src, alt: "", loading: "lazy" }))
+    : h("span", { class: "ss-appcard__shot ss-appcard__shot--empty" }, h("i", { "aria-hidden": "true", text: iconText(app) }), h("small", { text: "화면 준비 중" }));
+  if (step != null) shot.append(h("span", { class: "ss-appcard__step", text: String(step) }));
+  return h(tag, { class: "ss-appcard" + (mod ? ` ss-appcard--${mod}` : ""), ...(tag === "button" ? { type: "button" } : {}), ...attrs },
+    shot, h("span", { class: "ss-appcard__name", text: name ?? app.name }), sub ? h("span", { class: "ss-appcard__sub", text: sub }) : "");
+}
 /** DB 분류 → 디자인 분류 키 */
 export const CAT_KEY = { learning: "app", game: "game", classroom: "class", work: "work" };
 
@@ -91,10 +111,9 @@ export async function mountLiveStrip(hub, openInvite) {
   if (!f) return;
   const st = (f.lesson_flow_steps || []).find((s) => s.position === f.current_step) || f.lesson_flow_steps?.[0];
   let app = null;
-  if (st) { const r = await hub.sb.from("apps").select("slug,name,icon,color").eq("slug", st.app_slug).maybeSingle(); app = r.data || { slug: st.app_slug, name: st.app_slug }; }
+  if (st) { const r = await hub.sb.from("apps").select("slug,name,icon,color,shot").eq("slug", st.app_slug).maybeSingle(); app = r.data || { slug: st.app_slug, name: st.app_slug }; }
   strip.querySelector("[data-live-name]").textContent = f.title;
-  const ico = strip.querySelector("[data-now-icon]");
-  ico.textContent = app ? iconText(app) : ""; ico.setAttribute("data-c", app ? iconColor(app) : 1);
+  fillThumb(strip.querySelector("[data-now-icon]"), app);
   strip.querySelector("[data-now-name]").textContent = app ? app.name : "";
   strip.hidden = false;
   strip.querySelector("[data-qr]").onclick = () => openInvite(hub, { appSlug: "flow", contentId: f.id, title: f.title });

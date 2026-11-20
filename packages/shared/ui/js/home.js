@@ -8,10 +8,43 @@
 
   var flows = $$('.ss-flow');
   var stripLive = $('#strip-live'), stripIdle = $('#strip-idle');
-  var state = { live: 'f1', now: null };
+  var state = { live: 'f1', now: null, sel: null };
+
+  /* 수업 흐름 탭: 흐름마다 줄을 만들지 않고, 탭으로 하나만 골라 같은 틀 안에서 바꿔 보여 줘요.
+     처음에는 진행 중인 수업 흐름(없으면 첫 번째)을 보여 줘요. */
+  var tabs = $('[data-flowtabs]');
+  flows.forEach(function (f, i) {
+    var id = f.getAttribute('data-flow');
+    f.id = 'flow-' + id; f.setAttribute('role', 'tabpanel'); f.setAttribute('aria-labelledby', 'flowtab-' + id);
+    var b = document.createElement('button');
+    b.type = 'button'; b.id = 'flowtab-' + id; b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', f.id);
+    b.setAttribute('data-flowtab', id);
+    b.innerHTML = '<span class="ss-flowtabs__live" aria-hidden="true"></span><span class="ss-flowtabs__name"></span><small></small>';
+    b.querySelector('.ss-flowtabs__name').textContent = f.getAttribute('data-title');
+    b.querySelector('small').textContent = $$('.ss-appcard[data-app]', f).length;
+    tabs.appendChild(b);
+  });
+  function selectFlow(id, focus) {
+    state.sel = id;
+    flows.forEach(function (f) { f.hidden = f.getAttribute('data-flow') !== id; });
+    $$('[data-flowtab]', tabs).forEach(function (b) {
+      var on = b.getAttribute('data-flowtab') === id;
+      b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+      if (on) { if (focus) b.focus(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    });
+  }
+  tabs.addEventListener('click', function (e) { var b = e.target.closest('[data-flowtab]'); if (b) selectFlow(b.getAttribute('data-flowtab')); });
+  tabs.addEventListener('keydown', function (e) {
+    var list = $$('[data-flowtab]', tabs), i = list.indexOf(document.activeElement);
+    if (i < 0 || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+    e.preventDefault();
+    var n = list[(i + (e.key === 'ArrowRight' ? 1 : list.length - 1)) % list.length];
+    selectFlow(n.getAttribute('data-flowtab'), true);
+  });
+  window.SSHome = { selectFlow: selectFlow };
 
   function flowById(id) { return flows.filter(function (f) { return f.getAttribute('data-flow') === id; })[0]; }
-  function nowIcon(f) { return $('.ss-icon--now', f); }
+  function nowIcon(f) { return $('.ss-appcard.is-now', f); }
 
   function render() {
     flows.forEach(function (f) {
@@ -20,8 +53,9 @@
       $('[data-live-badge]', f).hidden = !on;
       $$('[data-when="live"]', f).forEach(function (el) { el.hidden = !on; });
       $$('[data-when="idle"]', f).forEach(function (el) { el.hidden = on; });
-      $$('.ss-icon', f).forEach(function (i) { if (!on) i.classList.remove('ss-icon--now'); });
+      $$('.ss-appcard', f).forEach(function (i) { if (!on) i.classList.remove('is-now'); });
     });
+    $$('[data-flowtab]', tabs).forEach(function (b) { b.classList.toggle('is-live', b.getAttribute('data-flowtab') === state.live); });
     var f = state.live ? flowById(state.live) : null;
     stripLive.hidden = !f; stripIdle.hidden = !!f;
     if (f) {
@@ -29,7 +63,7 @@
       var n = nowIcon(f);
       if (n) {
         var ico = $('[data-now-icon]', stripLive);
-        ico.textContent = n.textContent; ico.setAttribute('data-c', n.getAttribute('data-c'));
+        ico.src = n.getAttribute('data-shot');
         $('[data-now-name]', stripLive).textContent = n.getAttribute('data-app');
       }
     }
@@ -39,15 +73,15 @@
     state.live = id;
     if (id) {
       var f = flowById(id);
-      $$('.ss-icon', f).forEach(function (i) { i.classList.remove('ss-icon--now'); });
-      (icon || $('.ss-icon', f)).classList.add('ss-icon--now');
+      $$('.ss-appcard', f).forEach(function (i) { i.classList.remove('is-now'); });
+      (icon || $('.ss-appcard[data-app]', f)).classList.add('is-now');
     }
     render();
   }
 
-  /* 활동 아이콘: 진행 중이 아니면 그 활동부터 수업 시작, 다른 수업이 진행 중이면 확인 창 */
+  /* 활동 카드: 진행 중이 아니면 그 활동부터 수업 시작, 다른 수업이 진행 중이면 확인 창 */
   var pending = null;
-  $$('.ss-flow__icons .ss-icon').forEach(function (btn) {
+  $$('.ss-flow__cards .ss-appcard[data-app]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var f = btn.closest('.ss-flow'), id = f.getAttribute('data-flow');
       if (state.live === id) { setLive(id, btn); return; }      /* 같은 수업 안에서 활동 전환 */
@@ -77,6 +111,8 @@
     SSUI.toast('수업을 종료했어요', { action: '되돌리기 (5초)', timeout: 5000, onAction: function () { setLive(prev.id, prev.icon); } });
   });
 
+  $('[data-live-name]', stripLive).addEventListener('click', function () { if (state.live) { selectFlow(state.live); $('#h-flows').scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
+
   /* QR 버튼 → 학생 초대 창 */
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-qr]');
@@ -93,5 +129,6 @@
   document.addEventListener('ss:palette', syncPal);
   syncPal();
 
+  selectFlow(state.live || flows[0].getAttribute('data-flow'));
   render();
 })();

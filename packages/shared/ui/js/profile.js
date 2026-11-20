@@ -17,7 +17,7 @@
   sync();
 
   /* 홈 화면 앱 목록 방식: 고르면 바로 저장. SSTheme.setHome 안에서 계정에 저장하는 요청을 연결하세요. */
-  var HOME_NAMES = { quick: '빠른 시작 + 순위 목록', tiles: '분류 타일 + 카드 격자', shelf: '분류별 선반' };
+  var HOME_NAMES = { quick: '빠른 시작 + 순위 목록', tiles: '분류 탭 + 카드 격자', shelf: '분류별 선반', catalog: '분류 목록 + 앱 진열' };
   function syncHome() { $$('input[name="home"]').forEach(function (r) { r.checked = r.value === SSTheme.getHome(); }); }
   $$('input[name="home"]').forEach(function (r) {
     r.addEventListener('change', function () {

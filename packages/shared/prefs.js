@@ -1,6 +1,6 @@
-// 교사 개인 설정(화면 색상 a~f, 홈 앱 목록 방식 quick/tiles/shelf)을 계정에 저장하고, 로그인하면 계정 값을 적용한다.
+// 교사 개인 설정(화면 색상 a~f, 홈 앱 목록 방식 quick/tiles/shelf/catalog)을 계정에 저장하고, 로그인하면 계정 값을 적용한다.
 // 화면에서는 packages/shared/ui/js/theme.js 의 SSTheme.set()·setHome() 을 그대로 쓰고, 그때 나오는 'ss:palette'·'ss:home' 이벤트를 받아 저장한다.
-const PALS = ["a", "b", "c", "d", "e", "f"], HOMES = ["quick", "tiles", "shelf"];
+const PALS = ["a", "b", "c", "d", "e", "f"], HOMES = ["quick", "tiles", "shelf", "catalog"];
 let bound = false;
 
 export function syncTeacherPrefs(hub) {

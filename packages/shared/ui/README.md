@@ -1,4 +1,7 @@
-# 쌤허브 UI 묶음 (디자인 토큰 + 공통 컴포넌트 + 전체 화면)
+# 쌤허브 UI 묶음 v1.0 (디자인 토큰 + 공통 컴포넌트 + 전체 화면)
+
+> v1.0 (2026-11-20): 쿠키런 글꼴(`css/fonts.css`, `fonts/`), 애플 스타일(`css/skin-apple.css` 를 모든 화면 CSS 맨 뒤에 불러옴), 교사 홈 앱 카드(`ss-appcard`, 첫 화면 사진 + 이름),
+> 수업 흐름 탭, 홈 앱 목록 4가지, 화면 색상 6가지(밝은 C·D·E + 어두운 A·B·F), 캐릭터 없음. 디자인 규칙은 `DESIGN.md`.
 
 HTML + CSS + 바닐라 JS 만 써요. 프레임워크, 빌드 도구는 필요 없어요.
 여기 화면(*.html)은 디자인 원본이에요. 실제 화면은 `apps/portal/*.html` 이에요.
@@ -6,6 +9,7 @@ HTML + CSS + 바닐라 JS 만 써요. 프레임워크, 빌드 도구는 필요 �
 ## 폴더
 
 ```
+NEXT-DESIGN.md          다음 디자인 세션 안내(v1.0 확정 내용, 다음에 정할 것)
 DESIGN.md               디자인 규칙·용어·화면별 결정 사항 (화면을 만들거나 고치기 전에 먼저 읽기)
 CLAUDE.snippet.md       기능 레포의 CLAUDE.md 에 붙여 넣을 UI 규칙
 
@@ -29,78 +33,82 @@ css/home.css            교사 홈 전용
 css/teacher.css         교사 화면 공통 틀 (수업 흐름 만들기, 학생 명단, 내 정보, 관리자)
 css/app-window.css      앱 창 틀 (--as-* 변수 사용)
 css/student.css         학생 화면 (휴대폰 세로 기본, 큰 글자·큰 버튼)
+css/fonts.css           쿠키런 글꼴(Regular 400 · Bold 700 · Black 900). skin-apple.css 바로 앞에 불러와요
+css/skin-apple.css      v1.0 애플 스타일 층(모든 화면에서 맨 뒤에 불러와요). 색 6가지도 여기서 정해요
 
 js/theme.js             교사 개인 설정: 화면 색상(팔레트) + 홈 앱 목록 방식
 js/ui.js                탭, 6칸 코드 입력, 모달, 토스트, 복사, 분류 필터, 안내 닫기, 모바일 메뉴
 js/idle.js              자동 로그아웃 경고 (20분 무조작 → 1분 전 경고)
 js/landing.js           첫 화면: 참여 코드 → student.html 로 이동
 js/verify.js            교사 인증 흐름
-js/applist.js           교사 홈 앱 목록 3가지 방식(빠른 시작·분류 타일·분류별 선반)
-js/home.js              교사 홈 동작(수업 시작·전환·종료·되돌리기, QR 창, 색상 선택)
+js/applist.js           교사 홈 앱 목록 4가지 방식(빠른 시작·분류 탭·분류별 선반·분류 목록 진열) + 앱 카드
+js/home.js              교사 홈 동작(수업 흐름 탭, 수업 시작·전환·종료·되돌리기, QR 창, 색상 선택)
 js/flow.js              수업 흐름 만들기·고치기
 js/roster.js            학생 명단
 js/profile.js           내 정보
 js/admin.js             관리자
 js/student.js           학생 화면 흐름
 
-img/characters/         학생 도트 캐릭터 16명 (투명 PNG, student-01~16.png)
-img/poses/              동작이 있는 캐릭터 6명
-img/props/              소품 7개 (별, 하트, 음표, 연필, 물음표, 시계, 태블릿)
+fonts/                  쿠키런 글꼴 파일(woff2 3개)
+img/apps/               앱 첫 화면 사진(예시, 세로 3:4 · 600×800px). 앱을 만들면 실제 화면으로 바꿔요
 ```
 
 HTML 의 `<head>` 에서 `js/theme.js` 를 CSS 보다 먼저 불러오면 색상이 깜빡이지 않아요.
 
 ## 1. 화면 색상 (교사가 직접 선택, 6가지)
 
-기본은 C 이끼 녹색이고, 교사가 "내 정보 > 화면 색상"(`profile.html`)에서 6가지 중 고를 수 있어요. 홈의 "화면 색상" 창에서도 같은 선택을 할 수 있어요.
+기본은 C 라이트이고, 교사가 "내 정보 > 화면 색상"(`profile.html`)이나 홈의 "화면 색상" 창에서 고를 수 있어요.
 
 | 분류 | 값 | 이름 |
 |---|---|---|
-| 어두운 색 | `c` (기본) / `a` / `b` | C 이끼 녹색 · A 먼지 보라 · B 슬레이트 블루 |
-| 밝은 색 | `d` / `e` / `f` | D 크림 · E 연민트 · F 연하늘 |
+| 밝은 색 | `c` (기본) / `d` / `e` | C 라이트 · D 크림 · E 연민트 |
+| 어두운 색 | `a` / `b` / `f` | A 그래파이트 · B 미드나이트 · F 이끼 다크 |
 
 ```html
-<html lang="ko">                         <!-- C 이끼 녹색 (기본) -->
-<html lang="ko" data-ss-palette="d">     <!-- D 크림 (a, b, d, e, f 도 같은 방식) -->
+<html lang="ko">                         <!-- C 라이트 (기본) -->
+<html lang="ko" data-ss-palette="a">     <!-- A 그래파이트 (b, d, e, f 도 같은 방식) -->
 ```
-
-`data-ss-palette` 는 `<html>` 뿐 아니라 어느 요소에든 달 수 있고, 그 요소 안쪽만 바뀌어요.
 
 ```js
 SSTheme.get();      // 'a' ~ 'f'
 SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이벤트
-SSTheme.list;       // ['a','b','c','d','e','f']
 ```
 
-**개발 때 할 일:** `js/theme.js` 의 `set()` 안에서 선택값을 교사 계정에 저장하는 요청을 보내고,
-로그인 직후 서버에서 받은 값을 `SSTheme.set()` 으로 적용하세요. (지금은 이 브라우저에만 저장돼요.)
-팔레트는 배경·중립색만 바꾸고, 노랑·분홍과 앱 아이콘 색은 모든 팔레트에서 그대로예요.
-밝은 팔레트에서는 배경 바로 위 글자(`--ss-on-bg`)와 점 무늬(`--ss-dot`)가 짙은 색으로 바뀌어요.
-배경 위에 직접 놓는 글자나 무늬는 `#fff` 대신 이 변수를 쓰세요.
+색 값은 `css/skin-apple.css` 의 `--ap-*` 변수예요(`--ap-bg, --ap-card, --ap-fill, --ap-text, --ap-text-2, --ap-sep, --ap-accent …`).
+기존 `--ss-*` 변수도 이 값으로 연결돼 있어서 화면 CSS 는 그대로 써요. 강조색·상태색·앱 카드는 6가지 모두 같아요.
+**개발 때 할 일:** `js/theme.js` 의 `set()` 안에서 선택값을 교사 계정에 저장하고, 로그인 직후 서버 값을 `SSTheme.set()` 으로 적용하세요.
 
-## 1-2. 홈 앱 목록 방식 (교사가 직접 선택, 3가지)
+## 1-2. 교사 홈: 수업 흐름 탭 + 앱 카드 + 앱 목록 4가지
 
-교사가 "내 정보 > 홈 화면 앱 목록"에서 고르고, 교사 홈의 앱 목록이 그 방식으로 그려져요(`js/applist.js`).
+**수업 흐름 탭**: `home.html` 의 `.ss-flow`(수업 흐름 하나) 들을 `home.js` 가 읽어 위쪽 탭(`[data-flowtabs]`)을 만들고, 고른 것 하나만 틀(`.ss-flowframe`)에 보여 줘요.
+진행 중인 탭에는 분홍 점(`.is-live`). 다른 스크립트에서 탭을 열 때는 `SSHome.selectFlow('f2')`.
+활동은 `.ss-flow__cards` 안의 앱 카드(`button.ss-appcard.ss-appcard--flow[data-app][data-shot]`), 지금 활동은 `.is-now`.
+
+**앱 카드** (`components.css`):
+
+```html
+<a class="ss-appcard" href="…" data-al-app="설문">
+  <span class="ss-appcard__shot"><img src="img/apps/survey.png" alt=""></span>
+  <span class="ss-appcard__name">설문</span>
+  <span class="ss-appcard__sub">수업 흐름 3개</span>      <!-- 없어도 돼요 -->
+</a>
+```
+
+크기 `--flow`(78) · 기본(108) · `--lg`(120) · `--plain`(92, 진열형). 사진이 없으면 `ss-appcard__shot--empty`, 새 앱은 `ss-appcard__tag`(NEW), 순서 번호는 `ss-appcard__step`. 작은 사진은 `ss-thumb`(`--xs`).
+
+**앱 목록 4가지** (`SSTheme.setHome()`, `<html data-ss-home>`, `js/applist.js`):
 
 | 값 | 이름 | 모습 |
 |---|---|---|
-| `quick` (기본) | 빠른 시작 + 순위 목록 | 자주 쓰는 앱 4개를 큰 카드("새 활동 만들기") + 전체 앱을 사용 순위로. "최근 사용한 앱" 칸은 숨겨요(빠른 시작 카드가 그 역할) |
-| `tiles` | 분류 타일 + 카드 격자 | 분류 타일을 눌러 거르고, 카드마다 앱 설명. 검색·정렬(자주 쓴 순/이름순/새로 들어온 순) |
-| `shelf` | 분류별 선반 | 분류마다 한 줄. **마우스를 좌우로 움직이면 줄이 따라 움직여요**(왼쪽 끝 = 처음, 오른쪽 끝 = 마지막). 터치는 손가락으로 밀고, 키보드는 줄에 초점을 두고 ← → |
+| `quick` (지금 기본) | 빠른 시작 + 순위 목록 | 자주 쓰는 앱 5개 카드 + "+ 새 활동", 전체 앱 순위 목록. "최근 사용한 앱" 칸은 숨겨요 |
+| `tiles` | 분류 탭 + 카드 격자 | 위쪽 분류 칩, 카드 옆 앱 설명, 검색·정렬 |
+| `shelf` | 분류별 선반 | 분류마다 카드 한 줄. 마우스를 좌우로 움직이면 줄이 따라 움직여요 |
+| `catalog` | 분류 목록 + 앱 진열 | 왼쪽 분류 목록 + 오른쪽 사진·이름만("수업 흐름에 있는 앱" / "단독 실행 앱") |
 
-앱 목록에서 앱을 누르면:
-- **수업 흐름에 들어 있는 앱** → 그 수업 흐름 줄로 이동해 잠깐 강조해요. 여러 수업 흐름에 들어 있으면 어디로 갈지 고르는 창이 뜨고, 그 창에서 "앱만 따로 열기"도 고를 수 있어요.
-- **수업 흐름에 없는 앱** → 앱만 단독으로 새 탭에서 실행해요. 수업 흐름에 등록하지 않아도 모든 앱을 쓸 수 있어요.
-- 빠른 시작 카드의 **"새 활동 만들기"** 는 항상 단독 실행(주소에 `?mode=new`)이에요.
-- 목록에는 "수업 흐름 N개" 또는 "단독 실행"이 함께 보여요. 분류 타일 방식의 카드 버튼은 "수업 흐름" / "열기"로 바뀌어요.
+앱을 누르면: 수업 흐름에 들어 있는 앱 → 그 수업 흐름 탭을 열고 강조(여러 개면 고르는 창 + "앱만 따로 열기"), 없는 앱 → 새 탭에서 단독 실행, "+ 새 활동"은 항상 단독 실행(`?mode=new`).
 
-```js
-SSTheme.getHome();        // 'quick' | 'tiles' | 'shelf'
-SSTheme.setHome('shelf'); // 바로 적용 + 저장 + 'ss:home' 이벤트 → 홈이 다시 그려져요
-```
-
-`<html data-ss-home="…">` 로 적용돼요. **개발 때 할 일:** `setHome()` 안에서 계정에 저장하고, 앱 목록 데이터(관리자 앱 등록 표에서 "보임"인 앱)와
-교사별 사용 기록(이번 주 사용 횟수)을 `applist.js` 의 `APPS` 자리에 넣으세요. 앱 주소(`url`)는 지금 예시로 app-window.html 이에요. 앱이 들어 있는 수업 흐름은 지금 홈 화면의 수업 흐름 줄에서 찾고(`flowsOf`), 서버 데이터로 바꿔도 돼요. 지금은 예시 앱 8개(⚑ 표시)가 섞여 있어요.
+**개발 때 할 일:** `applist.js` 의 `APPS` 자리에 관리자 앱 등록 데이터(보임 = 켜짐)와 교사별 사용 기록을 넣고, `shot`(첫 화면 사진 주소) 칸을 앱 등록 표에 추가하세요.
+수업 흐름·활동은 서버 데이터로 `.ss-flow` 를 그리면 탭은 `home.js` 가 알아서 만들어요.
 
 ## 2. 앱 스타일 (앱마다 번호 지정)
 
@@ -143,11 +151,12 @@ SSTheme.setHome('shelf'); // 바로 적용 + 저장 + 'ss:home' 이벤트 → �
 | 입력 | `.ss-input`, `.ss-select`, `.ss-label`, `.ss-check`, 6칸 코드 `.ss-code` + `.ss-code__box` |
 | 알림 | `.ss-alert` + `--error / --ok / --warn`, 배지 `.ss-badge` + `--live / --teacher / --admin / --on / --off / --expired` |
 | 탐색 | 알약 탭 `.ss-pills > .ss-pill`, 상단 바 `.ss-topbar`(전체형) / `.ss-topbar--app`(앱 최소형), 진행 중 띠 `.ss-strip` |
-| 아이콘 | `.ss-icon[data-c="1..10"]` + `--md(40) / --sm(36) / --xs(34)`, 기본 72px. 색 10가지는 모든 팔레트에서 같은 진한 색 |
-| 화면 색상 선택 | `.ss-palopt`(카드 6장, 어두운 3 + 밝은 3) + `SSTheme.set()` |
+| 앱 카드 | `.ss-appcard` + `__shot / __name / __sub / __step / __tag`, `--flow / --lg / --plain / --add`, 작은 사진 `.ss-thumb` |
+| 아이콘 | `.ss-icon[data-c="1..10"]` (첫 화면, 관리자 표, 수업 흐름 만들기에 남아 있음) |
+| 화면 색상 선택 | `.ss-palopt`(카드 6장, 밝은 3 + 어두운 3) + `SSTheme.set()`, 홈 앱 목록 방식 `.ss-layopt`(4장) |
 | 목록 | `.ss-panel`, `.ss-row`, `.ss-table`, `.ss-empty`, `.ss-skeleton` |
 | 팝업 | `.ss-scrim > .ss-modal`, 토스트 `SSUI.toast()` |
-| 마우스 반응 | 버튼·탭·아이콘·카드에 마우스를 올리면 0.4초 살짝 떨림 (`ss-wiggle` / 넓은 요소 `ss-jiggle`). 새 클릭 요소는 components.css 맨 아래 목록에 클래스를 추가해요 |
+| 마우스 반응 | 애플 방식: 카드는 살짝 떠오르고 버튼은 살짝 어두워져요(`skin-apple.css` 맨 아래). 흔들림은 쓰지 않아요 |
 
 ## 5. 동작 (ui.js)
 
@@ -194,7 +203,7 @@ ES 모듈로 된 화면(쌤허브 포털·앱)은 `/shared/idle.js` 의 `startId
 | 학생 | 코드 확인, 명단 확인, 이 기기에 이전 학생 기억, 수업 상태를 실시간으로 받기(시작·전환·종료) |
 
 - QR 은 모양만 흉내 낸 그림이에요. 입장 링크로 실제 QR 을 만들어 넣으세요.
-- Pretendard 는 모든 화면의 `<head>` 에서 jsDelivr 의 고정 버전으로 불러와요: `https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css` (Google Fonts 줄 바로 앞). 제목·라벨 글꼴(Do Hyeon, Silkscreen)만 Google Fonts 로 받아요.
+- 글꼴은 쿠키런(`fonts/`)이에요. 서비스에 쓰기 전에 데브시스터즈 쿠키런 글꼴 사용 조건을 확인하세요. 쿠키런이 안 불러와지면 Pretendard → Noto Sans KR 로 보여요.
 
 ### 시안 확인용 요소
 
@@ -202,6 +211,5 @@ DEMO 상자(`css/demo.css`, `[data-demo]` 블록), JS 의 "시안 확인용" 부
 
 ## 7. 캐릭터
 
-학생 캐릭터와 소품은 장식이에요. 학생 화면과 앱 창에는 넣지 않고, 첫 화면과 교사 홈에만 넣어요
-(`.ss-peek`, `.ss-greeter`, `.ss-prop`, `.ss-buddy`). 지워도 레이아웃은 그대로예요.
-이미지는 투명 PNG 이고, 크게 키우면 도트가 부드럽게 번져요(원본이 작아요). 100~170px 크기를 권장해요.
+v1.0 에서는 캐릭터를 넣지 않아요. 원본 이미지(학생 16 · 동작 6 · 소품 7)는 디자인 시스템 페이지에 보관돼 있고,
+추후 애니메이션·영상·동작과 함께 어울리는 방식을 정할 때 다시 넣어요. `landing.css`, `home.css` 에 남은 `.ss-peek`, `.ss-buddy` 등은 요소가 없어서 쓰이지 않아요.

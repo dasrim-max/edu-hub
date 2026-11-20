@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="/shared/ui/css/tokens.css">
   <link rel="stylesheet" href="/shared/ui/css/components.css">
   <link rel="stylesheet" href="/shared/ui/css/home.css">
+  <link rel="stylesheet" href="/shared/ui/css/fonts.css">
+  <link rel="stylesheet" href="/shared/ui/css/skin-apple.css">
 </head>
 <body class="ss-home">
 
@@ -36,7 +38,7 @@
     <div class="ss-strip" id="strip-live" aria-live="polite" hidden>
       <span class="ss-badge ss-badge--live">진행 중</span>
       <b data-live-name></b>
-      <span class="ss-strip__now">지금 <span class="ss-icon ss-icon--xs" data-now-icon aria-hidden="true"></span> <span data-now-name></span></span>
+      <span class="ss-strip__now">지금 <span class="ss-thumb ss-thumb--xs" data-now-icon aria-hidden="true"></span> <span data-now-name></span></span>
       <span class="ss-strip__sp"></span>
       <button class="ss-btn ss-btn--sm" type="button" data-qr>QR</button>
       <button class="ss-btn ss-btn--sm ss-btn--danger" type="button" data-end>수업 종료</button>
@@ -44,7 +46,7 @@
     <div class="ss-strip ss-strip--idle" id="strip-idle">
       <span class="ss-badge">쉬는 중</span>
       <b>진행 중인 수업이 없어요</b>
-      <span>수업 흐름의 활동 아이콘을 누르면 수업이 시작돼요</span>
+      <span>수업 흐름의 활동 카드를 누르면 수업이 시작돼요</span>
     </div>
   </div>
 
@@ -56,11 +58,11 @@
   <div class="ss-home__grid">
     <div class="ss-home__col">
 
-      <!-- ① 내 수업 흐름: /js/home.js 가 그려요 -->
+      <!-- ① 내 수업 흐름: 탭으로 하나를 고르면 아래 틀 하나에서 그 흐름만 보여요(/js/home.js) -->
       <section class="ss-panel ss-panel--rel" aria-labelledby="h-flows">
-        <div class="ss-peek--home" aria-hidden="true"><img src="/shared/ui/img/poses/girl-point.png" alt=""></div>
         <div class="ss-panel__head"><h2 id="h-flows">내 수업 흐름</h2><a class="ss-btn ss-btn--sm ss-btn--yellow" href="/flow-edit.html">+ 새 수업 흐름</a></div>
-        <div id="flows" aria-busy="true">
+        <div class="ss-flowtabs" role="tablist" aria-label="수업 흐름 고르기" data-flowtabs hidden></div>
+        <div id="flows" class="ss-flowframe" aria-busy="true">
           <div class="ss-home__retry"><div class="ss-skeleton"></div><div class="ss-skeleton"></div></div>
         </div>
       </section>
@@ -68,10 +70,10 @@
       <!-- ② 최근 사용한 앱: "분류 타일"·"분류별 선반" 방식에서만 보여요(빠른 시작 방식에서는 빠른 시작 카드가 이 역할). 기록이 없으면 칸을 숨겨요. -->
       <section class="ss-panel ss-home__recent" aria-labelledby="h-recent" hidden>
         <div class="ss-panel__head"><h2 id="h-recent">최근 사용한 앱</h2><span class="ss-home__note">최대 8개</span></div>
-        <div class="ss-panel__body"><div class="ss-apptiles" id="recent"></div></div>
+        <div class="ss-panel__body"><div class="ss-apptiles ss-al-cards" id="recent"></div></div>
       </section>
 
-      <!-- ③ 앱 목록: 교사가 고른 방식(quick · tiles · shelf)으로 /shared/ui/js/applist.js 가 그려요. -->
+      <!-- ③ 앱 목록: 교사가 고른 방식(quick · tiles · shelf · catalog)으로 /shared/ui/js/applist.js 가 그려요. -->
       <section class="ss-panel" aria-labelledby="h-apps">
         <div class="ss-panel__head"><h2 id="h-apps">앱 목록</h2><a class="ss-al__switch" href="/me.html#home-layout">보기 방식 바꾸기</a></div>
         <div class="ss-panel__body" data-applist><div class="ss-skeleton"></div></div>
@@ -88,12 +90,6 @@
         </div>
         <ul id="acts"><li class="ss-row"><div class="ss-skeleton"></div></li></ul>
       </section>
-      <!-- 마스코트(장식): 지워도 레이아웃은 그대로예요 -->
-      <div class="ss-buddies" aria-hidden="true">
-        <img class="ss-buddy ss-buddy--clock" src="/shared/ui/img/props/clock.png" alt="">
-        <img class="ss-buddy" src="/shared/ui/img/poses/boy-glasses.png" alt="">
-        <img class="ss-buddy" src="/shared/ui/img/poses/girl-tablet.png" alt="">
-      </div>
     </aside>
   </div>
 
@@ -127,9 +123,8 @@
     <div class="ss-modal">
       <div class="ss-modal__head"><h2 id="pal-title">화면 색상</h2></div>
       <div class="ss-modal__body">
-        <p style="font-size:14px">오래 봐도 편한 배경색을 골라 주세요. 선택은 내 계정에 저장돼요.</p>
-        <p class="ss-palopt__group">어두운 색</p><div class="ss-palopt"><label><input type="radio" name="pal" value="c"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#34493f"></i><i style="background:#283a32"></i><i style="background:#12241c"></i></span><b>C 이끼 녹색</b><small>기본 · 칠판처럼 차분해요</small></span></label><label><input type="radio" name="pal" value="a"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#38344f"></i><i style="background:#2a2740"></i><i style="background:#1a1730"></i></span><b>A 먼지 보라</b><small>보라 느낌이 남은 부드러운 색</small></span></label><label><input type="radio" name="pal" value="b"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#2f4358"></i><i style="background:#243547"></i><i style="background:#111e2b"></i></span><b>B 슬레이트 블루</b><small>차분하고 선명한 청회색</small></span></label></div>
-        <p class="ss-palopt__group">밝은 색</p><div class="ss-palopt"><label><input type="radio" name="pal" value="d"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#f3ecd6"></i><i style="background:#e9e0c4"></i><i style="background:#2a2418"></i></span><b>D 크림</b><small>따뜻하고 환한 종이 느낌</small></span></label><label><input type="radio" name="pal" value="e"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#d8efe3"></i><i style="background:#c5e4d4"></i><i style="background:#12301f"></i></span><b>E 연민트</b><small>맑고 산뜻한 연두빛</small></span></label><label><input type="radio" name="pal" value="f"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#d9e8f6"></i><i style="background:#c6dcf0"></i><i style="background:#14283d"></i></span><b>F 연하늘</b><small>시원하고 깨끗한 하늘빛</small></span></label></div>
+        <p>오래 봐도 편한 배경색을 골라 주세요. 선택은 내 계정에 저장돼요.</p>
+        <p class="ss-palopt__group">밝은 색</p><div class="ss-palopt"><label><input type="radio" name="pal" value="c"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#f5f5f7"></i><i style="background:#d2d2d7"></i><i style="background:#1d1d1f"></i></span><b>C 라이트</b><small>기본 · 밝고 깨끗한 회색</small></span></label><label><input type="radio" name="pal" value="d"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#f6f2e9"></i><i style="background:#d2d2d7"></i><i style="background:#1d1d1f"></i></span><b>D 크림</b><small>따뜻한 종이 느낌</small></span></label><label><input type="radio" name="pal" value="e"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#eef5f0"></i><i style="background:#d2d2d7"></i><i style="background:#1d1d1f"></i></span><b>E 연민트</b><small>맑고 산뜻한 연두빛</small></span></label></div><p class="ss-palopt__group">어두운 색</p><div class="ss-palopt"><label><input type="radio" name="pal" value="a"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#000000"></i><i style="background:#1c1c1e"></i><i style="background:#f5f5f7"></i></span><b>A 그래파이트</b><small>어두운 화면 · 눈부심이 적어요</small></span></label><label><input type="radio" name="pal" value="b"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#0b1220"></i><i style="background:#151d2c"></i><i style="background:#f5f5f7"></i></span><b>B 미드나이트</b><small>짙은 남색 어두운 화면</small></span></label><label><input type="radio" name="pal" value="f"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#0d1511"></i><i style="background:#18221c"></i><i style="background:#f5f5f7"></i></span><b>F 이끼 다크</b><small>처음 시안의 이끼 녹색을 닮은 어두운 화면</small></span></label></div>
       </div>
       <div class="ss-modal__foot"><button class="ss-btn ss-btn--main" type="button" data-ss-close>닫기</button></div>
     </div>

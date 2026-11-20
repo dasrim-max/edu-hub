@@ -45,7 +45,7 @@
 .ss-page .ss-w-grade { width: 100px; }
 .ss-page .ss-w-class { width: 90px; }
 .ss-page .ss-col-manage { width: 150px; }
-.ss-page .ss-table--apps { min-width: 1320px; }
+.ss-page .ss-table--apps { min-width: 1520px; }
 .ss-page .ss-table--teachers { min-width: 900px; }
 .ss-page .ss-table--apps .ss-input, .ss-page .ss-table--apps .ss-select { min-width: 0; }
 .ss-page .ss-w-60 { width: 60px; } .ss-page .ss-w-90 { width: 90px; } .ss-page .ss-w-100 { width: 100px; }
@@ -54,3 +54,4 @@
 .ss-page tr.is-dirty td:first-child { box-shadow: inset 4px 0 0 var(--ss-yellow); }
 /* 학생 명단·내 정보 화면의 진행 중 띠: 스크롤해도 상단 바와 함께 따라와요 */
 .ss-page__bar { position: sticky; top: 0; z-index: 20; }
+.ss-cell-prev { display: flex; align-items: center; gap: 6px; }

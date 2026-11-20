@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/teacher.css">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/skin-apple.css">
 </head>
 <body class="ss-page">
 
@@ -60,18 +62,7 @@
       <div class="ss-panel__head"><h2 id="h-color">화면 색상</h2><span class="ss-badge">내 계정에 저장</span></div>
       <div class="ss-panel__body ss-stack">
         <p>오래 봐도 편한 배경색을 골라 주세요. 쌤허브 교사 화면 전체에 바로 적용돼요. 학생 화면과 앱에는 영향이 없어요.</p>
-        <p class="ss-palopt__group">어두운 색</p>
-        <div class="ss-palopt">
-          <label><input type="radio" name="pal" value="c"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#34493f"></i><i style="background:#283a32"></i><i style="background:#12241c"></i></span><b>C 이끼 녹색</b><small>기본 · 칠판처럼 차분해요</small></span></label>
-          <label><input type="radio" name="pal" value="a"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#38344f"></i><i style="background:#2a2740"></i><i style="background:#1a1730"></i></span><b>A 먼지 보라</b><small>보라 느낌이 남은 부드러운 색</small></span></label>
-          <label><input type="radio" name="pal" value="b"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#2f4358"></i><i style="background:#243547"></i><i style="background:#111e2b"></i></span><b>B 슬레이트 블루</b><small>차분하고 선명한 청회색</small></span></label>
-        </div>
-        <p class="ss-palopt__group">밝은 색</p>
-        <div class="ss-palopt">
-          <label><input type="radio" name="pal" value="d"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#f3ecd6"></i><i style="background:#e9e0c4"></i><i style="background:#2a2418"></i></span><b>D 크림</b><small>따뜻하고 환한 종이 느낌</small></span></label>
-          <label><input type="radio" name="pal" value="e"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#d8efe3"></i><i style="background:#c5e4d4"></i><i style="background:#12301f"></i></span><b>E 연민트</b><small>맑고 산뜻한 연두빛</small></span></label>
-          <label><input type="radio" name="pal" value="f"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#d9e8f6"></i><i style="background:#c6dcf0"></i><i style="background:#14283d"></i></span><b>F 연하늘</b><small>시원하고 깨끗한 하늘빛</small></span></label>
-        </div>
+        <p class="ss-palopt__group">밝은 색</p><div class="ss-palopt"><label><input type="radio" name="pal" value="c"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#f5f5f7"></i><i style="background:#d2d2d7"></i><i style="background:#1d1d1f"></i></span><b>C 라이트</b><small>기본 · 밝고 깨끗한 회색</small></span></label><label><input type="radio" name="pal" value="d"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#f6f2e9"></i><i style="background:#d2d2d7"></i><i style="background:#1d1d1f"></i></span><b>D 크림</b><small>따뜻한 종이 느낌</small></span></label><label><input type="radio" name="pal" value="e"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#eef5f0"></i><i style="background:#d2d2d7"></i><i style="background:#1d1d1f"></i></span><b>E 연민트</b><small>맑고 산뜻한 연두빛</small></span></label></div><p class="ss-palopt__group">어두운 색</p><div class="ss-palopt"><label><input type="radio" name="pal" value="a"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#000000"></i><i style="background:#1c1c1e"></i><i style="background:#f5f5f7"></i></span><b>A 그래파이트</b><small>어두운 화면 · 눈부심이 적어요</small></span></label><label><input type="radio" name="pal" value="b"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#0b1220"></i><i style="background:#151d2c"></i><i style="background:#f5f5f7"></i></span><b>B 미드나이트</b><small>짙은 남색 어두운 화면</small></span></label><label><input type="radio" name="pal" value="f"><span class="ss-palopt__card"><span class="ss-palopt__strip"><i style="background:#0d1511"></i><i style="background:#18221c"></i><i style="background:#f5f5f7"></i></span><b>F 이끼 다크</b><small>처음 시안의 이끼 녹색을 닮은 어두운 화면</small></span></label></div>
       </div>
     </section>
 
@@ -81,9 +72,10 @@
       <div class="ss-panel__body ss-stack">
         <p>교사 홈에서 앱 목록을 어떤 모습으로 볼지 골라 주세요. 언제든 바꿀 수 있어요.</p>
         <div class="ss-layopt">
-          <label><input type="radio" name="home" value="quick"><span class="ss-layopt__card"><span class="ss-mini ss-mini--quick" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>빠른 시작 + 순위 목록</b><small>기본 · 자주 쓰는 앱 4개를 큰 카드로, 나머지는 쓴 순서대로 촘촘하게. "최근 사용한 앱" 칸이 여기에 합쳐져요.</small></span></label>
-          <label><input type="radio" name="home" value="tiles"><span class="ss-layopt__card"><span class="ss-mini ss-mini--tiles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>분류 타일 + 카드 격자</b><small>분류를 눌러 고르고, 카드마다 앱 설명이 보여요. 처음 쓰는 앱을 찾기 쉬워요.</small></span></label>
+          <label><input type="radio" name="home" value="quick"><span class="ss-layopt__card"><span class="ss-mini ss-mini--quick" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><b>빠른 시작 + 순위 목록</b><small>지금 기본 · 자주 쓰는 앱 5개를 카드로, 나머지는 쓴 순서대로 촘촘하게. "최근 사용한 앱" 칸이 여기에 합쳐져요.</small></span></label>
+          <label><input type="radio" name="home" value="tiles"><span class="ss-layopt__card"><span class="ss-mini ss-mini--tiles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>분류 탭 + 카드 격자</b><small>위쪽 분류 탭으로 고르고, 카드마다 앱 설명이 보여요. 처음 쓰는 앱을 찾기 쉬워요.</small></span></label>
           <label><input type="radio" name="home" value="shelf"><span class="ss-layopt__card"><span class="ss-mini ss-mini--shelf" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>분류별 선반</b><small>분류마다 한 줄. 마우스를 좌우로 움직이면 앱 줄이 따라 움직여요. 앱이 많아도 화면이 짧아요.</small></span></label>
+          <label><input type="radio" name="home" value="catalog"><span class="ss-layopt__card"><span class="ss-mini ss-mini--catalog" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>분류 목록 + 앱 진열</b><small>왼쪽 분류 목록에서 고르면 오른쪽에 앱 카드와 이름만 깔끔하게 진열돼요. 교과서 자료실처럼 훑어보기 좋아요.</small></span></label>
         </div>
         <a class="ss-link" href="home.html">홈에서 확인하기 →</a>
       </div>
