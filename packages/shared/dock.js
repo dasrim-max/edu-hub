@@ -13,6 +13,7 @@ const UI_JS = "/shared/ui/js/ui.js";
 const SVG = {
   pin: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4l-.6 4.2 2.6 2.3H4l2.6-2.3zM8 8.5V14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>',
   qr: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM10 10h1.5v1.5H10zM12.5 12.5H14V14h-1.5zM9 13h2v1H9zM13 9h1v2h-1z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
+  stop: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/></svg>',
   down: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 // 위젯 틀(고정 글자와 아이콘만). 접히면 아래 가운데 막대만, 펼치면 제목 없이 앱 카드 한 줄 + 오른쪽 버튼
@@ -23,9 +24,9 @@ const TEMPLATE = `
     <div class="ss-dock__cards" role="toolbar" aria-label="수업 흐름 앱 · 왼쪽 오른쪽 화살표로 고르고 Enter 로 바꿔요" data-ss-dock-cards></div>
     <div class="ss-dock__acts">
       <span class="ss-dock__status" data-ss-dock-status></span>
-      <button class="ss-dock__btn" type="button" data-ss-dock-pin aria-pressed="false" title="늘 펼쳐 두기">${SVG.pin}<span>고정</span></button>
-      <button class="ss-dock__btn ss-dock__btn--qr" type="button" data-dock-qr title="학생 초대 창 열기">${SVG.qr}<span>QR</span></button>
-      <button class="ss-dock__btn ss-dock__btn--end" type="button" data-ss-dock-end>수업 종료</button>
+      <button class="ss-dock__btn ss-dock__btn--icon" type="button" data-ss-dock-pin aria-pressed="false" aria-label="늘 펼쳐 두기(고정)" title="고정">${SVG.pin}</button>
+      <button class="ss-dock__btn ss-dock__btn--icon ss-dock__btn--qr" type="button" data-dock-qr aria-label="학생 초대 QR" title="QR">${SVG.qr}</button>
+      <button class="ss-dock__btn ss-dock__btn--icon ss-dock__btn--end" type="button" data-ss-dock-end aria-label="수업 종료" title="수업 종료">${SVG.stop}</button>
       <button class="ss-dock__btn ss-dock__btn--icon" type="button" data-ss-dock-toggle aria-expanded="false" aria-controls="ss-dock-panel" aria-label="위젯 접기 (Esc)" title="접기 (Esc)">${SVG.down}</button>
     </div>
   </div>`;
@@ -88,7 +89,7 @@ export async function mountFlowDock(hub) {
     if (shot) { const img = el("img"); img.src = shot; img.alt = ""; s.append(img); }
     else { const ic = el("i", "", iconOf(app)); ic.setAttribute("aria-hidden", "true"); s.append(ic, el("small", "", "화면 준비 중")); }
     s.append(el("span", "ss-dock__step", String(i + 1)));
-    b.append(s, el("span", "ss-dock__name", app.name));
+    b.append(s);                       // 앱 이름은 위젯에 쓰지 않는다(읽어 주는 이름은 aria-label)
     box.append(b);
   });
   const cards = () => [...box.querySelectorAll("[data-ss-dock-card]")];

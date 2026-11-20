@@ -395,13 +395,20 @@
   box-shadow: 0 0 0 1px rgba(255, 255, 255, .75), 0 1px 6px rgba(0, 0, 0, .25); transition: width .2s, background-color .2s; }
 :where(.ss-dock__handle:hover .ss-dock__grip, .ss-dock__handle:focus-visible .ss-dock__grip) { width: 104px; background: rgba(29, 29, 31, .8); }
 :where(.ss-dock--float .ss-dock__panel) { display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 12px; border-radius: 22px; }
+:where(.ss-dock--float) { --dock-card: 50px; }
+:where(.ss-dock--float .ss-dock__panel) { gap: 10px; padding: 6px 8px 6px 10px; border-radius: 18px; }
+:where(.ss-dock--float .ss-dock__name) { display: none; }
+:where(.ss-dock--float .ss-dock__shot) { border-radius: 7px; }
+:where(.ss-dock--float .ss-dock__card.is-now .ss-dock__shot)::after { bottom: 3px; padding: 0 5px; font-size: 9px; }
 :where(.ss-dock--float .ss-dock__cards) { padding: 4px 2px 2px; }
-:where(.ss-dock--float .ss-dock__acts) { display: grid; grid-template-columns: auto auto; gap: 6px; align-self: stretch; align-content: center; padding-left: 12px; border-left: 1px solid var(--ap-sep); }
-:where(.ss-dock--float .ss-dock__btn) { height: 32px; padding: 0 11px; }
-:where(.ss-dock--float .ss-dock__btn--icon) { width: 32px; padding: 0; }
+:where(.ss-dock--float .ss-dock__acts) { display: grid; grid-template-columns: auto auto; gap: 4px; align-self: stretch; align-content: center; padding-left: 10px; border-left: 1px solid var(--ap-sep); }
+:where(.ss-dock--float .ss-dock__btn) { height: 30px; padding: 0 10px; }
+:where(.ss-dock--float .ss-dock__btn--icon) { min-width: 0; width: 30px; padding: 0; }
 :where(.ss-dock--float .ss-dock__status) { grid-column: 1 / -1; justify-content: center; }
+:where(.ss-dock--float .ss-dock__status .ss-badge) { padding: 1px 6px; font-size: 10px; }
 :where(.ss-dock--float .ss-dock__status .ss-badge--live, .ss-dock--float .ss-dock__hint) { display: none; }
-:where(.ss-dock--float[data-live="true"]:not([data-busy]) .ss-dock__status) { display: none; }
+:where(.ss-dock--float .ss-dock__status) { display: none; }   /* 낮은 위젯: 글자 대신, 수업이 끝나면 카드를 흐리게 */
+:where(.ss-dock--float[data-live="false"] .ss-dock__shot) { opacity: .5; }
 
 @media (max-width: 900px) {
   :where(.ss-dock) { --dock-card: 56px; }
