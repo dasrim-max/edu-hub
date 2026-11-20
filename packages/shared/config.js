@@ -15,6 +15,9 @@ export const CATEGORIES = [
   ["work", "업무"],
 ];
 export const categoryName = (key) => (CATEGORIES.find(([k]) => k === key) || [key, key])[1];
+// 수업 흐름의 "앱 전체" 단계 번호(content_id). 학생은 이 번호로 앱에 들어가 앱 첫 화면에서 활동을 고른다.
+// 앱은 관리자 앱 등록 표의 "앱 전체"(apps.app_entry)가 켜져 있을 때만 이 번호를 받아야 한다(날씨 게임이 처음 쓴 번호를 공통으로 씀).
+export const APP_ENTRY_ID = "00000000-0000-4000-8000-00000000a99a";
 
 // 외부 모듈은 정확한 버전을 고정해서 불러온다(자동으로 새 버전이 들어오지 않게).
 export const SUPABASE_JS_URL = "https://esm.sh/@supabase/supabase-js@2.119.0";

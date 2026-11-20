@@ -55,3 +55,12 @@
 /* 학생 명단·내 정보 화면의 진행 중 띠: 스크롤해도 상단 바와 함께 따라와요 */
 .ss-page__bar { position: sticky; top: 0; z-index: 20; }
 .ss-cell-prev { display: flex; align-items: center; gap: 6px; }
+/* 수업 흐름 만들기: 앱 하나에 한 줄, 활동은 펼쳐서 */
+.ss-pick-list { margin: 0; padding: 0; list-style: none; }
+.ss-pick + .ss-pick { border-top: 1px solid var(--ss-line); }
+.ss-pick > .ss-row { border-bottom: 0; }
+.ss-panel .ss-pick__acts { margin: 0 0 8px; padding: 0; list-style: none; }
+.ss-panel .ss-pick__acts .ss-row { min-height: 48px; padding-top: 6px; padding-bottom: 6px; padding-left: 74px; border-bottom: 0; border-top: 1px dashed var(--ss-line); }
+.ss-panel .ss-pick__acts .ss-row__text b { font-weight: 500; }
+.ss-panel .ss-pick__acts .ss-row__text b::before { content: "└ "; color: var(--ss-mut); }
+@media (max-width: 720px) { .ss-panel .ss-pick__acts .ss-row { padding-left: 32px; } }

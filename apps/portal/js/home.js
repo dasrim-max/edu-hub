@@ -3,7 +3,7 @@
 //  - 앱은 별도 창(같은 이름의 창 하나)에서 열고, 학생 화면 전환은 서버(lesson_flow_switch) + 실시간 신호로 알린다.
 //  - 교사가 입력한 글(수업 흐름·활동 제목)은 textContent 로만 넣는다.
 import { initHub, openInvite } from "/shared/index.js";
-import { CATEGORIES } from "/shared/config.js";
+import { CATEGORIES, APP_ENTRY_ID } from "/shared/config.js";
 import { h } from "/shared/ui.js";
 import { isSafeRelativePath } from "/shared/util.js";
 import { appLaunchUrl, openAppWindow, appCardEl, thumbEl, fillThumb, shotUrl, iconColor, iconText, CAT_KEY, recordLaunch, timeAgo, fillTopbar } from "/js/lib.js";
@@ -270,9 +270,10 @@ function start(apps, acts, flows, uses) {
   })));
 
   /* ───── ④ 내가 만든 활동: 분류 → 앱 두 단계, 기본은 가장 최근 활동이 있는 앱 ───── */
-  const actApps = [...new Set(acts.map((a) => a.app_slug))].map((s) => bySlug.get(s)).filter((a) => a && a.slug !== "flow");
+  const actApps = [...new Set(acts.filter((a) => a.content_id !== APP_ENTRY_ID).map((a) => a.app_slug))].map((s) => bySlug.get(s)).filter((a) => a && a.slug !== "flow");
   const catSel = $("#act-cat"), appSel = $("#act-app"), ul = $("#acts");
-  const myActs = acts.filter((a) => a.app_slug !== "flow" && bySlug.has(a.app_slug));
+  // "앱 전체" 입장 기록(공통 번호)은 활동이 아니라서 뺀다
+  const myActs = acts.filter((a) => a.app_slug !== "flow" && a.content_id !== APP_ENTRY_ID && bySlug.has(a.app_slug));
   if (!myActs.length) {
     ul.replaceChildren(h("li", { class: "ss-empty" }, h("b", { text: "아직 만든 활동이 없어요" }),
       h("span", { text: "앱에서 활동(보드·문제·설문 등)을 만들면 여기에 모여요." })));

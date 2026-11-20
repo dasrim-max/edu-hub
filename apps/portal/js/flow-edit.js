@@ -1,9 +1,13 @@
-// 수업 흐름 만들기·고치기: 제목(80자) + 수업 순서(최대 20개) + 내가 만든 활동에서 "넣기". 저장하면 홈으로 돌아간다.
+// 수업 흐름 만들기·고치기: 제목(80자) + 수업 순서(최대 20개) + 오른쪽 "앱" 목록에서 넣기. 저장하면 홈으로 돌아간다.
+//  - 오른쪽 목록은 앱 하나에 한 줄. 앱 이름(넣기)을 고르면 "앱 전체"가 들어가고, 학생은 그 앱 첫 화면에서 활동을 스스로 고른다.
+//    (관리자 앱 등록 표의 "앱 전체"가 켜진 앱만. 앱 전체 단계는 공통 번호 APP_ENTRY_ID 로 저장)
+//  - 특정 활동으로 바로 보내고 싶으면 "활동 n개 ▾"를 펼쳐 그 활동을 넣는다(평소에는 접혀 있음).
 // 주소 /flow-edit.html?id=<수업 흐름 id> 이면 고치기. 교사가 입력한 글(제목)은 textContent 로만 넣는다.
 import { initHub } from "/shared/index.js";
+import { APP_ENTRY_ID } from "/shared/config.js";
 import { h } from "/shared/ui.js";
 import { isUuid } from "/shared/util.js";
-import { iconEl, timeAgo, fillTopbar } from "/js/lib.js";
+import { thumbEl, timeAgo, fillTopbar } from "/js/lib.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -17,11 +21,11 @@ if (editing) $$("[data-page-title]").forEach((el) => { el.textContent = "수업 
 document.title = `쌤허브 · ${editing ? "수업 흐름 고치기" : "수업 흐름 만들기"}`;
 
 const titleIn = $("#f-title"), order = $("[data-order]"), poolEl = $("[data-pool]");
-const state = { title: "", items: [], filter: "all", pool: [] };   // items: 활동 키(앱:콘텐츠) 목록
+const state = { title: "", items: [], open: new Set() };   // items: 단계 키(앱:콘텐츠) 목록, open: 펼친 앱
 
 /* ───── 데이터: 앱, 내가 만든 활동, (고치기면) 수업 흐름 ───── */
 const [appsR, actsR, flowR, stepsR] = await Promise.all([
-  hub.sb.from("apps").select("slug,name,icon,color,url"),
+  hub.sb.from("apps").select("slug,name,icon,color,shot,url,is_active,app_entry,sort_order").order("sort_order").order("name"),
   hub.sb.from("activity_index").select("app_slug,content_id,title,url,last_used_at").order("last_used_at", { ascending: false }).limit(500),
   editing ? hub.sb.from("lesson_flows").select("id,title").eq("id", id).maybeSingle() : Promise.resolve({ data: null }),
   editing ? hub.sb.from("lesson_flow_steps").select("app_slug,content_id,title,position").eq("flow_id", id).order("position") : Promise.resolve({ data: [] }),
@@ -35,30 +39,31 @@ if (appsR.error || actsR.error || flowR.error || stepsR.error || (editing && !fl
 }
 const bySlug = new Map(appsR.data.filter((a) => a.slug !== SLUG).map((a) => [a.slug, a]));
 const keyOf = (a) => `${a.app_slug}:${a.content_id}`;
-state.pool = actsR.data.filter((a) => bySlug.has(a.app_slug)).map((a) => ({ ...a, key: keyOf(a) }));
-// 고치는 수업 흐름에 든 활동이 활동 기록에 없으면(오래되어 빠진 경우) 단계 정보로 채운다
+const isWhole = (a) => a.content_id === APP_ENTRY_ID;
+// 넣을 수 있는 것: 앱 전체(앱 전체가 켜진 "보임" 앱) + 활동(앱 전체 번호로 남은 기록은 빼고)
+const steps = new Map();
+for (const app of appsR.data) {
+  if (app.slug === SLUG || !app.is_active || !app.app_entry) continue;
+  const k = `${app.slug}:${APP_ENTRY_ID}`;
+  steps.set(k, { key: k, app_slug: app.slug, content_id: APP_ENTRY_ID, title: app.name, whole: true });
+}
+for (const a of actsR.data) {
+  if (!bySlug.has(a.app_slug) || isWhole(a)) continue;
+  steps.set(keyOf(a), { ...a, key: keyOf(a), whole: false });
+}
+// 고치는 수업 흐름에 든 단계가 목록에 없으면(오래되어 빠졌거나 앱 설정이 바뀐 경우) 단계 정보로 채운다
 if (editing) {
   state.title = flowR.data.title;
   for (const st of stepsR.data) {
     const k = keyOf(st);
-    if (!state.pool.some((a) => a.key === k)) state.pool.push({ ...st, key: k, last_used_at: null });
+    if (!steps.has(k)) steps.set(k, { ...st, key: k, whole: isWhole(st), last_used_at: null, stale: true });
     state.items.push(k);
   }
 }
-const find = (k) => state.pool.find((a) => a.key === k);
+const find = (k) => steps.get(k);
 const appOf = (a) => bySlug.get(a.app_slug) || { slug: a.app_slug, name: a.app_slug };
-
-/* 앱별 보기 알약: 활동이 있는 앱만 */
-const filterBox = $("[data-app-filter]");
-const pill = (key, label) => h("button", { class: "ss-pill", type: "button", "data-app": key, "aria-pressed": String(state.filter === key), text: label });
-const appsWithActs = [...new Set(state.pool.map((a) => a.app_slug))].map((s) => bySlug.get(s)).filter(Boolean);
-filterBox.replaceChildren(pill("all", "전체"), ...appsWithActs.map((a) => pill(a.slug, a.name)));
-filterBox.addEventListener("click", (e) => {
-  const p = e.target.closest(".ss-pill"); if (!p) return;
-  state.filter = p.dataset.app;
-  $$(".ss-pill", filterBox).forEach((x) => x.setAttribute("aria-pressed", String(x === p)));
-  render();
-});
+// 오른쪽 목록에 나올 앱: 앱 전체를 넣을 수 있거나 활동이 하나라도 있는 앱(앱 등록 순서)
+const poolApps = [...bySlug.values()].filter((app) => [...steps.values()].some((s) => s.app_slug === app.slug && !s.stale));
 
 function render() {
   titleIn.value = state.title;
@@ -67,8 +72,8 @@ function render() {
   order.replaceChildren(...state.items.map((k, i) => {
     const a = find(k), app = appOf(a);
     return h("li", { class: "ss-row" },
-      h("span", { class: "ss-num", text: String(i + 1) }), iconEl(app, { size: "sm" }),
-      h("div", { class: "ss-row__text" }, h("b", { text: a.title }), h("small", { text: app.name })),
+      h("span", { class: "ss-num", text: String(i + 1) }), thumbEl(app),
+      h("div", { class: "ss-row__text" }, h("b", { text: a.title }), h("small", { text: a.whole ? `앱 전체 · 학생이 앱에서 활동을 골라요` : `${app.name} · 활동` })),
       h("button", { class: "ss-btn ss-btn--sm", type: "button", "data-up": i, "aria-label": `${a.title} 위로`, disabled: i === 0, text: "↑" }),
       h("button", { class: "ss-btn ss-btn--sm", type: "button", "data-down": i, "aria-label": `${a.title} 아래로`, disabled: i === state.items.length - 1, text: "↓" }),
       h("button", { class: "ss-btn ss-btn--sm", type: "button", "data-remove": i, text: "빼기" }));
@@ -76,15 +81,28 @@ function render() {
   $("[data-order-empty]").hidden = state.items.length > 0;
 
   const full = state.items.length >= MAX;
-  const left = state.pool.filter((a) => !state.items.includes(a.key) && (state.filter === "all" || a.app_slug === state.filter));
-  poolEl.replaceChildren(...left.map((a) => {
-    const app = appOf(a);
-    return h("li", { class: "ss-row" }, iconEl(app, { size: "sm" }),
-      h("div", { class: "ss-row__text" }, h("b", { text: a.title }), h("small", { text: a.last_used_at ? `${app.name} · ${timeAgo(a.last_used_at)}` : app.name })),
-      h("button", { class: "ss-btn ss-btn--sm ss-btn--yellow", type: "button", "data-add": a.key, disabled: full, text: "넣기" }));
+  poolEl.replaceChildren(...poolApps.map((app) => {
+    const whole = steps.get(`${app.slug}:${APP_ENTRY_ID}`);
+    const acts = [...steps.values()].filter((s) => s.app_slug === app.slug && !s.whole && !s.stale);
+    const leftActs = acts.filter((s) => !state.items.includes(s.key));
+    const wholeIn = whole && state.items.includes(whole.key);
+    const open = state.open.has(app.slug) || !whole;      // 앱 전체를 못 넣는 앱은 활동을 바로 보여 준다
+    const listId = `acts-${app.slug}`;
+    return h("li", { class: "ss-pick" },
+      h("div", { class: "ss-row" }, thumbEl(app),
+        h("div", { class: "ss-row__text" }, h("b", { text: app.name }),
+          h("small", { text: whole ? "앱 전체 · 학생이 앱에서 활동을 골라요" : "활동을 골라 넣어요" })),
+        acts.length && whole ? h("button", { class: "ss-btn ss-btn--sm ss-btn--ghost", type: "button", "data-toggle": app.slug, "aria-expanded": String(open), "aria-controls": listId,
+          text: `활동 ${acts.length}개 ${open ? "▴" : "▾"}` }) : "",
+        whole ? h("button", { class: "ss-btn ss-btn--sm ss-btn--yellow", type: "button", "data-add": whole.key, disabled: full || wholeIn,
+          "aria-label": `${app.name} 앱 전체 넣기`, text: wholeIn ? "넣음" : "넣기" }) : ""),
+      acts.length ? h("ul", { class: "ss-pick__acts", id: listId, hidden: !open },
+        ...(leftActs.length ? leftActs.map((a) => h("li", { class: "ss-row" },
+          h("div", { class: "ss-row__text" }, h("b", { text: a.title }), h("small", { text: a.last_used_at ? timeAgo(a.last_used_at) : "" })),
+          h("button", { class: "ss-btn ss-btn--sm", type: "button", "data-add": a.key, disabled: full, "aria-label": `${a.title} 활동 넣기`, text: "넣기" })))
+          : [h("li", { class: "ss-row" }, h("small", { class: "ss-home__note", text: "이 앱의 활동은 모두 순서에 넣었어요." }))])) : "");
   }));
-  $("[data-pool-none]").hidden = state.pool.length > 0;
-  $("[data-pool-empty]").hidden = state.pool.length === 0 || left.length > 0;
+  $("[data-pool-none]").hidden = poolApps.length > 0;
 }
 
 titleIn.addEventListener("input", () => {
@@ -94,7 +112,11 @@ titleIn.addEventListener("input", () => {
 document.addEventListener("click", (e) => {
   const t = e.target.closest("button"); if (!t) return;
   let i;
-  if (t.hasAttribute("data-add")) {
+  if (t.hasAttribute("data-toggle")) {
+    const s = t.dataset.toggle;
+    state.open.has(s) ? state.open.delete(s) : state.open.add(s);
+    render(); $(`[data-toggle="${s}"]`)?.focus();
+  } else if (t.hasAttribute("data-add")) {
     if (state.items.length >= MAX) { SSUI.toast("한 수업 흐름에는 활동을 20개까지 넣을 수 있어요"); return; }
     state.items.push(t.dataset.add); render();
   } else if (t.hasAttribute("data-remove")) {
@@ -114,7 +136,7 @@ const saveBtn = $("[data-save]");
 saveBtn.addEventListener("click", async () => {
   const title = state.title.trim();
   if (!title) { $("[data-title-error]").hidden = false; titleIn.focus(); return; }
-  if (!state.items.length) { SSUI.toast("활동을 하나 이상 넣어 주세요"); return; }
+  if (!state.items.length) { SSUI.toast("앱이나 활동을 하나 이상 넣어 주세요"); return; }
   saveBtn.disabled = true; saveBtn.textContent = "저장하는 중…";
   try {
     let flowId = editing ? id : null;

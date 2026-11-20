@@ -15,7 +15,7 @@ const COLORS = ["노랑", "민트", "분홍", "하늘", "보라", "주황", "연
 /* ───── 앱 등록 표 ───── */
 let rows = [];      // { app(원래 값, 새 행은 null), el(입력 요소들), tr }
 function rowFor(app) {
-  const a = app || { slug: "", name: "", url: "", icon: "", shot: null, color: null, category: "learning", style_code: null, sort_order: (rows.at(-1)?.read().sort_order ?? 0) + 10, description: "", is_active: false };
+  const a = app || { slug: "", name: "", url: "", icon: "", shot: null, color: null, category: "learning", style_code: null, sort_order: (rows.at(-1)?.read().sort_order ?? 0) + 10, description: "", is_active: false, app_entry: false };
   const isNew = !app;
   const colorNo = /^([1-9]|10)$/.test(String(a.color ?? "")) ? String(a.color) : "";
   const el = {
@@ -30,8 +30,9 @@ function rowFor(app) {
     sort_order: h("input", { class: "ss-input ss-w-60", value: a.sort_order ?? 0, inputmode: "numeric", "aria-label": "순서" }),
     description: h("input", { class: "ss-input ss-w-220", value: a.description || "", maxlength: 60, placeholder: "한 줄 설명", "aria-label": "설명" }),
     is_active: h("input", { type: "checkbox", "aria-label": "보임" }),
+    app_entry: h("input", { type: "checkbox", "aria-label": "앱 전체 입장 가능" }),
   };
-  el.color.value = colorNo; el.category.value = a.category || "learning"; el.style_code.value = a.style_code || ""; el.is_active.checked = !!a.is_active;
+  el.color.value = colorNo; el.category.value = a.category || "learning"; el.style_code.value = a.style_code || ""; el.is_active.checked = !!a.is_active; el.app_entry.checked = !!a.app_entry;
   const preview = h("span", { class: "ss-icon ss-icon--sm", "aria-hidden": "true" });
   const shotPrev = h("span", {});
   const read = () => ({
@@ -39,12 +40,13 @@ function rowFor(app) {
     // 예전에 그림 주소로 넣은 아이콘은 고치지 않으면 그대로 둔다
     icon: el.icon.value.trim() || null, shot: el.shot.value.trim() || null, color: el.color.value || (isNew || colorNo ? null : a.color),
     category: el.category.value, style_code: el.style_code.value || null, sort_order: Number(el.sort_order.value) || 0,
-    description: el.description.value.trim() || null, is_active: el.is_active.checked,
+    description: el.description.value.trim() || null, is_active: el.is_active.checked, app_entry: el.app_entry.checked,
   });
   const paint = () => { const v = read(); preview.textContent = v.icon && !/^(\/|https:\/\/)/.test(v.icon) ? v.icon : (v.name || "?").slice(0, 1); preview.setAttribute("data-c", iconColor(v)); shotPrev.replaceChildren(thumbEl(v)); };
   paint();
   const tr = h("tr", { class: isNew ? "is-new" : null }, h("td", { class: "ss-cell-prev" }, preview, shotPrev),
     ...["slug", "name", "url", "icon", "shot", "color", "category", "style_code", "sort_order", "description"].map((k) => h("td", {}, el[k])),
+    h("td", {}, h("label", { class: "ss-check" }, el.app_entry)),
     h("td", {}, h("label", { class: "ss-check" }, el.is_active)));
   const original = JSON.stringify(read());
   const r = { app, el, tr, read, isNew, dirty: () => isNew || JSON.stringify(read()) !== original };
@@ -59,7 +61,7 @@ const check = (v) => !/^[a-z0-9][a-z0-9-]{0,39}$/.test(v.slug) ? `slug "${v.slug
 
 async function loadApps() {
   const { data, error } = await hub.sb.from("apps").select("*").order("sort_order").order("name");
-  if (error) { $("[data-apps]").replaceChildren(h("tr", {}, h("td", { colspan: 12 }, h("div", { class: "ss-alert ss-alert--error", text: "앱 목록을 불러오지 못했어요. 새로고침해 주세요." })))); return; }
+  if (error) { $("[data-apps]").replaceChildren(h("tr", {}, h("td", { colspan: 13 }, h("div", { class: "ss-alert ss-alert--error", text: "앱 목록을 불러오지 못했어요. 새로고침해 주세요." })))); return; }
   rows = data.map(rowFor);
   $("[data-apps]").replaceChildren(...rows.map((r) => r.tr));
 }
