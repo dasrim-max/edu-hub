@@ -140,7 +140,6 @@ function start(apps, acts, flows, uses) {
       h("a", { class: "ss-btn ss-btn--yellow ss-btn--sm", href: "/flow-edit.html", text: "+ 새 수업 흐름" }))]));
     renderTabs();
     renderStrip();
-    SSAppList.render();           // 앱 목록의 "수업 흐름 N개 / 단독 실행"을 다시 센다
   }
 
   /* ───── 진행 중 띠(스크롤해도 고정) ───── */
