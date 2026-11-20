@@ -278,7 +278,7 @@
 :where(.ss-appcard__shot--empty) { display: grid; place-items: center; align-content: center; gap: 4px; text-align: center; color: var(--ss-mut); }
 :where(.ss-appcard__shot--empty i) { font-style: normal; font-size: 30px; line-height: 1; opacity: .55; filter: grayscale(.6); }
 :where(.ss-appcard__shot--empty small) { font-size: 10px; font-weight: 600; }
-:where(.ss-appcard__name) { overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
+:where(.ss-appcard__name) { display: -webkit-box; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.3; word-break: keep-all; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 :where(.ss-appcard--flow .ss-appcard__name) { font-size: 12px; font-weight: 500; }
 :where(.ss-appcard__sub) { margin-top: -4px; overflow: hidden; font-size: 11px; color: var(--ss-mut); white-space: nowrap; text-overflow: ellipsis; }
 :where(.ss-appcard__step) { position: absolute; left: 5px; top: 5px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;

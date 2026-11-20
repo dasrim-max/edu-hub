@@ -81,12 +81,12 @@ function start(apps, acts, flows, uses) {
     const cards = steps.map((st, i) => {
       const app = appOf(st);
       const card = appCardEl(app, { tag: "button", mod: "flow", step: i + 1, "data-app": app.name, "data-pos": st.position,
-        "aria-label": `${i + 1}. ${app.name}`, title: `${app.name} · ${f.is_live ? "학생 화면을 이 앱으로 바꾸고 앱을 열어요" : "이 앱부터 수업을 시작해요"}` });
+        "aria-label": `${i + 1}. ${app.name}` });
       if (f.is_live && st.position === f.current_step) card.classList.add("is-now");
       return card;
     });
     if (steps.length < 20) cards.push(h("a", { class: "ss-appcard ss-appcard--flow ss-appcard--add", href: `/flow-edit.html?id=${f.id}` },
-      h("span", { class: "ss-appcard__shot", "aria-hidden": "true", text: "+" }), h("span", { class: "ss-appcard__name", text: "활동 넣기" })));
+      h("span", { class: "ss-appcard__shot", "aria-hidden": "true", text: "+" }), h("span", { class: "ss-appcard__name", text: "앱 넣기" })));
     return h("article", { class: "ss-flow" + (f.is_live ? " ss-flow--live" : ""), "data-flow": f.id, "data-title": f.title, id: `flow-${f.id}`,
       role: "tabpanel", "aria-labelledby": `flowtab-${f.id}`, hidden: f.id !== selId },
       h("div", { class: "ss-flow__name" },
@@ -159,7 +159,6 @@ function start(apps, acts, flows, uses) {
     const app = st ? appOf(st) : null;
     fillThumb($("[data-now-icon]", stripLive), app);
     $("[data-now-name]", stripLive).textContent = app ? app.name : "";
-    $("[data-now-name]", stripLive).title = st ? st.title : "";
   }
 
   /* ───── 수업 시작·전환 ───── */
@@ -257,7 +256,7 @@ function start(apps, acts, flows, uses) {
     $(".ss-home__recent").hidden = false;
     $("#recent").replaceChildren(...recent.map((s) => {
       const app = bySlug.get(s);
-      return appCardEl(app, { href: appLaunchUrl(app), target: "_blank", rel: "noopener", title: app.description || null,
+      return appCardEl(app, { href: appLaunchUrl(app), target: "_blank", rel: "noopener",
         onclick: () => recordLaunch(hub, s) });
     }));
   }

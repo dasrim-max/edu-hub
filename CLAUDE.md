@@ -8,7 +8,7 @@
 - 버튼, 입력, 알림, 패널, 모달, 배지는 `packages/shared/ui/css/components.css` 의 `ss-` 클래스를 쓴다.
   필요한 컴포넌트가 없으면 components.css 에 추가하고(규칙은 `:where()` 로 감싼다) README 표에 적는다.
 - 인라인 스타일을 쓰지 않는다. 동작은 `data-ss-*` 속성으로 `packages/shared/ui/js/ui.js` 에 연결한다.
-- 교사 홈의 앱은 앱 카드(`ss-appcard`: 첫 화면 사진 + 앱 이름)로 보여 준다. 수업 흐름은 탭 + 한 틀(`packages/shared/ui/js/home.js`).
+- 교사 홈의 앱은 앱 카드(`ss-appcard`: 첫 화면 사진 + 앱 이름)로 보여 준다. 앱 카드에는 관리자 앱 등록 표의 정식 앱 이름만 넣고(길면 두 줄), 마우스를 올리면 뜨는 설명(title 툴팁)은 넣지 않는다. 수업 흐름은 탭 + 한 틀(`packages/shared/ui/js/home.js`).
 - 홈 앱 목록 방식은 `<html data-ss-home="quick|tiles|shelf|catalog">` (지금 기본 quick, `packages/shared/ui/js/applist.js`).
 - 화면 색상은 `<html data-ss-palette="a|b|d|e|f">` (기본 c 라이트; d·e 밝은, a·b·f 어두운), 앱 스타일은 앱 최상위 요소의 `data-app-style="번호"`.
 - 캐릭터는 v1.0 에서 쓰지 않는다. 학생 화면과 앱 창에는 쌤허브 메뉴를 넣지 않는다. 학생 화면은 글자 20px 이상, 터치 영역 52px 이상, 한 화면에 하나만.
