@@ -24,7 +24,7 @@ syncPal();
 
 /* ───────── 데이터 ───────── */
 const [appsR, actsR, flowsR, usesR] = await Promise.all([
-  hub.sb.from("apps").select("slug,name,url,icon,color,shot,description,category,sort_order,is_active").order("sort_order").order("name"),
+  hub.sb.from("apps").select("slug,name,url,icon,color,shot,description,category,sort_order,is_active,show_activities").order("sort_order").order("name"),
   hub.sb.from("activity_index").select("app_slug,content_id,title,url,last_used_at").order("last_used_at", { ascending: false }).limit(300),
   hub.sb.from("lesson_flows").select("id,title,updated_at,is_live,current_step,channel_key,lesson_flow_steps(position,app_slug,content_id,title)")
     .order("updated_at", { ascending: false }).limit(50),
@@ -270,10 +270,11 @@ function start(apps, acts, flows, uses) {
   })));
 
   /* ───── ④ 내가 만든 활동: 분류 → 앱 두 단계, 기본은 가장 최근 활동이 있는 앱 ───── */
-  const actApps = [...new Set(acts.filter((a) => a.content_id !== APP_ENTRY_ID).map((a) => a.app_slug))].map((s) => bySlug.get(s)).filter((a) => a && a.slug !== "flow");
+  // "앱 전체" 입장 기록(공통 번호)과 "활동 따로 보이기"가 꺼진 앱(예: 날씨 게임)의 기록은 활동 목록에서 뺀다
+  const isMyAct = (a) => a.app_slug !== "flow" && a.content_id !== APP_ENTRY_ID && bySlug.has(a.app_slug) && bySlug.get(a.app_slug).show_activities !== false;
+  const actApps = [...new Set(acts.filter(isMyAct).map((a) => a.app_slug))].map((s) => bySlug.get(s)).filter((a) => a && a.slug !== "flow");
   const catSel = $("#act-cat"), appSel = $("#act-app"), ul = $("#acts");
-  // "앱 전체" 입장 기록(공통 번호)은 활동이 아니라서 뺀다
-  const myActs = acts.filter((a) => a.app_slug !== "flow" && a.content_id !== APP_ENTRY_ID && bySlug.has(a.app_slug));
+  const myActs = acts.filter(isMyAct);
   if (!myActs.length) {
     ul.replaceChildren(h("li", { class: "ss-empty" }, h("b", { text: "아직 만든 활동이 없어요" }),
       h("span", { text: "앱에서 활동(보드·문제·설문 등)을 만들면 여기에 모여요." })));

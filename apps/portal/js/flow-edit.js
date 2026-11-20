@@ -25,7 +25,7 @@ const state = { title: "", items: [], open: new Set() };   // items: 단계 키(
 
 /* ───── 데이터: 앱, 내가 만든 활동, (고치기면) 수업 흐름 ───── */
 const [appsR, actsR, flowR, stepsR] = await Promise.all([
-  hub.sb.from("apps").select("slug,name,icon,color,shot,url,is_active,app_entry,sort_order").order("sort_order").order("name"),
+  hub.sb.from("apps").select("slug,name,icon,color,shot,url,is_active,app_entry,show_activities,sort_order").order("sort_order").order("name"),
   hub.sb.from("activity_index").select("app_slug,content_id,title,url,last_used_at").order("last_used_at", { ascending: false }).limit(500),
   editing ? hub.sb.from("lesson_flows").select("id,title").eq("id", id).maybeSingle() : Promise.resolve({ data: null }),
   editing ? hub.sb.from("lesson_flow_steps").select("app_slug,content_id,title,position").eq("flow_id", id).order("position") : Promise.resolve({ data: [] }),
@@ -48,7 +48,8 @@ for (const app of appsR.data) {
   steps.set(k, { key: k, app_slug: app.slug, content_id: APP_ENTRY_ID, title: app.name, whole: true });
 }
 for (const a of actsR.data) {
-  if (!bySlug.has(a.app_slug) || isWhole(a)) continue;
+  // "활동 따로 보이기"가 꺼진 앱(예: 날씨 게임)은 앱 하나로만
+  if (!bySlug.has(a.app_slug) || isWhole(a) || bySlug.get(a.app_slug).show_activities === false) continue;
   steps.set(keyOf(a), { ...a, key: keyOf(a), whole: false });
 }
 // 고치는 수업 흐름에 든 단계가 목록에 없으면(오래되어 빠졌거나 앱 설정이 바뀐 경우) 단계 정보로 채운다
