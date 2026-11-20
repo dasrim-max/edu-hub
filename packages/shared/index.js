@@ -5,7 +5,7 @@ import { requireTeacher, logout, getClient, getAuthState, goToLogin, signInWithK
 import { mountTopBar } from "./topbar.js";
 import { openInvite } from "./invite.js";
 import { startIdleLogout } from "./idle.js";
-import { recordActivity } from "./activity.js";
+import { recordActivity, removeActivity } from "./activity.js";
 import { isEmbedded, isLaunchedFromHub } from "./embed.js";
 import { syncTeacherPrefs } from "./prefs.js";
 import { setAppStyle } from "./design.js";
@@ -29,6 +29,7 @@ export async function initHub({ appName = "", appSlug = "", topbar, admin = fals
     logout: (o) => logout(o),
     openInvite: (o) => openInvite(hub, o),
     recordActivity: (o) => recordActivity(hub, o),
+    removeActivity: (o) => removeActivity(hub, o),
   };
   if (topbar) hub.topbar = mountTopBar(topbar, { appName, hub });
   syncTeacherPrefs(hub);   // 화면 색상·홈 앱 목록 방식: 계정 값을 적용하고, 바꾸면 계정에 저장(디자인 테마를 쓰는 화면만)
@@ -41,5 +42,5 @@ export async function initHub({ appName = "", appSlug = "", topbar, admin = fals
 
 export { requireTeacher, logout, getClient, getAuthState, goToLogin, signInWithKakao, rememberNext, takeNext, sendTeacherCode, verifyTeacherCode, deleteAccount };
 export { initStudent, studentLogout, studentCall, loadStudent, saveStudent, clearStudent } from "./student.js";
-export { mountTopBar, openInvite, startIdleLogout, recordActivity, isEmbedded, isLaunchedFromHub };
+export { mountTopBar, openInvite, startIdleLogout, recordActivity, removeActivity, isEmbedded, isLaunchedFromHub };
 export { ensureDesignCss, setAppStyle } from "./design.js";

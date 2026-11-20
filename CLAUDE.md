@@ -25,4 +25,6 @@
 - 모든 화면은 `<head>` 에서 `js/theme.js` 를 CSS 보다 먼저 불러오고, CSS 는 `tokens.css` → `components.css` → 화면 CSS → `fonts.css` → `skin-apple.css` 순서로 불러온다.
 - 자동 로그아웃 경고: 일반 스크립트 화면은 `packages/shared/ui/js/idle.js`(SSIdle), ES 모듈 화면(포털·앱)은 `/shared/idle.js` 의 `startIdleLogout`(같은 구성·문구, 틀 안 앱의 조작과 여러 탭도 함께 봄). 학생 초대 창은 `/shared/invite.js` 의 `openInvite`.
 - 앱 화면은 `initHub({ appSlug })`, 학생 화면은 `initStudent({ appSlug, contentId })` 로 관리자 앱 등록 표의 스타일 번호를 `<html data-app-style>` 에 넣는다. 앱 CSS 의 요소 선택자(input, label 등)는 앱 본문 안으로 좁혀 공통 팝업을 건드리지 않게 한다.
+- 앱은 활동을 만들거나 열 때 `hub.recordActivity({ appSlug, contentId, title, url })`, 활동을 지울 때 `hub.removeActivity({ appSlug, contentId })` 를 부른다(홈 "내가 만든 활동"과 학생 초대 링크가 함께 정리됨).
+- 수업 흐름에 "앱 전체"를 넣을 수 있는 앱은 공통 번호 `APP_ENTRY_ID`(`/shared/config.js`, 00000000-0000-4000-8000-00000000a99a)로 들어온 학생에게 앱 첫 화면(활동 고르기)을 보여 주고, 관리자 앱 등록 표의 "앱 전체"를 켠다.
 - 교사·학생이 입력한 글(제목, 학생 이름 등)은 `textContent` 로만 넣는다(`innerHTML` 에 넣지 않는다).

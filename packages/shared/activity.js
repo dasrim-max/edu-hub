@@ -20,3 +20,13 @@ export async function recordActivity(hub, { appSlug, contentId, title, url }) {
   }
   return { ok: false, error: ins.error };
 }
+
+/** 앱에서 활동을 지울 때 부른다: "내가 만든 활동" 기록과 그 활동의 학생 초대 링크(QR·참여 코드)를 함께 지운다.
+ *  수업 흐름에 들어 있던 단계는 지우지 않는다(교사가 수업 흐름 고치기에서 뺀다). 자기 기록만 지워진다(RLS). */
+export async function removeActivity(hub, { appSlug, contentId }) {
+  if (!appSlug || !contentId) return { ok: false, error: new Error("appSlug·contentId 가 필요해요") };
+  const a = await hub.sb.from("activity_index").delete().eq("app_slug", appSlug).eq("content_id", contentId);
+  if (a.error) return { ok: false, error: a.error };
+  const l = await hub.sb.from("share_links").delete().eq("app_slug", appSlug).eq("content_id", contentId);
+  return l.error ? { ok: false, error: l.error } : { ok: true };
+}
