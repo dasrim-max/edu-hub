@@ -11,33 +11,23 @@ import { isUuid } from "./util.js";
 
 const UI_JS = "/shared/ui/js/ui.js";
 const SVG = {
-  up: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 10l4.5-4.5 4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   pin: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4l-.6 4.2 2.6 2.3H4l2.6-2.3zM8 8.5V14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>',
   qr: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM10 10h1.5v1.5H10zM12.5 12.5H14V14h-1.5zM9 13h2v1H9zM13 9h1v2h-1z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
   down: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
-// 위젯 틀(고정 글자와 아이콘만. 바뀌는 글은 아래에서 textContent 로 넣는다)
+// 위젯 틀(고정 글자와 아이콘만). 접히면 아래 가운데 막대만, 펼치면 제목 없이 앱 카드 한 줄 + 오른쪽 버튼
 const TEMPLATE = `
   <div class="ss-dock__edge" data-ss-dock-edge aria-hidden="true"></div>
-  <button class="ss-dock__handle" type="button" data-ss-dock-toggle aria-expanded="false" aria-controls="ss-dock-panel" title="수업 흐름 펼치기">
-    <span class="ss-dock__hthumb"><img data-ss-dock-nowimg alt="" hidden></span>
-    <span class="ss-dock__hlabel"><b>수업 흐름</b> <span data-ss-dock-nowname></span></span>
-    <span class="ss-dock__count" data-ss-dock-count></span>${SVG.up}
-  </button>
+  <button class="ss-dock__handle" type="button" data-ss-dock-toggle aria-expanded="false" aria-controls="ss-dock-panel" aria-label="수업 흐름 위젯 펼치기"><span class="ss-dock__grip" aria-hidden="true"></span></button>
   <div class="ss-dock__panel" id="ss-dock-panel">
-    <div class="ss-dock__head">
-      <span class="ss-dock__eyebrow">쌤허브 수업 흐름</span>
-      <b class="ss-dock__title" data-ss-dock-title></b>
-      <span class="ss-dock__status" data-ss-dock-status></span>
-      <span class="ss-dock__sp"></span>
-      <div class="ss-dock__acts">
-        <button class="ss-dock__btn" type="button" data-ss-dock-pin aria-pressed="false" title="늘 펼쳐 두기">${SVG.pin}<span>고정</span></button>
-        <button class="ss-dock__btn ss-dock__btn--qr" type="button" data-dock-qr title="학생 초대 창 열기">${SVG.qr}<span>QR</span></button>
-        <button class="ss-dock__btn ss-dock__btn--end" type="button" data-ss-dock-end>수업 종료</button>
-        <button class="ss-dock__btn ss-dock__btn--icon" type="button" data-ss-dock-toggle aria-expanded="false" aria-controls="ss-dock-panel" aria-label="위젯 접기 (Esc)" title="접기 (Esc)">${SVG.down}</button>
-      </div>
-    </div>
     <div class="ss-dock__cards" role="toolbar" aria-label="수업 흐름 앱 · 왼쪽 오른쪽 화살표로 고르고 Enter 로 바꿔요" data-ss-dock-cards></div>
+    <div class="ss-dock__acts">
+      <span class="ss-dock__status" data-ss-dock-status></span>
+      <button class="ss-dock__btn" type="button" data-ss-dock-pin aria-pressed="false" title="늘 펼쳐 두기">${SVG.pin}<span>고정</span></button>
+      <button class="ss-dock__btn ss-dock__btn--qr" type="button" data-dock-qr title="학생 초대 창 열기">${SVG.qr}<span>QR</span></button>
+      <button class="ss-dock__btn ss-dock__btn--end" type="button" data-ss-dock-end>수업 종료</button>
+      <button class="ss-dock__btn ss-dock__btn--icon" type="button" data-ss-dock-toggle aria-expanded="false" aria-controls="ss-dock-panel" aria-label="위젯 접기 (Esc)" title="접기 (Esc)">${SVG.down}</button>
+    </div>
   </div>`;
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -87,8 +77,7 @@ export async function mountFlowDock(hub) {
   const dock = el("aside", "ss-dock ss-dock--float");
   dock.setAttribute("data-ss-dock", ""); dock.setAttribute("data-state", "closed"); dock.setAttribute("aria-label", "수업 흐름 위젯");
   dock.innerHTML = TEMPLATE;   // 고정된 틀만(교사 입력 글 없음)
-  const title = dock.querySelector("[data-ss-dock-title]");
-  title.textContent = flow.title;
+  dock.setAttribute("aria-label", `수업 흐름 위젯 · ${flow.title}`);
   const box = dock.querySelector("[data-ss-dock-cards]");
   steps.forEach((st, i) => {
     const app = appOf(st), shot = shotOf(app);

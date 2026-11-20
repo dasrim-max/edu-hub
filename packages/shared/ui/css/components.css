@@ -388,6 +388,21 @@
 :where(.ss-dock--float .ss-dock__handle) { grid-area: 1 / 1; align-self: end; }
 :where(.ss-dock--float[data-state="open"] .ss-dock__handle) { visibility: hidden; }
 
+/* ---- 낮은 위젯(교사 요청): 접히면 아래 가운데 짧은 막대만, 펼치면 제목 줄 없이 앱 카드 한 줄 + 오른쪽 버튼 ---- */
+:where(.ss-dock--float .ss-dock__handle) { display: grid; place-items: end center; width: 140px; height: 22px; margin-bottom: calc(-14px - env(safe-area-inset-bottom, 0px));
+  padding: 0 0 6px; border-radius: 12px 12px 0 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:where(.ss-dock__grip) { display: block; width: 72px; height: 6px; border-radius: 999px; background: rgba(29, 29, 31, .55);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .75), 0 1px 6px rgba(0, 0, 0, .25); transition: width .2s, background-color .2s; }
+:where(.ss-dock__handle:hover .ss-dock__grip, .ss-dock__handle:focus-visible .ss-dock__grip) { width: 104px; background: rgba(29, 29, 31, .8); }
+:where(.ss-dock--float .ss-dock__panel) { display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 12px; border-radius: 22px; }
+:where(.ss-dock--float .ss-dock__cards) { padding: 4px 2px 2px; }
+:where(.ss-dock--float .ss-dock__acts) { display: grid; grid-template-columns: auto auto; gap: 6px; align-self: stretch; align-content: center; padding-left: 12px; border-left: 1px solid var(--ap-sep); }
+:where(.ss-dock--float .ss-dock__btn) { height: 32px; padding: 0 11px; }
+:where(.ss-dock--float .ss-dock__btn--icon) { width: 32px; padding: 0; }
+:where(.ss-dock--float .ss-dock__status) { grid-column: 1 / -1; justify-content: center; }
+:where(.ss-dock--float .ss-dock__status .ss-badge--live, .ss-dock--float .ss-dock__hint) { display: none; }
+:where(.ss-dock--float[data-live="true"]:not([data-busy]) .ss-dock__status) { display: none; }
+
 @media (max-width: 900px) {
   :where(.ss-dock) { --dock-card: 56px; }
   :where(.ss-dock__btn span) { display: none; }
