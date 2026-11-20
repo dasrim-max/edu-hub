@@ -1,5 +1,5 @@
 /* applist.js — 교사 홈 "앱 목록". 교사가 내 정보에서 고른 방식으로 그려요(SSTheme.getHome()).
-     quick (기본) : 자주 쓰는 앱 4개를 큰 카드로("새 활동 만들기") + 전체 앱 순위 목록
+     quick (기본) : 자주 쓰는 앱 5개를 카드로(수업 흐름 카드와 같은 크기) + 전체 앱 순위 목록
      tiles        : 위쪽 분류 탭 + 설명이 있는 앱 카드 격자 (정렬·검색)
      shelf        : 분류별 선반 + 가로 넘기기 (마우스를 좌우로 움직이면 줄이 따라 움직여요)
      catalog      : 왼쪽 분류 목록 + 오른쪽 앱 진열(사진 + 이름만, 교과서 자료실처럼)
@@ -36,8 +36,6 @@
   /* 앱 열기: 새 탭. 개발 시 a.url 을 실제 주소로 */
   /* 앱 링크: 누르면 그 앱이 새 탭에서 바로 단독 실행돼요(수업 흐름과 상관없이). */
   function link(a, cls, inner) { return '<a class="' + cls + '" href="' + esc(a.url) + '" target="_blank" rel="noopener" data-al-app="' + esc(a.n) + '">' + inner + '</a>'; }
-  /* 항상 단독 실행(예: 새 활동 만들기) */
-  function solo(a, cls, inner) { return '<a class="' + cls + '" href="' + esc(a.url) + (a.url.indexOf('?') < 0 ? '?' : '&') + 'mode=new" target="_blank" rel="noopener" data-al-solo-app="' + esc(a.n) + '">' + inner + '</a>'; }
 
   var EMPTY = '<div class="ss-empty ss-al__empty"><b>조건에 맞는 앱이 없어요</b><span>분류나 검색어를 바꿔 보세요.</span></div>';
   var NONE = '<div class="ss-empty ss-al__empty"><b>등록된 앱이 아직 없어요</b><span>관리자가 앱을 등록하면 여기에 나타나요.</span></div>';
@@ -54,7 +52,7 @@
     box.innerHTML =
       (top.length ? '<div class="ss-al__head"><h3>자주 쓰는 앱</h3><span class="ss-al__note">이번 주 사용 기록으로 5개까지</span></div>' +
       '<div class="ss-al-favs">' + top.map(function (a) {
-        return '<div class="ss-al-fav">' + card(a, 'lg', '이번 주 ' + a.uses + '회') + solo(a, 'ss-btn ss-btn--sm', '+ 새 활동') + '</div>';
+        return card(a, 'flow', '이번 주 ' + a.uses + '회');   /* 수업 흐름 카드와 같은 크기, 누르면 바로 실행 */
       }).join('') + '</div>' : '') +
       '<div class="ss-al__head"><h3>전체 앱</h3><div class="ss-al__tools"><div class="ss-pills" role="group" aria-label="분류">' + pills + '</div>' +
       '<input class="ss-input" type="search" placeholder="앱 검색" aria-label="앱 검색" data-al-q value="' + esc(st.q) + '"></div></div>' +
@@ -166,8 +164,6 @@
   box.addEventListener('click', function (e) {
     var app = e.target.closest('[data-al-app]');
     if (app) { launched(byName(app.getAttribute('data-al-app'))); return; }
-    var solo1 = e.target.closest('[data-al-solo-app]');
-    if (solo1) { launched(byName(solo1.getAttribute('data-al-solo-app'))); return; }
     var b = e.target.closest('[data-al-cat]');
     if (b) { st.cat = b.getAttribute('data-al-cat'); render(); var again = box.querySelector('[data-al-cat="' + st.cat + '"]'); if (again) again.focus(); }
   });

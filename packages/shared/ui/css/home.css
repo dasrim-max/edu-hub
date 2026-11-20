@@ -180,8 +180,6 @@
 
 /* quick: 자주 쓰는 앱 카드 + 새 활동 */
 .ss-al-favs { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0 22px; }
-.ss-al-fav { display: grid; gap: 6px; justify-items: start; }
-.ss-al-fav .ss-btn { width: 120px; }
 .ss-al-r { grid-template-columns: 22px auto minmax(0, 1fr) auto; }
 .ss-al-r .ss-thumb { width: 30px; }
 
@@ -210,7 +208,7 @@
   .ss-al-nav button { flex: none; }
   .ss-al-cards { gap: 16px 12px; }
   .ss-al-favs { flex-wrap: nowrap; gap: 12px; overflow-x: auto; margin-left: -16px; margin-right: -16px; padding: 0 16px 6px; }
-  .ss-appcard { --w: 96px; } .ss-appcard--lg { --w: 104px; } .ss-al-fav .ss-btn { width: 104px; }
+  .ss-appcard { --w: 96px; } .ss-appcard--lg { --w: 104px; }
   .ss-appcard--flow { --w: 72px; }
 }
 
