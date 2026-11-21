@@ -263,3 +263,17 @@
 .ss-mini--quick i:nth-child(3), .ss-mini--tiles i:nth-child(4), .ss-mini--catalog i:nth-child(4) { background: var(--ss-icon-2); }
 .ss-mini--quick i:nth-child(4), .ss-mini--tiles i:nth-child(3), .ss-mini--shelf i:nth-child(5), .ss-mini--catalog i:nth-child(7) { background: var(--ss-icon-3); }
 .ss-mini--catalog i:nth-child(1) { background: transparent; box-shadow: inset 0 0 0 1px var(--ap-sep); }
+
+/* ---- 앱 기본 스타일 = 애플 스타일 ----
+   관리자 앱 등록 표의 "스타일 번호"가 비어 있으면(<html data-app-style> 없음) 앱도 쌤허브 애플 스타일로 보여요.
+   앱 CSS 는 지금처럼 --as-* 변수만 쓰면 되고, 나중에 스타일 번호(Q1~G9)를 넣으면 그 개성 스타일로 바뀌어요. */
+:root:not([data-app-style]) {
+  --as-bg: var(--ap-bg); --as-ink: var(--ap-text); --as-card: var(--ap-card);
+  --as-acc: var(--ap-accent); --as-on-acc: #fff; --as-acc2: var(--ap-accent-tint); --as-on2: var(--ap-accent-text);
+  --as-bd: var(--ap-sep); --as-bw: 1px; --as-rad: var(--ap-r); --as-sh: var(--ap-shadow);
+  --as-ff: var(--ss-font-body); --as-fh: var(--ss-font-display);
+  --as-barbg: var(--ap-bar); --as-barink: var(--ap-text);
+}
+:root:not([data-app-style]) .ss-appbar { -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+:root:not([data-app-style]) .ss-appbtn { border: 0; border-radius: 980px; box-shadow: none; font-size: 14px; }
+:root:not([data-app-style]) .ss-appbtn--sub { background: var(--ap-fill); color: var(--ap-text); }
