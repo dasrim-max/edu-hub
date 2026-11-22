@@ -144,6 +144,8 @@
 .ss-topbar__nav a[aria-current="page"] { color: var(--ap-accent-text); opacity: 1; font-weight: 600; }
 .ss-topbar a.ss-btn { color: var(--ap-accent-text); opacity: 1; }
 .ss-topbar__user { color: var(--ap-text); font-size: 13px; }
+/* 휴대폰(≤720px): ☰ 로 펼친 메뉴가 아래 줄로 내려오도록 높이를 풀어요(고정 52px 이면 진행 중 띠에 가려져 눌리지 않음) */
+@media (max-width: 720px) { .ss-topbar { height: auto; min-height: 52px; } }
 
 /* ---- 진행 중 띠: 라이브 액티비티처럼 ---- */
 .ss-strip { padding: 8px 20px; background: var(--ap-bar); color: var(--ap-text); border-bottom: 1px solid var(--ap-sep);
