@@ -29,3 +29,7 @@
 - 수업 흐름은 앱을 순서대로 모은 것이다. 모든 앱은 학생이 공통 번호 `APP_ENTRY_ID`(`/shared/config.js`, 00000000-0000-4000-8000-00000000a99a)로 들어오면 앱 첫 화면을 보여 준다(`?as=student&c=<APP_ENTRY_ID>`).
 - 게시판·노트·메모처럼 교사가 만든 것을 여러 차시에 이어 쓰는 앱만 "내가 만든 활동"에 남긴다: 만들거나 열 때 `hub.recordActivity({ appSlug, contentId, title, url })`, 지울 때 `hub.removeActivity({ appSlug, contentId })`. 관리자 앱 등록 표의 "내가 만든 활동"을 켠 앱만 홈에 보인다.
 - 교사·학생이 입력한 글(제목, 학생 이름 등)은 `textContent` 로만 넣는다(`innerHTML` 에 넣지 않는다).
+
+## 대화 규칙
+
+- 개발 용어(PR, 머지, 커밋, 브랜치, 배포, 마이그레이션, RLS 등)는 대화에서 처음 쓸 때 한 번, 괄호 안에 뜻이나 원래 단어를 함께 적는다. 예: PR(Pull Request, "제 변경을 합쳐 주세요"라는 요청서)
