@@ -15,7 +15,7 @@ const COLORS = ["노랑", "민트", "분홍", "하늘", "보라", "주황", "연
 /* ───── 앱 등록 표 ───── */
 let rows = [];      // { app(원래 값, 새 행은 null), el(입력 요소들), tr }
 function rowFor(app) {
-  const a = app || { slug: "", name: "", url: "", icon: "", shot: null, color: null, category: "learning", style_code: null, sort_order: (rows.at(-1)?.read().sort_order ?? 0) + 10, description: "", is_active: false, show_activities: false };
+  const a = app || { slug: "", name: "", url: "", icon: "", shot: null, color: null, category: "learning", style_code: null, sort_order: (rows.at(-1)?.read().sort_order ?? 0) + 10, description: "", is_active: true, show_activities: false };
   const isNew = !app;
   const colorNo = /^([1-9]|10)$/.test(String(a.color ?? "")) ? String(a.color) : "";
   const el = {
