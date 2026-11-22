@@ -4,7 +4,7 @@
 
 - UI 파일은 `packages/shared/ui/` 에 있다(사이트 주소 `/shared/ui/`). 화면을 만들거나 고치기 전에 `packages/shared/ui/DESIGN.md` 를 먼저 읽는다. 사용법은 `packages/shared/ui/README.md`.
 - 스타일은 애플 스타일(v1.0). 모든 화면은 CSS 맨 뒤에 `packages/shared/ui/css/fonts.css`(쿠키런 글꼴) → `packages/shared/ui/css/skin-apple.css` 순서로 불러온다.
-- 색·글꼴·간격·모서리는 `--ss-*`, `--ap-*` 변수만 쓴다. 새 색이나 새 글꼴을 만들지 않는다.
+- 색·글꼴·간격·모서리는 `--ss-*`, `--ap-*` 변수만 쓴다. 새 색이나 새 글꼴을 만들지 않는다. 예외: 교사가 고르는 꾸미기(보드 배경·카드 색처럼 화면 틀이 아니라 내용인 것)는 앱 안의 꾸미기 전용 파일에 색 값을 둘 수 있다(예: 모아보드 `css/moaboard-style.css`).
 - 버튼, 입력, 알림, 패널, 모달, 배지는 `packages/shared/ui/css/components.css` 의 `ss-` 클래스를 쓴다.
   필요한 컴포넌트가 없으면 components.css 에 추가하고(규칙은 `:where()` 로 감싼다) README 표에 적는다.
 - 인라인 스타일을 쓰지 않는다. 동작은 `data-ss-*` 속성으로 `packages/shared/ui/js/ui.js` 에 연결한다.
