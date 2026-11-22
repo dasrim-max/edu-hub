@@ -25,9 +25,9 @@ jobs:
         if: steps.chk.outputs.skip != '1'
         with:
           version: latest
-      - name: 함수 배포 (모든 함수는 코드 안에서 직접 인증하므로 --no-verify-jwt)
+      - name: 함수 배포 (모든 함수는 코드 안에서 직접 인증하므로 --no-verify-jwt, 자동 실행이라 --yes)
         if: steps.chk.outputs.skip != '1'
         run: |
           for fn in send-teacher-code verify-teacher-code delete-account student-join student-session; do
-            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt --yes
           done
