@@ -16,7 +16,7 @@ export class Camera {
 
   /** 카메라(+마이크)를 켠다. 마이크가 막혀도 카메라만으로 계속한다 */
   async open(facing = this.facing) {
-    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no_media"), { code: "no_media" });
+    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no_media"), { kind: "no_media" });
     this.facing = facing;
     const video = { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
     let stream;
@@ -44,7 +44,13 @@ export class Camera {
   stopVideo() { this.stream?.getTracks().forEach((t) => t.stop()); this.stream = null; }
   close() { this.stopVideo(); this.audio?.stop(); this.audio = null; this.hasMic = false; }
 }
-const tag = (e) => Object.assign(e instanceof Error ? e : new Error(String(e)), { code: e?.name === "NotAllowedError" || e?.name === "SecurityError" ? "denied" : e?.name === "NotFoundError" || e?.name === "OverconstrainedError" ? "no_camera" : e?.name === "NotReadableError" ? "busy" : "other" });
+// 브라우저 오류(DOMException)의 code 는 바꿀 수 없어서, 새 오류에 kind 로 종류를 담는다
+const tag = (e) => {
+  const n = e?.name;
+  const kind = n === "NotAllowedError" || n === "SecurityError" ? "denied"
+    : n === "NotFoundError" || n === "OverconstrainedError" ? "no_camera" : n === "NotReadableError" ? "busy" : "other";
+  return Object.assign(new Error(e?.message || String(e)), { kind, cause: e });
+};
 
 /** 사람만 남기는 도구. person(video) 은 사람만 남은 캔버스를 돌려준다 */
 export class Cutout {

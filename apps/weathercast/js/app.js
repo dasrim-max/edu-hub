@@ -207,12 +207,16 @@ export async function startApp(ctx = {}) {
       await camera.open(facing);
       $("[data-wc-mic-note]").hidden = camera.hasMic;
     } catch (e) {
-      $("[data-wc-cam-text]").textContent = CAM_ERR[e.code] || CAM_ERR.other;
+      $("[data-wc-cam-text]").textContent = CAM_ERR[e.kind] || CAM_ERR.other;
       msg.hidden = false;
     }
     paintShoot();
   }
   $("[data-wc-cam-retry]").addEventListener("click", () => openCamera());
+  // 브라우저 설정에서 카메라를 '허용'으로 바꾸면 촬영 화면에서 바로 다시 켠다
+  navigator.permissions?.query?.({ name: "camera" }).then((p) => {
+    p.onchange = () => { if (p.state === "granted" && view === "shoot" && !camera.stream) openCamera(); };
+  }).catch(() => {});
   $("[data-wc-flip]").addEventListener("click", async () => { if (recorder || counting) return; await openCamera(camera.facing === "user" ? "environment" : "user"); });
   $("[data-wc-cut]").addEventListener("click", () => {
     if (cutout.state === "error") { cutout.state = "off"; st.cutout = true; cutout.load().then(paintShoot); }
@@ -425,9 +429,9 @@ export async function startApp(ctx = {}) {
 }
 
 const CAM_ERR = {
-  denied: "카메라를 쓸 수 없어요. 주소창 왼쪽의 자물쇠(또는 설정) 단추 → 권한에서 카메라와 마이크를 '허용'으로 바꾼 뒤 '카메라 다시 켜기'를 눌러요.",
+  denied: "카메라가 막혀 있어요. 주소창 맨 왼쪽 아이콘(자물쇠 또는 설정 모양)을 눌러 카메라와 마이크를 '허용'으로 바꾼 뒤, 페이지를 새로 고침해요. 컴퓨터는 윈도우 설정 > 개인 정보 > 카메라도 켜져 있어야 해요.",
   no_camera: "카메라를 찾지 못했어요. 카메라가 있는 태블릿에서 열어 주세요.",
-  busy: "다른 앱이 카메라를 쓰고 있어요. 그 앱을 닫고 '카메라 다시 켜기'를 눌러요.",
+  busy: "다른 프로그램(줌·팀즈 등)이 카메라를 쓰고 있어요. 그 프로그램을 닫고 '카메라 다시 켜기'를 눌러요.",
   no_media: "이 브라우저는 카메라를 쓸 수 없어요. 크롬이나 삼성 인터넷 최신 버전으로, https 주소로 열어 주세요.",
   other: "카메라를 켜지 못했어요. '카메라 다시 켜기'를 눌러 주세요.",
 };
