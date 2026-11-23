@@ -1,7 +1,8 @@
 // 기상캐스터 스튜디오 화면 흐름: 1 방송 준비 → 2 날씨 자료 → 3 시민 인터뷰 → 4 촬영 → 5 완성(합치기·저장).
 // 학생·교사가 입력한 글은 캔버스 그림과 textContent 로만 쓴다(innerHTML 사용 안 함).
 import { WEATHERS, STUDIOS, SCENES, MAX_CLIP_SEC, defaultState, cleanState, weatherLabel, fileName } from "./data.js";
-import { W, H, drawStudio, drawStreet, drawIconTile } from "./art.js";
+import { W, H, drawStreet, drawIconTile } from "./art.js";
+import { drawNewsroom } from "./broadcast.js";
 import { Camera, Cutout } from "./camera.js";
 import { Stage, drawScene, OUT_W, OUT_H } from "./stage.js";
 import { ClipRecorder, mergeClips, canRecord, extOf, canShareFile, shareFile, downloadFile, sizeText, timeText } from "./record.js";
@@ -125,7 +126,7 @@ export async function startApp(ctx = {}) {
   for (const s of STUDIOS) {
     const b = el("button", "wc-card"); b.type = "button"; b.dataset.v = String(s.id);
     const c = el("canvas", "wc-card__shot"); c.width = 384; c.height = 216;
-    const cx = c.getContext("2d"); cx.scale(384 / W, 216 / H); drawStudio(cx, s.id, st.forecast, 0, null);
+    const cx = c.getContext("2d"); cx.scale(384 / W, 216 / H); drawNewsroom(cx, s.id, st, () => {}, null);
     b.append(c, el("span", "wc-card__name", s.label));
     b.addEventListener("click", () => { st.setup.studio = s.id; paintChoices(); save(); });
     studioBox.append(b);

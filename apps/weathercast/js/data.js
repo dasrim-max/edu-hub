@@ -21,13 +21,13 @@ export const WEATHERS = [
 ];
 export const weatherLabel = (id) => (WEATHERS.find((w) => w.id === id) || WEATHERS[0]).label;
 
-/** 스튜디오 5가지(그림은 art.js) */
+/** 뉴스룸 5가지 색(그림은 broadcast.js) */
 export const STUDIOS = [
   { id: 1, label: "블루 뉴스룸" },
-  { id: 2, label: "노을 라운지" },
-  { id: 3, label: "초록 숲 스튜디오" },
-  { id: 4, label: "별빛 스튜디오" },
-  { id: 5, label: "하얀 스튜디오" },
+  { id: 2, label: "나이트 뉴스룸" },
+  { id: 3, label: "퍼플 뉴스룸" },
+  { id: 4, label: "레드 뉴스룸" },
+  { id: 5, label: "그린 뉴스룸" },
 ];
 
 export const DUST = ["좋음", "보통", "나쁨", "매우 나쁨"];
@@ -57,7 +57,9 @@ export function defaultState() {
     },
     interview: { on: true, reporter: "", citizen: "", bg: "auto", effect: "none" },
     captions: { studio: "", board: "", interview: "" },
-    look: { studio: { pos: "left", size: "md" }, board: { pos: "left", size: "sm" }, interview: { pos: "center", size: "md" } },
+    // 장면 1은 데스크 가운데, 장면 2는 왼쪽 날씨 표 옆(오른쪽)
+    look: { studio: { pos: "center", size: "md" }, board: { pos: "right", size: "md" }, interview: { pos: "center", size: "md" } },
+    v: 2,
     cutout: true,
   };
 }
@@ -75,7 +77,8 @@ const WIDS = WEATHERS.map((w) => w.id);
 export function cleanState(raw) {
   const d = defaultState();
   const r = raw && typeof raw === "object" ? raw : {};
-  const s = r.setup || {}, f = r.forecast || {}, i = r.interview || {}, c = r.captions || {}, l = r.look || {};
+  const s = r.setup || {}, f = r.forecast || {}, i = r.interview || {}, c = r.captions || {};
+  const l = r.v === 2 ? r.look || {} : {};   // 화면 배치가 바뀐 v2 전에 저장한 위치는 새 기본값으로
   return {
     setup: { news: str(s.news, MAX.news), caster: str(s.caster, MAX.name), studio: pick(Number(s.studio), [1, 2, 3, 4, 5], 1) },
     forecast: {
@@ -93,6 +96,7 @@ export function cleanState(raw) {
       pos: pick(l[k]?.pos, ["left", "center", "right"], d.look[k].pos), size: pick(l[k]?.size, ["sm", "md", "lg"], d.look[k].size),
     }])),
     cutout: r.cutout !== false,
+    v: 2,
   };
 }
 

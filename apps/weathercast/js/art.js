@@ -137,36 +137,6 @@ export function drawIcon(ctx, id, x, y, s, t = 0) {
 
 /* ───────────────────────── 방송 자막·이름표 ───────────────────────── */
 
-/** 왼쪽 위 방송 이름 + 오른쪽 위 LIVE·날짜 */
-export function drawBug(ctx, news, date) {
-  const name = news || "우리 반 뉴스";
-  ctx.save();
-  ctx.font = font(900, 30);
-  const w = Math.min(420, ctx.measureText(name).width) + 140;
-  ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
-  rr(ctx, 32, 28, w, 58, 29); fill(ctx, "rgba(255,255,255,.94)");
-  ctx.shadowColor = "transparent";
-  rr(ctx, 38, 34, 92, 46, 23); fill(ctx, "#0071e3");
-  ctx.fillStyle = "#fff"; ctx.textBaseline = "middle";
-  fitText(ctx, "날씨", 84, 58, 80, 24, 900, "center");
-  ctx.fillStyle = "#1d1d1f";
-  fitText(ctx, name, 146, 59, w - 130, 30, 900, "left");
-  // LIVE + 날짜
-  const d = dateLabel(date);
-  ctx.font = font(700, 22);
-  const dw = d ? ctx.measureText(d).width + 32 : 0;
-  const x2 = W - 32 - dw - 96;
-  ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
-  rr(ctx, x2, 34, 88, 46, 23); fill(ctx, "#ff2d55");
-  if (d) { rr(ctx, x2 + 96, 34, dw, 46, 23); fill(ctx, "rgba(0,0,0,.55)"); }
-  ctx.shadowColor = "transparent";
-  ctx.fillStyle = "#fff";
-  ctx.beginPath(); ctx.arc(x2 + 20, 57, 6, 0, TAU); fill(ctx, "#fff");
-  ctx.font = font(900, 22); ctx.textAlign = "left"; ctx.fillText("LIVE", x2 + 32, 58);
-  if (d) { ctx.font = font(700, 22); ctx.textAlign = "center"; ctx.fillText(d, x2 + 96 + dw / 2, 58); }
-  ctx.restore();
-}
-
 /** 아래 왼쪽 이름표: 작은 꼬리표(역할) + 이름 */
 export function drawLowerThird(ctx, tag, name, color = "#0071e3", y = 540, x = 40) {
   if (!name && !tag) return;
@@ -199,110 +169,7 @@ export function drawCaption(ctx, text) {
   ctx.restore();
 }
 
-/* ───────────────────────── 스튜디오 5가지 ───────────────────────── */
-
-const STUDIO = {
-  1: { wall: ["#0b2a5b", "#16509e", "#0b2a5b"], floor: ["#0b1f42", "#04101f"], glow: "#3fa2ff", desk: "#0e3a7a", deskTop: "#d9e6f5", screen: "#082246" },
-  2: { wall: ["#ff9a6b", "#ffc18a", "#f7b2a6"], floor: ["#8a5a3c", "#5d3a25"], glow: "#ffd9a0", desk: null, screen: "#3b2430" },
-  3: { wall: ["#2f8a68", "#59b98c", "#2f8a68"], floor: ["#e6efe6", "#bcd0bf"], glow: "#c7f5d6", desk: null, screen: "#103a2c" },
-  4: { wall: ["#120c33", "#2a1d6b", "#120c33"], floor: ["#0f0a2a", "#05030f"], glow: "#b28dff", desk: "#2a1d6b", deskTop: "#e8e2ff", screen: "#0b0828" },
-  5: { wall: ["#eef1f5", "#ffffff", "#e6eaf0"], floor: ["#dfe4ea", "#c4ccd6"], glow: "#0071e3", desk: null, screen: "#0f1c2e" },
-};
-const SCREEN = { x: 720, y: 120, w: 500, h: 300 };
-
-function studioBack(ctx, id) {
-  const p = STUDIO[id] || STUDIO[1];
-  ctx.fillStyle = lin(ctx, 0, 0, W, 0, p.wall); ctx.fillRect(0, 0, W, H);
-  const floorY = 540;
-  if (id === 1) {
-    // 도시 야경 창문 + 세로 조명
-    ctx.fillStyle = "rgba(255,255,255,.06)"; ctx.fillRect(60, 90, 1160, 360);
-    for (let i = 0; i < 26; i++) {
-      const bw = 30 + rnd(i) * 40, bh = 80 + rnd(i + 40) * 220, bx = 60 + i * 45;
-      ctx.fillStyle = "rgba(4,16,40,.75)"; ctx.fillRect(bx, 450 - bh, bw, bh);
-      ctx.fillStyle = "rgba(255,214,120,.55)";
-      for (let k = 0; k < bh / 22; k++) for (let j = 0; j < 2; j++) if (rnd(i * 31 + k * 7 + j) > 0.55) ctx.fillRect(bx + 6 + j * (bw / 2), 450 - bh + 10 + k * 22, 6, 9);
-    }
-    for (let i = 0; i < 6; i++) { ctx.fillStyle = lin(ctx, 0, 60, 0, 540, ["rgba(63,162,255,0)", "rgba(63,162,255,.45)", "rgba(63,162,255,0)"]); ctx.fillRect(30 + i * 240, 60, 10, 480); }
-  } else if (id === 2) {
-    // 큰 둥근 창 + 노을 언덕 + 화분
-    ctx.save(); ctx.beginPath(); ctx.arc(340, 300, 210, 0, TAU); ctx.clip();
-    ctx.fillStyle = lin(ctx, 0, 90, 0, 510, ["#ff7a59", "#ffb36b", "#ffe1a1"]); ctx.fillRect(120, 80, 440, 440);
-    ctx.beginPath(); ctx.arc(340, 360, 60, 0, TAU); fill(ctx, "#fff1c4");
-    ctx.fillStyle = "#c2566b"; ctx.beginPath(); ctx.ellipse(250, 470, 260, 110, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = "#8e3b5e"; ctx.beginPath(); ctx.ellipse(470, 500, 260, 110, 0, 0, TAU); ctx.fill();
-    ctx.restore();
-    ctx.lineWidth = 18; ctx.strokeStyle = "#fff4ea"; ctx.beginPath(); ctx.arc(340, 300, 210, 0, TAU); ctx.stroke();
-    for (let i = 0; i < 3; i++) { ctx.fillStyle = "rgba(255,255,255,.18)"; rr(ctx, 600 + i * 30, 80 + i * 10, 8, 440, 4); ctx.fill(); }
-  } else if (id === 3) {
-    // 육각 무늬 + 잎사귀
-    ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.lineWidth = 3;
-    for (let r = 0; r < 7; r++) for (let c = 0; c < 18; c++) {
-      const x = c * 78 + (r % 2) * 39, y = 40 + r * 68;
-      ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; ctx.lineTo(x + Math.cos(a) * 40, y + Math.sin(a) * 40); } ctx.closePath(); ctx.stroke();
-    }
-    for (let i = 0; i < 14; i++) {
-      const x = i < 7 ? 20 + rnd(i) * 160 : 1100 + rnd(i) * 170, y = 60 + rnd(i + 9) * 460;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(rnd(i + 3) * TAU);
-      ctx.beginPath(); ctx.ellipse(0, 0, 46, 18, 0, 0, TAU); fill(ctx, i % 2 ? "#1f6e4f" : "#86d39f"); ctx.restore();
-    }
-  } else if (id === 4) {
-    // 별 + 지구본
-    for (let i = 0; i < 140; i++) { ctx.beginPath(); ctx.arc(rnd(i) * W, rnd(i + 200) * 520, 0.8 + rnd(i + 400) * 2, 0, TAU); fill(ctx, `rgba(255,255,255,${0.3 + rnd(i + 600) * 0.6})`); }
-    ctx.save(); ctx.translate(320, 300); ctx.beginPath(); ctx.arc(0, 0, 190, 0, TAU);
-    const g = ctx.createRadialGradient(-60, -60, 20, 0, 0, 190); g.addColorStop(0, "#5a8bff"); g.addColorStop(1, "#1a2f86"); fill(ctx, g);
-    ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 2;
-    for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.ellipse(0, k * 60, Math.sqrt(190 * 190 - (k * 60) ** 2), 14, 0, 0, TAU); ctx.stroke(); }
-    for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.ellipse(0, 0, 190 * Math.cos(k * Math.PI / 8 + 0.2), 190, 0, 0, TAU); ctx.stroke(); }
-    ctx.restore();
-  } else if (id === 5) {
-    // 하얀 벽 + 파란 선 + 비디오 월 격자
-    ctx.fillStyle = "#0071e3"; ctx.fillRect(0, 470, W, 8);
-    ctx.fillStyle = "rgba(0,113,227,.25)"; ctx.fillRect(0, 486, W, 4);
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { rr(ctx, 70 + c * 150, 110 + r * 112, 138, 100, 10); fill(ctx, `rgba(15,28,46,${0.08 + ((r + c) % 3) * 0.04})`); }
-  }
-  // 바닥 + 반사
-  ctx.fillStyle = lin(ctx, 0, floorY, 0, H, (STUDIO[id] || STUDIO[1]).floor); ctx.fillRect(0, floorY, W, H - floorY);
-  ctx.fillStyle = lin(ctx, 0, floorY, 0, floorY + 40, ["rgba(255,255,255,.18)", "rgba(255,255,255,0)"]); ctx.fillRect(0, floorY, W, 40);
-  ctx.strokeStyle = "rgba(255,255,255,.08)"; ctx.lineWidth = 2;
-  for (let i = -8; i <= 8; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * 40, floorY); ctx.lineTo(W / 2 + i * 160, H); ctx.stroke(); }
-  // 화면 틀
-  const s = SCREEN;
-  ctx.save(); ctx.shadowColor = (STUDIO[id] || STUDIO[1]).glow; ctx.shadowBlur = 40;
-  rr(ctx, s.x - 10, s.y - 10, s.w + 20, s.h + 20, 22); fill(ctx, "#111");
-  ctx.restore();
-  ctx.fillStyle = "#222"; ctx.fillRect(s.x + s.w / 2 - 8, s.y + s.h + 10, 16, floorY - s.y - s.h - 10);
-}
-
-/** 스튜디오 화면 속 내용: 지역·날씨 아이콘·기온 */
-function studioScreen(ctx, id, fc, t) {
-  const s = SCREEN, p = STUDIO[id] || STUDIO[1];
-  ctx.save();
-  rr(ctx, s.x, s.y, s.w, s.h, 14); ctx.clip();
-  ctx.fillStyle = lin(ctx, s.x, s.y, s.x, s.y + s.h, [p.screen, "#1b3a6b"]); ctx.fillRect(s.x, s.y, s.w, s.h);
-  ctx.fillStyle = "rgba(255,255,255,.06)";
-  for (let i = 0; i < 6; i++) ctx.fillRect(s.x, s.y + i * 52 + ((t * 20) % 52), s.w, 2);
-  ctx.fillStyle = "#fff"; ctx.textBaseline = "middle";
-  fitText(ctx, fc.region ? `${fc.region} 오늘의 날씨` : "오늘의 날씨", s.x + s.w / 2, s.y + 46, s.w - 60, 32, 900, "center");
-  drawIcon(ctx, fc.weather, s.x + 140, s.y + 180, 170, t);
-  const tt = tempText(fc.tmin, fc.tmax);
-  fitText(ctx, weatherLabel(fc.weather), s.x + 360, s.y + (tt ? 150 : 180), 230, 50, 900, "center");
-  if (tt) fitText(ctx, tt, s.x + 360, s.y + 220, 230, 40, 700, "center");
-  ctx.restore();
-}
-function studioFront(ctx, id) {
-  const p = STUDIO[id] || STUDIO[1];
-  if (!p.desk) return;
-  ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,.4)"; ctx.shadowBlur = 30;
-  rr(ctx, 120, 600, 620, 140, 20); fill(ctx, p.desk);
-  ctx.restore();
-  rr(ctx, 110, 590, 640, 24, 12); fill(ctx, p.deskTop);
-  ctx.fillStyle = lin(ctx, 120, 0, 740, 0, ["rgba(255,255,255,0)", "rgba(255,255,255,.22)", "rgba(255,255,255,0)"]); ctx.fillRect(140, 640, 580, 6);
-}
-const tempText = (a, b) => (a !== "" && b !== "" ? `${a}° / ${b}°` : a !== "" ? `최저 ${a}°` : b !== "" ? `최고 ${b}°` : "");
-
-/* ───────────────────────── 날씨 정보 화면 ───────────────────────── */
+/* ───────────────────────── 날씨별 색(아이콘 단추·시작 화면) ───────────────────────── */
 
 const BOARD_BG = {
   sunny: ["#2c8cf0", "#6fc0ff"], partly: ["#3a8fdc", "#88c6f0"], cloudy: ["#5d6f82", "#93a3b4"], rain: ["#3d5470", "#6d84a0"],
@@ -310,104 +177,6 @@ const BOARD_BG = {
   dust: ["#8f7442", "#c7a96f"], wind: ["#2f7fb8", "#7cc0e6"], hot: ["#e8632b", "#ffb15c"], cold: ["#2d6cc0", "#8cc4f2"], rainbow: ["#3592e0", "#8fd0ff"],
 };
 export const DUST_COLOR = { "좋음": "#2f7de1", "보통": "#2fa35a", "나쁨": "#e08a1e", "매우 나쁨": "#e0393b" };
-
-function glassCard(ctx, x, y, w, h, r = 22) {
-  ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,.18)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
-  rr(ctx, x, y, w, h, r); fill(ctx, "rgba(255,255,255,.2)");
-  ctx.restore();
-  rr(ctx, x, y, w, h, r); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.5; ctx.stroke();
-}
-function smallCard(ctx, x, y, w, h, title, value, color, draw) {
-  glassCard(ctx, x, y, w, h, 20);
-  ctx.fillStyle = "rgba(255,255,255,.88)"; ctx.textBaseline = "middle";
-  fitText(ctx, title, x + w / 2, y + 28, w - 20, 22, 700, "center");
-  draw(x + w / 2, y + h / 2 + 4);
-  ctx.fillStyle = color || "#fff";
-  fitText(ctx, value, x + w / 2, y + h - 30, w - 20, 32, 900, "center");
-}
-
-function boardBack(ctx, fc) {
-  const c = BOARD_BG[fc.weather] || BOARD_BG.sunny;
-  ctx.fillStyle = lin(ctx, 0, 0, W, H, c); ctx.fillRect(0, 0, W, H);
-  // 부드러운 큰 원 무늬
-  for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(rnd(i) * W, rnd(i + 7) * H, 120 + rnd(i + 3) * 220, 0, TAU); fill(ctx, `rgba(255,255,255,${0.04 + rnd(i + 11) * 0.05})`); }
-  // 바닥 빛
-  ctx.fillStyle = lin(ctx, 0, 560, 0, H, ["rgba(0,0,0,0)", "rgba(0,0,0,.25)"]); ctx.fillRect(0, 560, W, 160);
-}
-
-/** 날씨 정보 화면(장면 2). 사람은 왼쪽, 자료는 오른쪽 */
-export function drawBoard(ctx, fc, t, cache) {
-  const key = `board:${fc.weather}`;
-  layer(ctx, cache, key, (c) => boardBack(c, fc));
-  const X = 500, Y = 106;
-  ctx.save();
-  ctx.textBaseline = "middle";
-  // 제목 줄
-  glassCard(ctx, X, Y, 740, 72, 36);
-  ctx.fillStyle = "#fff";
-  fitText(ctx, `${fc.region || "우리 동네"} 오늘의 날씨`, X + 32, Y + 37, 440, 34, 900);
-  ctx.fillStyle = "rgba(255,255,255,.9)";
-  fitText(ctx, dateLabel(fc.date), X + 708, Y + 37, 220, 26, 700, "right");
-  // 큰 카드: 아이콘 + 날씨 + 기온
-  const by = Y + 92;
-  glassCard(ctx, X, by, 360, 300, 26);
-  drawIcon(ctx, fc.weather, X + 180, by + 92, 150, t);
-  ctx.fillStyle = "#fff";
-  fitText(ctx, weatherLabel(fc.weather), X + 180, by + 200, 320, 44, 900, "center");
-  const hasT = fc.tmin !== "" || fc.tmax !== "";
-  if (hasT) {
-    ctx.font = font(900, 40);
-    const a = fc.tmin !== "" ? `${fc.tmin}°` : "-", b = fc.tmax !== "" ? `${fc.tmax}°` : "-";
-    const wa = ctx.measureText(a).width, wb = ctx.measureText(b).width, gap = 34;
-    const x0 = X + 180 - (wa + wb + gap) / 2;
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#bfe0ff"; ctx.fillText(a, x0, by + 262);
-    ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.font = font(700, 32); ctx.fillText("/", x0 + wa + 8, by + 262);
-    ctx.fillStyle = "#ffd0c4"; ctx.font = font(900, 40); ctx.fillText(b, x0 + wa + gap, by + 262);
-  }
-  // 작은 카드 4개
-  const sx = X + 380, sw = 170, sh = 140;
-  smallCard(ctx, sx, by, sw, sh, "비 올 확률", fc.rain !== "" ? `${fc.rain}%` : "-", "#fff", (x, y) => drops(ctx, x, y - 22, 90, 3, t, "#d6ecff"));
-  smallCard(ctx, sx + sw + 20, by, sw, sh, "미세먼지", fc.dust, "#fff", (x, y) => {
-    ctx.beginPath(); ctx.arc(x, y - 6, 22, 0, TAU); fill(ctx, DUST_COLOR[fc.dust] || "#2fa35a");
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y - 6, 22, 0, TAU); ctx.stroke();
-  });
-  smallCard(ctx, sx, by + sh + 20, sw, sh, "바람", fc.wind, "#fff", (x, y) => windLines(ctx, x, y - 6, 70, fc.wind === "강함" ? t * 3 : t));
-  smallCard(ctx, sx + sw + 20, by + sh + 20, sw, sh, "습도", fc.humid !== "" ? `${fc.humid}%` : "-", "#fff", (x, y) => {
-    ctx.beginPath(); ctx.moveTo(x, y - 34); ctx.bezierCurveTo(x + 24, y - 4, x + 20, y + 16, x, y + 16); ctx.bezierCurveTo(x - 20, y + 16, x - 24, y - 4, x, y - 34); fill(ctx, "#d6ecff");
-  });
-  // 아래 줄: 내일 + 생활 정보
-  const ty = by + 320;
-  glassCard(ctx, X, ty, 360, 100, 24);
-  ctx.fillStyle = "rgba(255,255,255,.9)"; fitText(ctx, "내일", X + 28, ty + 50, 80, 28, 900);
-  drawIcon(ctx, fc.tweather, X + 140, ty + 50, 78, t);
-  ctx.fillStyle = "#fff"; fitText(ctx, weatherLabel(fc.tweather), X + 254, ty + 34, 180, 26, 900, "center");
-  const t2 = tempText(fc.ttmin, fc.ttmax);
-  if (t2) { ctx.fillStyle = "rgba(255,255,255,.9)"; fitText(ctx, t2, X + 254, ty + 70, 180, 24, 700, "center"); }
-  glassCard(ctx, X + 380, ty, 360, 100, 24);
-  ctx.fillStyle = "#ffe68a"; fitText(ctx, "생활 정보", X + 404, ty + 24, 200, 20, 900);
-  ctx.fillStyle = "#fff"; wrapText(ctx, fc.tip || "날씨에 맞게 옷차림을 준비해요", X + 404, ty + 64, 316, 22, 2);
-  ctx.restore();
-}
-
-function wrapText(ctx, text, x, y, maxW, size, lines) {
-  ctx.font = font(700, size); ctx.textAlign = "left";
-  const chars = [...String(text)];
-  const out = []; let cur = "";
-  for (const ch of chars) {
-    if (ctx.measureText(cur + ch).width > maxW && cur) { out.push(cur); cur = ch.trimStart(); if (out.length === lines) break; }
-    else cur += ch;
-  }
-  if (out.length < lines && cur) out.push(cur);
-  if (out.length === lines && chars.join("") !== out.join("")) {
-    let last = out[lines - 1];
-    while (last && ctx.measureText(last + "…").width > maxW) last = last.slice(0, -1);
-    out[lines - 1] = last + (out.join("").length < chars.length ? "…" : "");
-  }
-  const lh = size * 1.3, y0 = y - ((out.length - 1) * lh) / 2;
-  out.forEach((l, i) => ctx.fillText(l, x, y0 + i * lh));
-}
 
 /* ───────────────────────── 날씨별 거리 ───────────────────────── */
 
@@ -653,14 +422,6 @@ export function drawPhoto(ctx, img, effect, t) {
   drawEffect(ctx, effect, t);
 }
 
-/* ───────────────────────── 스튜디오 그리기(겉) ───────────────────────── */
-
-export function drawStudio(ctx, id, fc, t, cache) {
-  layer(ctx, cache, `studio:${id}`, (c) => studioBack(c, id));
-  studioScreen(ctx, id, fc, t);
-}
-export const drawStudioFront = studioFront;
-
 /** 영상 맨 앞(시작 화면)과 맨 끝(끝 화면) */
 export function drawTitleCard(ctx, st, k, t) {
   const fc = st.forecast;
@@ -712,7 +473,7 @@ export function drawIconTile(ctx, id, size) {
 }
 
 /** 정적인 그림: cache 가 있으면 한 번만 그려 두고 다시 쓰고, 없으면(작은 미리 보기) 바로 그린다(큰 그림판을 만들지 않음) */
-function layer(ctx, cache, key, paint) {
+export function layer(ctx, cache, key, paint) {
   if (!cache) { ctx.save(); paint(ctx); ctx.restore(); return; }
   ctx.drawImage(cached(cache, key, paint), 0, 0, W, H);
 }

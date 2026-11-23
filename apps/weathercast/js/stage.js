@@ -1,5 +1,6 @@
 // 무대: 배경 + 사람(카메라) + 방송 자막을 한 캔버스(1280×720)에 그린다. 녹화는 이 캔버스를 그대로 찍는다.
-import { W, H, rr, drawStudio, drawStudioFront, drawBoard, drawStreet, drawPhoto, drawBug, drawLowerThird, drawCaption, font, fitText } from "./art.js";
+import { W, H, rr, drawStreet, drawPhoto, drawLowerThird, drawCaption, font, fitText } from "./art.js";
+import { drawNewsroom, drawForecast, logo, liveTag } from "./broadcast.js";
 
 const POS = { left: 0.27, center: 0.5, right: 0.73 };
 const SIZE = { sm: 0.78, md: 0.95, lg: 1.12 };
@@ -61,24 +62,20 @@ export class Stage {
 export function drawScene(ctx, scene, st, t, cache, photo, person) {
   const fc = st.forecast;
   if (scene === "studio") {
-    drawStudio(ctx, st.setup.studio, fc, t, cache);
-    person(ctx);
-    drawStudioFront(ctx, st.setup.studio);
-    drawBug(ctx, st.setup.news, fc.date);
+    drawNewsroom(ctx, st.setup.studio, st, person, cache);
     drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#0071e3");
     drawCaption(ctx, st.captions.studio);
   } else if (scene === "board") {
-    drawBoard(ctx, fc, t, cache);
-    person(ctx);
-    drawBug(ctx, st.setup.news, fc.date);
-    drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#248a3d");
+    drawForecast(ctx, st, t, person, cache);
+    drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#0a84ff", 540, "right");
     drawCaption(ctx, st.captions.board);
   } else {
     const iv = st.interview;
     if (iv.bg === "photo" && photo) drawPhoto(ctx, photo, iv.effect, t);
     else drawStreet(ctx, iv.bg === "auto" || iv.bg === "photo" ? fc.weather : iv.bg, t, cache);
     person(ctx);
-    drawBug(ctx, st.setup.news, fc.date);
+    liveTag(ctx, "");
+    logo(ctx, st.setup.news);
     if (iv.reporter) reporterTag(ctx, iv.reporter);
     drawLowerThird(ctx, "시민 인터뷰", iv.citizen, "#ff2d55");
     drawCaption(ctx, st.captions.interview);
