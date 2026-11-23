@@ -1,7 +1,7 @@
 // 실제 방송처럼 보이는 화면: 장면 1 뉴스룸(점 세계 지도 벽 + 넓은 앵커 데스크, 5가지 색)과
 // 장면 2 날씨 예보(왼쪽 날씨 표 + 날씨에 따라 바뀌는 흐릿한 사진 느낌 배경). 2026-11 교사가 고른 시안 A(뉴스룸)·B(날씨 예보).
 // 여기 색 값은 영상 속 꾸미기(배경 그림)다 — CLAUDE.md 의 꾸미기 전용 파일 예외.
-import { W, H, rr, font, fitText, lin, drawIcon, layer, DUST_COLOR } from "./art.js";
+import { W, H, rr, font, fitText, lin, drawIcon, layer, drawPhoto, DUST_COLOR } from "./art.js";
 import { weatherLabel } from "./data.js";
 
 const TAU = Math.PI * 2;
@@ -134,9 +134,11 @@ function newsroom(ctx, th) {
 }
 
 /** 장면 1 뉴스룸. id = 스튜디오 번호(1~5), person(ctx) = 사람 그리기(데스크 뒤) */
-export function drawNewsroom(ctx, id, st, person, cache) {
+export function drawNewsroom(ctx, id, st, person, cache, photo = null) {
   const th = THEMES[id] || THEMES[1];
-  layer(ctx, cache, `room:${id}`, (c) => newsroom(c, th));
+  // 학생이 고른 사진이 있으면 뉴스룸 벽 대신 사진(데스크·로고는 그대로)
+  if (photo) drawPhoto(ctx, photo, "none", 0);
+  else layer(ctx, cache, `room:${id}`, (c) => newsroom(c, th));
   person(ctx);
   desk(ctx, th);
   liveTag(ctx, "");
@@ -241,8 +243,12 @@ function forecastTable(ctx, st, t) {
 }
 
 /** 장면 2 날씨 예보. 배경은 오늘 날씨에 따라 바뀐다 */
-export function drawForecast(ctx, st, t, person, cache) {
-  layer(ctx, cache, `bd:${st.forecast.weather}`, (c) => backdrop(c, st.forecast.weather));
+export function drawForecast(ctx, st, t, person, cache, photo = null) {
+  if (photo) {
+    // 학생이 고른 사진 위에, 왼쪽을 조금 어둡게 해서 날씨 표 글자가 잘 보이게
+    drawPhoto(ctx, photo, "none", 0);
+    ctx.fillStyle = lin(ctx, 0, 0, W * 0.6, 0, ["rgba(0,10,30,.45)", "rgba(0,10,30,0)"]); ctx.fillRect(0, 0, W * 0.6, H);
+  } else layer(ctx, cache, `bd:${st.forecast.weather}`, (c) => backdrop(c, st.forecast.weather));
   person(ctx);
   forecastTable(ctx, st, t);
   logo(ctx, st.setup.news);

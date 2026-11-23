@@ -59,10 +59,11 @@ const today = () => {
 
 export function defaultState() {
   return {
-    setup: { news: "", caster: "", studio: 1 },
+    // bg: 장면 배경. 스튜디오 "theme"(뉴스룸 그림) | "photo"(내 사진), 날씨 안내 "auto"(날씨에 따라) | "photo"
+    setup: { news: "", caster: "", studio: 1, bg: "theme" },
     forecast: {
       region: "", date: today(), weather: "sunny", tmin: "", tmax: "", rain: "", dust: "보통", wind: "약함", humid: "",
-      tweather: "partly", ttmin: "", ttmax: "", tip: "",
+      tweather: "partly", ttmin: "", ttmax: "", tip: "", bg: "auto",
     },
     interview: { on: true, reporter: "", citizen: "", bg: "auto", effect: "none" },
     captions: { studio: "", board: "", interview: "" },
@@ -91,12 +92,13 @@ export function cleanState(raw) {
   const s = r.setup || {}, f = r.forecast || {}, i = r.interview || {}, c = r.captions || {};
   const l = r.v === 2 ? r.look || {} : {};   // 화면 배치가 바뀐 v2 전에 저장한 위치는 새 기본값으로
   return {
-    setup: { news: str(s.news, MAX.news), caster: str(s.caster, MAX.name), studio: pick(Number(s.studio), [1, 2, 3, 4, 5], 1) },
+    setup: { news: str(s.news, MAX.news), caster: str(s.caster, MAX.name), studio: pick(Number(s.studio), [1, 2, 3, 4, 5], 1), bg: pick(s.bg, ["theme", "photo"], "theme") },
     forecast: {
       region: str(f.region, MAX.region), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date || "") ? f.date : d.forecast.date,
       weather: pick(f.weather, WIDS, "sunny"), tmin: num(f.tmin, -40, 50), tmax: num(f.tmax, -40, 50),
       rain: num(f.rain, 0, 100), dust: pick(f.dust, DUST, "보통"), wind: pick(f.wind, WIND, "약함"), humid: num(f.humid, 0, 100),
       tweather: pick(f.tweather, WIDS, "partly"), ttmin: num(f.ttmin, -40, 50), ttmax: num(f.ttmax, -40, 50), tip: str(f.tip, MAX.tip),
+      bg: pick(f.bg, ["auto", "photo"], "auto"),
     },
     interview: {
       on: i.on !== false, reporter: str(i.reporter, MAX.name), citizen: str(i.citizen, MAX.name),

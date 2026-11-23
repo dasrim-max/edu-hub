@@ -33,13 +33,18 @@ export async function startApp(ctx = {}) {
   let st = cleanState(draft || defaultState());
   if (!st.setup.caster && ctx.studentName) st.setup.caster = String(ctx.studentName).slice(0, 12);
   const clips = { studio: null, board: null, interview: null };
-  let photo = null, finalBlob = null, finalUrl = null, view = "setup", scene = "studio", quality = null;   // quality: 완성 영상 화질(처음에는 촬영 화질과 같게)
+  // 학생이 고른 배경 사진(장면마다): 이 기기 IndexedDB 에 줄인 사진으로 저장
+  const photos = { studio: null, board: null, interview: null };
+  const PHOTO_KEY = { studio: "photo:studio", board: "photo:board", interview: "photo" };
+  let finalBlob = null, finalUrl = null, view = "setup", scene = "studio", quality = null;   // quality: 완성 영상 화질(처음에는 촬영 화질과 같게)
   let recorder = null, recTimer = 0, counting = 0, merging = null;
 
   // 이 기기에 남아 있던 장면·사진 불러오기
   await Promise.all(SCENE_KEYS.map(async (k) => { const c = await getFile(`clip:${k}`); if (c?.blob) clips[k] = c; }));
-  const savedPhoto = await getFile("photo");
-  if (savedPhoto instanceof Blob) photo = await loadImage(savedPhoto).catch(() => null);
+  await Promise.all(Object.entries(PHOTO_KEY).map(async ([k, key]) => {
+    const b = await getFile(key);
+    if (b instanceof Blob) photos[k] = await loadImage(b).catch(() => null);
+  }));
 
   try { await Promise.race([Promise.all([document.fonts.load('900 40px "CookieRun"'), document.fonts.load('700 30px "CookieRun"')]), new Promise((ok) => setTimeout(ok, 2500))]); } catch { /* 글꼴이 없어도 그린다 */ }
 
@@ -77,6 +82,7 @@ export async function startApp(ctx = {}) {
   }
   const stageCanvas = $("[data-wc-stage]");
   const stage = new Stage(stageCanvas, () => st, { camera, cutout });
+  stage.photos = photos;   // 촬영 화면·녹화에도 학생이 고른 배경 사진이 들어가게(같은 객체를 함께 씀)
   const applyQuality = () => { const h = qualityOf(st.quality).h; stage.setHeight(h); cutout.maxH = h; };
   applyQuality();
   const previewCache = new Map();
@@ -132,7 +138,7 @@ export async function startApp(ctx = {}) {
     const c = el("canvas", "wc-card__shot"); c.width = 384; c.height = 216;
     const cx = c.getContext("2d"); cx.scale(384 / W, 216 / H); drawNewsroom(cx, s.id, st, () => {}, null);
     b.append(c, el("span", "wc-card__name", s.label));
-    b.addEventListener("click", () => { st.setup.studio = s.id; paintChoices(); save(); });
+    b.addEventListener("click", () => { st.setup.studio = s.id; st.setup.bg = "theme"; paintChoices(); save(); });
     studioBox.append(b);
   }
 
@@ -158,20 +164,24 @@ export async function startApp(ctx = {}) {
     effBox.append(b);
   }
 
-  // 내 사진
-  $("[data-wc-photo]").addEventListener("change", async (e) => {
-    const f = e.target.files?.[0];
+  // 내 사진(스튜디오·날씨 안내·시민 인터뷰 배경)
+  $$("[data-wc-photo]").forEach((inp) => inp.addEventListener("change", async (e) => {
+    const kind = inp.dataset.wcPhoto, f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
     if (!/^image\//.test(f.type)) { toast("사진 파일만 고를 수 있어요."); return; }
     try {
       const small = await shrinkImage(f);
-      photo = await loadImage(small);
-      await putFile("photo", small);
-      st.interview.bg = "photo"; paintChoices(); save();
+      photos[kind] = await loadImage(small);
+      await putFile(PHOTO_KEY[kind], small);
+      if (kind === "studio") st.setup.bg = "photo";
+      else if (kind === "board") st.forecast.bg = "photo";
+      else st.interview.bg = "photo";
+      paintChoices(); save();
       toast("사진을 배경으로 넣었어요.");
     } catch { toast("사진을 열지 못했어요. 다른 사진을 골라 주세요."); }
-  });
+  }));
+  $("[data-wc-board-bg]").addEventListener("click", () => { st.forecast.bg = "auto"; paintChoices(); save(); });
 
   // 인터뷰 넣기/빼기
   $$("[data-wc-iv]").forEach((b) => b.addEventListener("click", () => {
@@ -184,16 +194,22 @@ export async function startApp(ctx = {}) {
     const press = (box, v) => $$("[data-v]", box).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(v))));
     press(weatherBox, st.forecast.weather);
     $$("[data-wc-choice]").forEach((box) => press(box, getPath(st, box.dataset.wcChoice)));
-    press(studioBox, st.setup.studio);
+    press(studioBox, st.setup.bg === "photo" && photos.studio ? "" : st.setup.studio);
+    $("[data-wc-board-bg]").setAttribute("aria-pressed", String(!(st.forecast.bg === "photo" && photos.board)));
     press(streetBox, st.interview.bg === "photo" ? "" : st.interview.bg);
     press(effBox, st.interview.effect);
     if (autoThumb && autoFor !== st.forecast.weather) { autoFor = st.forecast.weather; paintStreetThumb(autoThumb, autoFor); }
     tsel.value = st.forecast.tweather;
     $$("[data-wc-iv]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.wcIv === "on") === st.interview.on)));
     $("[data-wc-iv-body]").hidden = !st.interview.on;
-    const usePhoto = st.interview.bg === "photo" && photo;
-    $("[data-wc-effect-set]").hidden = !usePhoto;
-    $("[data-wc-photo-name]").textContent = usePhoto ? "내 사진을 배경으로 쓰는 중이에요. 다른 사진을 고르거나 위에서 거리 배경을 눌러 바꿀 수 있어요." : "태블릿에 저장한 거리 사진을 배경으로 쓸 수 있어요.";
+    const using = { studio: st.setup.bg === "photo" && !!photos.studio, board: st.forecast.bg === "photo" && !!photos.board, interview: st.interview.bg === "photo" && !!photos.interview };
+    $("[data-wc-effect-set]").hidden = !using.interview;
+    const NOTE = {
+      studio: ["태블릿에 저장한 사진을 뉴스룸 배경으로 쓸 수 있어요. 앵커 데스크와 방송 이름은 그대로 나와요.", "내 사진을 뉴스룸 배경으로 쓰는 중이에요. 위의 뉴스룸을 누르면 다시 뉴스룸 그림으로 바뀌어요."],
+      board: ["태블릿에 저장한 사진을 날씨 안내 배경으로 쓸 수 있어요.", "내 사진을 날씨 안내 배경으로 쓰는 중이에요. '날씨에 따라'를 누르면 원래대로 바뀌어요."],
+      interview: ["태블릿에 저장한 거리 사진을 배경으로 쓸 수 있어요.", "내 사진을 배경으로 쓰는 중이에요. 다른 사진을 고르거나 위에서 거리 배경을 눌러 바꿀 수 있어요."],
+    };
+    $$("[data-wc-photo-name]").forEach((n) => { const k = n.dataset.wcPhotoName; n.textContent = NOTE[k][using[k] ? 1 : 0]; });
     paintShoot();
   }
 
@@ -232,7 +248,7 @@ export async function startApp(ctx = {}) {
     if (c.width !== OUT_W) { c.width = OUT_W; c.height = OUT_H; }
     const cx = c.getContext("2d");
     cx.setTransform(OUT_W / W, 0, 0, OUT_H / H, 0, 0);
-    drawScene(cx, sc, st, t, previewCache, photo, noPerson);
+    drawScene(cx, sc, st, t, previewCache, photos, noPerson);
   }
   requestAnimationFrame(loop);
 
@@ -513,7 +529,7 @@ export async function startApp(ctx = {}) {
     quality = null;
     if (ctx.studentName) st.setup.caster = String(ctx.studentName).slice(0, 12);
     SCENE_KEYS.forEach((k) => { clips[k] = null; });
-    photo = null; finalBlob = null; scene = "studio";
+    Object.keys(photos).forEach((k) => { photos[k] = null; }); finalBlob = null; scene = "studio";
     $("[data-wc-resume]").hidden = true;
     fillInputs(); go("setup");
     toast("새 방송을 시작해요.");

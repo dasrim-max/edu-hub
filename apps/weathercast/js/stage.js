@@ -15,7 +15,7 @@ export class Stage {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.getState = getState; this.cam = cam;
-    this.scene = "studio"; this.photo = null; this.cache = new Map();
+    this.scene = "studio"; this.photos = {}; this.cache = new Map();
     this.t0 = performance.now(); this.raf = 0; this.onFrame = null;
     this.setHeight(540);
   }
@@ -38,7 +38,7 @@ export class Stage {
   draw() {
     const st = this.getState(), ctx = this.ctx, t = (performance.now() - this.t0) / 1000;
     ctx.setTransform(this.canvas.width / W, 0, 0, this.canvas.height / H, 0, 0);
-    drawScene(ctx, this.scene, st, t, this.cache, this.photo, (c) => this.drawPerson(c, st));
+    drawScene(ctx, this.scene, st, t, this.cache, this.photos, (c) => this.drawPerson(c, st));
   }
 
   drawPerson(ctx, st) {
@@ -69,19 +69,19 @@ export class Stage {
   }
 }
 
-/** 한 장면을 그린다. person(ctx) 는 사람을 그리는 함수 */
-export function drawScene(ctx, scene, st, t, cache, photo, person) {
-  const fc = st.forecast;
+/** 한 장면을 그린다. photos = { studio, board, interview } 학생이 고른 배경 사진(없으면 null), person(ctx) = 사람 그리기 */
+export function drawScene(ctx, scene, st, t, cache, photos, person) {
+  const fc = st.forecast, ph = photos || {};
   if (scene === "studio") {
-    drawNewsroom(ctx, st.setup.studio, st, person, cache);
+    drawNewsroom(ctx, st.setup.studio, st, person, cache, st.setup.bg === "photo" ? ph.studio : null);
     drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#0071e3");
     drawCaption(ctx, st.captions.studio);
   } else if (scene === "board") {
-    drawForecast(ctx, st, t, person, cache);
+    drawForecast(ctx, st, t, person, cache, fc.bg === "photo" ? ph.board : null);
     drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#0a84ff", 540, "right");
     drawCaption(ctx, st.captions.board);
   } else {
-    const iv = st.interview;
+    const iv = st.interview, photo = ph.interview;
     if (iv.bg === "photo" && photo) drawPhoto(ctx, photo, iv.effect, t);
     else drawStreet(ctx, iv.bg === "auto" || iv.bg === "photo" ? fc.weather : iv.bg, t, cache);
     person(ctx);
