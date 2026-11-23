@@ -166,3 +166,8 @@
   .wc-rec.is-rec { animation: none; }
   .wc-chip, .wc-card { transition: none; }
 }
+
+/* 시안 확인용(drafts.html): 시안을 고르면 지운다 */
+.wc-draft { display: grid; gap: 10px; padding-top: 18px; border-top: 1px solid var(--as-bd); }
+.wc-draft__pair { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1000px) { .wc-draft__pair { grid-template-columns: minmax(0, 1fr); } }

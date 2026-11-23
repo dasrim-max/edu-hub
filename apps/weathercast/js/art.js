@@ -21,7 +21,7 @@ export function rr(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 const fill = (ctx, c) => { ctx.fillStyle = c; ctx.fill(); };
-const lin = (ctx, x0, y0, x1, y1, stops) => {
+export const lin = (ctx, x0, y0, x1, y1, stops) => {
   const g = ctx.createLinearGradient(x0, y0, x1, y1);
   stops.forEach((c, i) => g.addColorStop(Array.isArray(c) ? c[0] : i / (stops.length - 1), Array.isArray(c) ? c[1] : c));
   return g;
@@ -168,7 +168,7 @@ export function drawBug(ctx, news, date) {
 }
 
 /** 아래 왼쪽 이름표: 작은 꼬리표(역할) + 이름 */
-export function drawLowerThird(ctx, tag, name, color = "#0071e3", y = 540) {
+export function drawLowerThird(ctx, tag, name, color = "#0071e3", y = 540, x = 40) {
   if (!name && !tag) return;
   ctx.save();
   ctx.textBaseline = "middle";
@@ -176,12 +176,13 @@ export function drawLowerThird(ctx, tag, name, color = "#0071e3", y = 540) {
   const nw = Math.min(560, ctx.measureText(name || "").width) + 56;
   ctx.font = font(700, 22);
   const tw = ctx.measureText(tag).width + 36;
+  if (x === "right") x = W - 40 - Math.max(tw, name ? nw : 0);   // 오른쪽에 붙이기
   ctx.shadowColor = "rgba(0,0,0,.3)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-  rr(ctx, 40, y, tw, 38, 12); fill(ctx, color);
-  if (name) { rr(ctx, 40, y + 44, nw, 64, 16); fill(ctx, "rgba(255,255,255,.96)"); }
+  rr(ctx, x, y, tw, 38, 12); fill(ctx, color);
+  if (name) { rr(ctx, x, y + 44, nw, 64, 16); fill(ctx, "rgba(255,255,255,.96)"); }
   ctx.shadowColor = "transparent";
-  ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText(tag, 58, y + 20);
-  if (name) { ctx.fillStyle = "#1d1d1f"; fitText(ctx, name, 68, y + 77, nw - 56, 38, 900); }
+  ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText(tag, x + 18, y + 20);
+  if (name) { ctx.fillStyle = "#1d1d1f"; fitText(ctx, name, x + 28, y + 77, nw - 56, 38, 900); }
   ctx.restore();
 }
 
@@ -308,7 +309,7 @@ const BOARD_BG = {
   heavy: ["#2a3a50", "#506682"], storm: ["#1d2236", "#3c4566"], snow: ["#6d8fb8", "#b4cbe6"], fog: ["#8796a5", "#c1cad3"],
   dust: ["#8f7442", "#c7a96f"], wind: ["#2f7fb8", "#7cc0e6"], hot: ["#e8632b", "#ffb15c"], cold: ["#2d6cc0", "#8cc4f2"], rainbow: ["#3592e0", "#8fd0ff"],
 };
-const DUST_COLOR = { "좋음": "#2f7de1", "보통": "#2fa35a", "나쁨": "#e08a1e", "매우 나쁨": "#e0393b" };
+export const DUST_COLOR = { "좋음": "#2f7de1", "보통": "#2fa35a", "나쁨": "#e08a1e", "매우 나쁨": "#e0393b" };
 
 function glassCard(ctx, x, y, w, h, r = 22) {
   ctx.save();
