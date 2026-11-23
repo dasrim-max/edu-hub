@@ -262,7 +262,7 @@ export async function startApp(ctx = {}) {
     countdown();
   });
   function countdown() {
-    if (!canRecord()) { toast("이 브라우저는 녹화를 할 수 없어요. 사파리나 크롬 최신 버전으로 열어 주세요."); return; }
+    if (!canRecord()) { toast("이 브라우저는 녹화를 할 수 없어요. 크롬이나 삼성 인터넷 최신 버전으로 열어 주세요."); return; }
     const box = $("[data-wc-count]");
     let n = 3;
     box.textContent = String(n); box.hidden = false;
@@ -346,7 +346,7 @@ export async function startApp(ctx = {}) {
   $("[data-wc-merge]").addEventListener("click", async () => {
     const list = usedClips();
     if (!list.length || merging) return;
-    // 아이패드는 누른 그 순간에만 소리를 켤 수 있어서 여기서 바로 만든다
+    // 브라우저는 누른 그 순간에만 소리를 켤 수 있어서 여기서 바로 만든다
     const AC = window.AudioContext || window.webkitAudioContext;
     const actx = new AC();
     actx.resume?.();
@@ -394,12 +394,12 @@ export async function startApp(ctx = {}) {
   $("[data-wc-share]").addEventListener("click", async () => {
     if (!finalBlob) return;
     try { await shareFile(finalBlob, fileName(st.setup.news, extOf(finalBlob.type))); }
-    catch (e) { if (e?.name !== "AbortError") toast("사진 앱에 저장하지 못했어요. '파일로 저장'을 눌러 주세요."); }
+    catch (e) { if (e?.name !== "AbortError") toast("공유하지 못했어요. '태블릿에 저장'을 눌러 주세요."); }
   });
   $("[data-wc-download]").addEventListener("click", () => {
     if (!finalBlob) return;
     downloadFile(finalBlob, fileName(st.setup.news, extOf(finalBlob.type)));
-    toast("저장했어요. 아이패드는 '파일' 앱 > 다운로드 폴더에 있어요.");
+    toast("저장했어요. 갤러리나 '내 파일' 앱 > 다운로드에서 볼 수 있어요.");
   });
 
   /* ───── 새 방송 ───── */
@@ -425,10 +425,10 @@ export async function startApp(ctx = {}) {
 }
 
 const CAM_ERR = {
-  denied: "카메라를 쓸 수 없어요. 주소창의 '가가'(또는 자물쇠) 단추 → 웹사이트 설정에서 카메라와 마이크를 '허용'으로 바꾼 뒤 '카메라 다시 켜기'를 눌러요.",
+  denied: "카메라를 쓸 수 없어요. 주소창 왼쪽의 자물쇠(또는 설정) 단추 → 권한에서 카메라와 마이크를 '허용'으로 바꾼 뒤 '카메라 다시 켜기'를 눌러요.",
   no_camera: "카메라를 찾지 못했어요. 카메라가 있는 태블릿에서 열어 주세요.",
   busy: "다른 앱이 카메라를 쓰고 있어요. 그 앱을 닫고 '카메라 다시 켜기'를 눌러요.",
-  no_media: "이 브라우저는 카메라를 쓸 수 없어요. 사파리나 크롬 최신 버전으로 열어 주세요.",
+  no_media: "이 브라우저는 카메라를 쓸 수 없어요. 크롬이나 삼성 인터넷 최신 버전으로, https 주소로 열어 주세요.",
   other: "카메라를 켜지 못했어요. '카메라 다시 켜기'를 눌러 주세요.",
 };
 

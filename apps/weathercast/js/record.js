@@ -6,7 +6,7 @@ const MIMES = [
   "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4",
   "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm",
 ];
-/** 이 기기가 만들 수 있는 영상 형식(mp4 우선: 사진 앱·패들렛에 잘 올라감) */
+/** 이 기기가 만들 수 있는 영상 형식(mp4 우선: 갤러리·패들렛에 잘 올라감) */
 export function pickMime() {
   if (typeof MediaRecorder === "undefined") return "";
   return MIMES.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch { return false; } }) || "";
@@ -58,7 +58,7 @@ export const QUALITY = {
   normal: { w: 1280, h: 720, vbps: 2_500_000, label: "보통 (선명하게)" },
 };
 
-/** 숨긴 동영상 요소(아이패드는 화면에 붙어 있어야 그림이 잘 나와서 몸에 붙여 둔다) */
+/** 숨긴 동영상 요소(일부 브라우저는 화면에 붙어 있어야 그림이 잘 나와서 몸에 붙여 둔다) */
 export function hiddenVideo() {
   const v = document.createElement("video");
   v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto";
@@ -78,7 +78,7 @@ const frame = () => new Promise((ok) => requestAnimationFrame(ok));
 /**
  * 장면들을 이어 한 영상으로 만든다.
  * @param {object} o
- * @param {AudioContext} o.actx  버튼을 누른 그 순간에 만든 AudioContext(아이패드는 누를 때만 소리를 켤 수 있음)
+ * @param {AudioContext} o.actx  버튼을 누른 그 순간에 만든 AudioContext(브라우저는 누를 때만 소리를 켤 수 있음)
  * @param {HTMLCanvasElement} o.canvas  합치는 모습을 보여 줄 캔버스
  * @param {{blob:Blob,duration:number}[]} o.clips
  * @param {object} o.state  앱 상태(시작·끝 화면 글자)
@@ -168,7 +168,7 @@ export async function mergeClips({ actx, canvas, clips, state, quality = "small"
   return { blob, mime: blob.type, seconds: total };
 }
 
-/** 사진 앱에 저장(공유 창). 공유를 못 하는 기기면 false */
+/** 공유 창(카카오톡·드라이브 등)으로 보내기. 공유를 못 하는 기기면 false */
 export function canShareFile(blob, name) {
   try { return !!navigator.canShare?.({ files: [new File([blob], name, { type: blob.type })] }); } catch { return false; }
 }
@@ -176,7 +176,7 @@ export async function shareFile(blob, name) {
   const file = new File([blob], name, { type: blob.type });
   await navigator.share({ files: [file], title: name });
 }
-/** 파일로 저장(내려받기). 아이패드는 '파일' 앱의 다운로드 폴더에 저장된다 */
+/** 태블릿에 저장(내려받기). 갤럭시는 다운로드 폴더에 저장되고 갤러리에도 보인다 */
 export function downloadFile(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

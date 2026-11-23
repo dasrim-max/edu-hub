@@ -1,21 +1,19 @@
-// 앱 입구. 교사는 쌤허브 로그인(initHub), 학생은 참여 코드로 들어온 세션(?as=student&c=…, initStudent).
-// 수업 흐름 없이도 단독 실행된다. 찍은 영상은 서버에 올리지 않고 이 태블릿에만 저장한다.
-import { initHub, initStudent } from "/shared/index.js";
-import { APP_ENTRY_ID } from "/shared/config.js";
-import { APP_SLUG, APP_NAME } from "./data.js";
+// 앱 입구. 지금은 쌤허브에 등록하지 않고 단독으로 쓴다: 로그인 없이 바로 열린다.
+// 나중에 쌤허브에 등록하면 학생은 참여 코드로 들어온 세션(?as=student&c=…, initStudent)으로 들어온다.
+// 찍은 영상은 서버에 올리지 않고 이 태블릿에만 저장한다.
+import { APP_SLUG } from "./data.js";
 import { startApp } from "./app.js";
 
 const $ = (s) => document.querySelector(s);
 
 async function main() {
   const q = new URLSearchParams(location.search);
-  let ctx;
+  let ctx = { role: "standalone" };
   if (q.get("as") === "student") {
+    const { initStudent } = await import("/shared/index.js");
+    const { APP_ENTRY_ID } = await import("/shared/config.js");
     const me = await initStudent({ appSlug: APP_SLUG, contentId: q.get("c") || APP_ENTRY_ID });
     ctx = { role: "student", studentName: me.name, keepAlive: () => me.idle?.extend?.() };
-  } else {
-    const hub = await initHub({ appSlug: APP_SLUG });
-    ctx = { role: "teacher", invite: () => hub.openInvite({ appSlug: APP_SLUG, contentId: APP_ENTRY_ID, title: APP_NAME }) };
   }
   $('[data-view="loading"]').hidden = true;
   await startApp(ctx);

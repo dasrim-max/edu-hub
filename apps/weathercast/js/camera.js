@@ -8,7 +8,7 @@ export class Camera {
   constructor() {
     this.video = document.createElement("video");
     this.video.muted = true; this.video.playsInline = true; this.video.setAttribute("playsinline", "");
-    this.video.className = "wc-hidden-media"; document.body.append(this.video);   // 아이패드는 화면에 붙은 동영상만 그림이 잘 나온다
+    this.video.className = "wc-hidden-media"; document.body.append(this.video);   // 일부 브라우저는 화면에 붙은 동영상만 그림이 잘 나온다
     this.stream = null; this.audio = null; this.facing = "user"; this.hasMic = false;
   }
   get ready() { return !!this.stream && this.video.readyState >= 2 && this.video.videoWidth > 0; }
