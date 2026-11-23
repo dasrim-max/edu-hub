@@ -31,7 +31,7 @@
   <header class="ss-appbar">
     <span class="ss-appbar__name">기상캐스터 스튜디오</span>
     <span class="ss-appbar__sp"></span>
-    <button class="ss-appbtn" type="button" data-wc-invite hidden>학생 초대</button>
+    <button class="ss-appbtn" type="button" data-wc-qr hidden>태블릿으로 열기 (QR)</button>
   </header>
 
   <main class="wc-main" data-wc-app aria-live="polite">
@@ -259,6 +259,23 @@
       <div class="ss-modal__body"><video class="wc-video" controls playsinline data-wc-clipvideo></video></div>
       <div class="ss-modal__foot">
         <button class="ss-btn ss-btn--danger" type="button" data-wc-retake>다시 찍기</button>
+        <button class="ss-btn ss-btn--main" type="button" data-ss-close>닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 태블릿으로 열기: 이 앱 주소의 QR -->
+  <div class="ss-scrim" id="wc-qr" hidden role="dialog" aria-modal="true" aria-labelledby="wc-qr-title">
+    <div class="ss-modal">
+      <div class="ss-modal__head"><h2 id="wc-qr-title">태블릿으로 열기</h2></div>
+      <div class="ss-modal__body wc-qr">
+        <p>태블릿 카메라로 QR을 비추고, 뜨는 주소를 눌러 크롬으로 열어요.</p>
+        <div class="wc-qr__box" data-wc-qr-box><p class="wc-note">QR 만드는 중…</p></div>
+        <label class="wc-field"><span class="ss-label">주소</span>
+          <input class="ss-input ss-input--lg" id="wc-qr-url" readonly data-wc-qr-url></label>
+      </div>
+      <div class="ss-modal__foot">
+        <button class="ss-btn" type="button" data-ss-copy="#wc-qr-url" data-ss-label="주소 복사">주소 복사</button>
         <button class="ss-btn ss-btn--main" type="button" data-ss-close>닫기</button>
       </div>
     </div>

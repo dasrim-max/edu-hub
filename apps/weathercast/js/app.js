@@ -42,13 +42,33 @@ export async function startApp(ctx = {}) {
   try { await Promise.race([Promise.all([document.fonts.load('900 40px "CookieRun"'), document.fonts.load('700 30px "CookieRun"')]), new Promise((ok) => setTimeout(ok, 2500))]); } catch { /* 글꼴이 없어도 그린다 */ }
 
   const camera = new Camera(), cutout = new Cutout();
+  // 배경 지우기 중에 탭이 강제로 꺼진 적이 있으면(표시가 남아 있으면) 이번에는 꺼 두고 시작한다
+  const RUN_KEY = "weathercast:cutout-run";
+  const mark = (on) => { try { if (on) localStorage.setItem(RUN_KEY, "1"); else localStorage.removeItem(RUN_KEY); } catch { /* 무시 */ } };
+  let crashedBefore = false;
+  try { crashedBefore = localStorage.getItem(RUN_KEY) === "1"; } catch { /* 무시 */ }
+  if (crashedBefore) { st.cutout = false; mark(false); }
+  let okTimer = 0;
+  function startCutout() {
+    mark(true);
+    cutout.load().then(() => {
+      paintShoot();
+      if (cutout.state !== "ready") { mark(false); return; }
+      clearTimeout(okTimer);
+      okTimer = setTimeout(() => mark(false), 10000);   // 10초 동안 잘 돌면 안전한 기기로 본다
+    });
+  }
   const stageCanvas = $("[data-wc-stage]");
   const stage = new Stage(stageCanvas, () => st, { camera, cutout });
   const previewCache = new Map();
   let saveTimer = 0;
   const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveDraft(st), 300); };
 
-  if (ctx.role === "teacher" && ctx.invite) { const b = $("[data-wc-invite]"); b.hidden = false; b.addEventListener("click", () => ctx.invite()); }
+  // 태블릿으로 열기(QR): 학생 화면에는 넣지 않는다
+  if (ctx.role !== "student") {
+    const b = $("[data-wc-qr]"); b.hidden = false;
+    b.addEventListener("click", () => { window.SSUI?.openModal($("#wc-qr")); showQr(); });
+  }
   $("[data-wc-resume]").hidden = !(draft || Object.values(clips).some(Boolean));
 
   /* ───── 입력 칸 ───── */
@@ -196,10 +216,14 @@ export async function startApp(ctx = {}) {
   async function enterShoot() {
     if (!sceneList().some((s) => s.id === scene)) scene = "studio";
     paintShoot();
-    if (st.cutout && cutout.state === "off") cutout.load().then(paintShoot);
+    if (crashedBefore) { crashedBefore = false; toast("지난번에 배경 지우기 중 브라우저가 멈춰서 꺼 두었어요. 켜려면 '배경 지우기'를 눌러요."); }
+    if (st.cutout && cutout.state === "off") startCutout();
     if (!camera.stream) await openCamera();
   }
-  function leaveShoot() { if (camera.stream && !recorder) camera.close(); }
+  function leaveShoot() {
+    if (cutout.state === "loading") mark(false);
+    if (camera.stream && !recorder) camera.close();
+  }
   async function openCamera(facing) {
     const msg = $("[data-wc-cam-msg]");
     msg.hidden = true;
@@ -219,8 +243,8 @@ export async function startApp(ctx = {}) {
   }).catch(() => {});
   $("[data-wc-flip]").addEventListener("click", async () => { if (recorder || counting) return; await openCamera(camera.facing === "user" ? "environment" : "user"); });
   $("[data-wc-cut]").addEventListener("click", () => {
-    if (cutout.state === "error") { cutout.state = "off"; st.cutout = true; cutout.load().then(paintShoot); }
-    else { st.cutout = !st.cutout; if (st.cutout && cutout.state === "off") cutout.load().then(paintShoot); }
+    if (cutout.state === "error") { cutout.state = "off"; st.cutout = true; startCutout(); }
+    else { st.cutout = !st.cutout; if (st.cutout && cutout.state === "off") startCutout(); }
     save(); paintShoot();
   });
   $$("[data-wc-pos]").forEach((b) => b.addEventListener("click", () => { st.look[scene].pos = b.dataset.wcPos; save(); paintShoot(); }));
@@ -435,6 +459,37 @@ const CAM_ERR = {
   no_media: "이 브라우저는 카메라를 쓸 수 없어요. 크롬이나 삼성 인터넷 최신 버전으로, https 주소로 열어 주세요.",
   other: "카메라를 켜지 못했어요. '카메라 다시 켜기'를 눌러 주세요.",
 };
+
+/** 이 앱 주소(물음표 뒤는 빼고)의 QR 을 그린다 */
+async function showQr() {
+  const url = location.origin + location.pathname;
+  const box = document.querySelector("[data-wc-qr-box]");
+  document.querySelector("[data-wc-qr-url]").value = url;
+  if (box.dataset.done === url) return;
+  try {
+    const { QR_URL } = await import("/shared/config.js");
+    const { default: qrcode } = await import(QR_URL);
+    const qr = qrcode(0, "M");
+    qr.addData(url); qr.make();
+    const n = qr.getModuleCount(), pad = 3, size = n + pad * 2, NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", `0 0 ${size} ${size}`); svg.setAttribute("shape-rendering", "crispEdges");
+    svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "앱 주소 QR");
+    const bg = document.createElementNS(NS, "rect");
+    bg.setAttribute("width", size); bg.setAttribute("height", size); bg.setAttribute("fill", "#fff");
+    let d = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + pad} ${r + pad}h1v1h-1z`;
+    const path = document.createElementNS(NS, "path");
+    path.setAttribute("d", d); path.setAttribute("fill", "#000");
+    svg.append(bg, path);
+    box.replaceChildren(svg);
+    box.dataset.done = url;
+  } catch {
+    const p = document.createElement("p");
+    p.className = "wc-note"; p.textContent = "QR을 만들지 못했어요. 인터넷 연결을 확인하거나, 아래 주소를 복사해 태블릿으로 보내 주세요.";
+    box.replaceChildren(p);
+  }
+}
 
 function iconCanvas(id) {
   const c = document.createElement("canvas");
