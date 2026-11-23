@@ -39,7 +39,7 @@ export class ClipRecorder {
     const tracks = [...vs.getVideoTracks()];
     if (this.audioTrack && this.audioTrack.readyState === "live") tracks.push(this.audioTrack);
     this.vs = vs;
-    this.r = makeRecorder(new MediaStream(tracks), 4_000_000, 128_000);
+    this.r = makeRecorder(new MediaStream(tracks), 2_500_000, 128_000);
     begin("rec", family(this.r.mime));
     this.r.rec.start(1000);
     this.t0 = performance.now();
@@ -59,8 +59,8 @@ export class ClipRecorder {
 }
 
 export const QUALITY = {
-  small:  { w: 854,  h: 480, vbps: 1_000_000, label: "작게 (패들렛 올리기 좋음)" },
-  normal: { w: 1280, h: 720, vbps: 2_500_000, label: "보통 (선명하게)" },
+  small:  { w: 640, h: 360, vbps: 700_000,   label: "작게 (패들렛 추천)" },
+  normal: { w: 960, h: 540, vbps: 1_500_000, label: "보통 (더 선명함)" },
 };
 
 /** 숨긴 동영상 요소(일부 브라우저는 화면에 붙어 있어야 그림이 잘 나와서 몸에 붙여 둔다) */

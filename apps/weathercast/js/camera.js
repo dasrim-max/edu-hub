@@ -18,7 +18,8 @@ export class Camera {
   async open(facing = this.facing) {
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no_media"), { kind: "no_media" });
     this.facing = facing;
-    const video = { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+    // 960×540: 완성 영상(작게 854×480)보다 크면서, 1280×720 보다 처리할 화소가 44% 적어 태블릿이 덜 버벅인다
+    const video = { facingMode: facing, width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30 } };
     let stream;
     if (!this.audio) {
       try {
@@ -60,6 +61,7 @@ export class Cutout {
     this.mask = document.createElement("canvas");
     this.out = document.createElement("canvas");
     this.prev = null; this.lastTs = 0; this.lastVideoTime = -1;
+    this.cost = 0; this.lastRun = 0;   // 배경 지우기 한 번에 걸린 시간(평균). 느린 기기는 덜 자주 돌린다
   }
 
   async load() {
@@ -90,8 +92,11 @@ export class Cutout {
     // 모델에는 작은 그림을 넣는다(빠름). 가장자리는 크게 늘릴 때 부드러워진다
     const sw = 256, sh = Math.max(64, Math.round((256 * vh) / vw));
     if (this.small.width !== sw || this.small.height !== sh) { this.small.width = sw; this.small.height = sh; this.prev = null; }
-    if (video.currentTime !== this.lastVideoTime) {
+    const now = performance.now();
+    const gap = Math.min(150, this.cost * 1.5);   // 빠른 기기는 매번, 느린 기기는 사이를 두고(그동안은 앞 모양을 그대로 씀)
+    if (video.currentTime !== this.lastVideoTime && now - this.lastRun >= gap) {
       this.lastVideoTime = video.currentTime;
+      this.lastRun = now;
       const sc = this.small.getContext("2d", { willReadFrequently: true });
       sc.drawImage(video, 0, 0, sw, sh);
       const ts = Math.max(this.lastTs + 1, performance.now());
@@ -116,15 +121,19 @@ export class Cutout {
           m.close?.();
         });
       } catch (e) { console.warn("segment:", e?.message || e); }
+      const spent = performance.now() - now;
+      this.cost = this.cost ? this.cost * 0.8 + spent * 0.2 : spent;
     }
     if (!this.mask.width) return null;
-    if (this.out.width !== vw || this.out.height !== vh) { this.out.width = vw; this.out.height = vh; }
+    // 사람 그림은 가로 960px 까지만(화면에는 그보다 작게 들어가므로 충분하고, 태블릿 부담이 줄어든다)
+    const k = Math.min(1, 960 / vw), ow = Math.round(vw * k), oh = Math.round(vh * k);
+    if (this.out.width !== ow || this.out.height !== oh) { this.out.width = ow; this.out.height = oh; }
     const oc = this.out.getContext("2d");
     oc.globalCompositeOperation = "copy";
-    oc.imageSmoothingEnabled = true; oc.imageSmoothingQuality = "high";
-    oc.drawImage(this.mask, 0, 0, vw, vh);
+    oc.imageSmoothingEnabled = true; oc.imageSmoothingQuality = "medium";
+    oc.drawImage(this.mask, 0, 0, ow, oh);
     oc.globalCompositeOperation = "source-in";
-    oc.drawImage(video, 0, 0, vw, vh);
+    oc.drawImage(video, 0, 0, ow, oh);
     oc.globalCompositeOperation = "source-over";
     return this.out;
   }

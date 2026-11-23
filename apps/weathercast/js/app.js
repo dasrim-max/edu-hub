@@ -3,7 +3,7 @@
 import { WEATHERS, STUDIOS, SCENES, MAX_CLIP_SEC, defaultState, cleanState, weatherLabel, fileName } from "./data.js";
 import { W, H, drawStudio, drawStreet, drawIconTile } from "./art.js";
 import { Camera, Cutout } from "./camera.js";
-import { Stage, drawScene } from "./stage.js";
+import { Stage, drawScene, OUT_W, OUT_H } from "./stage.js";
 import { ClipRecorder, mergeClips, canRecord, extOf, canShareFile, shareFile, downloadFile, sizeText, timeText } from "./record.js";
 import { loadDraft, saveDraft, clearDraft, putFile, getFile, clearFiles } from "./store.js";
 import { begin, end, leftovers, avoid, addAvoid, clearAvoid } from "./guard.js";
@@ -210,17 +210,24 @@ export async function startApp(ctx = {}) {
   /* ───── 미리 보기·무대 그리기(한 번에 한 화면만) ───── */
   const t0 = performance.now();
   const noPerson = () => {};
+  // 성능이 낮은 태블릿을 위해 촬영 화면은 초당 30장(녹화와 같음), 미리 보기는 초당 20장만 그린다
+  let lastPaint = 0;
   function loop() {
     requestAnimationFrame(loop);
     if (document.hidden && !recorder) return;
-    const t = (performance.now() - t0) / 1000;
+    const now = performance.now();
+    if (now - lastPaint < (view === "shoot" ? 31 : 48)) return;
+    lastPaint = now;
+    const t = (now - t0) / 1000;
     if (view === "forecast") paintPreview($('[data-wc-preview="board"]'), "board", t);
     else if (view === "interview" && st.interview.on) paintPreview($('[data-wc-preview="interview"]'), "interview", t);
     else if (view === "shoot") { stage.scene = scene; stage.draw(); }
   }
   function paintPreview(c, sc, t) {
-    if (c.width !== W) { c.width = W; c.height = H; }
-    drawScene(c.getContext("2d"), sc, st, t, previewCache, photo, noPerson);
+    if (c.width !== OUT_W) { c.width = OUT_W; c.height = OUT_H; }
+    const cx = c.getContext("2d");
+    cx.setTransform(OUT_W / W, 0, 0, OUT_H / H, 0, 0);
+    drawScene(cx, sc, st, t, previewCache, photo, noPerson);
   }
   requestAnimationFrame(loop);
 

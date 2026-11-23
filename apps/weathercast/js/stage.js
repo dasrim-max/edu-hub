@@ -3,11 +3,13 @@ import { W, H, rr, drawStudio, drawStudioFront, drawBoard, drawStreet, drawPhoto
 
 const POS = { left: 0.27, center: 0.5, right: 0.73 };
 const SIZE = { sm: 0.78, md: 0.95, lg: 1.12 };
+// 촬영 화면·장면 녹화 크기. 그림은 1280×720 좌표로 그리고 이 크기로 줄여 그린다(패들렛 재생 창에는 충분, 태블릿 부담은 줄어듦)
+export const OUT_W = 960, OUT_H = 540;
 
 export class Stage {
   /** @param {HTMLCanvasElement} canvas  @param {() => object} getState  @param {{camera, cutout}} cam */
   constructor(canvas, getState, cam) {
-    this.canvas = canvas; canvas.width = W; canvas.height = H;
+    this.canvas = canvas; canvas.width = OUT_W; canvas.height = OUT_H;
     this.ctx = canvas.getContext("2d");
     this.getState = getState; this.cam = cam;
     this.scene = "studio"; this.photo = null; this.cache = new Map();
@@ -24,6 +26,7 @@ export class Stage {
 
   draw() {
     const st = this.getState(), ctx = this.ctx, t = (performance.now() - this.t0) / 1000;
+    ctx.setTransform(OUT_W / W, 0, 0, OUT_H / H, 0, 0);
     drawScene(ctx, this.scene, st, t, this.cache, this.photo, (c) => this.drawPerson(c, st));
   }
 
