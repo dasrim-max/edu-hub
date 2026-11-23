@@ -302,6 +302,14 @@
 :where(.ss-thumb--xs) { width: 22px; border-radius: 5px; }
 :where(.ss-thumb--empty) { display: grid; place-items: center; font-size: 15px; }
 
+/* ---- 사진 넣기 칸: 끌어 놓기 · 붙여넣기(Ctrl+V) · 파일 고르기. 사진은 .ss-drop__shot(.ss-thumb) ---- */
+:where(.ss-drop) { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px; border: 2px dashed var(--ss-line); border-radius: var(--ss-radius); background: var(--ss-bg); color: var(--ss-ink); }
+:where(.ss-drop:focus, .ss-drop:focus-within) { outline: 0; border-color: var(--ss-sky); }
+:where(.ss-drop.is-over) { border-color: var(--ss-sky); background: var(--ss-cell); }
+:where(.ss-drop__shot) { width: 96px; border-radius: 10px; font-size: 28px; }
+:where(.ss-drop__body) { display: grid; gap: 6px; min-width: 0; }
+:where(.ss-drop kbd) { padding: 0 5px; border-radius: 5px; background: var(--ss-cell); font: inherit; font-weight: 700; }
+
 /* ==========================================================================
    수업 흐름 위젯 — 앱 창 위에 떠서 수업 흐름의 앱을 바로 바꿔요 (.ss-dock)
    - 수업 흐름으로 연 앱 창에만 넣어요(단독 실행·학생 화면에는 없음). 동작은 ui.js 의 data-ss-dock.

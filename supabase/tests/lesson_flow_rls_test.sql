@@ -19,8 +19,8 @@ select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-1111111
 insert into lesson_flows (teacher_id, title) values ('11111111-1111-4111-8111-111111111111','A의 수업');
 insert into ids select id from lesson_flows;
 insert into lesson_flow_steps (flow_id, teacher_id, position, app_slug, content_id, title) values
-  ((select flow from ids),'11111111-1111-4111-8111-111111111111',0,'weather','a0000000-0000-4000-8000-000000000001','날씨 1'),
-  ((select flow from ids),'11111111-1111-4111-8111-111111111111',1,'weather','a0000000-0000-4000-8000-000000000002','날씨 2');
+  ((select flow from ids),'11111111-1111-4111-8111-111111111111',0,'weather','00000000-0000-4000-8000-00000000a99a','날씨 1'),
+  ((select flow from ids),'11111111-1111-4111-8111-111111111111',1,'weather','00000000-0000-4000-8000-00000000a99a','날씨 2');
 insert into r(name,pass) select '교사A: 수업 흐름·단계 만들기', (select count(*) from lesson_flows)=1 and (select count(*) from lesson_flow_steps)=2;
 insert into r(name,pass) select '교사A: 전환하면 전환 횟수 1', lesson_flow_switch((select flow from ids),1)=1;
 insert into r(name,pass) select '교사A: 같은 단계 다시 전환하면 2, 현재 단계 1', lesson_flow_switch((select flow from ids),1)=2 and (select current_step from lesson_flows)=1;
@@ -45,9 +45,14 @@ do $$ begin
   exception when others then insert into r(name,pass) values('교사A: 채널 값 직접 수정 거부', true); end;
 end $$;
 do $$ begin
-  begin insert into lesson_flow_steps (flow_id, teacher_id, position, app_slug, content_id, title) values ((select flow from ids),'11111111-1111-4111-8111-111111111111',2,'flow','a0000000-0000-4000-8000-000000000003','흐름 안의 흐름');
+  begin insert into lesson_flow_steps (flow_id, teacher_id, position, app_slug, content_id, title) values ((select flow from ids),'11111111-1111-4111-8111-111111111111',2,'flow','00000000-0000-4000-8000-00000000a99a','흐름 안의 흐름');
         insert into r(name,pass) values('교사A: 수업 흐름 안에 수업 흐름 넣기 거부', false);
   exception when others then insert into r(name,pass) values('교사A: 수업 흐름 안에 수업 흐름 넣기 거부', true); end;
+end $$;
+do $$ begin
+  begin insert into lesson_flow_steps (flow_id, teacher_id, position, app_slug, content_id, title) values ((select flow from ids),'11111111-1111-4111-8111-111111111111',2,'weather','a0000000-0000-4000-8000-000000000001','특정 활동');
+        insert into r(name,pass) values('교사A: 특정 활동 번호로 단계 넣기 거부(앱 하나 = 한 단계)', false);
+  exception when check_violation then insert into r(name,pass) values('교사A: 특정 활동 번호로 단계 넣기 거부(앱 하나 = 한 단계)', true); end;
 end $$;
 
 -- 교사B: A의 것을 보거나 바꿀 수 없다
@@ -68,7 +73,7 @@ do $$ begin
   exception when others then insert into r(name,pass) values('교사B: A의 수업 흐름 전환 거부', true); end;
 end $$;
 do $$ begin
-  begin insert into lesson_flow_steps (flow_id, teacher_id, position, app_slug, content_id, title) values ((select flow from ids),'22222222-2222-4222-8222-222222222222',3,'weather','a0000000-0000-4000-8000-000000000001','끼워넣기');
+  begin insert into lesson_flow_steps (flow_id, teacher_id, position, app_slug, content_id, title) values ((select flow from ids),'22222222-2222-4222-8222-222222222222',3,'weather','00000000-0000-4000-8000-00000000a99a','끼워넣기');
         insert into r(name,pass) values('교사B: A의 수업 흐름에 단계 넣기 거부', false);
   exception when others then insert into r(name,pass) values('교사B: A의 수업 흐름에 단계 넣기 거부', true); end;
 end $$;

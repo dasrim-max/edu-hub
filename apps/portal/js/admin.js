@@ -1,9 +1,9 @@
-// 관리자(관리자만 들어온다): 앱 등록 표(스타일 번호 포함, 새 행 추가, 한 번에 저장) + 교사 목록(정상 ↔ 정지).
+// 관리자(관리자만 들어온다): 앱 등록(목록 + 고르기한 앱 고치기, 첫 화면 사진 올리기, 한 번에 저장) + 교사 목록(정상 ↔ 정지).
 // 앱 이름·설명은 관리자가 입력한 글이라 textContent/입력 값으로만 넣는다.
 import { initHub } from "/shared/index.js";
-import { CATEGORIES } from "/shared/config.js";
+import { CATEGORIES, categoryName } from "/shared/config.js";
 import { h } from "/shared/ui.js";
-import { fillTopbar, iconColor, safeUrl, thumbEl } from "/js/lib.js";
+import { fillThumb, fillTopbar, iconColor, iconEl, iconText, safeUrl, shotUrl } from "/js/lib.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const hub = await initHub({ admin: true });
@@ -12,80 +12,195 @@ fillTopbar(hub);
 const STYLES = [["Q1", "퀴즈쇼"], ["Q2", "시험지"], ["Q3", "연습장"], ["Q4", "깔끔 모던"], ["Q5", "파스텔 노트"], ["B1", "스티커 메모"], ["B2", "칠판 아이디어"], ["B3", "코르크 게시판"], ["B4", "화이트보드 마커"], ["B5", "블루프린트"], ["B6", "종이 콜라주"], ["G1", "하늘 도트"], ["G2", "별밤"], ["G3", "정글 모험"], ["G4", "캔디 팝"], ["G5", "레트로 아케이드"], ["G6", "마법 학교"], ["G7", "우주 정거장"], ["G8", "바닷속"], ["G9", "운동회"]];
 const COLORS = ["노랑", "민트", "분홍", "하늘", "보라", "주황", "연두", "장미", "모래", "물색"];
 
-/* ───── 앱 등록 표 ───── */
-let rows = [];      // { app(원래 값, 새 행은 null), el(입력 요소들), tr }
+/* ───── 앱 등록: 왼쪽 앱 목록 + 오른쪽 고르기한 앱 고치기 ─────
+   고친 내용은 앱마다 기억해 두었다가(목록에 "바뀜") 저장을 누르면 한꺼번에 저장한다.
+   첫 화면 사진: PC에서 고르기 · 끌어 놓기 · 캡처 후 Ctrl+V → 세로 3:4(600×800)로 맞춰 두었다가 저장할 때 app-shots 보관함에 올린다. */
+const BUCKET = "app-shots";
+const SHOT_W = 600, SHOT_H = 800, SHOT_MAX = 1024 * 1024;
+const listEl = $("[data-apps]"), editor = $("[data-editor]"), drop = $("[data-shot-drop]"), saveBtn = $("[data-save-apps]");
+const F = Object.fromEntries([...editor.querySelectorAll("[data-f]")].map((el) => [el.dataset.f, el]));
+F.color.replaceChildren(new Option("자동", ""), ...COLORS.map((n, k) => new Option(n, String(k + 1))));
+F.category.replaceChildren(...CATEGORIES.map(([k, l]) => new Option(l, k)));
+F.style_code.replaceChildren(new Option("기본(쌤허브)", ""), ...STYLES.map(([k, n]) => new Option(`STYLE-${k} ${n}`, k)));
+
+let rows = [];      // { app(원래 값, 새 앱은 null), isNew, v(지금 값), original, blob(새 사진), local(새 사진 미리보기 주소), item }
+let cur = null;     // 지금 고치는 row
+
 function rowFor(app) {
-  const a = app || { slug: "", name: "", url: "", icon: "", shot: null, color: null, category: "learning", style_code: null, sort_order: (rows.at(-1)?.read().sort_order ?? 0) + 10, description: "", is_active: true, show_activities: false };
-  const isNew = !app;
-  const colorNo = /^([1-9]|10)$/.test(String(a.color ?? "")) ? String(a.color) : "";
-  const el = {
-    slug: h("input", { class: "ss-input ss-w-90", value: a.slug, maxlength: 40, placeholder: "slug", readonly: !isNew, "aria-label": "slug" }),
-    name: h("input", { class: "ss-input ss-w-100", value: a.name, maxlength: 40, placeholder: "이름", "aria-label": "이름" }),
-    url: h("input", { class: "ss-input ss-w-140", value: a.url, maxlength: 200, placeholder: "/my-app/", "aria-label": "주소" }),
-    icon: h("input", { class: "ss-input ss-w-60", value: a.icon || "", maxlength: 8, placeholder: "😀", "aria-label": "아이콘 이모지" }),
-    shot: h("input", { class: "ss-input ss-w-190", value: a.shot || "", maxlength: 300, placeholder: "/my-app/shot.png", "aria-label": "첫 화면 사진 주소" }),
-    color: h("select", { class: "ss-select ss-w-90", "aria-label": "색" }, new Option("자동", ""), ...COLORS.map((n, k) => new Option(n, String(k + 1)))),
-    category: h("select", { class: "ss-select ss-w-120", "aria-label": "분류" }, ...CATEGORIES.map(([k, l]) => new Option(l, k))),
-    style_code: h("select", { class: "ss-select ss-w-190", "aria-label": "스타일 번호" }, new Option("기본(쌤허브)", ""), ...STYLES.map(([k, n]) => new Option(`STYLE-${k} ${n}`, k))),
-    sort_order: h("input", { class: "ss-input ss-w-60", value: a.sort_order ?? 0, inputmode: "numeric", "aria-label": "순서" }),
-    description: h("input", { class: "ss-input ss-w-220", value: a.description || "", maxlength: 60, placeholder: "한 줄 설명", "aria-label": "설명" }),
-    is_active: h("input", { type: "checkbox", "aria-label": "보임" }),
-    show_activities: h("input", { type: "checkbox", "aria-label": "내가 만든 활동에 보이기" }),
-  };
-  el.color.value = colorNo; el.category.value = a.category || "learning"; el.style_code.value = a.style_code || ""; el.is_active.checked = !!a.is_active; el.show_activities.checked = a.show_activities !== false;
-  const preview = h("span", { class: "ss-icon ss-icon--sm", "aria-hidden": "true" });
-  const shotPrev = h("span", {});
-  const read = () => ({
-    slug: el.slug.value.trim().toLowerCase(), name: el.name.value.trim(), url: el.url.value.trim(),
-    // 예전에 그림 주소로 넣은 아이콘은 고치지 않으면 그대로 둔다
-    icon: el.icon.value.trim() || null, shot: el.shot.value.trim() || null, color: el.color.value || (isNew || colorNo ? null : a.color),
-    category: el.category.value, style_code: el.style_code.value || null, sort_order: Number(el.sort_order.value) || 0,
-    description: el.description.value.trim() || null, is_active: el.is_active.checked, show_activities: el.show_activities.checked,
-  });
-  const paint = () => { const v = read(); preview.textContent = v.icon && !/^(\/|https:\/\/)/.test(v.icon) ? v.icon : (v.name || "?").slice(0, 1); preview.setAttribute("data-c", iconColor(v)); shotPrev.replaceChildren(thumbEl(v)); };
-  paint();
-  const tr = h("tr", { class: isNew ? "is-new" : null }, h("td", { class: "ss-cell-prev" }, preview, shotPrev),
-    ...["slug", "name", "url", "icon", "shot", "color", "category", "style_code", "sort_order", "description"].map((k) => h("td", {}, el[k])),
-    h("td", {}, h("label", { class: "ss-check" }, el.show_activities)),
-    h("td", {}, h("label", { class: "ss-check" }, el.is_active)));
-  const original = JSON.stringify(read());
-  const r = { app, el, tr, read, isNew, dirty: () => isNew || JSON.stringify(read()) !== original };
-  tr.addEventListener("input", () => { paint(); tr.classList.toggle("is-dirty", r.dirty()); });
-  tr.addEventListener("change", () => { paint(); tr.classList.toggle("is-dirty", r.dirty()); });
+  const a = app || { slug: "", name: "", url: "", icon: "", shot: null, color: null, category: "learning", style_code: null,
+    sort_order: Math.max(0, ...rows.map((r) => r.v.sort_order)) + 10, description: "", is_active: true, show_activities: false };
+  const v = { slug: a.slug, name: a.name, url: a.url, icon: a.icon || null, shot: a.shot || null, color: a.color ?? null, category: a.category || "learning",
+    style_code: a.style_code || null, sort_order: a.sort_order ?? 0, description: a.description || null, is_active: !!a.is_active, show_activities: a.show_activities !== false };
+  const r = { app, isNew: !app, v, original: JSON.stringify(v), blob: null, local: null, item: null };
+  r.dirty = () => r.isNew || !!r.blob || JSON.stringify(r.v) !== r.original;
   return r;
 }
+
+/* 목록 한 줄 */
+function paintItem(r) {
+  const v = r.v, badges = [];
+  if (r.isNew) badges.push(h("span", { class: "ss-badge", text: "새 앱" }));
+  else if (r.dirty()) badges.push(h("span", { class: "ss-badge", text: "바뀜" }));
+  if (!r.local && !shotUrl(v)) badges.push(h("span", { class: "ss-badge", text: "사진 없음" }));
+  badges.push(h("span", { class: "ss-badge " + (v.is_active ? "ss-badge--on" : "ss-badge--off"), text: v.is_active ? "보임" : "숨김" }));
+  const btn = r.item || (r.item = h("button", { class: "ss-applist__item", type: "button", onclick: () => select(r, { scroll: true }) }));
+  btn.setAttribute("aria-current", String(r === cur));
+  btn.replaceChildren(iconEl(v, { size: "sm" }),
+    h("span", { class: "ss-applist__text" }, h("b", { text: v.name || "(이름 없음)" }), h("small", { text: `${v.url || "주소 없음"} · ${categoryName(v.category)}` })),
+    h("span", { class: "ss-applist__badges" }, badges));
+}
+function renderList() {
+  rows.forEach(paintItem);
+  listEl.replaceChildren(...(rows.length ? rows.map((r) => r.item) : [h("div", { class: "ss-empty" }, h("b", { text: "등록된 앱이 없어요" }), h("span", { text: "+ 새 앱으로 추가해 주세요." }))]));
+  $("[data-app-count]").textContent = rows.length ? `${rows.length}개` : "";
+}
+
+/* 오른쪽 고치기 */
+function paintShot() {
+  const prev = $("[data-shot-prev]");
+  if (cur.local) { prev.classList.remove("ss-thumb--empty"); prev.replaceChildren(h("img", { src: cur.local, alt: "" })); }
+  else fillThumb(prev, cur.v);
+  F.shot.placeholder = cur.blob ? "새 사진 · 저장하면 올라가요" : "/my-app/shot.png";
+}
+function paintHead() {
+  const icon = $("[data-ed-icon]");
+  icon.setAttribute("data-c", iconColor(cur.v)); icon.textContent = iconText(cur.v);
+  $("[data-ed-title]").textContent = cur.v.name || (cur.isNew ? "새 앱" : cur.v.slug);
+  $("[data-ed-dirty]").hidden = !cur.dirty();
+}
+function select(r, { scroll = false } = {}) {
+  cur = r; editor.hidden = false;
+  const v = r.v, colorNo = /^([1-9]|10)$/.test(String(v.color ?? "")) ? String(v.color) : "";
+  for (const k of ["name", "slug", "url", "icon", "shot", "description"]) F[k].value = v[k] ?? "";
+  F.color.value = colorNo; F.category.value = v.category; F.style_code.value = v.style_code || ""; F.sort_order.value = v.sort_order;
+  F.is_active.checked = v.is_active; F.show_activities.checked = v.show_activities;
+  F.slug.readOnly = !r.isNew;
+  paintShot(); paintHead(); rows.forEach(paintItem);
+  if (scroll && matchMedia("(max-width: 1000px)").matches) editor.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function readForm() {
+  const v = cur.v, a = cur.app;
+  Object.assign(v, {
+    name: F.name.value.trim(), url: F.url.value.trim(), icon: F.icon.value.trim() || null,
+    // 예전에 숫자가 아닌 색 값으로 넣은 앱은 고치지 않으면 그대로 둔다
+    color: F.color.value || (cur.isNew || /^([1-9]|10)$/.test(String(a?.color ?? "")) ? null : a.color),
+    category: F.category.value, style_code: F.style_code.value || null, sort_order: Number(F.sort_order.value) || 0,
+    description: F.description.value.trim() || null, is_active: F.is_active.checked, show_activities: F.show_activities.checked,
+  });
+  if (cur.isNew) v.slug = F.slug.value.trim().toLowerCase();
+  // 주소 칸을 직접 고치면 넣어 둔 새 사진 대신 그 주소를 쓴다
+  const typed = F.shot.value.trim() || null;
+  if (typed !== v.shot) { v.shot = typed; if (typed) dropBlob(); }
+}
+editor.addEventListener("input", (e) => { if (!cur || e.target.type === "file") return; readForm(); paintShot(); paintHead(); paintItem(cur); });
+editor.addEventListener("change", (e) => { if (!cur || e.target.type === "file") return; readForm(); paintShot(); paintHead(); paintItem(cur); });
+
+$("[data-ed-revert]").addEventListener("click", () => {
+  if (!cur) return;
+  if (cur.isNew) { rows = rows.filter((r) => r !== cur); cur = null; editor.hidden = true; renderList(); if (rows[0]) select(rows[0]); return; }
+  dropBlob(); Object.assign(cur.v, JSON.parse(cur.original)); select(cur);
+  SSUI.toast("이 앱의 고친 내용을 되돌렸어요");
+});
+$("[data-add-row]").addEventListener("click", () => {
+  const r = rowFor(null); rows.push(r); renderList(); select(r, { scroll: true }); F.name.focus();
+});
+
+/* 첫 화면 사진 넣기 */
+function dropBlob() { if (cur?.local) URL.revokeObjectURL(cur.local); if (cur) { cur.blob = null; cur.local = null; } }
+const canvasBlob = (c, type, q) => new Promise((ok) => c.toBlob(ok, type, q));
+async function toShotBlob(file) {
+  const bmp = await createImageBitmap(file);
+  const c = document.createElement("canvas"); c.width = SHOT_W; c.height = SHOT_H;
+  const s = Math.max(SHOT_W / bmp.width, SHOT_H / bmp.height), w = bmp.width * s, hh = bmp.height * s;
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, SHOT_W, SHOT_H);
+  g.drawImage(bmp, (SHOT_W - w) / 2, 0, w, hh);   // 가운데 맞추고 위쪽부터(앱 카드도 위쪽을 보여 줌)
+  bmp.close?.();
+  for (const q of [0.85, 0.7, 0.55]) {
+    let b = await canvasBlob(c, "image/webp", q);
+    if (!b || b.type !== "image/webp") b = await canvasBlob(c, "image/jpeg", q);   // webp 를 못 만드는 브라우저
+    if (b && b.size <= SHOT_MAX) return b;
+  }
+  throw new Error("too_big");
+}
+async function takeShot(file) {
+  if (!cur) { SSUI.toast("먼저 왼쪽에서 앱을 골라 주세요"); return; }
+  if (!file || !/^image\/(png|jpeg|webp|gif)$/.test(file.type)) { SSUI.toast("그림 파일(PNG·JPG·WEBP)만 넣을 수 있어요"); return; }
+  const r = cur;
+  try {
+    const blob = await toShotBlob(file);
+    if (r.local) URL.revokeObjectURL(r.local);
+    r.blob = blob; r.local = URL.createObjectURL(blob);
+    if (r === cur) { F.shot.value = ""; paintShot(); paintHead(); }
+    paintItem(r);
+    SSUI.toast("사진을 넣었어요. 저장하면 앱 카드에 보여요");
+  } catch (e) {
+    console.error("shot:", e?.message || e);
+    SSUI.toast("사진을 읽지 못했어요. 다른 사진으로 해 보세요.");
+  }
+}
+$("[data-shot-file]").addEventListener("change", (e) => { takeShot(e.target.files[0]); e.target.value = ""; });
+$("[data-shot-clear]").addEventListener("click", () => { if (!cur) return; dropBlob(); F.shot.value = ""; readForm(); paintShot(); paintHead(); paintItem(cur); });
+drop.addEventListener("click", (e) => { if (!e.target.closest("button, label, input")) drop.focus(); });
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("is-over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("is-over"));
+drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("is-over"); takeShot(e.dataTransfer.files[0]); });
+// 캡처한 그림은 화면 어디서 붙여넣어도 지금 고르기한 앱의 사진으로 넣는다(글자 붙여넣기는 그대로)
+document.addEventListener("paste", (e) => {
+  const file = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith("image/"));
+  if (!file || editor.hidden) return;
+  e.preventDefault(); takeShot(file);
+});
+
+/* 저장 */
 const check = (v) => !/^[a-z0-9][a-z0-9-]{0,39}$/.test(v.slug) ? `slug "${v.slug}": 영문 소문자·숫자·하이픈만 쓸 수 있어요.`
-  : !v.name ? "이름을 모두 채워 주세요." : !v.icon ? `${v.name}: 아이콘(이모지)을 넣어 주세요.`
+  : !v.name ? "이름을 채워 주세요." : !v.icon ? `${v.name}: 아이콘(이모지)을 넣어 주세요.`
   : safeUrl(v.url) !== v.url ? `${v.name}: 주소는 /경로 또는 https:// 로 시작해야 해요.`
   : v.shot && safeUrl(v.shot) !== v.shot ? `${v.name}: 첫 화면 사진 주소는 /경로 또는 https:// 로 시작해야 해요.` : "";
-
-async function loadApps() {
-  const { data, error } = await hub.sb.from("apps").select("*").order("sort_order").order("name");
-  if (error) { $("[data-apps]").replaceChildren(h("tr", {}, h("td", { colspan: 13 }, h("div", { class: "ss-alert ss-alert--error", text: "앱 목록을 불러오지 못했어요. 새로고침해 주세요." })))); return; }
-  rows = data.map(rowFor);
-  $("[data-apps]").replaceChildren(...rows.map((r) => r.tr));
-}
-$("[data-add-row]").addEventListener("click", () => {
-  const r = rowFor(null); rows.push(r); $("[data-apps]").append(r.tr); r.el.slug.focus();
-});
-$("[data-save-apps]").addEventListener("click", async () => {
+const bucketPath = (url) => {
+  const base = hub.sb.storage.from(BUCKET).getPublicUrl("").data.publicUrl;
+  return typeof url === "string" && url.startsWith(base) ? decodeURIComponent(url.slice(base.length)) : null;
+};
+saveBtn.addEventListener("click", async () => {
+  if (cur) readForm();
   const changed = rows.filter((r) => r.dirty());
   if (!changed.length) { SSUI.toast("바뀐 내용이 없어요"); return; }
-  for (const r of changed) { const bad = check(r.read()); if (bad) { SSUI.toast(bad); return; } }
-  const btn = $("[data-save-apps]"); btn.disabled = true;
-  for (const r of changed) {
-    const v = r.read();
-    const res = r.isNew ? await hub.sb.from("apps").insert(v) : await hub.sb.from("apps").update((({ slug, ...rest }) => rest)(v)).eq("slug", r.app.slug);
-    if (res.error) {
-      btn.disabled = false;
-      SSUI.toast(res.error.code === "23505" ? `slug "${v.slug}" 앱이 이미 있어요.` : `${v.name} 저장하지 못했어요: ${res.error.message}`);
-      return;
+  for (const r of changed) { const bad = check(r.v); if (bad) { select(r); SSUI.toast(bad); return; } }
+  saveBtn.disabled = true; saveBtn.textContent = "저장하는 중…";
+  const keep = cur?.v.slug;
+  try {
+    for (const r of changed) {
+      const v = { ...r.v }, oldPath = bucketPath(r.app?.shot);
+      if (r.blob) {
+        const path = `${v.slug}/${Date.now()}.${r.blob.type === "image/webp" ? "webp" : "jpg"}`;
+        const up = await hub.sb.storage.from(BUCKET).upload(path, r.blob, { contentType: r.blob.type, cacheControl: "31536000" });
+        if (up.error) throw Object.assign(new Error(`${v.name}: 사진을 올리지 못했어요.`), { cause: up.error });
+        v.shot = hub.sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      }
+      const res = r.isNew ? await hub.sb.from("apps").insert(v) : await hub.sb.from("apps").update((({ slug, ...rest }) => rest)(v)).eq("slug", r.app.slug);
+      if (res.error) throw Object.assign(new Error(res.error.code === "23505" ? `slug "${v.slug}" 앱이 이미 있어요.` : `${v.name} 저장하지 못했어요: ${res.error.message}`), { cause: res.error });
+      // 바꾸거나 뺀 예전 사진(보관함에 있던 것)은 지운다. 못 지워도 화면에는 영향 없음
+      if (oldPath && v.shot !== r.app.shot) hub.sb.storage.from(BUCKET).remove([oldPath]).then(({ error }) => error && console.warn("old shot:", error.message));
     }
+    SSUI.toast("저장했어요. 교사 홈 앱 목록에 바로 반영돼요");
+    await loadApps(keep);
+  } catch (e) {
+    console.error("apps save:", e?.cause?.message || e?.message || e);
+    SSUI.toast(e?.message || "저장하지 못했어요. 다시 시도해 주세요.");
+  } finally {
+    saveBtn.disabled = false; saveBtn.textContent = "저장";
   }
-  btn.disabled = false;
-  SSUI.toast("저장했어요. 교사 홈 앱 목록에 바로 반영돼요");
-  loadApps();
 });
+addEventListener("beforeunload", (e) => { if (rows.some((r) => r.dirty())) e.preventDefault(); });
+
+async function loadApps(keepSlug) {
+  const { data, error } = await hub.sb.from("apps").select("*").order("sort_order").order("name");
+  if (error) { listEl.replaceChildren(h("div", { class: "ss-panel__body" }, h("div", { class: "ss-alert ss-alert--error", text: "앱 목록을 불러오지 못했어요. 새로고침해 주세요." }))); return; }
+  rows.forEach((r) => r.local && URL.revokeObjectURL(r.local));
+  rows = data.map(rowFor); cur = null;
+  renderList();
+  const pick = rows.find((r) => r.v.slug === keepSlug) || rows[0];
+  if (pick) select(pick); else editor.hidden = true;
+}
 
 /* ───── 교사 목록: 정상 ↔ 정지(자기 자신·관리자·미인증은 바꿀 수 없음) ───── */
 const VERIFIED_BY = { korea_code: "공무원 메일", goedu_code: "학교 메일", gokr_code: "공무원 메일", email_code: "메일" };

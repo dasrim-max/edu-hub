@@ -40,7 +40,7 @@ const bySlug = new Map(appsR.data.filter((a) => a.slug !== SLUG).map((a) => [a.s
 const apps = [...bySlug.values()].filter((a) => a.is_active);   // 넣을 수 있는 앱: 관리자가 "보임"으로 둔 앱
 if (editing) {
   state.title = flowR.data.title;
-  state.items = stepsR.data.map((st) => ({ app_slug: st.app_slug, content_id: st.content_id, title: st.title }));
+  state.items = stepsR.data.map((st) => ({ app_slug: st.app_slug, content_id: APP_ENTRY_ID, title: st.title }));   // 한 단계 = 앱 하나
 }
 const appOf = (it) => bySlug.get(it.app_slug) || { slug: it.app_slug, name: it.app_slug };
 
@@ -112,7 +112,7 @@ saveBtn.addEventListener("click", async () => {
       flowId = c.data.id;
     }
     const ins = await hub.sb.from("lesson_flow_steps").insert(state.items.map((it, i) => (
-      { flow_id: flowId, teacher_id: hub.user.id, position: i, app_slug: it.app_slug, content_id: it.content_id, title: String(it.title).slice(0, 120) })));
+      { flow_id: flowId, teacher_id: hub.user.id, position: i, app_slug: it.app_slug, content_id: APP_ENTRY_ID, title: String(it.title).slice(0, 120) })));
     if (ins.error) throw ins.error;
     await hub.recordActivity({ appSlug: SLUG, contentId: flowId, title: title.slice(0, 100), url: `/flow-edit.html?id=${flowId}` });
     SSUI.toast("저장했어요. 홈으로 돌아가요");

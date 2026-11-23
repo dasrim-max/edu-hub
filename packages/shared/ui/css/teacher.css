@@ -60,3 +60,30 @@
 .ss-pick-cards .ss-appcard { cursor: pointer; }
 .ss-pick-cards .ss-appcard:disabled { cursor: default; opacity: .5; }
 @media (max-width: 720px) { .ss-pick-cards { gap: 14px 12px; padding: 14px 16px; } .ss-pick-cards .ss-appcard { --w: 96px; } }
+
+/* 관리자 앱 등록: 왼쪽 앱 목록 + 오른쪽 고치기(1000px 이하에서는 위아래). 가로 스크롤 없음 */
+.ss-admin-apps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 18px; align-items: start; }
+.ss-admin-apps__edit { position: sticky; top: 72px; }
+.ss-page .ss-applist { display: grid; padding: 6px; }
+.ss-page .ss-applist__item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ss-ink); font: inherit; text-align: left; cursor: pointer; }
+.ss-page .ss-applist__item:hover { background: var(--ss-cell); }
+.ss-page .ss-applist__item[aria-current="true"] { background: var(--ss-bg-2); box-shadow: inset 3px 0 0 var(--ss-sky); }
+.ss-page .ss-applist__text { display: grid; min-width: 0; }
+.ss-page .ss-applist__text b { overflow-wrap: anywhere; }
+.ss-page .ss-applist__text small { color: var(--ss-mut); font-size: 12px; overflow-wrap: anywhere; }
+.ss-page .ss-applist__badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.ss-page .ss-field { display: grid; gap: 2px; min-width: 0; }
+.ss-page .ss-field .ss-label { margin: 0; }
+.ss-page .ss-field--full { grid-column: 1 / -1; }
+.ss-page .ss-admin-apps__form { align-items: end; }
+.ss-page .ss-admin-apps__edit details summary { cursor: pointer; }
+.ss-page .ss-admin-apps__edit details p { margin-top: 6px; }
+@media (max-width: 1000px) {
+  .ss-admin-apps { grid-template-columns: 1fr; }
+  .ss-admin-apps__edit { position: static; }
+}
+@media (max-width: 720px) {
+  .ss-page .ss-admin-apps__form { grid-template-columns: 1fr 1fr; }
+  .ss-page .ss-applist__item { grid-template-columns: auto minmax(0, 1fr); }
+  .ss-page .ss-applist__badges { grid-column: 2; justify-content: flex-start; }
+}
