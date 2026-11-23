@@ -61,6 +61,7 @@ export function defaultState() {
     look: { studio: { pos: "center", size: "md" }, board: { pos: "right", size: "md" }, interview: { pos: "center", size: "md" } },
     v: 2,
     cutout: true,
+    facing: "environment",   // 조별 촬영: 카메라 담당 학생이 뒤 카메라로 찍는다
   };
 }
 
@@ -96,6 +97,7 @@ export function cleanState(raw) {
       pos: pick(l[k]?.pos, ["left", "center", "right"], d.look[k].pos), size: pick(l[k]?.size, ["sm", "md", "lg"], d.look[k].size),
     }])),
     cutout: r.cutout !== false,
+    facing: pick(r.facing, ["environment", "user"], "environment"),
     v: 2,
   };
 }

@@ -12,7 +12,8 @@ export class Camera {
     this.stream = null; this.audio = null; this.facing = "user"; this.hasMic = false;
   }
   get ready() { return !!this.stream && this.video.readyState >= 2 && this.video.videoWidth > 0; }
-  get mirrored() { return this.facing === "user"; }
+  // 앞 카메라는 거울처럼 보여 준다. 실제로 켜진 카메라 방향을 알 수 있으면 그것을 따른다(컴퓨터 웹캠 등)
+  get mirrored() { return (this.actualFacing || this.facing) === "user"; }
 
   /** 카메라(+마이크)를 켠다. 마이크가 막혀도 카메라만으로 계속한다 */
   async open(facing = this.facing) {
@@ -32,6 +33,8 @@ export class Camera {
       this.audio = stream.getAudioTracks()[0] || null;
       this.hasMic = !!this.audio;
     } else {
+      // 안드로이드는 켜진 카메라를 먼저 꺼야 다른 카메라(앞↔뒤)가 켜지는 기기가 많다
+      this.stopVideo();
       stream = await navigator.mediaDevices.getUserMedia({ video }).catch((e) => { throw tag(e); });
     }
     this.stopVideo();
@@ -39,9 +42,13 @@ export class Camera {
     this.video.srcObject = this.stream;
     await this.video.play().catch(() => {});
     await new Promise((ok) => { if (this.video.videoWidth) ok(); else this.video.addEventListener("loadeddata", ok, { once: true }); setTimeout(ok, 3000); });
+    // 실제로 켜진 방향. 알 수 없고 카메라가 하나뿐이면(컴퓨터 웹캠) 앞 카메라로 본다
+    const fm = this.stream.getVideoTracks()[0]?.getSettings?.().facingMode;
+    this.actualFacing = fm === "user" || fm === "environment" ? fm : "";
+    this.cameraCount = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === "videoinput").length;
+    if (!this.actualFacing && this.cameraCount <= 1) this.actualFacing = "user";
     return this;
   }
-  async flip() { return this.open(this.facing === "user" ? "environment" : "user"); }
   stopVideo() { this.stream?.getTracks().forEach((t) => t.stop()); this.stream = null; }
   close() { this.stopVideo(); this.audio?.stop(); this.audio = null; this.hasMic = false; }
 }

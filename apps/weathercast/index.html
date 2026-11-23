@@ -199,6 +199,13 @@
       <div class="wc-controls">
         <label class="wc-field wc-field--cap"><span class="ss-label">자막</span>
           <input class="ss-input ss-input--lg" data-wc-caption maxlength="40" placeholder="화면 아래에 나올 글 (없어도 돼요)" autocomplete="off"></label>
+        <div class="wc-set" data-wc-facing-set>
+          <span class="ss-label">카메라</span>
+          <div class="wc-chips wc-chips--tight" role="group" aria-label="카메라">
+            <button type="button" class="wc-chip" data-wc-facing="environment">뒤 카메라</button>
+            <button type="button" class="wc-chip" data-wc-facing="user">앞 카메라(셀카)</button>
+          </div>
+        </div>
         <div class="wc-tools">
           <div class="wc-chips wc-chips--tight" role="group" aria-label="서 있는 곳">
             <button type="button" class="wc-chip" data-wc-pos="left">왼쪽</button>
@@ -210,7 +217,6 @@
             <button type="button" class="wc-chip" data-wc-size="md">보통</button>
             <button type="button" class="wc-chip" data-wc-size="lg">크게</button>
           </div>
-          <button type="button" class="wc-chip" data-wc-flip>카메라 바꾸기</button>
           <button type="button" class="wc-chip" data-wc-cut aria-pressed="true">배경 지우기</button>
         </div>
         <div class="wc-recrow">

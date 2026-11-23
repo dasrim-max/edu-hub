@@ -243,18 +243,26 @@ export async function startApp(ctx = {}) {
     if (st.cutout && cutout.state === "off") startCutout();
     if (!camera.stream) await openCamera();
   }
+  // 카메라 고르기: 뒤 카메라(조별 촬영, 카메라 담당 학생이 찍기) / 앞 카메라(셀카)
+  $$("[data-wc-facing]").forEach((b) => b.addEventListener("click", async () => {
+    if (recorder || counting || (b.dataset.wcFacing === st.facing && camera.stream)) return;
+    st.facing = b.dataset.wcFacing; save(); paintShoot();
+    await openCamera();
+  }));
   function leaveShoot() {
     if (cutout.state === "loading") end("cutout");
     clearTimeout(shootTimer); end("shoot");
     if (camera.stream && !recorder) camera.close();
   }
-  async function openCamera(facing) {
+  async function openCamera() {
     const msg = $("[data-wc-cam-msg]");
     msg.hidden = true;
     begin("camera");
     try {
-      await camera.open(facing);
+      await camera.open(st.facing);
       $("[data-wc-mic-note]").hidden = camera.hasMic;
+      // 카메라가 하나뿐인 기기(컴퓨터 웹캠)는 고르기 칸을 숨긴다
+      $("[data-wc-facing-set]").hidden = camera.cameraCount === 1;
     } catch (e) {
       $("[data-wc-cam-text]").textContent = CAM_ERR[e.kind] || CAM_ERR.other;
       msg.hidden = false;
@@ -267,7 +275,6 @@ export async function startApp(ctx = {}) {
   navigator.permissions?.query?.({ name: "camera" }).then((p) => {
     p.onchange = () => { if (p.state === "granted" && view === "shoot" && !camera.stream) openCamera(); };
   }).catch(() => {});
-  $("[data-wc-flip]").addEventListener("click", async () => { if (recorder || counting) return; await openCamera(camera.facing === "user" ? "environment" : "user"); });
   $("[data-wc-cut]").addEventListener("click", () => {
     if (cutout.state === "error") { cutout.state = "off"; st.cutout = true; startCutout(); }
     else { st.cutout = !st.cutout; if (st.cutout && cutout.state === "off") startCutout(); }
@@ -305,7 +312,7 @@ export async function startApp(ctx = {}) {
     rec.textContent = recorder ? "녹화 멈추기" : counting ? "그만하기" : clips[scene] ? "다시 찍기" : "녹화 시작";
     rec.classList.toggle("is-rec", !!recorder);
     $("[data-wc-play]").hidden = !clips[scene] || !!recorder || !!counting;
-    $("[data-wc-flip]").disabled = !!(recorder || counting);
+    $$("[data-wc-facing]").forEach((b) => { b.disabled = !!(recorder || counting); b.setAttribute("aria-pressed", String(b.dataset.wcFacing === st.facing)); });
     $$(".wc-step, .wc-foot button").forEach((b) => { b.disabled = !!(recorder || counting || merging); });
     if (!canRecord()) $("[data-wc-mic-note]").hidden = true;
   }
