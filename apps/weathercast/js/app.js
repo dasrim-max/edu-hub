@@ -91,7 +91,7 @@ export async function startApp(ctx = {}) {
   for (const s of STUDIOS) {
     const b = el("button", "wc-card"); b.type = "button"; b.dataset.v = String(s.id);
     const c = el("canvas", "wc-card__shot"); c.width = 384; c.height = 216;
-    const cx = c.getContext("2d"); cx.scale(384 / W, 216 / H); drawStudio(cx, s.id, st.forecast, 0, new Map());
+    const cx = c.getContext("2d"); cx.scale(384 / W, 216 / H); drawStudio(cx, s.id, st.forecast, 0, null);
     b.append(c, el("span", "wc-card__name", s.label));
     b.addEventListener("click", () => { st.setup.studio = s.id; paintChoices(); save(); });
     studioBox.append(b);
@@ -99,7 +99,7 @@ export async function startApp(ctx = {}) {
 
   // 거리 배경: 오늘 날씨대로 + 13가지
   let autoThumb = null, autoFor = "";
-  const paintStreetThumb = (c, id) => { const cx = c.getContext("2d"); cx.setTransform(192 / W, 0, 0, 108 / H, 0, 0); drawStreet(cx, id, 0, new Map()); };
+  const paintStreetThumb = (c, id) => { const cx = c.getContext("2d"); cx.setTransform(192 / W, 0, 0, 108 / H, 0, 0); drawStreet(cx, id, 0, null); };
   const streetBox = $("[data-wc-street]");
   for (const id of ["auto", ...WEATHERS.map((w) => w.id)]) {
     const b = el("button", "wc-card wc-card--sm"); b.type = "button"; b.dataset.v = id;

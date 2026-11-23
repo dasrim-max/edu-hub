@@ -338,7 +338,7 @@ function boardBack(ctx, fc) {
 /** 날씨 정보 화면(장면 2). 사람은 왼쪽, 자료는 오른쪽 */
 export function drawBoard(ctx, fc, t, cache) {
   const key = `board:${fc.weather}`;
-  ctx.drawImage(cached(cache, key, (c) => boardBack(c, fc)), 0, 0, W, H);
+  layer(ctx, cache, key, (c) => boardBack(c, fc));
   const X = 500, Y = 106;
   ctx.save();
   ctx.textBaseline = "middle";
@@ -636,9 +636,9 @@ export function drawEffect(ctx, fx, t) {
 /** 날씨별 거리 배경(장면 3) */
 export function drawStreet(ctx, id, t, cache) {
   const p = STREET[id] || STREET.sunny;
-  ctx.drawImage(cached(cache, `sky:${id}`, (c) => streetSky(c, p)), 0, 0, W, H);
+  layer(ctx, cache, `sky:${id}`, (c) => streetSky(c, p));
   cloudsLayer(ctx, p, t);
-  ctx.drawImage(cached(cache, `city:${id}`, (c) => streetCity(c, p, id)), 0, 0, W, H);
+  layer(ctx, cache, `city:${id}`, (c) => streetCity(c, p, id));
   drawEffect(ctx, p.fx, t);
 }
 
@@ -655,7 +655,7 @@ export function drawPhoto(ctx, img, effect, t) {
 /* ───────────────────────── 스튜디오 그리기(겉) ───────────────────────── */
 
 export function drawStudio(ctx, id, fc, t, cache) {
-  ctx.drawImage(cached(cache, `studio:${id}`, (c) => studioBack(c, id)), 0, 0, W, H);
+  layer(ctx, cache, `studio:${id}`, (c) => studioBack(c, id));
   studioScreen(ctx, id, fc, t);
 }
 export const drawStudioFront = studioFront;
@@ -708,6 +708,12 @@ export function drawIconTile(ctx, id, size) {
   ctx.clearRect(0, 0, size, size);
   rr(ctx, 0, 0, size, size, size * 0.22); ctx.fillStyle = lin(ctx, 0, 0, size, size, c); ctx.fill();
   drawIcon(ctx, id, size / 2, size / 2, size * 0.82, 0);
+}
+
+/** 정적인 그림: cache 가 있으면 한 번만 그려 두고 다시 쓰고, 없으면(작은 미리 보기) 바로 그린다(큰 그림판을 만들지 않음) */
+function layer(ctx, cache, key, paint) {
+  if (!cache) { ctx.save(); paint(ctx); ctx.restore(); return; }
+  ctx.drawImage(cached(cache, key, paint), 0, 0, W, H);
 }
 
 /** 정적인 그림은 한 번만 그려 둔다(태블릿 메모리를 아끼려고 최근 8장만 둔다) */

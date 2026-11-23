@@ -66,7 +66,8 @@ export class Cutout {
         const make = (delegate) => ImageSegmenter.createFromOptions(files, {
           baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: "VIDEO", outputCategoryMask: false, outputConfidenceMasks: true,
         });
-        try { this.seg = await make("GPU"); } catch { this.seg = await make("CPU"); }
+        // 모델에 넣는 그림이 작아(256px) CPU 로도 충분히 빠르다. GPU 는 그래픽 카드에 따라 브라우저가 멈추는 일이 있어 쓰지 않는다
+        this.seg = await make("CPU");
         this.state = "ready";
       } catch (e) {
         console.warn("cutout:", e?.message || e);
