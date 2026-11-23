@@ -104,6 +104,8 @@
 .wc-scene[aria-selected="true"] { background: var(--as-acc); color: var(--as-on-acc); border-color: var(--as-acc); }
 .wc-scene:disabled { cursor: not-allowed; }
 .wc-scene:disabled:not([aria-selected="true"]) { opacity: .5; }
+.wc-stage .wc-stage__warn { position: absolute; left: 12px; right: 12px; top: 12px; margin: 0; background: var(--as-card); color: var(--as-ink); box-shadow: var(--as-sh); }
+.wc-stage__warn[hidden] { display: none; }
 .wc-stage { grid-area: stage; position: relative; justify-self: center; width: 100%; max-width: calc((100dvh - 150px) * 16 / 9); }
 /* 휴대폰 가로처럼 화면이 낮으면 촬영 화면을 화면 높이에 맞춰 줄여, 바로 아래 녹화 단추가 스크롤 없이 보이게 한다 */
 .wc-stage__top { position: absolute; right: 12px; bottom: 12px; justify-content: flex-end; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }

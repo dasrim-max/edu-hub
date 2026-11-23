@@ -301,6 +301,11 @@ export async function startApp(ctx = {}) {
     }));
     const sc = SCENES.find((s) => s.id === scene);
     $("[data-wc-scene-hint]").textContent = sc.hint;
+    // 세로로 든 기기는 카메라 영상도 세로라 16:9 가 안 된다: 시민 인터뷰에서는 가로로 돌리라고 알려 준다
+    const v = camera.video;
+    // (세로 영상이거나, 기기가 세로인데 영상이 16:9 보다 좁게(정사각형 등) 잘려 들어올 때)
+    const portrait = matchMedia("(orientation: portrait)").matches, ratio = v.videoWidth / (v.videoHeight || 1);
+    $("[data-wc-rotate]").hidden = !(scene === "interview" && camera.ready && (ratio < 1 || (portrait && ratio < 1.5)));
     if (document.activeElement !== capInput) capInput.value = st.captions[scene] || "";
     $$("[data-wc-pos]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcPos === st.look[scene].pos)));
     $$("[data-wc-size]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcSize === st.look[scene].size)));
@@ -484,6 +489,15 @@ export async function startApp(ctx = {}) {
     toast("새 방송을 시작해요.");
   });
 
+  // 기기를 돌리면(세로↔가로) 카메라를 그 방향에 맞는 비율로 다시 켠다. 녹화 중에는 그대로 둔다
+  let turnTimer = 0;
+  const onTurn = () => {
+    clearTimeout(turnTimer);
+    turnTimer = setTimeout(() => { if (view === "shoot" && camera.stream && !recorder && !counting) openCamera(); else paintShoot(); }, 400);
+  };
+  try { screen.orientation?.addEventListener?.("change", onTurn); } catch { /* 오래된 브라우저 */ }
+  addEventListener("orientationchange", onTurn);
+  camera.video.addEventListener("resize", () => paintShoot());   // 카메라 영상 크기(방향)가 바뀌면 안내를 다시 그린다
   addEventListener("beforeunload", (e) => { if (recorder || merging) { e.preventDefault(); e.returnValue = ""; } });
   document.addEventListener("visibilitychange", () => { if (document.hidden && recorder) stopRec(); });
 
