@@ -194,3 +194,38 @@
   .wc-chip, .wc-card { transition: none; }
 }
 
+
+/* 시안 확인용(drafts-finish.html): 완성 화면 시안. 고르면 고른 것만 남기고 지운다 */
+.dr-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.dr-pill { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 980px; background: var(--as-acc2); color: var(--as-on2); font: 700 15px var(--as-fh); }
+.dr-row { display: flex; gap: 8px; }
+.dr-row > * { flex: 1 1 0; }
+.dr-row--end { justify-content: space-between; }
+.dr-row--end > * { flex: 0 0 auto; }
+.wc .dr-big { min-height: 56px; font-size: 22px; width: 100%; }
+.dr-grow { flex: 1; }
+.dr-h { font: 700 18px var(--as-fh); }
+/* A: 두 칸 */
+.dr-a { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+.dr-a[hidden], .dr-b[hidden], .dr-c[hidden] { display: none; }
+.dr-a__video { display: grid; gap: 6px; }
+.dr-a__side { display: grid; gap: 12px; }
+.dr-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.dr-steps li { display: grid; gap: 6px; }
+.dr-steps li > b { font: 700 17px var(--as-fh); }
+/* B: 위 카드 3개 + 아래 */
+.dr-b { display: grid; gap: 12px; }
+.dr-b__cards { display: grid; grid-template-columns: 1.3fr 1fr 0.9fr; gap: 10px; }
+.dr-card { display: grid; gap: 8px; align-content: start; padding: 12px; border: var(--as-bw) solid var(--as-bd); border-radius: var(--as-rad); background: var(--as-card); box-shadow: var(--as-sh); }
+.dr-card > b { font: 700 17px var(--as-fh); }
+.dr-b__bottom { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; }
+.dr-b__bottom .wc-canvas { max-height: calc(100dvh - 330px); width: auto; max-width: 100%; justify-self: center; }
+.dr-b__save { display: flex; flex-direction: column; gap: 8px; }
+/* C: 가운데 영상 + 한 줄 도구 막대 */
+.dr-c { display: grid; gap: 10px; justify-items: center; }
+.dr-c__video { max-height: calc(100dvh - 280px); width: auto; max-width: 100%; }
+.dr-c__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 8px 12px; border-radius: 980px; background: var(--as-card); box-shadow: var(--as-sh); }
+.dr-c__bar .wc-mini .wc-chip { min-width: 64px; }
+.dr-c__bar .ss-btn { min-height: 44px; font-size: 18px; }
+.dr-sep { width: 1px; height: 30px; background: var(--as-bd); }
+.dr-c__tip { text-align: center; }
