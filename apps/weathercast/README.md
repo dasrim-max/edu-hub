@@ -21,6 +21,7 @@
 - 이어서 하기: 입력한 글은 localStorage(`weathercast:draft`), 찍은 장면·고른 사진은 IndexedDB(`weathercast`)에 이 기기에만 둔다. "새 방송 만들기"로 지운다.
 - 브라우저가 탭을 강제로 끄는 경우(크롬 STATUS_BREAKPOINT 등) 대비: 카메라 켜기·배경 지우기·녹화·합치기를 시작할 때 기록해 두고(`js/guard.js`), 다시 열었을 때 기록이 남아 있으면 어느 단계에서 멈췄는지 안내하고 그 단계를 피한다(녹화는 다른 영상 형식, 배경 지우기는 그 한 번만 꺼 두기 — 배경 지우기는 앱을 열 때마다 켜진 채로 시작). 배경 지우기는 CPU 로만 돌린다(GPU 는 기기에 따라 탭이 꺼짐)
 - 성능: 화면 그리기 초당 30장, 배경 지우기는 기기 속도에 맞춰 덜 자주
+- 오프라인: 서비스 워커(`sw.js`, 범위 `/weathercast/`). 처음 인터넷으로 열면 앱 화면·글꼴(`/shared/ui/…` 포함)과 배경 지우기 엔진·모델(기기에 맞는 SIMD/일반 중 하나, 약 10MB)을 저장(`js/offline.js`). 앱 화면은 인터넷이 되면 늘 새로 받고(4초 넘으면 저장본), 엔진·모델은 버전 고정 주소라 저장본을 쓴다. 다 저장되면 한 번 안내. `manifest.webmanifest` + `img/icon-192·512.png` 로 "홈 화면에 추가". 학생 입장(`?as=student`)은 인터넷이 필요
 - 앱 상단 "태블릿으로 열기 (QR)": 이 앱 주소의 QR(학생 화면에는 없음)
 - **지금은 쌤허브에 등록하지 않은 단독 앱**이라 로그인 없이 바로 열린다. `?as=student&c=<APP_ENTRY_ID>` 로 열면 학생 세션(`initStudent`)을 확인한다(등록 후용).
 - 나중에 쌤허브에 등록할 때 할 일: ① `apps` 표에 등록(slug `weathercast`, url `/weathercast/`, 첫 화면 사진 `/weathercast/img/shot.png`, app_entry 켬, 내가 만든 활동 끔) ② 학생 수업 흐름 화면(`apps/portal/js/join.js`)의 틀(iframe) `allow` 에 `camera; microphone; web-share` 추가(없으면 학생 화면에서 카메라가 안 켜짐) ③ 교사 화면에서 학생 초대 버튼이 필요하면 `boot.js` 에 `initHub` 연결.

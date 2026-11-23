@@ -1,8 +1,8 @@
 // 카메라·마이크와 배경 지우기(사람만 남기기).
 // 배경 지우기는 MediaPipe 사람 분리 모델(selfie_segmenter)을 쓴다. 모델은 처음 한 번 인터넷에서 내려받고(약 250KB + 엔진),
 // 영상은 기기 안에서만 처리한다(서버로 보내지 않음).
-const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21";
-const MODEL = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite";
+export const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21";
+export const MODEL = "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite";
 
 export class Camera {
   constructor() {

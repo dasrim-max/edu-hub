@@ -3,6 +3,7 @@
 // 찍은 영상은 서버에 올리지 않고 이 태블릿에만 저장한다.
 import { APP_SLUG } from "./data.js";
 import { startApp } from "./app.js";
+import { setupOffline } from "./offline.js";
 
 const $ = (s) => document.querySelector(s);
 
@@ -17,6 +18,8 @@ async function main() {
   }
   $('[data-view="loading"]').hidden = true;
   await startApp(ctx);
+  // 오프라인 저장: 처음 한 번 인터넷으로 열면 그 뒤로는 인터넷 없이도 열린다
+  setupOffline(() => window.SSUI?.toast?.("이제 인터넷 없이도 열 수 있어요. 크롬 메뉴의 '홈 화면에 추가'로 앱처럼 쓸 수 있어요.", { timeout: 7000 }));
 }
 
 main().catch((e) => {

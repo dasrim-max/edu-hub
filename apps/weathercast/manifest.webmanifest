@@ -1,0 +1,17 @@
+{
+  "name": "기상캐스터 스튜디오",
+  "short_name": "기상캐스터",
+  "description": "가상 스튜디오에서 일기 예보 영상을 찍고 태블릿에 저장해요.",
+  "lang": "ko",
+  "start_url": "/weathercast/",
+  "scope": "/weathercast/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5f5f7",
+  "theme_color": "#0071e3",
+  "icons": [
+    { "src": "/weathercast/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/weathercast/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/weathercast/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
