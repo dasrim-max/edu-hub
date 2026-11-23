@@ -84,26 +84,27 @@ const THEMES = {
 
 /* ───────── 넓은 앵커 데스크(사람 앞에 그려 허리 아래를 가림) ───────── */
 function desk(ctx, th) {
-  const x0 = 70, x1 = W - 70, top = 560;
+  // 데스크는 화면 아래 약 1/9(가운데 높이 약 84px)만: 기상캐스터 상반신이 잘 보이게 낮게
+  const x0 = 70, x1 = W - 70, top = 640;
   ctx.save();
   // 윗판(둥글게)
   ctx.beginPath();
-  ctx.moveTo(x0, top + 20); ctx.quadraticCurveTo(W / 2, top - 34, x1, top + 20);
-  ctx.lineTo(x1 - 6, top + 40); ctx.quadraticCurveTo(W / 2, top - 8, x0 + 6, top + 40); ctx.closePath();
-  ctx.fillStyle = lin(ctx, 0, top - 30, 0, top + 40, ["#f4f8ff", "#b9cbe6"]); ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 24; ctx.fill();
+  ctx.moveTo(x0, top + 12); ctx.quadraticCurveTo(W / 2, top - 20, x1, top + 12);
+  ctx.lineTo(x1 - 6, top + 24); ctx.quadraticCurveTo(W / 2, top + 2, x0 + 6, top + 24); ctx.closePath();
+  ctx.fillStyle = lin(ctx, 0, top - 16, 0, top + 24, ["#f4f8ff", "#b9cbe6"]); ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 20; ctx.fill();
   ctx.shadowColor = "transparent";
   // 앞판
   ctx.beginPath();
-  ctx.moveTo(x0 + 6, top + 40); ctx.quadraticCurveTo(W / 2, top - 8, x1 - 6, top + 40);
-  ctx.lineTo(x1 - 40, H); ctx.lineTo(x0 + 40, H); ctx.closePath();
+  ctx.moveTo(x0 + 6, top + 24); ctx.quadraticCurveTo(W / 2, top + 2, x1 - 6, top + 24);
+  ctx.lineTo(x1 - 24, H); ctx.lineTo(x0 + 24, H); ctx.closePath();
   ctx.fillStyle = lin(ctx, x0, 0, x1, 0, ["#e9f0fb", "#9fb6d8", "#e9f0fb"]); ctx.fill();
   // 빛 줄
-  ctx.strokeStyle = th.line; ctx.lineWidth = 5; ctx.shadowColor = th.line; ctx.shadowBlur = 16;
-  ctx.beginPath(); ctx.moveTo(x0 + 24, top + 72); ctx.quadraticCurveTo(W / 2, top + 24, x1 - 24, top + 72); ctx.stroke();
+  ctx.strokeStyle = th.line; ctx.lineWidth = 4; ctx.shadowColor = th.line; ctx.shadowBlur = 14;
+  ctx.beginPath(); ctx.moveTo(x0 + 20, top + 42); ctx.quadraticCurveTo(W / 2, top + 18, x1 - 20, top + 42); ctx.stroke();
   ctx.shadowColor = "transparent";
   // 앞판 글자
-  ctx.save(); ctx.translate(W / 2 + 330, top + 112); ctx.transform(1, 0, -0.18, 1, 0, 0);
-  ctx.fillStyle = th.line; ctx.font = font(900, 46); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.save(); ctx.translate(W / 2 + 330, top + 62); ctx.transform(1, 0, -0.18, 1, 0, 0);
+  ctx.fillStyle = th.line; ctx.font = font(900, 30); ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.shadowColor = th.line; ctx.shadowBlur = 12; ctx.fillText("NEWS", 0, 0); ctx.restore();
   ctx.restore();
 }

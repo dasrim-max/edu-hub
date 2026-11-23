@@ -3,7 +3,9 @@ import { W, H, rr, drawStreet, drawPhoto, drawLowerThird, drawCaption, font, fit
 import { drawNewsroom, drawForecast, logo, liveTag } from "./broadcast.js";
 
 const POS = { left: 0.27, center: 0.5, right: 0.73 };
-const SIZE = { sm: 0.78, md: 0.95, lg: 1.12 };
+// 카메라 화면 높이 ÷ 영상 높이. 보통(1)은 카메라 화면이 영상 위아래에 꼭 맞고, 크게는 아래쪽이 화면 밖으로 나간다
+const SIZE = { sm: 0.8, md: 1, lg: 1.18 };
+const HEADROOM = 40;   // 머리 위 여유(카메라 화면 맨 위에 머리가 붙어 찍혀도 영상 위 끝에 닿지 않게)
 // 촬영 화면·장면 녹화 크기. 그림은 1280×720 좌표로 그리고 이 크기로 줄여 그린다(패들렛 재생 창에는 충분, 태블릿 부담은 줄어듦)
 export const OUT_W = 960, OUT_H = 540;
 
@@ -40,8 +42,9 @@ export class Stage {
     const person = st.cutout ? cutout.person(v) : null;
     ctx.save();
     if (person) {
-      const dh = H * (SIZE[look.size] ?? 0.95), dw = dh * a;
-      const x = cx - dw / 2, y = H - dh * 0.97;
+      // 카메라 화면의 맨 위가 영상 화면 안(0 이상)에 오게 해서 머리가 잘리지 않게 한다. 아래는 화면 밖으로 나가도 된다
+      const dh = H * (SIZE[look.size] ?? 1), dw = dh * a;
+      const x = cx - dw / 2, y = Math.max(HEADROOM, H - dh);
       if (camera.mirrored) { ctx.translate(cx * 2, 0); ctx.scale(-1, 1); }
       ctx.drawImage(person, x, y, dw, dh);
     } else {

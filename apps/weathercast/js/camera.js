@@ -19,8 +19,9 @@ export class Camera {
   async open(facing = this.facing) {
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no_media"), { kind: "no_media" });
     this.facing = facing;
-    // 960×540: 완성 영상(작게 854×480)보다 크면서, 1280×720 보다 처리할 화소가 44% 적어 태블릿이 덜 버벅인다
-    const video = { facingMode: facing, width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30 } };
+    // 4:3(960×720): 태블릿 카메라 센서 모양 그대로 받아 위아래를 자르지 않는다(16:9로 받으면 위가 잘려 머리가 잘리기 쉬움).
+    // 1280×720 보다 처리할 화소가 25% 적어 태블릿 부담도 적다
+    const video = { facingMode: facing, width: { ideal: 960 }, height: { ideal: 720 }, aspectRatio: { ideal: 4 / 3 }, frameRate: { ideal: 30 } };
     let stream;
     if (!this.audio) {
       try {
