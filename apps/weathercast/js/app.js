@@ -1,13 +1,13 @@
 // 기상캐스터 스튜디오 화면 흐름: 1 방송 준비 → 2 날씨 자료 → 3 시민 인터뷰 → 4 촬영 → 5 완성(합치기·저장).
 // 학생·교사가 입력한 글은 캔버스 그림과 textContent 로만 쓴다(innerHTML 사용 안 함).
 import { WEATHERS, STUDIOS, SCENES, MAX_CLIP_SEC, defaultState, cleanState, weatherLabel, fileName, qualityOf } from "./data.js";
-import { W, H, drawStreet, drawIconTile } from "./art.js";
+import { W, H, drawStreet, drawIconTile, drawTitleCard } from "./art.js";
 import { drawNewsroom } from "./broadcast.js";
 import { Camera, Cutout } from "./camera.js";
 import { Stage, drawScene, OUT_W, OUT_H } from "./stage.js";
 import { ClipRecorder, mergeClips, canRecord, extOf, canShareFile, shareFile, downloadFile, sizeText, timeText } from "./record.js";
 import { loadDraft, saveDraft, clearDraft, putFile, getFile, clearFiles } from "./store.js";
-import { begin, end, leftovers, avoid, addAvoid, clearAvoid } from "./guard.js";
+import { begin, end, leftovers, avoid, addAvoid, clearAvoid, clearAvoidCutout } from "./guard.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -52,10 +52,12 @@ export async function startApp(ctx = {}) {
     addAvoid({ format: f });
     crash.push(`지난번에 ${left.rec ? "녹화" : "영상 합치기"} 중 브라우저가 멈췄어요(${f} 형식). 이번에는 다른 영상 형식으로 녹화해요.`);
   }
-  if (left.cutout) { addAvoid({ cutout: true }); crash.push("지난번에 배경 지우기 중 브라우저가 멈췄어요. 배경 지우기를 꺼 두었어요. 촬영 화면에서 다시 켤 수 있어요."); }
+  // 배경 지우기는 앱을 열 때마다 켜진 채로 시작한다. 바로 전에 배경 지우기 중 브라우저가 멈췄을 때만 이번 한 번 꺼 둔다
+  st.cutout = true;
+  if (left.cutout) { st.cutout = false; crash.push("지난번에 배경 지우기 중 브라우저가 멈췄어요. 이번에는 배경 지우기를 꺼 두었어요. 촬영 화면에서 다시 켤 수 있어요."); }
   if (left.camera && !left.cutout) crash.push("지난번에 카메라를 켜다가 브라우저가 멈췄어요. 카메라를 쓰는 다른 프로그램을 닫고 다시 해 주세요.");
   if (left.shoot && !left.cutout && !left.camera && !left.rec) crash.push("지난번에 촬영 화면에서 브라우저가 멈췄어요.");
-  if (avoid().cutout) st.cutout = false;
+  if (avoid().cutout) clearAvoidCutout();   // 예전 판에서 계속 꺼 두라고 남긴 기록은 지운다
   if (crash.length) {
     const box = $("[data-wc-crash]");
     $("[data-wc-crash-text]").textContent = crash.join(" ");
@@ -406,17 +408,29 @@ export async function startApp(ctx = {}) {
   /* ───── 완성 ───── */
   const usedClips = () => sceneList().filter((s) => clips[s.id]).map((s) => ({ ...clips[s.id], scene: s }));
   function paintFinish() {
-    const list = $("[data-wc-cliplist]");
-    list.replaceChildren(...sceneList().map((s) => {
-      const li = el("li", clips[s.id] ? "wc-li is-done" : "wc-li");
-      li.append(el("b", null, `장면 ${s.no} ${s.label}`), el("span", null, clips[s.id] ? `${timeText(clips[s.id].duration)} · 들어가요` : "안 찍음 · 빠져요"));
-      return li;
-    }));
+    // ① 들어갈 장면(찍은 장면만 들어가요)
+    $("[data-wc-cliplist]").replaceChildren(...sceneList().map((s) => el("span", clips[s.id] ? "wc-pill is-done" : "wc-pill",
+      clips[s.id] ? `✓ 장면 ${s.no} ${s.label} ${timeText(clips[s.id].duration)}` : `장면 ${s.no} ${s.label} · 안 찍음`)));
     const none = !usedClips().length;
     $("[data-wc-noclip]").hidden = !none;
     $("[data-wc-merge]").disabled = none || !!merging;
-    $$("[data-wc-q]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcQ === (quality || st.quality))));
-    $("[data-wc-result]").hidden = !finalBlob;
+    // ② 화질
+    const q = quality || st.quality;
+    $$("[data-wc-q]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcQ === q)));
+    $("[data-wc-q-size]").textContent = `완성 영상 1분 약 ${qualityOf(q).mbPerMin}MB`;
+    // 왼쪽: 완성 전에는 시작 화면 미리 보기, 완성 뒤에는 영상
+    $("[data-wc-final]").hidden = !finalBlob;
+    $("[data-wc-merge-canvas]").hidden = !!finalBlob;
+    if (!finalBlob && !merging) {
+      const c = $("[data-wc-merge-canvas]");
+      c.width = 960; c.height = 540;
+      const cx = c.getContext("2d"); cx.setTransform(960 / W, 0, 0, 540 / H, 0, 0);
+      drawTitleCard(cx, st, 1, 1);
+      $("[data-wc-final-info]").textContent = "'영상 합치기'를 누르면 시작 화면 + 찍은 장면 + 끝 화면이 이어진 영상이 만들어져요.";
+    }
+    // ④ 저장: 완성 영상이 있을 때만
+    $("[data-wc-download]").disabled = !finalBlob;
+    $("[data-wc-share]").disabled = !finalBlob;
   }
   $$("[data-wc-q]").forEach((b) => b.addEventListener("click", () => { quality = b.dataset.wcQ; paintFinish(); }));
   // 촬영 화질: 촬영 화면 크기·카메라 해상도·녹화 화질이 함께 바뀐다(이미 찍은 장면은 그대로)
@@ -436,7 +450,9 @@ export async function startApp(ctx = {}) {
     actx.resume?.();
     merging = { cancelled: false };
     $("[data-wc-merge-err]").hidden = true;
-    $("[data-wc-result]").hidden = true;
+    finalBlob = null;
+    $("[data-wc-final]").hidden = true; $("[data-wc-merge-canvas]").hidden = false;
+    $("[data-wc-download]").disabled = true; $("[data-wc-share]").disabled = true;
     $("[data-wc-merging]").hidden = false;
     $("[data-wc-merge]").disabled = true;
     paintShoot();
@@ -461,7 +477,6 @@ export async function startApp(ctx = {}) {
         v.onloadedmetadata = () => { if (Number.isFinite(v.duration) && v.duration > 0) { tell(v.duration); v.currentTime = Math.min(1.5, v.duration / 2); } };
         v.src = finalUrl;
         $("[data-wc-share]").hidden = !canShareFile(finalBlob, fileName(st.setup.news, extOf(finalBlob.type)));
-        $("[data-wc-result]").hidden = false;
       } else if (!merging.cancelled) $("[data-wc-merge-err]").hidden = false;
     } catch (e) {
       console.warn("merge:", e);
@@ -493,7 +508,7 @@ export async function startApp(ctx = {}) {
     window.SSUI?.closeModal(resetModal);
     clearDraft(); await clearFiles();
     // 화질·카메라 선택은 기기 설정이라 새 방송에도 그대로 둔다
-    const keep = { quality: st.quality, facing: st.facing, cutout: st.cutout };
+    const keep = { quality: st.quality, facing: st.facing };
     st = Object.assign(defaultState(), keep);
     quality = null;
     if (ctx.studentName) st.setup.caster = String(ctx.studentName).slice(0, 12);

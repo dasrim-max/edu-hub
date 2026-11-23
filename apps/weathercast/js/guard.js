@@ -25,6 +25,8 @@ export function addAvoid(patch) {
   write(BAD, a);
 }
 export function clearAvoid() { try { localStorage.removeItem(BAD); } catch { /* 무시 */ } }
+/** 배경 지우기는 계속 꺼 두지 않는다(이번 한 번만): 예전에 남긴 기록만 지운다 */
+export function clearAvoidCutout() { const a = avoid(); if (a.cutout) { delete a.cutout; write(BAD, a); } }
 
 /** 영상 형식의 묶음 이름: mp4 / vp9 / vp8 / webm */
 export const family = (mime) => (/mp4/.test(mime) ? "mp4" : /vp9/.test(mime) ? "vp9" : /vp8/.test(mime) ? "vp8" : "webm");
