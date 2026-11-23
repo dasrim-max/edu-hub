@@ -123,7 +123,7 @@ export function dateLabel(iso) {
   return `${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]})`;
 }
 
-/** 저장 파일 이름: 날씨예보_튼튼뉴스_2026-11-23.mp4 (파일 이름에 못 쓰는 글자는 뺀다) */
+/** 저장 파일 이름: 날씨예보_BBS_2026-11-23.mp4 (파일 이름에 못 쓰는 글자는 뺀다) */
 export function fileName(news, ext) {
   const safe = String(news || "").replace(/[\\/:*?"<>|\s]+/g, "").slice(0, 20);
   const d = new Date();
