@@ -46,8 +46,8 @@ insert into r(name,pass) select '사용 기록 표 직접 접근 불가', not ha
 insert into lesson_flows (teacher_id, title) values ('11111111-1111-4111-8111-111111111111','가'), ('11111111-1111-4111-8111-111111111111','나');
 insert into ids select (select id from lesson_flows where title='가'), (select id from lesson_flows where title='나');
 insert into lesson_flow_steps (flow_id, teacher_id, position, app_slug, content_id, title) values
-  ((select a from ids),'11111111-1111-4111-8111-111111111111',0,'weather','a0000000-0000-4000-8000-000000000001','날씨 1'),
-  ((select b from ids),'11111111-1111-4111-8111-111111111111',0,'weather','a0000000-0000-4000-8000-000000000002','날씨 2');
+  ((select a from ids),'11111111-1111-4111-8111-111111111111',0,'weather','00000000-0000-4000-8000-00000000a99a','날씨 1'),
+  ((select b from ids),'11111111-1111-4111-8111-111111111111',0,'weather','00000000-0000-4000-8000-00000000a99a','날씨 2');
 select lesson_flow_switch((select a from ids), 0);
 select lesson_flow_switch((select b from ids), 0);
 insert into r(name,pass) select '다른 수업을 시작하면 앞 수업은 끝남(진행 중 1개)', (select count(*) from lesson_flows where is_live)=1 and (select is_live from lesson_flows where title='나');
