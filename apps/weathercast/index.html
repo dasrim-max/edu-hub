@@ -15,6 +15,15 @@
   <link rel="preload" href="/shared/ui/fonts/CookieRun-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/shared/ui/js/ui.js" defer></script>
   <script type="module" src="js/boot.js"></script>
+  <script>
+    /* 오래된 브라우저 안내: 앱 코드를 못 읽는 브라우저는 "불러오는 중"에서 멈추므로 10초 뒤 안내를 보여 준다 */
+    setTimeout(function () {
+      var l = document.querySelector('[data-view="loading"]'), f = document.querySelector('[data-view="fatal"]');
+      if (!l || l.hidden || !f) return;
+      l.hidden = true; f.hidden = false;
+      document.querySelector('[data-wc-fatal-msg]').textContent = "앱이 열리지 않아요. 브라우저가 오래되었을 수 있어요. Play 스토어에서 'Chrome'을 업데이트한 뒤 크롬으로 다시 열어 주세요.";
+    }, 10000);
+  </script>
 </head>
 <body class="ss-appwin wc">
 

@@ -104,7 +104,7 @@
 .wc-stage__msg { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px;
   background: var(--as-card); border-radius: var(--as-rad); text-align: center; }
 .wc-stage__msg[hidden] { display: none; }
-.wc-count { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-items: center; width: 180px; height: 180px;
+.wc-count { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 180px; height: 180px;
   border-radius: 50%; background: var(--as-acc); color: var(--as-on-acc); font: 900 110px/1 var(--as-fh); box-shadow: var(--as-sh); pointer-events: none; }
 .wc-count[hidden] { display: none; }
 .wc-hint { grid-area: hint; }
