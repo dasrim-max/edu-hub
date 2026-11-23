@@ -16,14 +16,17 @@ export class Camera {
   get mirrored() { return (this.actualFacing || this.facing) === "user"; }
 
   /** 카메라(+마이크)를 켠다. 마이크가 막혀도 카메라만으로 계속한다 */
-  async open(facing = this.facing, wide = this.wide) {
+  /** @param {number} h 화질(세로 화소 360/720/1080)에 맞춘 카메라 해상도 */
+  async open(facing = this.facing, wide = this.wide, h = this.h || 720) {
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no_media"), { kind: "no_media" });
-    this.facing = facing; this.wide = !!wide;
-    // 기본 4:3(960×720): 태블릿 카메라 센서 모양 그대로 받아 위아래를 자르지 않는다(머리가 덜 잘림, 기상캐스터 한 명).
-    // wide = 16:9(960×540): 시민 인터뷰처럼 두 사람이 옆으로 나란히 설 때 가로를 화면 가득 쓴다
+    this.facing = facing; this.wide = !!wide; this.h = h;
+    // 기본 4:3: 태블릿 카메라 센서 모양 그대로 받아 위아래를 자르지 않는다(머리가 덜 잘림, 기상캐스터 한 명).
+    // wide = 16:9: 시민 인터뷰처럼 두 사람이 옆으로 나란히 설 때 가로를 화면 가득 쓴다.
+    // 사람은 영상 높이만큼 그려지므로 카메라 세로 화소 = 화질의 세로 화소(360p 는 480 으로 조금 여유)
+    const ch = Math.max(480, h);
     const video = this.wide
-      ? { facingMode: facing, width: { ideal: 960 }, height: { ideal: 540 }, aspectRatio: { ideal: 16 / 9 }, frameRate: { ideal: 30 } }
-      : { facingMode: facing, width: { ideal: 960 }, height: { ideal: 720 }, aspectRatio: { ideal: 4 / 3 }, frameRate: { ideal: 30 } };
+      ? { facingMode: facing, width: { ideal: Math.round((ch * 16) / 9) }, height: { ideal: ch }, aspectRatio: { ideal: 16 / 9 }, frameRate: { ideal: 30 } }
+      : { facingMode: facing, width: { ideal: Math.round((ch * 4) / 3) }, height: { ideal: ch }, aspectRatio: { ideal: 4 / 3 }, frameRate: { ideal: 30 } };
     let stream;
     if (!this.audio) {
       try {
@@ -135,8 +138,8 @@ export class Cutout {
       this.cost = this.cost ? this.cost * 0.8 + spent * 0.2 : spent;
     }
     if (!this.mask.width) return null;
-    // 사람 그림은 가로 960px 까지만(화면에는 그보다 작게 들어가므로 충분하고, 태블릿 부담이 줄어든다)
-    const k = Math.min(1, 960 / vw), ow = Math.round(vw * k), oh = Math.round(vh * k);
+    // 사람 그림은 영상 높이(this.maxH: 화질)까지만 만든다. 낮은 화질에서는 작게 만들어 태블릿 부담을 줄인다
+    const k = Math.min(1, (this.maxH || 720) * 1.2 / vh), ow = Math.round(vw * k), oh = Math.round(vh * k);
     if (this.out.width !== ow || this.out.height !== oh) { this.out.width = ow; this.out.height = oh; }
     const oc = this.out.getContext("2d");
     oc.globalCompositeOperation = "copy";

@@ -43,6 +43,15 @@ export const SCENES = [
 export const MAX = { name: 12, news: 12, region: 12, tip: 40, caption: 40 };
 export const MAX_CLIP_SEC = 120;   // 장면 하나 최대 2분
 
+/** 화질: 촬영 화면·장면 녹화·카메라 해상도와 완성 영상 크기. h = 세로 화소(16:9 영상은 가로 = h×16/9)
+ *  clip = 장면 녹화 비트레이트, out = 완성 영상(합치기) 비트레이트, mbPerMin = 완성 영상 1분 크기(대략) */
+export const QUALITIES = {
+  low:  { h: 360,  label: "낮음", sub: "360p", clip: 1_200_000, out: 800_000,   mbPerMin: 7 },
+  mid:  { h: 720,  label: "중간", sub: "720p", clip: 3_500_000, out: 2_500_000, mbPerMin: 20 },
+  high: { h: 1080, label: "높음", sub: "1080p", clip: 7_000_000, out: 5_000_000, mbPerMin: 40 },
+};
+export const qualityOf = (k) => QUALITIES[k] || QUALITIES.mid;
+
 const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -62,6 +71,7 @@ export function defaultState() {
     v: 2,
     cutout: true,
     facing: "environment",   // 조별 촬영: 카메라 담당 학생이 뒤 카메라로 찍는다
+    quality: "mid",          // 화질: low 360p / mid 720p / high 1080p
   };
 }
 
@@ -98,6 +108,7 @@ export function cleanState(raw) {
     }])),
     cutout: r.cutout !== false,
     facing: pick(r.facing, ["environment", "user"], "environment"),
+    quality: pick(r.quality, ["low", "mid", "high"], "mid"),
     v: 2,
   };
 }

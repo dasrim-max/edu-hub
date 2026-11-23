@@ -1,4 +1,4 @@
-// 무대: 배경 + 사람(카메라) + 방송 자막을 한 캔버스(1280×720)에 그린다. 녹화는 이 캔버스를 그대로 찍는다.
+// 무대: 배경 + 사람(카메라) + 방송 자막을 한 캔버스(화질에 따라 640×360~1920×1080)에 그린다. 녹화는 이 캔버스를 그대로 찍는다.
 import { W, H, rr, drawStreet, drawPhoto, drawLowerThird, drawCaption, font, fitText } from "./art.js";
 import { drawNewsroom, drawForecast, logo, liveTag } from "./broadcast.js";
 
@@ -6,17 +6,25 @@ const POS = { left: 0.27, center: 0.5, right: 0.73 };
 // 카메라 화면 높이 ÷ 영상 높이. 보통(1)은 카메라 화면이 영상 위아래에 꼭 맞고, 크게는 아래쪽이 화면 밖으로 나간다
 const SIZE = { sm: 0.8, md: 1, lg: 1.18 };
 const HEADROOM = 40;   // 머리 위 여유(카메라 화면 맨 위에 머리가 붙어 찍혀도 영상 위 끝에 닿지 않게)
-// 촬영 화면·장면 녹화 크기. 그림은 1280×720 좌표로 그리고 이 크기로 줄여 그린다(패들렛 재생 창에는 충분, 태블릿 부담은 줄어듦)
+// 미리 보기(날씨 자료·시민 인터뷰 화면) 크기. 촬영 화면·장면 녹화 크기는 화질(setHeight)을 따른다
 export const OUT_W = 960, OUT_H = 540;
 
 export class Stage {
   /** @param {HTMLCanvasElement} canvas  @param {() => object} getState  @param {{camera, cutout}} cam */
   constructor(canvas, getState, cam) {
-    this.canvas = canvas; canvas.width = OUT_W; canvas.height = OUT_H;
+    this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.getState = getState; this.cam = cam;
     this.scene = "studio"; this.photo = null; this.cache = new Map();
     this.t0 = performance.now(); this.raf = 0; this.onFrame = null;
+    this.setHeight(540);
+  }
+  /** 촬영 화면·장면 녹화 크기(세로 화소 360/720/1080, 16:9). 그림은 1280×720 좌표로 그리고 이 크기에 맞춰 그린다 */
+  setHeight(h) {
+    const w = Math.round((h * 16) / 9);
+    if (this.canvas.width === w && this.canvas.height === h) return;
+    this.canvas.width = w; this.canvas.height = h;
+    this.cache = new Map(); this.cache.scale = h / H;
   }
   start() {
     if (this.raf) return;
@@ -29,7 +37,7 @@ export class Stage {
 
   draw() {
     const st = this.getState(), ctx = this.ctx, t = (performance.now() - this.t0) / 1000;
-    ctx.setTransform(OUT_W / W, 0, 0, OUT_H / H, 0, 0);
+    ctx.setTransform(this.canvas.width / W, 0, 0, this.canvas.height / H, 0, 0);
     drawScene(ctx, this.scene, st, t, this.cache, this.photo, (c) => this.drawPerson(c, st));
   }
 

@@ -2,6 +2,7 @@
 // 합치기는 장면 영상을 차례로 틀면서 새 캔버스에 다시 녹화한다(서버 없이 기기 안에서). 그래서 영상 길이만큼 시간이 걸린다.
 import { W, H, drawTitleCard, drawEndCard } from "./art.js";
 import { begin, end, avoid, family } from "./guard.js";
+import { qualityOf } from "./data.js";
 
 const MIMES = [
   "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4",
@@ -33,13 +34,14 @@ function makeRecorder(stream, vbps, abps) {
 
 /** 장면 하나 녹화 */
 export class ClipRecorder {
-  constructor(canvas, audioTrack) { this.canvas = canvas; this.audioTrack = audioTrack; this.r = null; }
+  /** @param {number} vbps 화질에 맞춘 비트레이트 */
+  constructor(canvas, audioTrack, vbps = 3_500_000) { this.canvas = canvas; this.audioTrack = audioTrack; this.vbps = vbps; this.r = null; }
   start() {
     const vs = this.canvas.captureStream(30);
     const tracks = [...vs.getVideoTracks()];
     if (this.audioTrack && this.audioTrack.readyState === "live") tracks.push(this.audioTrack);
     this.vs = vs;
-    this.r = makeRecorder(new MediaStream(tracks), 2_500_000, 128_000);
+    this.r = makeRecorder(new MediaStream(tracks), this.vbps, 128_000);
     begin("rec", family(this.r.mime));
     this.r.rec.start(1000);
     this.t0 = performance.now();
@@ -58,10 +60,7 @@ export class ClipRecorder {
   }
 }
 
-export const QUALITY = {
-  small:  { w: 640, h: 360, vbps: 700_000,   label: "작게 (패들렛 추천)" },
-  normal: { w: 960, h: 540, vbps: 1_500_000, label: "보통 (더 선명함)" },
-};
+// 완성 영상 크기: data.js 의 QUALITIES(low 360p / mid 720p / high 1080p)
 
 /** 숨긴 동영상 요소(일부 브라우저는 화면에 붙어 있어야 그림이 잘 나와서 몸에 붙여 둔다) */
 export function hiddenVideo() {
@@ -87,12 +86,12 @@ const frame = () => new Promise((ok) => requestAnimationFrame(ok));
  * @param {HTMLCanvasElement} o.canvas  합치는 모습을 보여 줄 캔버스
  * @param {{blob:Blob,duration:number}[]} o.clips
  * @param {object} o.state  앱 상태(시작·끝 화면 글자)
- * @param {"small"|"normal"} o.quality
+ * @param {"low"|"mid"|"high"} o.quality  완성 영상 크기(360p / 720p / 1080p)
  * @param {(p:number)=>void} o.onProgress  0~1
  * @param {{cancelled:boolean}} o.signal
  */
-export async function mergeClips({ actx, canvas, clips, state, quality = "small", onProgress = () => {}, signal = { cancelled: false } }) {
-  const q = QUALITY[quality] || QUALITY.small;
+export async function mergeClips({ actx, canvas, clips, state, quality = "mid", onProgress = () => {}, signal = { cancelled: false } }) {
+  const qq = qualityOf(quality), q = { w: Math.round((qq.h * 16) / 9), h: qq.h, vbps: qq.out };
   canvas.width = q.w; canvas.height = q.h;
   const ctx = canvas.getContext("2d");
   const sx = q.w / W, sy = q.h / H;

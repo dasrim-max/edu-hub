@@ -546,9 +546,13 @@ function cached(cache, key, paint) {
   if (c) { cache.delete(key); cache.set(key, c); }
   if (!c) {
     if (cache.size >= 8) cache.delete(cache.keys().next().value);
+    // cache.scale: 화질에 맞춘 그림 크기(1080p 는 1.5배, 360p 는 0.5배). 크게 늘려 그려 흐려지지 않게
+    const s = cache.scale || 1;
     c = document.createElement("canvas");
-    c.width = W; c.height = H;
-    paint(c.getContext("2d"));
+    c.width = Math.round(W * s); c.height = Math.round(H * s);
+    const cx = c.getContext("2d");
+    cx.scale(s, s);
+    paint(cx);
     cache.set(key, c);
   }
   return c;

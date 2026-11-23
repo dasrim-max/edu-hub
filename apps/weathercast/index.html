@@ -205,6 +205,15 @@
       <div class="wc-controls">
         <label class="wc-field wc-field--cap"><span class="ss-label">자막</span>
           <input class="ss-input ss-input--lg" data-wc-caption maxlength="40" placeholder="화면 아래에 나올 글 (없어도 돼요)" autocomplete="off"></label>
+        <div class="wc-set">
+          <span class="ss-label">화질</span>
+          <div class="wc-chips wc-chips--tight" role="group" aria-label="화질">
+            <button type="button" class="wc-chip" data-wc-quality="low">낮음 360p</button>
+            <button type="button" class="wc-chip" data-wc-quality="mid">중간 720p</button>
+            <button type="button" class="wc-chip" data-wc-quality="high">높음 1080p</button>
+          </div>
+          <p class="wc-note" data-wc-quality-note hidden>높음은 성능이 좋은 기기에서 써요. 화면이 끊기면 중간이나 낮음으로 바꿔요.</p>
+        </div>
         <div class="wc-set" data-wc-facing-set>
           <span class="ss-label">카메라</span>
           <div class="wc-chips wc-chips--tight" role="group" aria-label="카메라">
@@ -239,10 +248,11 @@
       <p class="wc-lead">찍은 장면을 이어서 일기 예보 영상 하나로 만들고, 태블릿에 저장해요.</p>
       <ol class="wc-list" data-wc-cliplist></ol>
       <div class="ss-alert ss-alert--warn" data-wc-noclip hidden><p>아직 찍은 장면이 없어요. 촬영에서 장면을 먼저 찍어 주세요.</p></div>
-      <fieldset class="wc-set"><legend class="ss-label">영상 크기</legend>
-        <div class="wc-chips" role="group" aria-label="영상 크기">
-          <button type="button" class="wc-chip" data-wc-q="small">작게 (패들렛 추천)</button>
-          <button type="button" class="wc-chip" data-wc-q="normal">보통 (더 선명함)</button>
+      <fieldset class="wc-set"><legend class="ss-label">완성 영상 화질</legend>
+        <div class="wc-chips" role="group" aria-label="완성 영상 화질">
+          <button type="button" class="wc-chip" data-wc-q="low">낮음 360p (1분 약 7MB)</button>
+          <button type="button" class="wc-chip" data-wc-q="mid">중간 720p (1분 약 20MB)</button>
+          <button type="button" class="wc-chip" data-wc-q="high">높음 1080p (1분 약 40MB)</button>
         </div></fieldset>
       <button class="ss-btn ss-btn--main ss-btn--lg" type="button" data-wc-merge>영상 합치기</button>
       <div class="wc-merge" data-wc-merging hidden>

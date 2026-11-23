@@ -1,6 +1,6 @@
 // 기상캐스터 스튜디오 화면 흐름: 1 방송 준비 → 2 날씨 자료 → 3 시민 인터뷰 → 4 촬영 → 5 완성(합치기·저장).
 // 학생·교사가 입력한 글은 캔버스 그림과 textContent 로만 쓴다(innerHTML 사용 안 함).
-import { WEATHERS, STUDIOS, SCENES, MAX_CLIP_SEC, defaultState, cleanState, weatherLabel, fileName } from "./data.js";
+import { WEATHERS, STUDIOS, SCENES, MAX_CLIP_SEC, defaultState, cleanState, weatherLabel, fileName, qualityOf } from "./data.js";
 import { W, H, drawStreet, drawIconTile } from "./art.js";
 import { drawNewsroom } from "./broadcast.js";
 import { Camera, Cutout } from "./camera.js";
@@ -33,7 +33,7 @@ export async function startApp(ctx = {}) {
   let st = cleanState(draft || defaultState());
   if (!st.setup.caster && ctx.studentName) st.setup.caster = String(ctx.studentName).slice(0, 12);
   const clips = { studio: null, board: null, interview: null };
-  let photo = null, finalBlob = null, finalUrl = null, view = "setup", scene = "studio", quality = "small";
+  let photo = null, finalBlob = null, finalUrl = null, view = "setup", scene = "studio", quality = null;   // quality: 완성 영상 화질(처음에는 촬영 화질과 같게)
   let recorder = null, recTimer = 0, counting = 0, merging = null;
 
   // 이 기기에 남아 있던 장면·사진 불러오기
@@ -75,6 +75,8 @@ export async function startApp(ctx = {}) {
   }
   const stageCanvas = $("[data-wc-stage]");
   const stage = new Stage(stageCanvas, () => st, { camera, cutout });
+  const applyQuality = () => { const h = qualityOf(st.quality).h; stage.setHeight(h); cutout.maxH = h; };
+  applyQuality();
   const previewCache = new Map();
   let saveTimer = 0;
   const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveDraft(st), 300); };
@@ -259,7 +261,7 @@ export async function startApp(ctx = {}) {
     msg.hidden = true;
     begin("camera");
     try {
-      await camera.open(st.facing, scene === "interview");
+      await camera.open(st.facing, scene === "interview", qualityOf(st.quality).h);
       $("[data-wc-mic-note]").hidden = camera.hasMic;
       // 카메라가 하나뿐인 기기(컴퓨터 웹캠)는 고르기 칸을 숨긴다
       $("[data-wc-facing-set]").hidden = camera.cameraCount === 1;
@@ -322,6 +324,8 @@ export async function startApp(ctx = {}) {
     rec.classList.toggle("is-rec", !!recorder);
     $("[data-wc-play]").hidden = !clips[scene] || !!recorder || !!counting;
     $$("[data-wc-facing]").forEach((b) => { b.disabled = !!(recorder || counting); b.setAttribute("aria-pressed", String(b.dataset.wcFacing === st.facing)); });
+    $$("[data-wc-quality]").forEach((b) => { b.disabled = !!(recorder || counting); b.setAttribute("aria-pressed", String(b.dataset.wcQuality === st.quality)); });
+    $("[data-wc-quality-note]").hidden = st.quality !== "high";
     $$(".wc-step, .wc-foot button").forEach((b) => { b.disabled = !!(recorder || counting || merging); });
     if (!canRecord()) $("[data-wc-mic-note]").hidden = true;
   }
@@ -348,7 +352,7 @@ export async function startApp(ctx = {}) {
   }
   function startRec() {
     try {
-      recorder = new ClipRecorder(stageCanvas, camera.audio);
+      recorder = new ClipRecorder(stageCanvas, camera.audio, qualityOf(st.quality).clip);
       recorder.start();
     } catch (e) {
       console.warn(e); recorder = null; toast("녹화를 시작하지 못했어요. 다시 눌러 주세요."); paintShoot(); return;
@@ -410,10 +414,17 @@ export async function startApp(ctx = {}) {
     const none = !usedClips().length;
     $("[data-wc-noclip]").hidden = !none;
     $("[data-wc-merge]").disabled = none || !!merging;
-    $$("[data-wc-q]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcQ === quality)));
+    $$("[data-wc-q]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcQ === (quality || st.quality))));
     $("[data-wc-result]").hidden = !finalBlob;
   }
   $$("[data-wc-q]").forEach((b) => b.addEventListener("click", () => { quality = b.dataset.wcQ; paintFinish(); }));
+  // 촬영 화질: 촬영 화면 크기·카메라 해상도·녹화 화질이 함께 바뀐다(이미 찍은 장면은 그대로)
+  $$("[data-wc-quality]").forEach((b) => b.addEventListener("click", async () => {
+    if (recorder || counting || b.dataset.wcQuality === st.quality) return;
+    st.quality = b.dataset.wcQuality; quality = null; save();
+    applyQuality(); paintShoot();
+    if (camera.stream) await openCamera();
+  }));
 
   $("[data-wc-merge]").addEventListener("click", async () => {
     const list = usedClips();
@@ -432,7 +443,7 @@ export async function startApp(ctx = {}) {
     let lastAlive = Date.now();
     try {
       const out = await mergeClips({
-        actx, canvas: $("[data-wc-merge-canvas]"), clips: list, state: st, quality, signal: merging,
+        actx, canvas: $("[data-wc-merge-canvas]"), clips: list, state: st, quality: quality || st.quality, signal: merging,
         onProgress: (p) => {
           prog.value = p; pct.textContent = `${Math.round(p * 100)}%`;
           if (Date.now() - lastAlive > 20000) { lastAlive = Date.now(); keepAlive(); }
@@ -480,7 +491,10 @@ export async function startApp(ctx = {}) {
   $("[data-wc-reset-ok]").addEventListener("click", async () => {
     window.SSUI?.closeModal(resetModal);
     clearDraft(); await clearFiles();
-    st = defaultState();
+    // 화질·카메라 선택은 기기 설정이라 새 방송에도 그대로 둔다
+    const keep = { quality: st.quality, facing: st.facing, cutout: st.cutout };
+    st = Object.assign(defaultState(), keep);
+    quality = null;
     if (ctx.studentName) st.setup.caster = String(ctx.studentName).slice(0, 12);
     SCENE_KEYS.forEach((k) => { clips[k] = null; });
     photo = null; finalBlob = null; scene = "studio";
