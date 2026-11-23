@@ -259,7 +259,7 @@ export async function startApp(ctx = {}) {
     msg.hidden = true;
     begin("camera");
     try {
-      await camera.open(st.facing);
+      await camera.open(st.facing, scene === "interview");
       $("[data-wc-mic-note]").hidden = camera.hasMic;
       // 카메라가 하나뿐인 기기(컴퓨터 웹캠)는 고르기 칸을 숨긴다
       $("[data-wc-facing-set]").hidden = camera.cameraCount === 1;
@@ -292,7 +292,11 @@ export async function startApp(ctx = {}) {
       b.append(el("b", null, `장면 ${s.no}`), el("span", null, s.label),
         el("small", clips[s.id] ? "wc-done" : null, clips[s.id] ? `찍었어요 ${timeText(clips[s.id].duration)}` : "아직 안 찍었어요"));
       b.disabled = !!(recorder || counting);
-      b.addEventListener("click", () => { scene = s.id; paintShoot(); });
+      b.addEventListener("click", () => {
+        scene = s.id; paintShoot();
+        // 시민 인터뷰(두 사람)는 16:9, 나머지(기상캐스터 한 명)는 4:3 카메라로 다시 켠다
+        if (camera.stream && camera.wide !== (scene === "interview")) openCamera();
+      });
       return b;
     }));
     const sc = SCENES.find((s) => s.id === scene);

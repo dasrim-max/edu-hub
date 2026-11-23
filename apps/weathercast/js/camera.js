@@ -16,12 +16,14 @@ export class Camera {
   get mirrored() { return (this.actualFacing || this.facing) === "user"; }
 
   /** 카메라(+마이크)를 켠다. 마이크가 막혀도 카메라만으로 계속한다 */
-  async open(facing = this.facing) {
+  async open(facing = this.facing, wide = this.wide) {
     if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("no_media"), { kind: "no_media" });
-    this.facing = facing;
-    // 4:3(960×720): 태블릿 카메라 센서 모양 그대로 받아 위아래를 자르지 않는다(16:9로 받으면 위가 잘려 머리가 잘리기 쉬움).
-    // 1280×720 보다 처리할 화소가 25% 적어 태블릿 부담도 적다
-    const video = { facingMode: facing, width: { ideal: 960 }, height: { ideal: 720 }, aspectRatio: { ideal: 4 / 3 }, frameRate: { ideal: 30 } };
+    this.facing = facing; this.wide = !!wide;
+    // 기본 4:3(960×720): 태블릿 카메라 센서 모양 그대로 받아 위아래를 자르지 않는다(머리가 덜 잘림, 기상캐스터 한 명).
+    // wide = 16:9(960×540): 시민 인터뷰처럼 두 사람이 옆으로 나란히 설 때 가로를 화면 가득 쓴다
+    const video = this.wide
+      ? { facingMode: facing, width: { ideal: 960 }, height: { ideal: 540 }, aspectRatio: { ideal: 16 / 9 }, frameRate: { ideal: 30 } }
+      : { facingMode: facing, width: { ideal: 960 }, height: { ideal: 720 }, aspectRatio: { ideal: 4 / 3 }, frameRate: { ideal: 30 } };
     let stream;
     if (!this.audio) {
       try {
