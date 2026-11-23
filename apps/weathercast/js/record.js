@@ -1,15 +1,17 @@
 // 녹화(장면별), 합치기(장면을 이어 한 영상으로 + 크기 줄이기), 태블릿에 저장.
 // 합치기는 장면 영상을 차례로 틀면서 새 캔버스에 다시 녹화한다(서버 없이 기기 안에서). 그래서 영상 길이만큼 시간이 걸린다.
 import { W, H, drawTitleCard, drawEndCard } from "./art.js";
+import { begin, end, avoid, family } from "./guard.js";
 
 const MIMES = [
   "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4",
   "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm",
 ];
-/** 이 기기가 만들 수 있는 영상 형식(mp4 우선: 갤러리·패들렛에 잘 올라감) */
+/** 이 기기가 만들 수 있는 영상 형식(mp4 우선: 갤러리·패들렛에 잘 올라감). 지난번에 브라우저가 멈춘 형식은 건너뛴다 */
 export function pickMime() {
   if (typeof MediaRecorder === "undefined") return "";
-  return MIMES.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch { return false; } }) || "";
+  const skip = avoid().formats || [];
+  return MIMES.find((m) => { try { return !skip.includes(family(m)) && MediaRecorder.isTypeSupported(m); } catch { return false; } }) || "";
 }
 export const canRecord = () => typeof MediaRecorder !== "undefined" && typeof HTMLCanvasElement.prototype.captureStream === "function";
 export const extOf = (mime) => (/mp4/.test(mime) ? "mp4" : "webm");
@@ -26,7 +28,7 @@ function makeRecorder(stream, vbps, abps) {
     rec.onstop = () => ok(new Blob(chunks, { type: (rec.mimeType || mime || "video/webm").split(";")[0] }));
     rec.onerror = (e) => fail(e.error || new Error("record_error"));
   });
-  return { rec, done };
+  return { rec, done, mime: mime || rec.mimeType || "" };
 }
 
 /** 장면 하나 녹화 */
@@ -38,13 +40,16 @@ export class ClipRecorder {
     if (this.audioTrack && this.audioTrack.readyState === "live") tracks.push(this.audioTrack);
     this.vs = vs;
     this.r = makeRecorder(new MediaStream(tracks), 4_000_000, 128_000);
+    begin("rec", family(this.r.mime));
     this.r.rec.start(1000);
     this.t0 = performance.now();
+    this.okTimer = setTimeout(() => end("rec"), 5000);   // 5초 동안 잘 찍히면 안전한 형식
   }
   get seconds() { return this.r ? (performance.now() - this.t0) / 1000 : 0; }
   async stop() {
     if (!this.r) return null;
     const duration = this.seconds;
+    clearTimeout(this.okTimer); end("rec");
     if (this.r.rec.state !== "inactive") this.r.rec.stop();
     const blob = await this.r.done;
     this.vs.getVideoTracks().forEach((t) => t.stop());
@@ -104,7 +109,7 @@ export async function mergeClips({ actx, canvas, clips, state, quality = "small"
   let doneSec = 0;
 
   const vs = canvas.captureStream(30);
-  const { rec, done } = makeRecorder(new MediaStream([...vs.getVideoTracks(), ...dest.stream.getAudioTracks()]), q.vbps, 96_000);
+  const { rec, done, mime } = makeRecorder(new MediaStream([...vs.getVideoTracks(), ...dest.stream.getAudioTracks()]), q.vbps, 96_000);
   const card = async (draw, sec) => {
     const t0 = performance.now();
     for (;;) {
@@ -120,6 +125,7 @@ export async function mergeClips({ actx, canvas, clips, state, quality = "small"
 
   // 첫 그림을 그려 두고 녹화 시작
   ctx.save(); ctx.scale(sx, sy); drawTitleCard(ctx, state, 0, 0); ctx.restore();
+  begin("merge", family(mime));
   rec.start(1000);
   try {
     await card(drawTitleCard, TITLE);
@@ -159,6 +165,7 @@ export async function mergeClips({ actx, canvas, clips, state, quality = "small"
     if (!signal.cancelled) await card(drawEndCard, END);
   } finally {
     if (rec.state !== "inactive") rec.stop();
+    end("merge");
   }
   const blob = await done;
   vs.getVideoTracks().forEach((t) => t.stop());

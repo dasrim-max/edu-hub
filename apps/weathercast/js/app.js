@@ -6,6 +6,7 @@ import { Camera, Cutout } from "./camera.js";
 import { Stage, drawScene } from "./stage.js";
 import { ClipRecorder, mergeClips, canRecord, extOf, canShareFile, shareFile, downloadFile, sizeText, timeText } from "./record.js";
 import { loadDraft, saveDraft, clearDraft, putFile, getFile, clearFiles } from "./store.js";
+import { begin, end, leftovers, avoid, addAvoid, clearAvoid } from "./guard.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -42,20 +43,33 @@ export async function startApp(ctx = {}) {
   try { await Promise.race([Promise.all([document.fonts.load('900 40px "CookieRun"'), document.fonts.load('700 30px "CookieRun"')]), new Promise((ok) => setTimeout(ok, 2500))]); } catch { /* 글꼴이 없어도 그린다 */ }
 
   const camera = new Camera(), cutout = new Cutout();
-  // 배경 지우기 중에 탭이 강제로 꺼진 적이 있으면(표시가 남아 있으면) 이번에는 꺼 두고 시작한다
-  const RUN_KEY = "weathercast:cutout-run";
-  const mark = (on) => { try { if (on) localStorage.setItem(RUN_KEY, "1"); else localStorage.removeItem(RUN_KEY); } catch { /* 무시 */ } };
-  let crashedBefore = false;
-  try { crashedBefore = localStorage.getItem(RUN_KEY) === "1"; } catch { /* 무시 */ }
-  if (crashedBefore) { st.cutout = false; mark(false); }
+  // 지난번에 브라우저가 탭을 강제로 끈 단계가 있으면 알려 주고, 그 단계를 피한다(guard.js)
+  const left = leftovers();
+  const crash = [];
+  if (left.rec || left.merge) {
+    const f = left.rec || left.merge;
+    addAvoid({ format: f });
+    crash.push(`지난번에 ${left.rec ? "녹화" : "영상 합치기"} 중 브라우저가 멈췄어요(${f} 형식). 이번에는 다른 영상 형식으로 녹화해요.`);
+  }
+  if (left.cutout) { addAvoid({ cutout: true }); crash.push("지난번에 배경 지우기 중 브라우저가 멈췄어요. 배경 지우기를 꺼 두었어요. 촬영 화면에서 다시 켤 수 있어요."); }
+  if (left.camera && !left.cutout) crash.push("지난번에 카메라를 켜다가 브라우저가 멈췄어요. 카메라를 쓰는 다른 프로그램을 닫고 다시 해 주세요.");
+  if (left.shoot && !left.cutout && !left.camera && !left.rec) crash.push("지난번에 촬영 화면에서 브라우저가 멈췄어요.");
+  if (avoid().cutout) st.cutout = false;
+  if (crash.length) {
+    const box = $("[data-wc-crash]");
+    $("[data-wc-crash-text]").textContent = crash.join(" ");
+    box.hidden = false;
+  }
+  $("[data-wc-crash-close]").addEventListener("click", () => { $("[data-wc-crash]").hidden = true; });
+  $("[data-wc-crash-reset]").addEventListener("click", () => { clearAvoid(); st.cutout = true; save(); $("[data-wc-crash]").hidden = true; toast("처음 설정으로 되돌렸어요."); paintShoot(); });
   let okTimer = 0;
   function startCutout() {
-    mark(true);
+    begin("cutout");
     cutout.load().then(() => {
       paintShoot();
-      if (cutout.state !== "ready") { mark(false); return; }
+      if (cutout.state !== "ready") { end("cutout"); return; }
       clearTimeout(okTimer);
-      okTimer = setTimeout(() => mark(false), 10000);   // 10초 동안 잘 돌면 안전한 기기로 본다
+      okTimer = setTimeout(() => end("cutout"), 10000);   // 10초 동안 잘 돌면 안전한 기기로 본다
     });
   }
   const stageCanvas = $("[data-wc-stage]");
@@ -213,20 +227,23 @@ export async function startApp(ctx = {}) {
   /* ───── 촬영 ───── */
   const sceneList = () => SCENES.filter((s) => s.id !== "interview" || st.interview.on);
   const sceneBox = $("[data-wc-scenes]");
+  let shootTimer = 0;
   async function enterShoot() {
     if (!sceneList().some((s) => s.id === scene)) scene = "studio";
     paintShoot();
-    if (crashedBefore) { crashedBefore = false; toast("지난번에 배경 지우기 중 브라우저가 멈춰서 꺼 두었어요. 켜려면 '배경 지우기'를 눌러요."); }
+    begin("shoot"); clearTimeout(shootTimer); shootTimer = setTimeout(() => end("shoot"), 15000);
     if (st.cutout && cutout.state === "off") startCutout();
     if (!camera.stream) await openCamera();
   }
   function leaveShoot() {
-    if (cutout.state === "loading") mark(false);
+    if (cutout.state === "loading") end("cutout");
+    clearTimeout(shootTimer); end("shoot");
     if (camera.stream && !recorder) camera.close();
   }
   async function openCamera(facing) {
     const msg = $("[data-wc-cam-msg]");
     msg.hidden = true;
+    begin("camera");
     try {
       await camera.open(facing);
       $("[data-wc-mic-note]").hidden = camera.hasMic;
@@ -234,6 +251,7 @@ export async function startApp(ctx = {}) {
       $("[data-wc-cam-text]").textContent = CAM_ERR[e.kind] || CAM_ERR.other;
       msg.hidden = false;
     }
+    end("camera");
     paintShoot();
   }
   $("[data-wc-cam-retry]").addEventListener("click", () => openCamera());

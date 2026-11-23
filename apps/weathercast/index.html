@@ -53,6 +53,14 @@
       <button class="ss-btn ss-btn--main ss-btn--lg wc-fatal__btn" type="button" data-wc-reload>다시 시도</button>
     </section>
 
+    <div class="ss-alert ss-alert--warn wc-crash" role="alert" data-wc-crash hidden>
+      <p data-wc-crash-text></p>
+      <div class="wc-crash__btns">
+        <button class="ss-btn ss-btn--ghost" type="button" data-wc-crash-reset>처음 설정으로 되돌리기</button>
+        <button class="ss-btn" type="button" data-wc-crash-close>닫기</button>
+      </div>
+    </div>
+
     <nav class="wc-steps" data-wc-steps hidden aria-label="만드는 순서">
       <button type="button" class="wc-step" data-go="setup"><b>1</b><span>방송 준비</span></button>
       <button type="button" class="wc-step" data-go="forecast"><b>2</b><span>날씨 자료</span></button>
