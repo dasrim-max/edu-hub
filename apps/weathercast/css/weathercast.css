@@ -4,9 +4,10 @@
    학생이 쓰는 화면이라 글자 20px 이상, 누르는 곳 52px 이상.
    영상 속 배경 그림의 색은 js/art.js(꾸미기 전용)에 있다.
    ========================================================================== */
-.wc { font-size: 20px; }
-.wc-main { flex: 1; width: 100%; max-width: 1240px; margin: 0 auto;
-  padding: 16px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); }
+/* 위쪽(앱 이름 줄 + 단계 메뉴)은 고정하고 아래 내용 칸(.wc-main)만 스크롤한다 */
+.wc { font-size: 20px; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.wc-main { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; width: 100%;
+  padding: 12px max(16px, calc((100% - 1240px) / 2)) 40px; }
 .wc .ss-label { font-size: 20px; color: inherit; }
 .wc .ss-input--lg, .wc .ss-select--lg { width: 100%; min-height: 56px; font-size: 20px; }
 .wc .ss-btn { min-height: 52px; font-size: 20px; padding: 0 22px; }
@@ -27,8 +28,9 @@
 .wc-crash__btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 
 /* 만드는 순서 */
-.wc-steps { display: flex; gap: 8px; margin: 0 0 20px; overflow-x: auto; scrollbar-width: none; }
-.wc-step { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 14px;
+.wc-steps { flex: none; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  padding: 8px max(16px, calc((100% - 1240px) / 2)); border-bottom: 1px solid var(--as-bd); background: var(--as-bg); }
+.wc-step { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 14px;
   border: var(--as-bw) solid var(--as-bd); border-radius: 980px; background: var(--as-card); color: var(--as-ink);
   font: 700 20px var(--as-fh); cursor: pointer; }
 .wc-step b { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--as-acc2); color: var(--as-on2); font-size: 17px; }
@@ -92,22 +94,23 @@
 .wc-hidden-media { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; z-index: -1; }
 
 /* 촬영 */
-.wc-view--shoot { grid-template-columns: minmax(0, 1fr) 340px; grid-template-areas: "scenes scenes" "stage rec" "stage side" "hint side" "foot foot"; grid-template-rows: auto auto 1fr auto auto; column-gap: 18px; row-gap: 14px; }
+.wc-view--shoot { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "scenes scenes" "stage rec" "stage side" "hint side" "foot foot"; grid-template-rows: auto auto 1fr auto auto; column-gap: 16px; row-gap: 10px; }
 .wc-view--shoot[hidden] { display: none; }
+/* 장면 단추: "장면 1 스튜디오 · 상태" 한 줄 */
 .wc-scenes { grid-area: scenes; display: flex; gap: 8px; overflow-x: auto; }
-.wc-scene { flex: 1 0 auto; display: grid; gap: 2px; justify-items: center; min-height: 72px; padding: 8px 16px;
+.wc-scene { flex: 1 0 auto; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 8px; min-height: 48px; padding: 6px 14px;
   border: var(--as-bw) solid var(--as-bd); border-radius: var(--as-rad); background: var(--as-card); color: var(--as-ink);
   font: 700 20px var(--as-fh); cursor: pointer; }
-.wc-scene b { font-size: 16px; opacity: .8; }
-.wc-scene small { font: 400 16px var(--as-ff); opacity: .8; }
+.wc-scene b { font-size: 20px; }
+.wc-scene small { font: 400 15px var(--as-ff); opacity: .85; }
 .wc-scene .wc-done { opacity: 1; font-weight: 700; }
 .wc-scene[aria-selected="true"] { background: var(--as-acc); color: var(--as-on-acc); border-color: var(--as-acc); }
 .wc-scene:disabled { cursor: not-allowed; }
 .wc-scene:disabled:not([aria-selected="true"]) { opacity: .5; }
 .wc-stage .wc-stage__warn { position: absolute; left: 12px; right: 12px; top: 12px; margin: 0; background: var(--as-card); color: var(--as-ink); box-shadow: var(--as-sh); }
 .wc-stage__warn[hidden] { display: none; }
-.wc-stage { grid-area: stage; position: relative; justify-self: center; width: 100%; max-width: calc((100dvh - 150px) * 16 / 9); }
-/* 휴대폰 가로처럼 화면이 낮으면 촬영 화면을 화면 높이에 맞춰 줄여, 바로 아래 녹화 단추가 스크롤 없이 보이게 한다 */
+/* 촬영 화면은 화면 높이에 맞춰(위쪽 메뉴·장면 단추를 뺀 높이) 스크롤 없이 다 보이게 */
+.wc-stage { grid-area: stage; position: relative; justify-self: center; width: 100%; max-width: calc((100dvh - 225px) * 16 / 9); }
 .wc-stage__top { position: absolute; right: 12px; bottom: 12px; justify-content: flex-end; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
 .wc-stage__msg { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px;
   background: var(--as-card); border-radius: var(--as-rad); text-align: center; }
@@ -116,12 +119,20 @@
   border-radius: 50%; background: var(--as-acc); color: var(--as-on-acc); font: 900 110px/1 var(--as-fh); box-shadow: var(--as-sh); pointer-events: none; }
 .wc-count[hidden] { display: none; }
 .wc-hint { grid-area: hint; }
-.wc-controls { grid-area: side; display: grid; gap: 16px; align-content: start; }
-.wc-tools { display: flex; flex-wrap: wrap; gap: 10px; }
-.wc-recrow { grid-area: rec; display: flex; flex-wrap: wrap; gap: 10px; align-self: start; }
-.wc-recrow > * { flex: 1 1 160px; }
-.wc-recrow > .wc-rec { flex: 2 1 220px; }
-.wc .wc-rec { min-height: 72px; font-size: 26px; width: 100%; }
+/* 녹화 설정: 한 줄에 이름 + 작은 단추 */
+.wc-controls { grid-area: side; display: grid; gap: 6px; align-content: start; }
+.wc-row { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 8px; }
+.wc-row[hidden] { display: none; }
+.wc-row__k { font: 700 16px var(--as-fh); }
+.wc .wc-row__input { width: 100%; min-height: 40px; font-size: 16px; padding: 0 12px; }
+.wc-mini { display: flex; gap: 4px; }
+.wc-mini .wc-chip { flex: 1 1 0; min-height: 40px; padding: 0 8px; font-size: 16px; white-space: nowrap; }
+.wc .wc-note--sm { font-size: 15px; }
+.wc-recrow { grid-area: rec; display: flex; flex-wrap: wrap; gap: 8px; align-self: start; }
+.wc-recrow > * { flex: 1 1 140px; }
+.wc-recrow > .wc-rec { flex: 2 1 200px; }
+.wc .wc-rec { min-height: 56px; font-size: 24px; width: 100%; }
+.wc .wc-recrow .ss-btn:not(.wc-rec) { min-height: 56px; font-size: 18px; }
 .wc-rec.is-rec { animation: wc-pulse 1.2s ease-in-out infinite; }
 @keyframes wc-pulse { 50% { filter: brightness(.85); } }
 .wc-view--shoot .wc-foot { grid-area: foot; }
@@ -168,7 +179,12 @@
 /* 휴대폰 가로(화면이 낮음): 촬영 화면 바로 오른쪽에 녹화 단추 */
 @media (max-height: 520px) and (min-width: 560px) {
   .wc-view--shoot { grid-template-columns: minmax(0, 1fr) 200px; grid-template-areas: "scenes scenes" "stage rec" "hint side" "foot foot"; grid-template-rows: none; }
-  .wc-stage { max-width: calc((100dvh - 24px) * 16 / 9); }
+  .wc-stage { max-width: calc((100dvh - 118px) * 16 / 9); }
+  /* 휴대폰 가로는 화면이 아주 낮아서 앱 이름 줄을 숨기고 단계 메뉴·장면 단추를 낮게(단계 메뉴는 그대로 고정) */
+  .wc .ss-appbar { display: none; }
+  .wc-steps { padding-top: 4px; padding-bottom: 4px; }
+  .wc-step, .wc-scene { min-height: 40px; }
+  .wc-main { padding-top: 6px; }
   .wc-recrow { flex-direction: column; }
   .wc-recrow > *, .wc-recrow > .wc-rec { flex: 0 0 auto; }
   .wc-count { width: 110px; height: 110px; font-size: 64px; }

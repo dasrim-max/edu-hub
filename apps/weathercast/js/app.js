@@ -206,7 +206,7 @@ export async function startApp(ctx = {}) {
     $$(".wc-step").forEach((b) => { if (b.dataset.go === v) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
     if (v === "shoot") enterShoot(); else leaveShoot();
     if (v === "finish") paintFinish();
-    window.scrollTo({ top: 0 });
+    $(".wc-main").scrollTo({ top: 0 });   // 위쪽 메뉴는 고정, 내용 칸만 맨 위로
     $(`[data-view="${v}"] .wc-title`)?.focus?.();
   }
 
@@ -291,7 +291,8 @@ export async function startApp(ctx = {}) {
     sceneBox.replaceChildren(...sceneList().map((s) => {
       const b = el("button", "wc-scene"); b.type = "button"; b.setAttribute("role", "tab");
       b.setAttribute("aria-selected", String(s.id === scene));
-      b.append(el("b", null, `장면 ${s.no}`), el("span", null, s.label),
+      // 한 줄: "장면 1 스튜디오" + 찍은 상태(높이를 줄여 촬영 화면이 스크롤 없이 보이게)
+      b.append(el("b", null, `장면 ${s.no}`), el("span", null, ` ${s.label}`),
         el("small", clips[s.id] ? "wc-done" : null, clips[s.id] ? `찍었어요 ${timeText(clips[s.id].duration)}` : "아직 안 찍었어요"));
       b.disabled = !!(recorder || counting);
       b.addEventListener("click", () => {

@@ -34,6 +34,15 @@
     <button class="ss-appbtn" type="button" data-wc-qr hidden>태블릿으로 열기 (QR)</button>
   </header>
 
+  <!-- 위쪽 메뉴(앱 이름 줄 + 단계)는 고정, 아래 내용만 스크롤 -->
+  <nav class="wc-steps" data-wc-steps hidden aria-label="만드는 순서">
+    <button type="button" class="wc-step" data-go="setup"><b>1</b><span>방송 준비</span></button>
+    <button type="button" class="wc-step" data-go="forecast"><b>2</b><span>날씨 자료</span></button>
+    <button type="button" class="wc-step" data-go="interview"><b>3</b><span>시민 인터뷰</span></button>
+    <button type="button" class="wc-step" data-go="shoot"><b>4</b><span>촬영</span></button>
+    <button type="button" class="wc-step" data-go="finish"><b>5</b><span>완성</span></button>
+  </nav>
+
   <main class="wc-main" data-wc-app aria-live="polite">
 
     <!-- 불러오는 중 -->
@@ -61,13 +70,6 @@
       </div>
     </div>
 
-    <nav class="wc-steps" data-wc-steps hidden aria-label="만드는 순서">
-      <button type="button" class="wc-step" data-go="setup"><b>1</b><span>방송 준비</span></button>
-      <button type="button" class="wc-step" data-go="forecast"><b>2</b><span>날씨 자료</span></button>
-      <button type="button" class="wc-step" data-go="interview"><b>3</b><span>시민 인터뷰</span></button>
-      <button type="button" class="wc-step" data-go="shoot"><b>4</b><span>촬영</span></button>
-      <button type="button" class="wc-step" data-go="finish"><b>5</b><span>완성</span></button>
-    </nav>
 
     <!-- 1. 방송 준비 -->
     <section class="wc-view" data-view="setup" hidden>
@@ -202,39 +204,39 @@
         <button type="button" class="ss-btn" data-wc-play hidden>찍은 장면 보기</button>
       </div>
       <p class="wc-hint" data-wc-scene-hint></p>
+      <!-- 녹화 설정: 이름 + 작은 단추를 한 줄씩(촬영 화면 높이 안에 다 들어가게) -->
       <div class="wc-controls">
-        <label class="wc-field wc-field--cap"><span class="ss-label">자막</span>
-          <input class="ss-input ss-input--lg" data-wc-caption maxlength="40" placeholder="화면 아래에 나올 글 (없어도 돼요)" autocomplete="off"></label>
-        <div class="wc-set">
-          <span class="ss-label">화질</span>
-          <div class="wc-chips wc-chips--tight" role="group" aria-label="화질">
-            <button type="button" class="wc-chip" data-wc-quality="low">낮음 360p</button>
-            <button type="button" class="wc-chip" data-wc-quality="mid">중간 720p</button>
-            <button type="button" class="wc-chip" data-wc-quality="high">높음 1080p</button>
-          </div>
-          <p class="wc-note" data-wc-quality-note hidden>높음은 성능이 좋은 기기에서 써요. 화면이 끊기면 중간이나 낮음으로 바꿔요.</p>
-        </div>
-        <div class="wc-set" data-wc-facing-set>
-          <span class="ss-label">카메라</span>
-          <div class="wc-chips wc-chips--tight" role="group" aria-label="카메라">
-            <button type="button" class="wc-chip" data-wc-facing="environment">뒤 카메라</button>
-            <button type="button" class="wc-chip" data-wc-facing="user">앞 카메라(셀카)</button>
-          </div>
-        </div>
-        <div class="wc-tools">
-          <div class="wc-chips wc-chips--tight" role="group" aria-label="서 있는 곳">
+        <label class="wc-row"><span class="wc-row__k">자막</span>
+          <input class="ss-input wc-row__input" data-wc-caption maxlength="40" placeholder="화면 아래 글 (없어도 돼요)" autocomplete="off"></label>
+        <div class="wc-row"><span class="wc-row__k">화질</span>
+          <div class="wc-mini" role="group" aria-label="화질">
+            <button type="button" class="wc-chip" data-wc-quality="low">낮음</button>
+            <button type="button" class="wc-chip" data-wc-quality="mid">중간</button>
+            <button type="button" class="wc-chip" data-wc-quality="high">높음</button>
+          </div></div>
+        <p class="wc-note wc-note--sm" data-wc-quality-note hidden>높음은 성능 좋은 기기에서 써요. 끊기면 중간·낮음으로.</p>
+        <div class="wc-row" data-wc-facing-set><span class="wc-row__k">카메라</span>
+          <div class="wc-mini" role="group" aria-label="카메라">
+            <button type="button" class="wc-chip" data-wc-facing="environment">뒤</button>
+            <button type="button" class="wc-chip" data-wc-facing="user">앞(셀카)</button>
+          </div></div>
+        <div class="wc-row"><span class="wc-row__k">위치</span>
+          <div class="wc-mini" role="group" aria-label="서 있는 곳">
             <button type="button" class="wc-chip" data-wc-pos="left">왼쪽</button>
             <button type="button" class="wc-chip" data-wc-pos="center">가운데</button>
             <button type="button" class="wc-chip" data-wc-pos="right">오른쪽</button>
-          </div>
-          <div class="wc-chips wc-chips--tight" role="group" aria-label="크기">
+          </div></div>
+        <div class="wc-row"><span class="wc-row__k">크기</span>
+          <div class="wc-mini" role="group" aria-label="크기">
             <button type="button" class="wc-chip" data-wc-size="sm">작게</button>
             <button type="button" class="wc-chip" data-wc-size="md">보통</button>
             <button type="button" class="wc-chip" data-wc-size="lg">크게</button>
-          </div>
-          <button type="button" class="wc-chip" data-wc-cut aria-pressed="true">배경 지우기</button>
-        </div>
-        <p class="wc-note" data-wc-mic-note hidden>마이크가 꺼져 있어 소리 없이 찍혀요. 브라우저에서 마이크를 허용하면 소리도 함께 찍혀요.</p>
+          </div></div>
+        <div class="wc-row"><span class="wc-row__k">배경</span>
+          <div class="wc-mini">
+            <button type="button" class="wc-chip" data-wc-cut aria-pressed="true">배경 지우기</button>
+          </div></div>
+        <p class="wc-note wc-note--sm" data-wc-mic-note hidden>마이크가 꺼져 있어 소리 없이 찍혀요. 브라우저에서 마이크를 허용하면 소리도 함께 찍혀요.</p>
       </div>
       <div class="wc-foot">
         <button class="ss-btn wc-prev" type="button" data-go="interview">이전</button>
