@@ -1,0 +1,459 @@
+// 기상캐스터 스튜디오 화면 흐름: 1 방송 준비 → 2 날씨 자료 → 3 시민 인터뷰 → 4 촬영 → 5 완성(합치기·저장).
+// 학생·교사가 입력한 글은 캔버스 그림과 textContent 로만 쓴다(innerHTML 사용 안 함).
+import { WEATHERS, STUDIOS, SCENES, MAX_CLIP_SEC, defaultState, cleanState, weatherLabel, fileName } from "./data.js";
+import { W, H, drawStudio, drawStreet, drawIconTile } from "./art.js";
+import { Camera, Cutout } from "./camera.js";
+import { Stage, drawScene } from "./stage.js";
+import { ClipRecorder, mergeClips, canRecord, extOf, canShareFile, shareFile, downloadFile, sizeText, timeText } from "./record.js";
+import { loadDraft, saveDraft, clearDraft, putFile, getFile, clearFiles } from "./store.js";
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const toast = (msg) => window.SSUI?.toast?.(msg, { timeout: 3500 });
+const VIEWS = ["setup", "forecast", "interview", "shoot", "finish"];
+const EFFECTS = ["none", "rain", "heavy", "storm", "snow", "fog", "dust", "wind", "hot", "cold"];
+const SCENE_KEYS = ["studio", "board", "interview"];
+
+const getPath = (o, p) => p.split(".").reduce((a, k) => a?.[k], o);
+const setPath = (o, p, v) => { const ks = p.split("."); const last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; };
+
+/**
+ * @param {object} ctx
+ * @param {"teacher"|"student"} ctx.role
+ * @param {() => void} [ctx.invite]     교사: 학생 초대 창
+ * @param {() => void} [ctx.keepAlive]  녹화·합치기 중 자동 로그아웃 미루기
+ * @param {string} [ctx.studentName]
+ */
+export async function startApp(ctx = {}) {
+  const keepAlive = () => { try { ctx.keepAlive?.(); } catch { /* 무시 */ } };
+  const draft = loadDraft();
+  let st = cleanState(draft || defaultState());
+  if (!st.setup.caster && ctx.studentName) st.setup.caster = String(ctx.studentName).slice(0, 12);
+  const clips = { studio: null, board: null, interview: null };
+  let photo = null, finalBlob = null, finalUrl = null, view = "setup", scene = "studio", quality = "small";
+  let recorder = null, recTimer = 0, counting = 0, merging = null;
+
+  // 이 기기에 남아 있던 장면·사진 불러오기
+  await Promise.all(SCENE_KEYS.map(async (k) => { const c = await getFile(`clip:${k}`); if (c?.blob) clips[k] = c; }));
+  const savedPhoto = await getFile("photo");
+  if (savedPhoto instanceof Blob) photo = await loadImage(savedPhoto).catch(() => null);
+
+  try { await Promise.race([Promise.all([document.fonts.load('900 40px "CookieRun"'), document.fonts.load('700 30px "CookieRun"')]), new Promise((ok) => setTimeout(ok, 2500))]); } catch { /* 글꼴이 없어도 그린다 */ }
+
+  const camera = new Camera(), cutout = new Cutout();
+  const stageCanvas = $("[data-wc-stage]");
+  const stage = new Stage(stageCanvas, () => st, { camera, cutout });
+  const previewCache = new Map();
+  let saveTimer = 0;
+  const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveDraft(st), 300); };
+
+  if (ctx.role === "teacher" && ctx.invite) { const b = $("[data-wc-invite]"); b.hidden = false; b.addEventListener("click", () => ctx.invite()); }
+  $("[data-wc-resume]").hidden = !(draft || Object.values(clips).some(Boolean));
+
+  /* ───── 입력 칸 ───── */
+  function fillInputs() {
+    $$("[data-f]").forEach((inp) => { inp.value = getPath(st, inp.dataset.f) ?? ""; });
+    paintChoices();
+  }
+  $$("[data-f]").forEach((inp) => {
+    inp.addEventListener("input", () => { setPath(st, inp.dataset.f, inp.value); save(); });
+    inp.addEventListener("change", () => {
+      st = cleanState(st);
+      inp.value = getPath(st, inp.dataset.f) ?? "";
+      if (inp.dataset.f === "forecast.weather") paintChoices();
+      save();
+    });
+  });
+
+  // 날씨 고르기(그림 단추)
+  const weatherBox = $("[data-wc-weather]");
+  for (const w of WEATHERS) {
+    const b = el("button", "wc-chip wc-chip--icon"); b.type = "button"; b.dataset.v = w.id;
+    b.append(iconCanvas(w.id), el("span", null, w.label));
+    b.addEventListener("click", () => { st.forecast.weather = w.id; paintChoices(); save(); });
+    weatherBox.append(b);
+  }
+  const tsel = $("[data-wc-weather-select]");
+  for (const w of WEATHERS) { const o = el("option", null, w.label); o.value = w.id; tsel.append(o); }
+
+  // 글자 고르기(미세먼지·바람)
+  $$("[data-wc-choice]").forEach((box) => {
+    for (const v of box.dataset.list.split(",")) {
+      const b = el("button", "wc-chip", v); b.type = "button"; b.dataset.v = v;
+      b.addEventListener("click", () => { setPath(st, box.dataset.wcChoice, v); paintChoices(); save(); });
+      box.append(b);
+    }
+  });
+
+  // 스튜디오 5가지
+  const studioBox = $("[data-wc-studios]");
+  for (const s of STUDIOS) {
+    const b = el("button", "wc-card"); b.type = "button"; b.dataset.v = String(s.id);
+    const c = el("canvas", "wc-card__shot"); c.width = 384; c.height = 216;
+    const cx = c.getContext("2d"); cx.scale(384 / W, 216 / H); drawStudio(cx, s.id, st.forecast, 0, new Map());
+    b.append(c, el("span", "wc-card__name", s.label));
+    b.addEventListener("click", () => { st.setup.studio = s.id; paintChoices(); save(); });
+    studioBox.append(b);
+  }
+
+  // 거리 배경: 오늘 날씨대로 + 13가지
+  let autoThumb = null, autoFor = "";
+  const paintStreetThumb = (c, id) => { const cx = c.getContext("2d"); cx.setTransform(192 / W, 0, 0, 108 / H, 0, 0); drawStreet(cx, id, 0, new Map()); };
+  const streetBox = $("[data-wc-street]");
+  for (const id of ["auto", ...WEATHERS.map((w) => w.id)]) {
+    const b = el("button", "wc-card wc-card--sm"); b.type = "button"; b.dataset.v = id;
+    const c = el("canvas", "wc-card__shot"); c.width = 192; c.height = 108;
+    if (id !== "auto") paintStreetThumb(c, id);
+    else autoThumb = c;
+    b.append(c, el("span", "wc-card__name", id === "auto" ? "오늘 날씨대로" : weatherLabel(id)));
+    b.addEventListener("click", () => { st.interview.bg = id; paintChoices(); save(); });
+    streetBox.append(b);
+  }
+
+  // 사진 위 효과
+  const effBox = $("[data-wc-effect]");
+  for (const id of EFFECTS) {
+    const b = el("button", "wc-chip", id === "none" ? "없음" : weatherLabel(id)); b.type = "button"; b.dataset.v = id;
+    b.addEventListener("click", () => { st.interview.effect = id; paintChoices(); save(); });
+    effBox.append(b);
+  }
+
+  // 내 사진
+  $("[data-wc-photo]").addEventListener("change", async (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    if (!/^image\//.test(f.type)) { toast("사진 파일만 고를 수 있어요."); return; }
+    try {
+      const small = await shrinkImage(f);
+      photo = await loadImage(small);
+      await putFile("photo", small);
+      st.interview.bg = "photo"; paintChoices(); save();
+      toast("사진을 배경으로 넣었어요.");
+    } catch { toast("사진을 열지 못했어요. 다른 사진을 골라 주세요."); }
+  });
+
+  // 인터뷰 넣기/빼기
+  $$("[data-wc-iv]").forEach((b) => b.addEventListener("click", () => {
+    st.interview.on = b.dataset.wcIv === "on";
+    if (!st.interview.on && scene === "interview") scene = "studio";
+    paintChoices(); save();
+  }));
+
+  function paintChoices() {
+    const press = (box, v) => $$("[data-v]", box).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(v))));
+    press(weatherBox, st.forecast.weather);
+    $$("[data-wc-choice]").forEach((box) => press(box, getPath(st, box.dataset.wcChoice)));
+    press(studioBox, st.setup.studio);
+    press(streetBox, st.interview.bg === "photo" ? "" : st.interview.bg);
+    press(effBox, st.interview.effect);
+    if (autoThumb && autoFor !== st.forecast.weather) { autoFor = st.forecast.weather; paintStreetThumb(autoThumb, autoFor); }
+    tsel.value = st.forecast.tweather;
+    $$("[data-wc-iv]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.wcIv === "on") === st.interview.on)));
+    $("[data-wc-iv-body]").hidden = !st.interview.on;
+    const usePhoto = st.interview.bg === "photo" && photo;
+    $("[data-wc-effect-set]").hidden = !usePhoto;
+    $("[data-wc-photo-name]").textContent = usePhoto ? "내 사진을 배경으로 쓰는 중이에요. 다른 사진을 고르거나 위에서 거리 배경을 눌러 바꿀 수 있어요." : "태블릿에 저장한 거리 사진을 배경으로 쓸 수 있어요.";
+    paintShoot();
+  }
+
+  /* ───── 화면 이동 ───── */
+  $$("[data-go]").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
+  function go(v) {
+    if (recorder || counting || merging) return;
+    if (!VIEWS.includes(v)) return;
+    view = v;
+    $$(".wc-view").forEach((s) => { s.hidden = s.dataset.view !== v; });
+    $("[data-wc-steps]").hidden = false;
+    $$(".wc-step").forEach((b) => { if (b.dataset.go === v) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+    if (v === "shoot") enterShoot(); else leaveShoot();
+    if (v === "finish") paintFinish();
+    window.scrollTo({ top: 0 });
+    $(`[data-view="${v}"] .wc-title`)?.focus?.();
+  }
+
+  /* ───── 미리 보기·무대 그리기(한 번에 한 화면만) ───── */
+  const t0 = performance.now();
+  const noPerson = () => {};
+  function loop() {
+    requestAnimationFrame(loop);
+    if (document.hidden && !recorder) return;
+    const t = (performance.now() - t0) / 1000;
+    if (view === "forecast") paintPreview($('[data-wc-preview="board"]'), "board", t);
+    else if (view === "interview" && st.interview.on) paintPreview($('[data-wc-preview="interview"]'), "interview", t);
+    else if (view === "shoot") { stage.scene = scene; stage.draw(); }
+  }
+  function paintPreview(c, sc, t) {
+    if (c.width !== W) { c.width = W; c.height = H; }
+    drawScene(c.getContext("2d"), sc, st, t, previewCache, photo, noPerson);
+  }
+  requestAnimationFrame(loop);
+
+  /* ───── 촬영 ───── */
+  const sceneList = () => SCENES.filter((s) => s.id !== "interview" || st.interview.on);
+  const sceneBox = $("[data-wc-scenes]");
+  async function enterShoot() {
+    if (!sceneList().some((s) => s.id === scene)) scene = "studio";
+    paintShoot();
+    if (st.cutout && cutout.state === "off") cutout.load().then(paintShoot);
+    if (!camera.stream) await openCamera();
+  }
+  function leaveShoot() { if (camera.stream && !recorder) camera.close(); }
+  async function openCamera(facing) {
+    const msg = $("[data-wc-cam-msg]");
+    msg.hidden = true;
+    try {
+      await camera.open(facing);
+      $("[data-wc-mic-note]").hidden = camera.hasMic;
+    } catch (e) {
+      $("[data-wc-cam-text]").textContent = CAM_ERR[e.code] || CAM_ERR.other;
+      msg.hidden = false;
+    }
+    paintShoot();
+  }
+  $("[data-wc-cam-retry]").addEventListener("click", () => openCamera());
+  $("[data-wc-flip]").addEventListener("click", async () => { if (recorder || counting) return; await openCamera(camera.facing === "user" ? "environment" : "user"); });
+  $("[data-wc-cut]").addEventListener("click", () => {
+    if (cutout.state === "error") { cutout.state = "off"; st.cutout = true; cutout.load().then(paintShoot); }
+    else { st.cutout = !st.cutout; if (st.cutout && cutout.state === "off") cutout.load().then(paintShoot); }
+    save(); paintShoot();
+  });
+  $$("[data-wc-pos]").forEach((b) => b.addEventListener("click", () => { st.look[scene].pos = b.dataset.wcPos; save(); paintShoot(); }));
+  $$("[data-wc-size]").forEach((b) => b.addEventListener("click", () => { st.look[scene].size = b.dataset.wcSize; save(); paintShoot(); }));
+  const capInput = $("[data-wc-caption]");
+  capInput.addEventListener("input", () => { st.captions[scene] = capInput.value.slice(0, 40); save(); });
+
+  function paintShoot() {
+    sceneBox.replaceChildren(...sceneList().map((s) => {
+      const b = el("button", "wc-scene"); b.type = "button"; b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", String(s.id === scene));
+      b.append(el("b", null, `장면 ${s.no}`), el("span", null, s.label),
+        el("small", clips[s.id] ? "wc-done" : null, clips[s.id] ? `찍었어요 ${timeText(clips[s.id].duration)}` : "아직 안 찍었어요"));
+      b.disabled = !!(recorder || counting);
+      b.addEventListener("click", () => { scene = s.id; paintShoot(); });
+      return b;
+    }));
+    const sc = SCENES.find((s) => s.id === scene);
+    $("[data-wc-scene-hint]").textContent = sc.hint;
+    if (document.activeElement !== capInput) capInput.value = st.captions[scene] || "";
+    $$("[data-wc-pos]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcPos === st.look[scene].pos)));
+    $$("[data-wc-size]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcSize === st.look[scene].size)));
+    $("[data-wc-cut]").setAttribute("aria-pressed", String(st.cutout && cutout.state !== "error"));
+    const badge = $("[data-wc-cut-state]");
+    const cs = st.cutout ? cutout.state : "off";
+    badge.hidden = !(cs === "loading" || cs === "error");
+    badge.textContent = cs === "loading" ? "배경 지우기 준비 중…" : "배경 지우기를 불러오지 못했어요 · '배경 지우기'를 눌러 다시 시도";
+    badge.className = cs === "error" ? "ss-badge ss-badge--off" : "ss-badge";
+    const rec = $("[data-wc-record]");
+    const ok = canRecord() && camera.ready;
+    rec.disabled = !ok && !recorder;
+    rec.textContent = recorder ? "녹화 멈추기" : counting ? "그만하기" : clips[scene] ? "다시 찍기" : "녹화 시작";
+    rec.classList.toggle("is-rec", !!recorder);
+    $("[data-wc-play]").hidden = !clips[scene] || !!recorder || !!counting;
+    $("[data-wc-flip]").disabled = !!(recorder || counting);
+    $$(".wc-step, .wc-foot button").forEach((b) => { b.disabled = !!(recorder || counting || merging); });
+    if (!canRecord()) $("[data-wc-mic-note]").hidden = true;
+  }
+
+  $("[data-wc-record]").addEventListener("click", () => {
+    if (recorder) return stopRec();
+    if (counting) { clearInterval(counting); counting = 0; $("[data-wc-count]").hidden = true; paintShoot(); return; }
+    countdown();
+  });
+  function countdown() {
+    if (!canRecord()) { toast("이 브라우저는 녹화를 할 수 없어요. 사파리나 크롬 최신 버전으로 열어 주세요."); return; }
+    const box = $("[data-wc-count]");
+    let n = 3;
+    box.textContent = String(n); box.hidden = false;
+    counting = setInterval(() => {
+      n -= 1;
+      if (n > 0) { box.textContent = String(n); return; }
+      clearInterval(counting); counting = 0; box.hidden = true;
+      startRec();
+    }, 1000);
+    paintShoot();
+  }
+  function startRec() {
+    try {
+      recorder = new ClipRecorder(stageCanvas, camera.audio);
+      recorder.start();
+    } catch (e) {
+      console.warn(e); recorder = null; toast("녹화를 시작하지 못했어요. 다시 눌러 주세요."); paintShoot(); return;
+    }
+    const badge = $("[data-wc-rec]"), time = $("[data-wc-rec-time]");
+    badge.hidden = false; time.textContent = "0:00";
+    let lastAlive = 0;
+    recTimer = setInterval(() => {
+      const s = recorder?.seconds || 0;
+      time.textContent = `${timeText(s)} / ${timeText(MAX_CLIP_SEC)}`;
+      if (s - lastAlive > 20) { lastAlive = s; keepAlive(); }
+      if (s >= MAX_CLIP_SEC) stopRec();
+    }, 250);
+    paintShoot();
+  }
+  async function stopRec() {
+    const r = recorder;
+    if (!r) return;
+    clearInterval(recTimer);
+    $("[data-wc-rec]").hidden = true;
+    const which = scene;
+    let clip = null;
+    try { clip = await r.stop(); } catch (e) { console.warn(e); }
+    recorder = null;
+    if (clip?.blob?.size) {
+      clips[which] = clip;
+      putFile(`clip:${which}`, clip);
+      finalBlob = null;
+      const next = sceneList().find((s) => !clips[s.id]);
+      toast(next ? `장면을 찍었어요. 다음은 장면 ${next.no} ${next.label}!` : "모든 장면을 찍었어요. '다음: 영상 완성'을 눌러요.");
+    } else toast("녹화가 저장되지 않았어요. 다시 찍어 주세요.");
+    paintShoot();
+  }
+
+  // 찍은 장면 보기
+  const clipModal = $("#wc-clip"), clipVideo = $("[data-wc-clipvideo]");
+  let clipUrl = null;
+  $("[data-wc-play]").addEventListener("click", () => {
+    const c = clips[scene];
+    if (!c) return;
+    if (clipUrl) URL.revokeObjectURL(clipUrl);
+    clipUrl = URL.createObjectURL(c.blob);
+    clipVideo.src = clipUrl;
+    $("#wc-clip-title").textContent = `장면 ${SCENES.find((s) => s.id === scene).no} ${SCENES.find((s) => s.id === scene).label}`;
+    window.SSUI?.openModal(clipModal);
+  });
+  $("[data-wc-retake]").addEventListener("click", () => { clipVideo.pause(); window.SSUI?.closeModal(clipModal); countdown(); });
+  new MutationObserver(() => { if (clipModal.hidden) clipVideo.pause(); }).observe(clipModal, { attributes: true, attributeFilter: ["hidden"] });
+
+  /* ───── 완성 ───── */
+  const usedClips = () => sceneList().filter((s) => clips[s.id]).map((s) => ({ ...clips[s.id], scene: s }));
+  function paintFinish() {
+    const list = $("[data-wc-cliplist]");
+    list.replaceChildren(...sceneList().map((s) => {
+      const li = el("li", clips[s.id] ? "wc-li is-done" : "wc-li");
+      li.append(el("b", null, `장면 ${s.no} ${s.label}`), el("span", null, clips[s.id] ? `${timeText(clips[s.id].duration)} · 들어가요` : "안 찍음 · 빠져요"));
+      return li;
+    }));
+    const none = !usedClips().length;
+    $("[data-wc-noclip]").hidden = !none;
+    $("[data-wc-merge]").disabled = none || !!merging;
+    $$("[data-wc-q]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcQ === quality)));
+    $("[data-wc-result]").hidden = !finalBlob;
+  }
+  $$("[data-wc-q]").forEach((b) => b.addEventListener("click", () => { quality = b.dataset.wcQ; paintFinish(); }));
+
+  $("[data-wc-merge]").addEventListener("click", async () => {
+    const list = usedClips();
+    if (!list.length || merging) return;
+    // 아이패드는 누른 그 순간에만 소리를 켤 수 있어서 여기서 바로 만든다
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const actx = new AC();
+    actx.resume?.();
+    merging = { cancelled: false };
+    $("[data-wc-merge-err]").hidden = true;
+    $("[data-wc-result]").hidden = true;
+    $("[data-wc-merging]").hidden = false;
+    $("[data-wc-merge]").disabled = true;
+    paintShoot();
+    const prog = $("[data-wc-progress]"), pct = $("[data-wc-pct]");
+    let lastAlive = Date.now();
+    try {
+      const out = await mergeClips({
+        actx, canvas: $("[data-wc-merge-canvas]"), clips: list, state: st, quality, signal: merging,
+        onProgress: (p) => {
+          prog.value = p; pct.textContent = `${Math.round(p * 100)}%`;
+          if (Date.now() - lastAlive > 20000) { lastAlive = Date.now(); keepAlive(); }
+        },
+      });
+      if (out?.blob?.size) {
+        finalBlob = out.blob;
+        if (finalUrl) URL.revokeObjectURL(finalUrl);
+        finalUrl = URL.createObjectURL(finalBlob);
+        const v = $("[data-wc-final]"), info = $("[data-wc-final-info]");
+        const tell = (sec) => { info.textContent = `길이 ${timeText(sec)} · 크기 ${sizeText(finalBlob.size)} · ${extOf(finalBlob.type)} 파일`; };
+        tell(out.seconds);
+        v.preload = "auto";
+        v.onloadedmetadata = () => { if (Number.isFinite(v.duration) && v.duration > 0) { tell(v.duration); v.currentTime = Math.min(1.5, v.duration / 2); } };
+        v.src = finalUrl;
+        $("[data-wc-share]").hidden = !canShareFile(finalBlob, fileName(st.setup.news, extOf(finalBlob.type)));
+        $("[data-wc-result]").hidden = false;
+      } else if (!merging.cancelled) $("[data-wc-merge-err]").hidden = false;
+    } catch (e) {
+      console.warn("merge:", e);
+      $("[data-wc-merge-err]").hidden = false;
+    } finally {
+      merging = null;
+      actx.close?.().catch(() => {});
+      $("[data-wc-merging]").hidden = true;
+      paintFinish(); paintShoot();
+    }
+  });
+  $("[data-wc-cancel]").addEventListener("click", () => { if (merging) merging.cancelled = true; });
+
+  $("[data-wc-share]").addEventListener("click", async () => {
+    if (!finalBlob) return;
+    try { await shareFile(finalBlob, fileName(st.setup.news, extOf(finalBlob.type))); }
+    catch (e) { if (e?.name !== "AbortError") toast("사진 앱에 저장하지 못했어요. '파일로 저장'을 눌러 주세요."); }
+  });
+  $("[data-wc-download]").addEventListener("click", () => {
+    if (!finalBlob) return;
+    downloadFile(finalBlob, fileName(st.setup.news, extOf(finalBlob.type)));
+    toast("저장했어요. 아이패드는 '파일' 앱 > 다운로드 폴더에 있어요.");
+  });
+
+  /* ───── 새 방송 ───── */
+  const resetModal = $("#wc-reset");
+  $$("[data-wc-new]").forEach((b) => b.addEventListener("click", () => window.SSUI?.openModal(resetModal)));
+  $("[data-wc-reset-ok]").addEventListener("click", async () => {
+    window.SSUI?.closeModal(resetModal);
+    clearDraft(); await clearFiles();
+    st = defaultState();
+    if (ctx.studentName) st.setup.caster = String(ctx.studentName).slice(0, 12);
+    SCENE_KEYS.forEach((k) => { clips[k] = null; });
+    photo = null; finalBlob = null; scene = "studio";
+    $("[data-wc-resume]").hidden = true;
+    fillInputs(); go("setup");
+    toast("새 방송을 시작해요.");
+  });
+
+  addEventListener("beforeunload", (e) => { if (recorder || merging) { e.preventDefault(); e.returnValue = ""; } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && recorder) stopRec(); });
+
+  fillInputs();
+  go("setup");
+}
+
+const CAM_ERR = {
+  denied: "카메라를 쓸 수 없어요. 주소창의 '가가'(또는 자물쇠) 단추 → 웹사이트 설정에서 카메라와 마이크를 '허용'으로 바꾼 뒤 '카메라 다시 켜기'를 눌러요.",
+  no_camera: "카메라를 찾지 못했어요. 카메라가 있는 태블릿에서 열어 주세요.",
+  busy: "다른 앱이 카메라를 쓰고 있어요. 그 앱을 닫고 '카메라 다시 켜기'를 눌러요.",
+  no_media: "이 브라우저는 카메라를 쓸 수 없어요. 사파리나 크롬 최신 버전으로 열어 주세요.",
+  other: "카메라를 켜지 못했어요. '카메라 다시 켜기'를 눌러 주세요.",
+};
+
+function iconCanvas(id) {
+  const c = document.createElement("canvas");
+  c.className = "wc-chip__icon"; c.width = 96; c.height = 96;
+  drawIconTile(c.getContext("2d"), id, 96);
+  return c;
+}
+
+function loadImage(blob) {
+  return new Promise((ok, fail) => {
+    const img = new Image(), url = URL.createObjectURL(blob);
+    img.onload = () => ok(img);
+    img.onerror = () => { URL.revokeObjectURL(url); fail(new Error("image")); };
+    img.src = url;
+  });
+}
+/** 큰 사진은 1600px 안으로 줄여 둔다(메모리·저장 공간 아끼기) */
+async function shrinkImage(file) {
+  const img = await loadImage(file);
+  const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(img.src);
+  return new Promise((ok) => c.toBlob((b) => ok(b || file), "image/jpeg", 0.88));
+}

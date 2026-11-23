@@ -1,5 +1,5 @@
 // 배포용 폴더(dist)를 만든다: 한 사이트·경로 통합.
-//   apps/portal → /   packages/shared → /shared   (이 저장소 안의 앱: padlet, poll, sample 등)
+//   apps/portal → /   packages/shared → /shared   (이 저장소 안의 앱: weathercast 기상캐스터 스튜디오 등)
 //   apps.external.json 에 적힌 앱은 앱별 저장소를 내려받아 합친다 (예: weather → /games/weather)
 // 앱 저장소가 비공개면 빌드 환경 변수 APPS_GITHUB_TOKEN(읽기 전용 토큰)이 필요하다.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
@@ -11,6 +11,7 @@ const MAP = [
   ["apps/padlet", "dist/padlet"],
   ["apps/poll", "dist/poll"],
   ["apps/sample", "dist/sample"],
+  ["apps/weathercast", "dist/weathercast"],
   ["packages/shared", "dist/shared"],
 ];
 const keep = (p) => !p.endsWith(".gitkeep") && !/\.test\.m?js$/.test(p);

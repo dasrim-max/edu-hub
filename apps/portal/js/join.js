@@ -165,7 +165,7 @@ async function lesson(flowId) {
       if (!st.live) return wait("off");
       if (!st.step) return wait("prep");
       // 새 틀을 만들어 앱이 처음부터 시작되게 한다
-      stage.replaceChildren(h("iframe", { src: frameUrl(st.step.url, st.step.content_id), title: st.step.title, allow: "fullscreen; clipboard-write", referrerpolicy: "no-referrer" }));
+      stage.replaceChildren(h("iframe", { src: frameUrl(st.step.url, st.step.content_id), title: st.step.title, allow: "fullscreen; clipboard-write; camera; microphone; web-share", referrerpolicy: "no-referrer" }));
       go("class");
     } finally {
       busy = false;

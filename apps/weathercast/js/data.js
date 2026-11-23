@@ -1,0 +1,113 @@
+// 기상캐스터 스튜디오: 고정 목록(날씨 종류, 스튜디오, 입력 칸 제한)과 입력값 정리.
+
+export const APP_SLUG = "weathercast";
+export const APP_NAME = "기상캐스터 스튜디오";
+
+/** 날씨 종류. 날씨 자료(오늘·내일 날씨)와 시민 인터뷰 거리 배경이 같은 목록을 쓴다 */
+export const WEATHERS = [
+  { id: "sunny",   label: "맑음" },
+  { id: "partly",  label: "구름 조금" },
+  { id: "cloudy",  label: "흐림" },
+  { id: "rain",    label: "비" },
+  { id: "heavy",   label: "폭우" },
+  { id: "storm",   label: "천둥번개" },
+  { id: "snow",    label: "눈" },
+  { id: "fog",     label: "안개" },
+  { id: "dust",    label: "미세먼지" },
+  { id: "wind",    label: "강풍" },
+  { id: "hot",     label: "폭염" },
+  { id: "cold",    label: "한파" },
+  { id: "rainbow", label: "비 갠 뒤" },
+];
+export const weatherLabel = (id) => (WEATHERS.find((w) => w.id === id) || WEATHERS[0]).label;
+
+/** 스튜디오 5가지(그림은 art.js) */
+export const STUDIOS = [
+  { id: 1, label: "블루 뉴스룸" },
+  { id: 2, label: "노을 라운지" },
+  { id: 3, label: "초록 숲 스튜디오" },
+  { id: 4, label: "별빛 스튜디오" },
+  { id: 5, label: "하얀 스튜디오" },
+];
+
+export const DUST = ["좋음", "보통", "나쁨", "매우 나쁨"];
+export const WIND = ["약함", "보통", "강함"];
+
+/** 장면 3개. 시민 인터뷰는 "기자 인터뷰 넣기"를 켰을 때만 */
+export const SCENES = [
+  { id: "studio",    no: 1, label: "스튜디오",   hint: "기상캐스터가 인사하고 오늘 날씨를 소개해요." },
+  { id: "board",     no: 2, label: "날씨 정보",  hint: "뒤 화면의 날씨 자료를 보며 자세히 알려 줘요." },
+  { id: "interview", no: 3, label: "시민 인터뷰", hint: "기자가 거리에서 시민에게 날씨를 물어봐요." },
+];
+
+export const MAX = { name: 12, news: 12, region: 12, tip: 40, caption: 40 };
+export const MAX_CLIP_SEC = 120;   // 장면 하나 최대 2분
+
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+export function defaultState() {
+  return {
+    setup: { news: "", caster: "", studio: 1 },
+    forecast: {
+      region: "", date: today(), weather: "sunny", tmin: "", tmax: "", rain: "", dust: "보통", wind: "약함", humid: "",
+      tweather: "partly", ttmin: "", ttmax: "", tip: "",
+    },
+    interview: { on: true, reporter: "", citizen: "", bg: "auto", effect: "none" },
+    captions: { studio: "", board: "", interview: "" },
+    look: { studio: { pos: "left", size: "md" }, board: { pos: "left", size: "sm" }, interview: { pos: "center", size: "md" } },
+    cutout: true,
+  };
+}
+
+const str = (v, n) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").slice(0, n);
+const num = (v, lo, hi) => {
+  if (v === "" || v == null) return "";
+  const x = Math.round(Number(v));
+  return Number.isFinite(x) ? String(Math.min(hi, Math.max(lo, x))) : "";
+};
+const pick = (v, list, d) => (list.includes(v) ? v : d);
+const WIDS = WEATHERS.map((w) => w.id);
+
+/** 저장해 둔 값이나 입력값을 믿지 않고 모양을 맞춘다 */
+export function cleanState(raw) {
+  const d = defaultState();
+  const r = raw && typeof raw === "object" ? raw : {};
+  const s = r.setup || {}, f = r.forecast || {}, i = r.interview || {}, c = r.captions || {}, l = r.look || {};
+  return {
+    setup: { news: str(s.news, MAX.news), caster: str(s.caster, MAX.name), studio: pick(Number(s.studio), [1, 2, 3, 4, 5], 1) },
+    forecast: {
+      region: str(f.region, MAX.region), date: /^\d{4}-\d{2}-\d{2}$/.test(f.date || "") ? f.date : d.forecast.date,
+      weather: pick(f.weather, WIDS, "sunny"), tmin: num(f.tmin, -40, 50), tmax: num(f.tmax, -40, 50),
+      rain: num(f.rain, 0, 100), dust: pick(f.dust, DUST, "보통"), wind: pick(f.wind, WIND, "약함"), humid: num(f.humid, 0, 100),
+      tweather: pick(f.tweather, WIDS, "partly"), ttmin: num(f.ttmin, -40, 50), ttmax: num(f.ttmax, -40, 50), tip: str(f.tip, MAX.tip),
+    },
+    interview: {
+      on: i.on !== false, reporter: str(i.reporter, MAX.name), citizen: str(i.citizen, MAX.name),
+      bg: pick(i.bg, ["auto", "photo", ...WIDS], "auto"), effect: pick(i.effect, ["none", ...WIDS], "none"),
+    },
+    captions: { studio: str(c.studio, MAX.caption), board: str(c.board, MAX.caption), interview: str(c.interview, MAX.caption) },
+    look: Object.fromEntries(["studio", "board", "interview"].map((k) => [k, {
+      pos: pick(l[k]?.pos, ["left", "center", "right"], d.look[k].pos), size: pick(l[k]?.size, ["sm", "md", "lg"], d.look[k].size),
+    }])),
+    cutout: r.cutout !== false,
+  };
+}
+
+/** 날짜 글자: 2026-11-23 → 11월 23일 (월) */
+export function dateLabel(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+  if (!m) return "";
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]})`;
+}
+
+/** 저장 파일 이름: 날씨예보_튼튼뉴스_2026-11-23.mp4 (파일 이름에 못 쓰는 글자는 뺀다) */
+export function fileName(news, ext) {
+  const safe = String(news || "").replace(/[\\/:*?"<>|\s]+/g, "").slice(0, 20);
+  const d = new Date();
+  const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}_${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`;
+  return `날씨예보_${safe ? safe + "_" : ""}${stamp}.${ext}`;
+}
