@@ -195,6 +195,11 @@
           <button class="ss-btn ss-btn--main" type="button" data-wc-cam-retry>카메라 다시 켜기</button>
         </div>
       </div>
+      <!-- 녹화 단추는 촬영 화면 바로 아래(휴대폰), 넓은 화면은 오른쪽 칸 맨 위 -->
+      <div class="wc-recrow">
+        <button type="button" class="ss-btn ss-btn--danger wc-rec" data-wc-record>녹화 시작</button>
+        <button type="button" class="ss-btn" data-wc-play hidden>찍은 장면 보기</button>
+      </div>
       <p class="wc-hint" data-wc-scene-hint></p>
       <div class="wc-controls">
         <label class="wc-field wc-field--cap"><span class="ss-label">자막</span>
@@ -218,10 +223,6 @@
             <button type="button" class="wc-chip" data-wc-size="lg">크게</button>
           </div>
           <button type="button" class="wc-chip" data-wc-cut aria-pressed="true">배경 지우기</button>
-        </div>
-        <div class="wc-recrow">
-          <button type="button" class="ss-btn ss-btn--danger wc-rec" data-wc-record>녹화 시작</button>
-          <button type="button" class="ss-btn" data-wc-play hidden>찍은 장면 보기</button>
         </div>
         <p class="wc-note" data-wc-mic-note hidden>마이크가 꺼져 있어 소리 없이 찍혀요. 브라우저에서 마이크를 허용하면 소리도 함께 찍혀요.</p>
       </div>

@@ -325,6 +325,8 @@ export async function startApp(ctx = {}) {
   function countdown() {
     if (!canRecord()) { toast("이 브라우저는 녹화를 할 수 없어요. 크롬이나 삼성 인터넷 최신 버전으로 열어 주세요."); return; }
     const box = $("[data-wc-count]");
+    // 녹화하는 동안 촬영 화면과 멈추기 단추가 한 화면에 보이게 촬영 화면을 맨 위로
+    try { $(".wc-stage").scrollIntoView({ block: "start", behavior: "smooth" }); } catch { /* 오래된 브라우저 */ }
     let n = 3;
     box.textContent = String(n); box.hidden = false;
     counting = setInterval(() => {
