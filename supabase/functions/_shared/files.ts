@@ -248,6 +248,22 @@ export async function signedUrls(admin: Admin, paths: string[], seconds = 3600):
   return out;
 }
 
+/** 교사 탈퇴: 그 교사의 공통 파일을 저장소와 hub_files 에서 모두 지운다(계정을 지우기 전에 부른다).
+ *  hub_files 는 계정 삭제 때 연쇄로 지워지지만 저장소 파일은 남으므로 여기서 먼저 지운다. 지운 개수 */
+export async function removeTeacherFiles(admin: Admin, teacherId: string): Promise<number> {
+  if (!isUuid(teacherId)) throw new Error("bad_teacher");
+  let total = 0;
+  for (let round = 0; round < 500; round++) {
+    const { data, error } = await admin.from("hub_files").select("path").eq("teacher_id", teacherId).limit(200);
+    if (error) throw new Error(`hub_files select: ${error.message}`);
+    if (!data?.length) return total;
+    const n = await removeFiles(admin, data.map((r: { path: string }) => r.path));
+    if (!n) throw new Error("hub_files_not_removed");   // 경로 규칙에 맞지 않는 기록 등: 무한 반복 방지
+    total += n;
+  }
+  throw new Error("hub_files_not_empty_after_rounds");
+}
+
 /** 저장소에서 지우고 hub_files 행도 지운다. 지운 경로 수를 돌려준다 */
 export async function removeFiles(admin: Admin, paths: string[]): Promise<number> {
   let n = 0;

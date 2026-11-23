@@ -1,8 +1,11 @@
-// 교사 탈퇴: (1) 저장소에 있는 그 교사 폴더의 파일을 모두 삭제하고 (2) 계정을 삭제한다.
+// 교사 탈퇴: (1) 저장소에 있는 그 교사의 파일을 모두 삭제하고 (2) 계정을 삭제한다.
+//   - 쌤허브 공통 파일(hub-files, 경로 <앱>/<교사 id>/…): hub_files 기록으로 찾아 지운다(removeTeacherFiles)
+//   - 앱 자체 버킷(예: moaboard-files, 경로 <교사 id>/…): 버킷마다 <교사 id>/ 폴더를 지운다
 // 학생 목록·참여 링크·활동 기록·인증 메일은 DB의 연쇄 삭제(ON DELETE CASCADE)로 함께 지워진다.
 // 파일은 연쇄 삭제에 포함되지 않으므로 여기서 직접 지운다. 파일 삭제에 실패하면 계정은 지우지 않는다(다시 시도 가능).
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { adminClient, json, preflight, requireUser } from "../_shared/common.ts";
+import { BUCKET as HUB_BUCKET, removeTeacherFiles } from "../_shared/files.ts";
 
 async function removeFolder(admin: SupabaseClient, bucket: string, prefix: string): Promise<void> {
   for (let round = 0; round < 50; round++) {
@@ -41,9 +44,10 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    await removeTeacherFiles(admin, user.id);                                // 공통 파일(hub-files)
     const { data: buckets, error: bErr } = await admin.storage.listBuckets();
     if (bErr) throw bErr;
-    for (const b of buckets ?? []) await removeFolder(admin, b.id, user.id); // <teacher_id>/ 폴더
+    for (const b of buckets ?? []) if (b.id !== HUB_BUCKET) await removeFolder(admin, b.id, user.id); // 앱 버킷의 <teacher_id>/ 폴더
   } catch (e) {
     console.error("storage cleanup failed:", (e as Error).message);
     return json(req, { error: "cleanup_failed", message: "파일 정리에 실패했습니다. 잠시 후 다시 시도해 주세요." }, 500);

@@ -1,7 +1,7 @@
 // 실행: node --experimental-strip-types --test supabase/functions/_shared/files.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkUpload, DEFAULT_POLICY, extOf, FileError, fitsQuota, isOwnPath, isTeacherPath, issueUpload, makePath, mergePolicy, parsePath, QUOTA_FULL } from "./files.ts";
+import { checkUpload, DEFAULT_POLICY, extOf, FileError, fitsQuota, isOwnPath, isTeacherPath, issueUpload, makePath, mergePolicy, parsePath, QUOTA_FULL, removeTeacherFiles } from "./files.ts";
 
 const T = "11111111-1111-4111-8111-111111111111", T2 = "22222222-2222-4222-8222-222222222222";
 const C = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", C2 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -127,4 +127,36 @@ test("issueUpload: 형식이 틀리면 DB 에 묻기 전에 거절", async () =>
   await assert.rejects(issueUpload({ admin, teacherId: "x", appSlug: "quiz", contentId: C, owner: { kind: "teacher" }, kind: "image", name: "a.png", size: 10 }),
     (e: unknown) => e instanceof FileError && e.code === "bad_request");
   assert.equal(admin.log.length, 0);
+});
+
+/* removeTeacherFiles: 탈퇴 때 그 교사 파일을 200개씩 저장소와 기록에서 모두 지운다 */
+function fakeStore(rows: { path: string; teacher_id: string; store: string }[]) {
+  const removed: string[] = [];
+  const admin = {
+    removed, rows,
+    from: () => ({
+      select: () => ({
+        eq: (_k: string, v: string) => ({ limit: async (n: number) => ({ data: rows.filter((r) => r.teacher_id === v).slice(0, n).map((r) => ({ path: r.path })), error: null }) }),
+        in: async (_k: string, list: string[]) => ({ data: rows.filter((r) => list.includes(r.path)), error: null }),
+      }),
+      delete: () => ({ in: async (_k: string, list: string[]) => { for (const p of list) rows.splice(rows.findIndex((r) => r.path === p), 1); return { error: null }; } }),
+    }),
+    storage: { from: () => ({ remove: async (list: string[]) => { removed.push(...list); return { error: null }; } }) },
+  };
+  return admin;
+}
+test("removeTeacherFiles: 그 교사 파일만 모두 지운다(200개씩 여러 번)", async () => {
+  const mk = (t: string, i: number) => ({ path: makePath("quiz", t, C, { kind: "teacher" }, "jpg"), teacher_id: t, store: "supabase", i });
+  const rows = [...Array.from({ length: 450 }, (_, i) => mk(T, i)), ...Array.from({ length: 3 }, (_, i) => mk(T2, i))];
+  const admin = fakeStore(rows);
+  assert.equal(await removeTeacherFiles(admin, T), 450);
+  assert.equal(admin.removed.length, 450);
+  assert.equal(admin.rows.length, 3, "다른 교사 파일은 남음");
+  assert.ok(admin.rows.every((r) => r.teacher_id === T2));
+  assert.equal(await removeTeacherFiles(admin, T), 0, "다시 불러도 괜찮음");
+});
+test("removeTeacherFiles: 지울 수 없는 기록이 있으면 멈추고 알린다(무한 반복 방지)", async () => {
+  const admin = fakeStore([{ path: "bad/path.jpg", teacher_id: T, store: "supabase" }]);
+  await assert.rejects(removeTeacherFiles(admin, T), /hub_files_not_removed/);
+  await assert.rejects(removeTeacherFiles(admin, "x"), /bad_teacher/);
 });
