@@ -200,87 +200,149 @@ const shade = (hex, k) => {
   const f = (v) => Math.max(0, Math.min(255, Math.round(v * k)));
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 };
-const HORIZON = 470;
+// 거리 한가운데에서 길 끝을 바라보는 시점(한 점 원근). VP = 길 끝 소실점
+const VP = { x: 640, y: 330 }, GROUND = 760;
+const LW = -320, LC = 290, RC = 990, RW = 1600;   // 가까운 곳에서 왼쪽 벽·왼쪽 연석·오른쪽 연석·오른쪽 벽의 x
+/** 길 쪽 세계 좌표(x, 높이 h, 깊이 z≥1) → 화면 좌표 */
+const P = (x, h, z) => [VP.x + (x - VP.x) / z, VP.y + (GROUND - h - VP.y) / z];
+function quad(ctx, a, b, c, d) { ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.lineTo(...d); ctx.closePath(); }
+/** 벽 위의 네모(x 는 벽 위치, 높이 h0~h1, 깊이 z0~z1) */
+const wallRect = (ctx, x, h0, h1, z0, z1) => quad(ctx, P(x, h0, z0), P(x, h0, z1), P(x, h1, z1), P(x, h1, z0));
+/** 땅 위의 네모 */
+const groundRect = (ctx, x0, x1, z0, z1) => quad(ctx, P(x0, 0, z0), P(x1, 0, z0), P(x1, 0, z1), P(x0, 0, z1));
 
 function streetSky(ctx, p) {
-  ctx.fillStyle = lin(ctx, 0, 0, 0, HORIZON, p.sky); ctx.fillRect(0, 0, W, HORIZON + 10);
+  ctx.fillStyle = lin(ctx, 0, 0, 0, VP.y + 40, p.sky); ctx.fillRect(0, 0, W, H);
   if (p.sun) {
-    const r = p.bigSun ? 90 : 52, x = p.bigSun ? 980 : 1040, y = p.bigSun ? 130 : 110;
-    const g = ctx.createRadialGradient(x, y, r * 0.5, x, y, r * (p.bigSun ? 3.4 : 2.4));
-    g.addColorStop(0, "rgba(255,240,180,.7)"); g.addColorStop(1, "rgba(255,240,180,0)");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, HORIZON);
+    const r = p.bigSun ? 70 : 40, x = 700, y = p.bigSun ? 110 : 90;
+    const g = ctx.createRadialGradient(x, y, r * 0.5, x, y, r * (p.bigSun ? 5 : 3.5));
+    g.addColorStop(0, "rgba(255,240,180,.75)"); g.addColorStop(1, "rgba(255,240,180,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); fill(ctx, p.sun);
   }
   if (p.rainbow) {
     ["#ff5a5a", "#ffb03a", "#ffe14d", "#4cd07d", "#3fa2ff", "#8a63ff"].forEach((c, i) => {
-      ctx.beginPath(); ctx.arc(640, 520, 430 - i * 16, Math.PI, 0); ctx.strokeStyle = c; ctx.globalAlpha = 0.55; ctx.lineWidth = 16; ctx.stroke();
+      ctx.beginPath(); ctx.arc(640, 360, 300 - i * 12, Math.PI, 0); ctx.strokeStyle = c; ctx.globalAlpha = 0.6; ctx.lineWidth = 12; ctx.stroke();
     });
     ctx.globalAlpha = 1;
   }
 }
 
-function building(ctx, x, y, w, h, color, win, i, lit) {
-  ctx.fillStyle = color; ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(x, y, 6, h);
-  const cols = Math.max(2, Math.floor(w / 34)), rows = Math.floor((h - 30) / 40);
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const wx = x + 12 + c * ((w - 24) / cols), wy = y + 18 + r * 40;
-    ctx.fillStyle = lit && rnd(i * 97 + r * 13 + c) > 0.6 ? "#ffe08a" : win;
-    ctx.fillRect(wx, wy, (w - 24) / cols - 10, 24);
-  }
+const BUILD_L = [[1, 1.7, 1500, "#8c7a6a"], [1.7, 2.5, 2100, "#6f7c8a"], [2.5, 3.6, 1250, "#9a8670"], [3.6, 5, 1800, "#7a8794"], [5, 7, 1350, "#8b8078"], [7, 10, 2300, "#6e7a86"], [10, 15, 1600, "#857d74"], [15, 22, 2600, "#76818c"]];
+const BUILD_R = [[1, 1.9, 1700, "#7d8792"], [1.9, 2.8, 1300, "#9b8b78"], [2.8, 4.2, 2000, "#6f7984"], [4.2, 5.6, 1200, "#a08c76"], [5.6, 8, 1900, "#7c8690"], [8, 11, 1400, "#8e8478"], [11, 16, 2400, "#717d89"], [16, 22, 1700, "#867f76"]];
+const SIGNS = ["카페", "약국", "빵집", "분식", "서점", "꽃집", "문구", "안경"];
+const SIGN_COLORS = ["#d9534f", "#2f7de1", "#2fa35a", "#e08a1e", "#8a63ff", "#d63f8c"];
+
+/** 한쪽 건물 줄. side = -1(왼쪽) / 1(오른쪽) */
+function buildingRow(ctx, list, side, k, lit, snowy) {
+  const wx = side < 0 ? LW : RW;
+  // 먼 것부터 그려야 가까운 건물이 위에 온다
+  [...list].reverse().forEach(([z0, z1, h, col], bi) => {
+    const i = list.length - 1 - bi;
+    ctx.fillStyle = shade(col, k * (side < 0 ? 0.95 : 0.82)); wallRect(ctx, wx, 0, h, z0, z1); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = Math.max(1, 6 / z0);
+    ctx.beginPath(); ctx.moveTo(...P(wx, 0, z0)); ctx.lineTo(...P(wx, h, z0)); ctx.stroke();
+    // 위층 창문
+    if (z0 < 14) {
+      const cols = Math.max(2, Math.round((z1 - z0) * 4)), floors = Math.floor((h - 300) / 150);
+      for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) {
+        const za = z0 + ((z1 - z0) * (c + 0.18)) / cols, zb = z0 + ((z1 - z0) * (c + 0.82)) / cols, h0 = 320 + f * 150;
+        ctx.fillStyle = lit && rnd(i * 131 + f * 17 + c) > 0.55 ? "#ffd98a" : shade("#4a5866", k);
+        wallRect(ctx, wx, h0, h0 + 95, za, zb); ctx.fill();
+      }
+    }
+    // 1층 가게 유리 + 차양
+    ctx.fillStyle = lit ? "rgba(255,214,140,.85)" : shade("#9fb7c9", k); wallRect(ctx, wx, 20, 230, z0 + 0.05, z1 - 0.05); ctx.fill();
+    ctx.fillStyle = shade(SIGN_COLORS[i % SIGN_COLORS.length], k); wallRect(ctx, wx, 236, 280, z0, z1); ctx.fill();
+    if (snowy) { ctx.fillStyle = "#fff"; wallRect(ctx, wx, 280, 292, z0, z1); ctx.fill(); }
+  });
+  // 돌출 간판(길 쪽으로 튀어나와 우리를 바라봄)
+  list.forEach(([z0, , h], i) => {
+    if (z0 > 9 || i % 2) return;
+    const z = z0 + 0.25, x0 = wx, x1 = wx - side * 150, [ax, ay] = P(x0, 330, z), [bx, by] = P(x1, 560, z);
+    const L = Math.min(ax, bx), Tt = Math.min(ay, by), w = Math.abs(bx - ax), hh = Math.abs(by - ay);
+    ctx.fillStyle = shade(SIGN_COLORS[(i + 2) % SIGN_COLORS.length], k); ctx.fillRect(L, Tt, w, hh);
+    ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = Math.max(1, 4 / z); ctx.strokeRect(L, Tt, w, hh);
+    if (w > 14) { ctx.fillStyle = lit ? "#fff7d6" : "#ffffff"; ctx.textBaseline = "middle"; fitText(ctx, SIGNS[(i + (side > 0 ? 3 : 0)) % SIGNS.length], L + w / 2, Tt + hh / 2, w * 0.86, Math.max(8, w * 0.42), 900, "center", 6); }
+  });
+}
+
+function lamp(ctx, x, z, k, lit) {
+  const [bx, by] = P(x, 0, z), [tx, ty] = P(x, 880, z), [hx, hy] = P(x + (x < VP.x ? 90 : -90), 860, z);
+  ctx.strokeStyle = shade("#2c3138", k); ctx.lineWidth = Math.max(1.5, 16 / z); ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+  const r = Math.max(2, 26 / z);
+  if (lit) { const g = ctx.createRadialGradient(hx, hy + r, 0, hx, hy + r, r * 6); g.addColorStop(0, "rgba(255,220,140,.55)"); g.addColorStop(1, "rgba(255,220,140,0)"); ctx.fillStyle = g; ctx.fillRect(hx - r * 6, hy - r * 5, r * 12, r * 12); }
+  ctx.beginPath(); ctx.arc(hx, hy + r, r, 0, TAU); fill(ctx, lit ? "#ffe7a8" : shade("#f2efe6", k));
+}
+
+function car(ctx, x, z, col, k, lit) {
+  const [l, top] = P(x, 230, z), [r, bot] = P(x + 380, 30, z), w = r - l, h = bot - top;
+  ctx.fillStyle = shade(col, k); rr(ctx, l, top + h * 0.35, w, h * 0.65, h * 0.12); ctx.fill();
+  ctx.fillStyle = shade("#2b3440", k); rr(ctx, l + w * 0.14, top, w * 0.72, h * 0.45, h * 0.12); ctx.fill();
+  ctx.fillStyle = "rgba(170,200,230,.55)"; rr(ctx, l + w * 0.2, top + h * 0.06, w * 0.6, h * 0.3, h * 0.06); ctx.fill();
+  ctx.fillStyle = lit ? "#ff4a4a" : "#c0392b"; ctx.fillRect(l + w * 0.04, top + h * 0.52, w * 0.16, h * 0.12); ctx.fillRect(r - w * 0.2, top + h * 0.52, w * 0.16, h * 0.12);
+  ctx.fillStyle = "#1a1d22"; ctx.fillRect(l + w * 0.08, bot - h * 0.02, w * 0.16, h * 0.1); ctx.fillRect(r - w * 0.24, bot - h * 0.02, w * 0.16, h * 0.1);
 }
 
 function streetCity(ctx, p, id) {
-  const k = p.tone, lit = p.tone < 0.75;
-  // 먼 건물(흐릿하게)
-  for (let i = 0; i < 22; i++) {
-    const bw = 50 + rnd(i + 3) * 70, bh = 90 + rnd(i + 50) * 170, bx = i * 60 - 20;
-    ctx.fillStyle = shade("#9fb2c6", k * 0.95); ctx.globalAlpha = 0.65; ctx.fillRect(bx, HORIZON - bh - 20, bw, bh + 20); ctx.globalAlpha = 1;
+  const k = p.tone, lit = p.tone < 0.75, snowy = p.ground === "snow", wet = p.ground === "wet", ice = p.ground === "ice";
+  const haze = p.sky[1];
+  // 길 끝 먼 건물(흐릿하게)
+  ctx.fillStyle = shade("#8d9aa8", k); quad(ctx, P(LW, 0, 22), P(RW, 0, 22), P(RW, 2600, 22), P(LW, 2600, 22)); ctx.fill();
+  for (let i = 0; i < 9; i++) { const x = LW + 200 + i * 190, hh = 1800 + rnd(i + 40) * 2600; ctx.fillStyle = shade(i % 2 ? "#7f8c99" : "#97a3ae", k); quad(ctx, P(x, 0, 30), P(x + 170, 0, 30), P(x + 170, hh, 30), P(x, hh, 30)); ctx.fill(); }
+  // 땅: 차도·인도·연석
+  ctx.fillStyle = shade(snowy ? "#c9ced4" : "#3f444b", k); groundRect(ctx, LC, RC, 1, 22); ctx.fill();
+  ctx.fillStyle = shade(snowy ? "#f4f7fa" : "#b9b4ab", k); groundRect(ctx, LW, LC, 1, 22); ctx.fill(); groundRect(ctx, RC, RW, 1, 22); ctx.fill();
+  ctx.fillStyle = shade(snowy ? "#ffffff" : "#d8d4cc", k); groundRect(ctx, LC - 30, LC, 1, 40); ctx.fill(); groundRect(ctx, RC, RC + 30, 1, 40); ctx.fill();
+  // 보도블록 줄(멀어질수록 촘촘)
+  ctx.strokeStyle = "rgba(0,0,0,.08)"; ctx.lineWidth = 1.5;
+  for (let z = 1.2; z < 20; z *= 1.18) { for (const [a, b] of [[LW, LC], [RC, RW]]) { ctx.beginPath(); ctx.moveTo(...P(a, 0, z)); ctx.lineTo(...P(b, 0, z)); ctx.stroke(); } }
+  // 차선(가운데 노란 두 줄) + 횡단보도
+  if (!snowy) {
+    ctx.fillStyle = "rgba(255,206,64,.85)";
+    for (const dx of [-14, 8]) groundRect(ctx, VP.x + dx, VP.x + dx + 8, 1, 40), ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    for (let x = LC + 40; x < RC - 40; x += 72) { groundRect(ctx, x, x + 40, 1.08, 1.32); ctx.fill(); }
+    for (let z = 2; z < 30; z += 1.6) { groundRect(ctx, (LC + VP.x) / 2 - 4, (LC + VP.x) / 2 + 4, z, z + 0.6); ctx.fill(); groundRect(ctx, (RC + VP.x) / 2 - 4, (RC + VP.x) / 2 + 4, z, z + 0.6); ctx.fill(); }
+  } else {
+    ctx.strokeStyle = "rgba(90,100,112,.45)"; ctx.lineWidth = 10;   // 눈길 바퀴 자국
+    for (const x of [VP.x - 220, VP.x - 120, VP.x + 120, VP.x + 220]) { ctx.beginPath(); ctx.moveTo(...P(x, 0, 1)); ctx.lineTo(...P(x, 0, 40)); ctx.stroke(); }
   }
-  // 가게 줄
-  const shops = [["#e9d5b9", "#d9534f"], ["#cfe0e8", "#2f7de1"], ["#f1e6d0", "#2fa35a"], ["#e3d3e8", "#8a63ff"], ["#f3dccb", "#e08a1e"], ["#d6e4d4", "#d9534f"], ["#e8e1d2", "#2f7de1"]];
+  // 건물
+  buildingRow(ctx, BUILD_L, -1, k, lit, snowy);
+  buildingRow(ctx, BUILD_R, 1, k, lit, snowy);
+  // 주차된 차, 멀리 걷는 사람들
+  car(ctx, RC - 470, 3.2, "#c8ccd2", k, lit); car(ctx, RC - 470, 5.4, "#2f6fb8", k, lit); car(ctx, LC + 70, 7.5, "#b83a3a", k, lit);
   for (let i = 0; i < 7; i++) {
-    const [wall, awn] = shops[i], x = 200 + i * 128, h = 170 + rnd(i + 70) * 120, y = HORIZON - h;
-    building(ctx, x, y, 128, h, shade(wall, k), shade("#7d93a8", k), i + 20, lit);
-    ctx.fillStyle = shade(awn, k); ctx.fillRect(x + 6, HORIZON - 70, 116, 22);
-    ctx.fillStyle = "rgba(255,255,255,.55)"; for (let s = 0; s < 6; s++) ctx.fillRect(x + 10 + s * 20, HORIZON - 70, 10, 22);
-    ctx.fillStyle = shade("#3c4a57", k); ctx.fillRect(x + 18, HORIZON - 46, 92, 46);
-    ctx.fillStyle = lit ? "rgba(255,220,140,.55)" : "rgba(180,215,240,.5)"; ctx.fillRect(x + 22, HORIZON - 42, 84, 38);
+    const side = i % 2 ? 1 : -1, z = 7 + rnd(i) * 9, x = side < 0 ? LW + 140 + rnd(i + 3) * 300 : RC + 120 + rnd(i + 3) * 300;
+    const [px, py] = P(x, 0, z), s = 170 / z;
+    ctx.fillStyle = shade(["#2c3e50", "#5a3d2b", "#3b4a6b", "#6b2f3a"][i % 4], k);
+    ctx.beginPath(); ctx.ellipse(px, py - s * 0.45, s * 0.16, s * 0.42, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(px, py - s * 0.98, s * 0.11, 0, TAU); ctx.fill();
   }
-  // 양쪽 큰 건물
-  building(ctx, -10, 40, 220, HORIZON - 40, shade("#b9a38c", k), shade("#5d7186", k), 1, lit);
-  building(ctx, 1090, 70, 210, HORIZON - 70, shade("#a9b8c8", k), shade("#566a80", k), 2, lit);
-  // 인도 + 차도 + 횡단보도
-  ctx.fillStyle = shade("#c9c4bb", k); ctx.fillRect(0, HORIZON, W, 90);
-  ctx.strokeStyle = "rgba(0,0,0,.08)"; ctx.lineWidth = 2;
-  for (let i = 0; i < 26; i++) { ctx.beginPath(); ctx.moveTo(i * 52, HORIZON); ctx.lineTo(i * 52 - 20, HORIZON + 90); ctx.stroke(); }
-  ctx.fillStyle = shade("#8d8a85", k); ctx.fillRect(0, HORIZON + 86, W, 8);
-  ctx.fillStyle = shade("#4a4e55", k); ctx.fillRect(0, HORIZON + 94, W, H - HORIZON - 94);
-  ctx.fillStyle = "rgba(255,255,255,.8)";
-  for (let i = 0; i < 9; i++) ctx.fillRect(380 + i * 60, HORIZON + 110, 34, 120);
-  // 나무·가로등
-  [120, 520, 900, 1210].forEach((x, i) => tree(ctx, x, HORIZON + 40, p.tree, k, i));
-  [330, 1030].forEach((x) => {
-    ctx.fillStyle = shade("#3a3f46", k); ctx.fillRect(x - 5, HORIZON - 190, 10, 240);
-    ctx.fillRect(x - 5, HORIZON - 190, 50, 9);
-    ctx.beginPath(); ctx.arc(x + 46, HORIZON - 176, 13, 0, TAU); fill(ctx, lit ? "#ffe08a" : shade("#f3f0e6", k));
-  });
-  // 땅 상태
-  if (p.ground === "wet" || p.ground === "ice") {
-    ctx.fillStyle = p.ground === "ice" ? "rgba(220,240,255,.35)" : "rgba(160,190,220,.22)";
-    for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.ellipse(100 + rnd(i + 5) * 1080, HORIZON + 140 + rnd(i + 8) * 90, 60 + rnd(i) * 80, 10 + rnd(i + 1) * 8, 0, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = lin(ctx, 0, HORIZON + 94, 0, H, ["rgba(255,255,255,.15)", "rgba(255,255,255,0)"]); ctx.fillRect(0, HORIZON + 94, W, H);
+  // 가로등·나무(먼 것부터)
+  for (const z of [16, 11, 7.5, 5, 3.4, 2.2, 1.45]) { lamp(ctx, LC - 70, z, k, lit); lamp(ctx, RC + 70, z, k, lit); }
+  for (const [z, i] of [[9, 0], [4.4, 1], [2.6, 2]]) {
+    const [tx, ty] = P((LW + LC) / 2 + 120, 0, z);
+    ctx.save(); ctx.translate(tx, ty); ctx.scale(2.2 / z, 2.2 / z); tree(ctx, 0, 0, p.tree, k, i); ctx.restore();
   }
-  if (p.ground === "snow") {
-    ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fillRect(0, HORIZON, W, 92);
-    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(0, HORIZON + 94, W, H);
-    for (let i = 0; i < 7; i++) { rr(ctx, 200 + i * 128, HORIZON - 76, 128, 10, 5); fill(ctx, "#ffffff"); }
-    rr(ctx, -10, 34, 220, 14, 7); fill(ctx, "#fff"); rr(ctx, 1090, 64, 210, 14, 7); fill(ctx, "#fff");
+  // 젖은 길: 불빛이 길에 비침
+  if (wet || ice) {
+    ctx.fillStyle = lin(ctx, 0, VP.y, 0, H, ["rgba(255,255,255,.28)", "rgba(255,255,255,.04)"]); groundRect(ctx, LC, RC, 1, 40); ctx.fill();
+    for (const z of [11, 7.5, 5, 3.4, 2.2]) for (const x of [LC - 70, RC + 70]) {
+      const [hx, hy] = P(x + (x < VP.x ? 90 : -90), 0, z), w = Math.max(2, 30 / z);
+      ctx.fillStyle = lin(ctx, 0, hy, 0, hy + 900 / z, [lit ? "rgba(255,220,140,.5)" : "rgba(255,255,255,.3)", "rgba(255,255,255,0)"]);
+      ctx.fillRect(hx - w / 2, hy, w, 900 / z);
+    }
+    if (ice) { ctx.fillStyle = "rgba(210,235,255,.18)"; ctx.fillRect(0, VP.y, W, H); }
   }
-  if (p.ground === "hot") {
-    ctx.fillStyle = "rgba(255,140,60,.12)"; ctx.fillRect(0, 0, W, H);
-  }
-  if (id === "cold") { ctx.fillStyle = "rgba(200,230,255,.18)"; ctx.fillRect(0, 0, W, H); }
+  // 공기 원근: 길 끝일수록 뿌옇게
+  const hz = { fog: 0.95, dust: 0.85, snow: 0.7, heavy: 0.65, storm: 0.55, rain: 0.55, cloudy: 0.5, cold: 0.45 }[id] ?? 0.32;
+  const g = ctx.createRadialGradient(VP.x, VP.y, 0, VP.x, VP.y, 520);
+  const [r0, g0, b0] = [1, 3, 5].map((o) => parseInt(haze.slice(o, o + 2), 16));
+  g.addColorStop(0, `rgba(${r0},${g0},${b0},${hz})`); g.addColorStop(1, `rgba(${r0},${g0},${b0},0)`);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (p.ground === "hot") { ctx.fillStyle = "rgba(255,140,60,.12)"; ctx.fillRect(0, 0, W, H); }
 }
 
 function tree(ctx, x, y, mode, k, i) {
