@@ -512,18 +512,22 @@ export function drawEndCard(ctx, st, k, t) {
   ctx.save();
   ctx.globalAlpha = e;
   ctx.fillStyle = "#fff"; ctx.textBaseline = "middle";
-  fitText(ctx, "함께한 사람들", W / 2, 150, 900, 56, 900, "center");
+  fitText(ctx, "함께한 사람들", W / 2, 110, 900, 56, 900, "center");
+  // 다섯 역할(이름을 적은 사람만). 기자·시민은 인터뷰를 넣었을 때만
   const rows = [["기상캐스터", st.setup.caster]];
   if (st.interview.on) rows.push(["기자", st.interview.reporter], ["시민", st.interview.citizen]);
-  rows.filter(([, v]) => v).forEach(([role, name], i) => {
-    const y = 270 + i * 90;
+  rows.push(["카메라 감독", st.setup.camera], ["프롬프터", st.setup.prompter]);
+  const shown = rows.filter(([, v]) => v);
+  const gap = shown.length > 4 ? 72 : 84, y0 = 340 - ((shown.length - 1) * gap) / 2;
+  shown.forEach(([role, name], i) => {
+    const y = y0 + i * gap;
     ctx.fillStyle = "rgba(255,255,255,.6)"; fitText(ctx, role, W / 2 - 30, y, 300, 34, 700, "right");
     ctx.fillStyle = "#fff"; fitText(ctx, name, W / 2 + 10, y, 400, 44, 900, "left");
   });
   ctx.fillStyle = "#ffe68a";
-  fitText(ctx, `${st.setup.news || "우리 반 뉴스"} 날씨 예보였습니다`, W / 2, 600, 1000, 36, 700, "center");
+  fitText(ctx, `${st.setup.news || "우리 반 뉴스"} 날씨 예보였습니다`, W / 2, 630, 1000, 36, 700, "center");
   ctx.restore();
-  drawIcon(ctx, st.forecast.tweather || "sunny", 1180, 620, 90, t);
+  drawIcon(ctx, st.forecast.tweather || "sunny", 1180, 100, 90, t);
 }
 
 /** 고르기 단추에 넣을 작은 날씨 그림(하늘색 바탕 + 아이콘) */
