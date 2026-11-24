@@ -2,6 +2,7 @@
 //
 //   import { uploadAsTeacher, fileUrls, removeMyFiles, checkFile, myFileUsage } from "/shared/files.js";
 //   const up = await uploadAsTeacher(hub, { appSlug: "quiz", contentId, file });   // { path, name, size, previewUrl }
+//   배경 사진처럼 크게 보여 줄 곳: uploadAsTeacher(hub, { …, shrink: { max: 1920 } })
 //   // up.path 를 앱의 글에 저장. 다시 볼 때는 const urls = await fileUrls(hub, [path]);  urls.get(path)
 //
 // 학생 화면: 앱의 학생 함수가 "올릴 주소 받기"를 맡는다(서버에서 issueUpload).
@@ -44,17 +45,18 @@ async function putToUploadUrl(url, file) {
   if (!res.ok) throw new Error("올리지 못했어요. 잠시 후 다시 올려 주세요.");
 }
 
-async function prepare(file, kind, policy) {
+async function prepare(file, kind, policy, shrink) {
   const k = kind || kindOf(file);
-  const f = k === "image" ? await shrinkImage(file) : file;
+  const f = k === "image" && shrink !== false ? await shrinkImage(file, shrink || undefined) : file;
   const bad = checkFile(f, k, policy);
   if (bad) throw new Error(bad);
   return { f, k };
 }
 
-/** 학생·앱용: getUploadUrl({ kind, name, size }) 이 { path, upload_url } (또는 { error, message })을 돌려주면 그 주소로 올린다 */
-export async function uploadWith(getUploadUrl, file, kind, policy) {
-  const { f, k } = await prepare(file, kind, policy);
+/** 학생·앱용: getUploadUrl({ kind, name, size }) 이 { path, upload_url } (또는 { error, message })을 돌려주면 그 주소로 올린다.
+ *  shrink: 사진 줄이기 설정. 생략하면 { max: 1600 }, 배경 사진은 { max: 1920 }, false 면 줄이지 않음 */
+export async function uploadWith(getUploadUrl, file, kind, policy, shrink) {
+  const { f, k } = await prepare(file, kind, policy, shrink);
   const r = await getUploadUrl({ kind: k, name: f.name, size: f.size });
   const d = r?.data ?? r;   // studentCall 처럼 { status, data } 로 돌려줘도 된다
   if (!d?.upload_url || !d?.path) throw new Error(d?.message || "지금은 올릴 수 없어요. 잠시 후 다시 시도해 주세요.");
@@ -63,8 +65,8 @@ export async function uploadWith(getUploadUrl, file, kind, policy) {
 }
 
 /** 교사 화면: 줄이기 → 올리기 주소 받기(hub-files) → 올리기. 실패하면 안내 문구를 담은 Error */
-export function uploadAsTeacher(hub, { appSlug, contentId, file, kind, policy }) {
-  return uploadWith(async (meta) => (await callHubFiles({ action: "upload_url", app_slug: appSlug, content_id: contentId, ...meta })).data, file, kind, policy);
+export function uploadAsTeacher(hub, { appSlug, contentId, file, kind, policy, shrink }) {
+  return uploadWith(async (meta) => (await callHubFiles({ action: "upload_url", app_slug: appSlug, content_id: contentId, ...meta })).data, file, kind, policy, shrink);
 }
 
 /** 교사 화면 보기 주소(1시간짜리를 50분 동안 다시 씀). Map: 경로 → 주소. 못 받은 경로는 빠진다 */
