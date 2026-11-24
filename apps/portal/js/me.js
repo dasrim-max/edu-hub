@@ -1,7 +1,8 @@
-// 내 정보: 표시 이름, 담임 학년·반("담임 아님" 가능), 화면 색상 6가지, 홈 앱 목록 방식 3가지, 탈퇴.
+// 내 정보: 표시 이름, 담임 학년·반("담임 아님" 가능), 화면 색상 6가지, 홈 앱 목록 방식 4가지, 파일 사용량, 탈퇴.
 // 화면 색상·홈 방식은 고르면 바로 적용되고 계정에 저장된다(저장은 공통 모듈 /shared/prefs.js 가 맡는다).
 import { initHub, openInvite, deleteAccount } from "/shared/index.js";
 import { fillTopbar, mountLiveStrip } from "/js/lib.js";
+import { formatBytes, formatUsage, myFileUsage, usagePercent } from "/shared/files.js";
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -58,6 +59,35 @@ $$('input[name="home"]').forEach((r) => r.addEventListener("change", () => {
 }));
 document.addEventListener("ss:home", syncHome);
 syncHome();
+
+/* 파일 사용량: 전체 / 한도 막대 + 앱별 합계 */
+(async () => {
+  const show = (sel, on) => { $(sel).hidden = !on; };
+  try {
+    const [u, appsR] = await Promise.all([myFileUsage(hub), hub.sb.from("apps").select("slug,name")]);
+    const names = new Map((appsR.data || []).map((a) => [a.slug, a.name]));
+    const pct = usagePercent(u.total, u.quota);
+    $("[data-files-total]").textContent = formatUsage(u.total, u.quota);
+    $("[data-files-left]").textContent = pct >= 100 ? "가득 찼어요" : `${pct}% 사용 · ${formatBytes(Math.max(0, u.quota - u.total))} 남았어요`;
+    const meter = $("[data-files-meter]");
+    meter.value = pct;
+    meter.setAttribute("aria-valuetext", `${formatBytes(u.total)} 사용, 한도 ${formatBytes(u.quota)}`);
+    $("[data-files-apps]").replaceChildren(...u.apps.map((a) => {
+      const li = document.createElement("li");
+      const n = document.createElement("span"); n.textContent = names.get(a.app_slug) || a.app_slug;
+      const v = document.createElement("span"); v.textContent = `${formatBytes(a.bytes)} · ${a.files}개`;
+      li.append(n, v); return li;
+    }));
+    show("[data-files-empty]", !u.apps.length);
+    show("[data-files-body]", true);
+  } catch (e) {
+    const box = $("[data-files-error]");
+    box.textContent = e?.message || "파일 사용량을 불러오지 못했어요. 새로고침해 주세요.";
+    show("[data-files-error]", true);
+  } finally {
+    show("[data-files-loading]", false);
+  }
+})();
 
 /* 탈퇴: 확인 체크 → 버튼 → 마지막 확인 창 */
 const ok = $("#leave-ok"), btn = $("#leave-btn");

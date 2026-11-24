@@ -101,3 +101,5 @@ async function callFunction(name, body) {
 export const sendTeacherCode = (email) => callFunction("send-teacher-code", { email });
 export const verifyTeacherCode = (code) => callFunction("verify-teacher-code", { code });
 export const deleteAccount = () => callFunction("delete-account", { confirm: true });
+/** 쌤허브 공통 파일(교사용 서버 함수 hub-files). 화면에서는 /shared/files.js 를 쓴다 */
+export const callHubFiles = (body) => callFunction("hub-files", body);

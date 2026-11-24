@@ -92,6 +92,22 @@
       </div>
     </section>
 
+    <!-- 파일 사용량: 앱에서 올린 사진·영상·파일(공통 파일 모듈 /shared/files.js) -->
+    <section class="ss-panel" aria-labelledby="h-files">
+      <div class="ss-panel__head"><h2 id="h-files">파일 사용량</h2></div>
+      <div class="ss-panel__body ss-stack">
+        <div class="ss-skeleton" data-files-loading></div>
+        <div class="ss-alert ss-alert--error" role="alert" data-files-error hidden></div>
+        <div class="ss-stack" data-files-body hidden>
+          <p class="ss-usage"><b data-files-total></b><span class="ss-hint" data-files-left></span></p>
+          <meter class="ss-meter" min="0" max="100" low="80" high="90" optimum="0" value="0" data-files-meter aria-labelledby="h-files"></meter>
+          <ul class="ss-usage-list" data-files-apps aria-label="앱별 사용량"></ul>
+          <p class="ss-hint" data-files-empty hidden>아직 올린 파일이 없어요. 앱에서 사진·영상·파일을 올리면 여기에 앱별로 모여요.</p>
+          <p class="ss-hint">공간이 모자라면 오래된 활동의 파일을 지우거나 관리자에게 문의해 주세요.</p>
+        </div>
+      </div>
+    </section>
+
     <!-- 탈퇴 -->
     <section class="ss-panel ss-panel--danger" aria-labelledby="h-leave">
       <div class="ss-panel__head"><h2 id="h-leave">탈퇴</h2></div>
