@@ -2,7 +2,7 @@
 
 export const APP_SLUG = "weathercast";
 export const APP_NAME = "기상캐스터 스튜디오";
-export const APP_VERSION = "1.0";   // 2026-11-24 교사 확정(v1.0). 다음 수정부터 1.1
+export const APP_VERSION = "1.1";   // v1.0 2026-11-24 교사 확정 → v1.1 앱으로 설치 단추
 
 /** 날씨 종류. 날씨 자료(오늘·내일 날씨)와 시민 인터뷰 거리 배경이 같은 목록을 쓴다 */
 export const WEATHERS = [

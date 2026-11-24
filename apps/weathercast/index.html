@@ -18,6 +18,10 @@
   <link rel="preload" href="/shared/ui/fonts/CookieRun-Black.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/shared/ui/fonts/CookieRun-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/shared/ui/js/ui.js" defer></script>
+  <script>
+    /* 앱 설치: 크롬이 "설치할 수 있어요"를 알려 주면 잡아 두었다가 '앱으로 설치' 단추로 띄운다(js/boot.js) */
+    addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.__wcInstall = e; document.dispatchEvent(new Event("wc:installable")); });
+  </script>
   <script type="module" src="js/boot.js"></script>
   <script>
     /* 오래된 브라우저 안내: 앱 코드를 못 읽는 브라우저는 "불러오는 중"에서 멈추므로 10초 뒤 안내를 보여 준다 */
@@ -34,8 +38,9 @@
   <!-- 앱 자체 메뉴(쌤허브 메뉴 없음). 학생 초대 버튼은 교사에게만 보인다 -->
   <header class="ss-appbar">
     <span class="ss-appbar__name">기상캐스터 스튜디오</span>
-    <span class="ss-badge wc-ver">v1.0</span>
+    <span class="ss-badge wc-ver">v1.1</span>
     <span class="ss-appbar__sp"></span>
+    <button class="ss-appbtn" type="button" data-wc-install hidden>앱으로 설치</button>
     <button class="ss-appbtn" type="button" data-wc-qr hidden>태블릿으로 열기 (QR)</button>
   </header>
 

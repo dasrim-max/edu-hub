@@ -7,6 +7,24 @@ import { setupOffline } from "./offline.js";
 
 const $ = (s) => document.querySelector(s);
 
+// '앱으로 설치' 단추: 설치할 수 있을 때만 보이고, 이미 설치한 앱으로 열었으면 숨긴다
+(function installButton() {
+  const btn = $("[data-wc-install]");
+  const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const show = () => { btn.hidden = !(window.__wcInstall && !standalone()); };
+  document.addEventListener("wc:installable", show);
+  show();
+  btn.addEventListener("click", async () => {
+    const e = window.__wcInstall;
+    if (!e) return;
+    e.prompt();
+    const r = await e.userChoice.catch(() => null);
+    window.__wcInstall = null; show();
+    if (r?.outcome === "accepted") window.SSUI?.toast?.("설치했어요. 홈 화면의 '기상캐스터' 아이콘으로 열어요.", { timeout: 6000 });
+  });
+  addEventListener("appinstalled", () => { window.__wcInstall = null; show(); });
+})();
+
 async function main() {
   const q = new URLSearchParams(location.search);
   let ctx = { role: "standalone" };
