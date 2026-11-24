@@ -30,6 +30,22 @@
 - 게시판·노트·메모처럼 교사가 만든 것을 여러 차시에 이어 쓰는 앱만 "내가 만든 활동"에 남긴다: 만들거나 열 때 `hub.recordActivity({ appSlug, contentId, title, url })`, 지울 때 `hub.removeActivity({ appSlug, contentId })`. 관리자 앱 등록 표의 "내가 만든 활동"을 켠 앱만 홈에 보인다.
 - 교사·학생이 입력한 글(제목, 학생 이름 등)은 `textContent` 로만 넣는다(`innerHTML` 에 넣지 않는다).
 
+## 공통 모듈 (모든 앱이 함께 쓴다)
+
+새 앱을 만들거나 앱을 고칠 때, 아래 일은 앱에서 따로 만들지 않고 공통 모듈을 쓴다. 앱별 저장소에서 작업할 때도 같다(`docs/앱별-저장소-추가.md`).
+
+| 하는 일 | 쓰는 것 |
+|---|---|
+| 교사 로그인·앱 스타일·수업 흐름 위젯 | `initHub({ appSlug })` (`/shared/index.js`) |
+| 학생 입장·세션 | 화면 `initStudent({ appSlug, contentId })`, 서버 `studentRequest(req, appSlug)` (`_shared/student-app.ts`) |
+| 자동 로그아웃 경고 | `/shared/idle.js` 의 `startIdleLogout` |
+| 학생 초대(QR·참여 코드) | `/shared/invite.js` 의 `openInvite` |
+| 내가 만든 활동 | `hub.recordActivity` / `hub.removeActivity` |
+| 사진·영상·파일 | 화면 `/shared/files.js`, 서버 `_shared/files.ts` (설계: `docs/파일-저장-설계.md`) |
+
+- **파일 규칙**: 앱 전용 버킷을 새로 만들지 않는다. Storage API·버킷 이름을 앱에서 직접 부르지 않는다. DB에는 파일 **경로만** 저장한다(서명·공개 주소 저장 금지). 보기 주소는 그때그때 받는다. Supabase 전용 기능(이미지 변환 등)은 쓰지 않는다. → 나중에 R2로 옮길 때 공통 모듈 한 곳만 바꾸면 되게 하려는 것이다.
+- 공통 모듈에 필요한 기능이 없으면 앱에서 흉내 내지 말고, 포털 저장소(이 저장소)의 공통 모듈에 더한다. 앱별 저장소 세션에서는 고치지 말고 "포털에 요청할 것"으로 남긴다.
+
 ## 대화 규칙
 
 - 개발 용어(PR, 머지, 커밋, 브랜치, 배포, 마이그레이션, RLS 등)는 대화에서 처음 쓸 때 한 번, 괄호 안에 뜻이나 원래 단어를 함께 적는다. 예: PR(Pull Request, "제 변경을 합쳐 주세요"라는 요청서)
