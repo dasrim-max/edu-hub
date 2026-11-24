@@ -4,9 +4,11 @@ import { W, H, drawTitleCard, drawEndCard } from "./art.js";
 import { begin, end, avoid, family } from "./guard.js";
 import { qualityOf } from "./data.js";
 
+// mp4 는 소리가 AAC(mp4a)일 때만 고른다: 소리 형식을 정하지 않은 mp4 는 기기에 따라 소리가 Opus 로 들어가
+// 갤러리 앱에서 소리가 안 나는 일이 있다. 그런 기기는 webm 으로 찍는다. 형식을 아무것도 못 고르는 브라우저(사파리)만 맨 끝의 mp4
 const MIMES = [
-  "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4",
-  "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm",
+  "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2",
+  "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4",
 ];
 /** 이 기기가 만들 수 있는 영상 형식(mp4 우선: 갤러리·패들렛에 잘 올라감). 지난번에 브라우저가 멈춘 형식은 건너뛴다 */
 export function pickMime() {
@@ -31,6 +33,13 @@ function makeRecorder(stream, vbps, abps) {
   });
   return { rec, done, mime: mime || rec.mimeType || "" };
 }
+/** 영상 형식 이름(완성 화면 안내용): "mp4 · H.264 · AAC" */
+export function codecText(mime) {
+  const m = String(mime || "").toLowerCase();
+  const v = /avc1|h264/.test(m) ? "H.264" : /vp9/.test(m) ? "VP9" : /vp8/.test(m) ? "VP8" : "";
+  const a = /mp4a|aac/.test(m) ? "AAC" : /opus/.test(m) ? "Opus" : "";
+  return [extOf(m), v, a].filter(Boolean).join(" · ");
+}
 
 /** 장면 하나 녹화 */
 export class ClipRecorder {
@@ -39,7 +48,8 @@ export class ClipRecorder {
   start() {
     const vs = this.canvas.captureStream(30);
     const tracks = [...vs.getVideoTracks()];
-    if (this.audioTrack && this.audioTrack.readyState === "live") tracks.push(this.audioTrack);
+    this.hasAudio = !!(this.audioTrack && this.audioTrack.readyState === "live");
+    if (this.hasAudio) tracks.push(this.audioTrack);
     this.vs = vs;
     this.r = makeRecorder(new MediaStream(tracks), this.vbps, 128_000);
     begin("rec", family(this.r.mime));
@@ -53,10 +63,12 @@ export class ClipRecorder {
     const duration = this.seconds;
     clearTimeout(this.okTimer); end("rec");
     if (this.r.rec.state !== "inactive") this.r.rec.stop();
+    const codecs = this.r.rec.mimeType || this.r.mime;
     const blob = await this.r.done;
     this.vs.getVideoTracks().forEach((t) => t.stop());
     this.r = null;
-    return { blob, duration, mime: blob.type };
+    // hasAudio: 녹화할 때 마이크가 들어갔는지(없으면 완성 화면에 '소리 없음'으로 알려 준다)
+    return { blob, duration, mime: blob.type, codecs, hasAudio: this.hasAudio };
   }
 }
 
@@ -103,6 +115,7 @@ export async function mergeClips({ actx, canvas, clips, state, quality = "mid", 
 
   // 소리는 미리 풀어 둔다(동영상은 소리 없이 틀고, 소리는 따로 정확한 때에 이어 붙인다)
   const audio = await Promise.all(clips.map(async (c) => decode(actx, await c.blob.arrayBuffer())));
+  let withSound = 0;   // 소리가 들어간 장면 수
   const TITLE = 2.2, END = 2.6;
   const total = TITLE + END + clips.reduce((s, c) => s + (c.duration || 0), 0);
   let doneSec = 0;
@@ -136,7 +149,14 @@ export async function mergeClips({ actx, canvas, clips, state, quality = "mid", 
         let src = null, started = false, lastT = -1, stall = performance.now();
         const ended = new Promise((ok) => { v.onended = ok; });
         let isEnded = false; ended.then(() => { isEnded = true; });
-        await v.play();
+        // 소리를 미리 풀지 못한 장면(기기에 따라 mp4 소리를 못 풀 때): 영상을 소리와 함께 틀어 그 소리를 바로 녹음에 넣는다.
+        // 소리는 녹음으로만 가고 스피커로는 나오지 않는다
+        let live = false;
+        if (!audio[i]) {
+          try { const el = actx.createMediaElementSource(v); el.connect(dest); v.muted = false; live = true; } catch { /* 이 방법도 안 됨 */ }
+        }
+        try { await v.play(); } catch { v.muted = true; live = false; await v.play(); }
+        if ((audio[i] || live) && c.hasAudio !== false) withSound += 1;
         const dur = c.duration || 0;
         while (!isEnded && !signal.cancelled) {
           const ct = v.currentTime;
@@ -171,7 +191,7 @@ export async function mergeClips({ actx, canvas, clips, state, quality = "mid", 
   try { hum.stop(); } catch { /* 이미 멈춤 */ }
   onProgress(1);
   if (signal.cancelled) return null;
-  return { blob, mime: blob.type, seconds: total };
+  return { blob, mime: blob.type, codecs: rec.mimeType || mime, seconds: total, withSound, clipCount: clips.length };
 }
 
 /** 공유 창(카카오톡·드라이브 등)으로 보내기. 공유를 못 하는 기기면 false */

@@ -131,6 +131,10 @@
 .wc-recrow { grid-area: rec; display: flex; flex-wrap: wrap; gap: 8px; align-self: start; }
 .wc-recrow > * { flex: 1 1 140px; }
 .wc-recrow > .wc-rec { flex: 2 1 200px; }
+/* 마이크 소리 막대 */
+.wc-recrow > .wc-mic { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; }
+.wc-mic__k { font: 700 15px var(--as-fh); white-space: nowrap; }
+.wc-mic__bar { flex: 1; width: 100%; height: 14px; }
 .wc .wc-rec { min-height: 56px; font-size: 24px; width: 100%; }
 .wc .wc-recrow .ss-btn:not(.wc-rec) { min-height: 56px; font-size: 18px; }
 .wc-rec.is-rec { animation: wc-pulse 1.2s ease-in-out infinite; }

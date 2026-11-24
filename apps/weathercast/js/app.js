@@ -5,7 +5,7 @@ import { W, H, drawStreet, drawIconTile, drawTitleCard } from "./art.js";
 import { drawNewsroom } from "./broadcast.js";
 import { Camera, Cutout } from "./camera.js";
 import { Stage, drawScene, OUT_W, OUT_H } from "./stage.js";
-import { ClipRecorder, mergeClips, canRecord, extOf, canShareFile, shareFile, downloadFile, sizeText, timeText } from "./record.js";
+import { ClipRecorder, mergeClips, canRecord, extOf, codecText, canShareFile, shareFile, downloadFile, sizeText, timeText } from "./record.js";
 import { loadDraft, saveDraft, clearDraft, putFile, getFile, clearFiles } from "./store.js";
 import { begin, end, leftovers, avoid, addAvoid, clearAvoid, clearAvoidCutout } from "./guard.js";
 
@@ -242,7 +242,7 @@ export async function startApp(ctx = {}) {
     const t = (now - t0) / 1000;
     if (view === "forecast") paintPreview($('[data-wc-preview="board"]'), "board", t);
     else if (view === "interview" && st.interview.on) paintPreview($('[data-wc-preview="interview"]'), "interview", t);
-    else if (view === "shoot") { stage.scene = scene; stage.draw(); }
+    else if (view === "shoot") { stage.scene = scene; stage.draw(); paintMic(); }
   }
   function paintPreview(c, sc, t) {
     if (c.width !== OUT_W) { c.width = OUT_W; c.height = OUT_H; }
@@ -274,6 +274,31 @@ export async function startApp(ctx = {}) {
     clearTimeout(shootTimer); end("shoot");
     if (camera.stream && !recorder) camera.close();
   }
+  // 마이크 소리 막대: 카메라와 함께 켠 마이크 소리 크기를 보여 준다(녹음되는지 바로 확인)
+  let micCtx = null, micAn = null, micBuf = null, micTrack = null, micLevel = 0;
+  function startMicMeter() {
+    const box = $("[data-wc-mic]");
+    if (!camera.audio || camera.audio.readyState !== "live") { box.hidden = true; micAn = null; return; }
+    box.hidden = false;
+    if (micTrack === camera.audio && micAn) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      micCtx = micCtx || new AC();
+      micCtx.resume?.().catch(() => {});
+      const src = micCtx.createMediaStreamSource(new MediaStream([camera.audio]));
+      micAn = micCtx.createAnalyser(); micAn.fftSize = 512; src.connect(micAn);
+      micBuf = new Float32Array(micAn.fftSize); micTrack = camera.audio;
+    } catch { box.hidden = true; micAn = null; }
+  }
+  function paintMic() {
+    if (!micAn) return;
+    if (micCtx.state === "suspended") micCtx.resume?.().catch(() => {});
+    micAn.getFloatTimeDomainData(micBuf);
+    let sum = 0; for (let i = 0; i < micBuf.length; i++) sum += micBuf[i] * micBuf[i];
+    const level = Math.min(1, Math.sqrt(sum / micBuf.length) * 5);
+    micLevel = Math.max(level, micLevel * 0.85);   // 천천히 내려가게
+    $("[data-wc-mic-level]").value = micLevel;
+  }
   async function openCamera() {
     const msg = $("[data-wc-cam-msg]");
     msg.hidden = true;
@@ -281,6 +306,7 @@ export async function startApp(ctx = {}) {
     try {
       await camera.open(st.facing, scene === "interview", qualityOf(st.quality).h);
       $("[data-wc-mic-note]").hidden = camera.hasMic;
+      startMicMeter();
       // 카메라가 하나뿐인 기기(컴퓨터 웹캠)는 고르기 칸을 숨긴다
       $("[data-wc-facing-set]").hidden = camera.cameraCount === 1;
     } catch (e) {
@@ -426,7 +452,7 @@ export async function startApp(ctx = {}) {
   function paintFinish() {
     // ① 들어갈 장면(찍은 장면만 들어가요)
     $("[data-wc-cliplist]").replaceChildren(...sceneList().map((s) => el("span", clips[s.id] ? "wc-pill is-done" : "wc-pill",
-      clips[s.id] ? `✓ 장면 ${s.no} ${s.label} ${timeText(clips[s.id].duration)}` : `장면 ${s.no} ${s.label} · 안 찍음`)));
+      clips[s.id] ? `✓ 장면 ${s.no} ${s.label} ${timeText(clips[s.id].duration)}${clips[s.id].hasAudio === false ? " · 소리 없음" : ""}` : `장면 ${s.no} ${s.label} · 안 찍음`)));
     const none = !usedClips().length;
     $("[data-wc-noclip]").hidden = !none;
     $("[data-wc-merge]").disabled = none || !!merging;
@@ -487,7 +513,9 @@ export async function startApp(ctx = {}) {
         if (finalUrl) URL.revokeObjectURL(finalUrl);
         finalUrl = URL.createObjectURL(finalBlob);
         const v = $("[data-wc-final]"), info = $("[data-wc-final-info]");
-        const tell = (sec) => { info.textContent = `길이 ${timeText(sec)} · 크기 ${sizeText(finalBlob.size)} · ${extOf(finalBlob.type)} 파일`; };
+        // 소리: 모든 장면에 소리가 들어갔는지 알려 준다(형식도 함께 — 갤러리에서 소리가 안 나면 확인용)
+        const sound = out.withSound === out.clipCount ? "소리 있음" : out.withSound ? `소리 일부만 (${out.withSound}/${out.clipCount}장면)` : "소리 없음";
+        const tell = (sec) => { info.textContent = `길이 ${timeText(sec)} · 크기 ${sizeText(finalBlob.size)} · ${sound} · ${codecText(out.codecs || finalBlob.type)}`; };
         tell(out.seconds);
         v.preload = "auto";
         v.onloadedmetadata = () => { if (Number.isFinite(v.duration) && v.duration > 0) { tell(v.duration); v.currentTime = Math.min(1.5, v.duration / 2); } };
