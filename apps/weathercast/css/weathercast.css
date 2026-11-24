@@ -14,6 +14,8 @@
 .wc .ss-alert p { margin: 0; font-size: 20px; }
 .wc .ss-badge { font-size: 18px; padding: 6px 12px; }
 
+.wc .wc-ver { font-size: 13px; padding: 2px 8px; }
+
 /* 불러오는 중 · 오류 */
 .wc-view--center { display: grid; place-items: center; gap: 16px; min-height: 50dvh; text-align: center; }
 .wc-loading { display: grid; gap: 12px; width: min(100%, 420px); }

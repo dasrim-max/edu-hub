@@ -2,7 +2,7 @@
 // - 앱 화면(HTML·CSS·JS·글꼴): 인터넷이 되면 늘 새로 받아 저장하고(최신 유지), 안 되면 저장해 둔 것을 쓴다
 // - 배경 지우기 엔진·모델(버전이 고정된 주소): 한 번 받으면 저장해 둔 것을 쓴다
 // 영상·사진·입력한 글은 여기서 다루지 않는다(IndexedDB·localStorage, store.js).
-const CACHE = "wc-v1";
+const CACHE = "wc-v1.0";   // 앱 버전(data.js APP_VERSION)과 맞춘다
 const SHELL = [
   "/weathercast/", "/weathercast/index.html", "/weathercast/manifest.webmanifest",
   "/weathercast/css/weathercast.css",
