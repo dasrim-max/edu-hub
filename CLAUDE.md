@@ -39,7 +39,7 @@
 
 | 하는 일 | 쓰는 것 |
 |---|---|
-| 교사 로그인·앱 스타일·수업 흐름 위젯·앱 이름표 | `initHub({ appSlug, appVersion })` (`/shared/index.js`). 쌤허브가 띄운 앱 창(단독 실행·수업 흐름)에는 왼쪽 위에 **앱 이름표**(앱 이름 + 버전 `v1.0`, 쌤허브 공통 유리, 접히지 않음)가 늘 떠 있다(`/shared/appbadge.js`). 가로 메뉴가 있든 없든 같다. 앱 버튼(`hub.topbar.addAction`)은 이름표 오른쪽에 붙는다. 이름은 관리자 앱 등록 표 이름(또는 `appName`), 버전은 앱 코드가 기준(관리자 표에 두지 않음) |
+| 교사 로그인·앱 스타일·수업 흐름 위젯·앱 이름표 | `initHub({ appSlug, appVersion })` (`/shared/index.js`). 쌤허브가 띄운 앱 창(단독 실행·수업 흐름)에는 왼쪽 위에 **앱 이름표**(배경 없이 작은 글씨 "앱 이름 v1.0", 글자색은 앱 스타일을 따름, 접히지 않음)가 늘 떠 있다(`/shared/appbadge.js`). 가로 메뉴가 있든 없든 같다. 앱 버튼(`hub.topbar.addAction`)은 이름표 오른쪽에 붙는다. 이름은 관리자 앱 등록 표 이름(또는 `appName`), 버전은 앱 코드가 기준(관리자 표에 두지 않음) |
 | 학생 입장·세션 | 화면 `initStudent({ appSlug, contentId })`, 서버 `studentRequest(req, appSlug)` (`_shared/student-app.ts`) |
 | 자동 로그아웃 경고 | `/shared/idle.js` 의 `startIdleLogout` |
 | 학생 초대(QR·참여 코드) | `/shared/invite.js` 의 `openInvite` |
