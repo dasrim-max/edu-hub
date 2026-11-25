@@ -167,7 +167,10 @@ export async function mergeClips({ actx, canvas, clips, state, quality = "mid", 
           if (ct !== lastT) { lastT = ct; stall = performance.now(); }
           else if (performance.now() - stall > 4000) break;          // 영상이 멈추면 다음 장면으로
           if (dur && ct >= dur + 0.5) break;
-          ctx.drawImage(v, 0, 0, q.w, q.h);
+          // 불러온 영상이 16:9 가 아니어도(세로 영상 등) 늘이지 않고 가운데에 맞춘다(남는 곳은 검게)
+          const vw = v.videoWidth || q.w, vh = v.videoHeight || q.h, k = Math.min(q.w / vw, q.h / vh);
+          if (Math.abs(vw / vh - q.w / q.h) > 0.02) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, q.w, q.h); }
+          ctx.drawImage(v, (q.w - vw * k) / 2, (q.h - vh * k) / 2, vw * k, vh * k);
           // 장면 사이를 부드럽게(처음·끝 0.3초 어둡게)
           const fade = Math.min(1, ct / 0.3, dur ? Math.max(0, (dur - ct) / 0.3) : 1);
           if (fade < 1) { ctx.fillStyle = `rgba(0,0,0,${1 - fade})`; ctx.fillRect(0, 0, q.w, q.h); }

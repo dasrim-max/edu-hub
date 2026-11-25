@@ -2,7 +2,7 @@
 
 export const APP_SLUG = "weathercast";
 export const APP_NAME = "기상캐스터 스튜디오";
-export const APP_VERSION = "1.1";   // v1.0 2026-11-24 교사 확정 → v1.1 앱으로 설치 단추
+export const APP_VERSION = "1.2";   // v1.0 2026-11-24 교사 확정 → v1.1 앱으로 설치 단추 → v1.2 장면 저장·파일 이름·불러와 합치기
 
 /** 날씨 종류. 날씨 자료(오늘·내일 날씨)와 시민 인터뷰 거리 배경이 같은 목록을 쓴다 */
 export const WEATHERS = [
@@ -127,8 +127,14 @@ export function dateLabel(iso) {
 
 /** 저장 파일 이름: 날씨예보_BBS_2026-11-23.mp4 (파일 이름에 못 쓰는 글자는 뺀다) */
 export function fileName(news, ext) {
-  const safe = String(news || "").replace(/[\\/:*?"<>|\s]+/g, "").slice(0, 20);
+  return `${baseName(news)}.${ext}`;
+}
+/** 저장 파일 이름(확장자 없이). part = 장면 이름처럼 덧붙일 말 (예: "장면1_스튜디오") */
+export function baseName(news, part = "") {
+  const safe = cleanFileName(news).replace(/\s+/g, "").slice(0, 20);
   const d = new Date();
   const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}_${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`;
-  return `날씨예보_${safe ? safe + "_" : ""}${stamp}.${ext}`;
+  return ["날씨예보", safe, part, stamp].filter(Boolean).join("_");
 }
+/** 학생이 적은 파일 이름에서 파일 이름에 못 쓰는 글자를 빼고 60자로 */
+export const cleanFileName = (s) => String(s || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "").replace(/\.(mp4|webm)$/i, "").trim().slice(0, 60);

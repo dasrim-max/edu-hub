@@ -1,6 +1,6 @@
 // 기상캐스터 스튜디오 화면 흐름: 1 방송 준비 → 2 날씨 자료 → 3 시민 인터뷰 → 4 촬영 → 5 완성(합치기·저장).
 // 학생·교사가 입력한 글은 캔버스 그림과 textContent 로만 쓴다(innerHTML 사용 안 함).
-import { WEATHERS, STUDIOS, SCENES, MAX_CLIP_SEC, defaultState, cleanState, weatherLabel, fileName, qualityOf } from "./data.js";
+import { WEATHERS, STUDIOS, SCENES, MAX_CLIP_SEC, defaultState, cleanState, weatherLabel, fileName, baseName, cleanFileName, qualityOf } from "./data.js";
 import { W, H, drawStreet, drawIconTile, drawTitleCard } from "./art.js";
 import { drawNewsroom } from "./broadcast.js";
 import { Camera, Cutout } from "./camera.js";
@@ -368,6 +368,7 @@ export async function startApp(ctx = {}) {
     rec.textContent = recorder ? "녹화 멈추기" : counting ? "그만하기" : clips[scene] ? "다시 찍기" : "녹화 시작";
     rec.classList.toggle("is-rec", !!recorder);
     $("[data-wc-play]").hidden = !clips[scene] || !!recorder || !!counting;
+    $("[data-wc-save-clip]").hidden = !clips[scene] || !!recorder || !!counting;
     $$("[data-wc-facing]").forEach((b) => { b.disabled = !!(recorder || counting); b.setAttribute("aria-pressed", String(b.dataset.wcFacing === st.facing)); });
     $$("[data-wc-quality]").forEach((b) => { b.disabled = !!(recorder || counting); b.setAttribute("aria-pressed", String(b.dataset.wcQuality === st.quality)); });
     $("[data-wc-quality-note]").hidden = st.quality !== "high";
@@ -447,12 +448,68 @@ export async function startApp(ctx = {}) {
   $("[data-wc-retake]").addEventListener("click", () => { clipVideo.pause(); window.SSUI?.closeModal(clipModal); countdown(); });
   new MutationObserver(() => { if (clipModal.hidden) clipVideo.pause(); }).observe(clipModal, { attributes: true, attributeFilter: ["hidden"] });
 
+  /* ───── 저장: 파일 이름 정하기 창 ───── */
+  const saveModal = $("#wc-save"), saveName = $("[data-wc-save-name]");
+  let pendingSave = null;
+  /** 저장 전에 파일 이름을 묻는다. base = 기본 이름(확장자 없이) */
+  function askSave(blob, base) {
+    pendingSave = { blob, base };
+    saveName.value = base;
+    $("[data-wc-save-ext]").textContent = `.${extOf(blob.type)}`;
+    window.SSUI?.openModal(saveModal);
+    setTimeout(() => { try { saveName.focus(); saveName.select(); } catch { /* 무시 */ } }, 60);
+  }
+  const doSave = () => {
+    if (!pendingSave) return;
+    const name = cleanFileName(saveName.value) || pendingSave.base;
+    downloadFile(pendingSave.blob, `${name}.${extOf(pendingSave.blob.type)}`);
+    pendingSave = null;
+    window.SSUI?.closeModal(saveModal);
+    toast("저장했어요. 갤러리나 '내 파일' 앱 > 다운로드에서 볼 수 있어요.");
+  };
+  $("[data-wc-save-ok]").addEventListener("click", doSave);
+  saveName.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doSave(); } });
+  /** 장면 하나 저장 */
+  const saveClip = (id) => {
+    const c = clips[id], s = SCENES.find((x) => x.id === id);
+    if (c) askSave(c.blob, baseName(st.setup.news, `장면${s.no}_${s.label.replace(/\s+/g, "")}`));
+  };
+  $("[data-wc-save-clip]").addEventListener("click", () => saveClip(scene));
+  $("[data-wc-modal-save]").addEventListener("click", () => { clipVideo.pause(); window.SSUI?.closeModal(clipModal); saveClip(scene); });
+
+  /** 저장해 둔 장면 영상을 그 장면 자리에 불러온다 */
+  async function loadClip(id, file) {
+    if (!file) return;
+    if (!/^video\//.test(file.type) && !/\.(mp4|webm|mov|m4v)$/i.test(file.name)) { toast("동영상 파일만 불러올 수 있어요."); return; }
+    toast("영상을 불러오는 중이에요…");
+    const duration = await videoDuration(file);
+    if (!duration) { toast("이 영상을 열지 못했어요. 이 앱에서 저장한 mp4·webm 영상을 골라 주세요."); return; }
+    clips[id] = { blob: file, duration, mime: file.type, loaded: true, name: file.name };
+    putFile(`clip:${id}`, clips[id]);
+    finalBlob = null;
+    paintFinish(); paintShoot();
+    toast(`장면에 '${file.name}' 영상을 넣었어요.`);
+  }
+
   /* ───── 완성 ───── */
   const usedClips = () => sceneList().filter((s) => clips[s.id]).map((s) => ({ ...clips[s.id], scene: s }));
   function paintFinish() {
-    // ① 들어갈 장면(찍은 장면만 들어가요)
-    $("[data-wc-cliplist]").replaceChildren(...sceneList().map((s) => el("span", clips[s.id] ? "wc-pill is-done" : "wc-pill",
-      clips[s.id] ? `✓ 장면 ${s.no} ${s.label} ${timeText(clips[s.id].duration)}${clips[s.id].hasAudio === false ? " · 소리 없음" : ""}` : `장면 ${s.no} ${s.label} · 안 찍음`)));
+    // ① 들어갈 장면: 장면마다 상태 + [불러오기] [저장]
+    $("[data-wc-cliplist]").replaceChildren(...sceneList().map((s) => {
+      const c = clips[s.id];
+      const row = el("div", c ? "wc-cliprow is-done" : "wc-cliprow");
+      const txt = el("span", "wc-cliprow__txt");
+      txt.append(el("b", null, `${c ? "✓ " : ""}장면 ${s.no} ${s.label}`),
+        el("small", null, c ? `${c.loaded ? "불러온 영상" : "찍은 장면"} ${timeText(c.duration)}${c.hasAudio === false ? " · 소리 없음" : ""}` : "안 찍음 · 빠져요"));
+      const load = el("label", "wc-chip wc-chip--file", "불러오기");
+      const inp = el("input", "wc-file"); inp.type = "file"; inp.accept = "video/*";
+      inp.addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; loadClip(s.id, f); });
+      load.append(inp);
+      const save = el("button", "wc-chip", "저장"); save.type = "button"; save.disabled = !c;
+      save.addEventListener("click", () => saveClip(s.id));
+      row.append(txt, load, save);
+      return row;
+    }));
     const none = !usedClips().length;
     $("[data-wc-noclip]").hidden = !none;
     $("[data-wc-merge]").disabled = none || !!merging;
@@ -540,9 +597,7 @@ export async function startApp(ctx = {}) {
     catch (e) { if (e?.name !== "AbortError") toast("공유하지 못했어요. '태블릿에 저장'을 눌러 주세요."); }
   });
   $("[data-wc-download]").addEventListener("click", () => {
-    if (!finalBlob) return;
-    downloadFile(finalBlob, fileName(st.setup.news, extOf(finalBlob.type)));
-    toast("저장했어요. 갤러리나 '내 파일' 앱 > 다운로드에서 볼 수 있어요.");
+    if (finalBlob) askSave(finalBlob, baseName(st.setup.news));   // 파일 이름을 정하고 저장
   });
 
   /* ───── 새 방송 ───── */
@@ -623,6 +678,24 @@ function iconCanvas(id) {
   c.className = "wc-chip__icon"; c.width = 96; c.height = 96;
   drawIconTile(c.getContext("2d"), id, 96);
   return c;
+}
+
+/** 동영상 길이(초). 크롬이 만든 webm 은 길이가 파일에 안 적혀 있어 끝으로 넘겨 알아낸다. 못 열면 0 */
+function videoDuration(blob) {
+  return new Promise((ok) => {
+    const v = document.createElement("video"), url = URL.createObjectURL(blob);
+    let done = false;
+    const finish = (d) => { if (done) return; done = true; v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); ok(Number.isFinite(d) && d > 0 ? d : 0); };
+    v.preload = "metadata"; v.muted = true;
+    v.onloadedmetadata = () => {
+      if (Number.isFinite(v.duration) && v.duration > 0) return finish(v.duration);
+      v.ondurationchange = () => { if (Number.isFinite(v.duration) && v.duration > 0) finish(v.duration); };
+      try { v.currentTime = 1e7; } catch { finish(0); }
+    };
+    v.onerror = () => finish(0);
+    setTimeout(() => finish(v.duration), 10000);
+    v.src = url;
+  });
 }
 
 function loadImage(blob) {
