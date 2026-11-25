@@ -37,7 +37,7 @@ export async function initHub({ appName = "", appVersion = "", appSlug = "", top
   };
   // 쌤허브가 띄운 앱 창(단독 실행·수업 흐름): 왼쪽 위에 앱 이름표(이름 + 버전)가 늘 떠 있다(/shared/appbadge.js).
   // 이름은 앱이 넘긴 appName, 없으면 관리자 앱 등록 표의 이름. 틀 안·학생 화면에는 없다
-  if (isLaunchedFromHub() && !isEmbedded() && (appName || app?.name)) hub.badge = mountAppBadge({ name: appName || app.name, version: appVersion, icon: app?.icon });
+  if (isLaunchedFromHub() && !isEmbedded() && (appName || app?.name)) hub.badge = mountAppBadge({ name: appName || app.name, version: appVersion });
   if (topbar) hub.topbar = mountTopBar(topbar, { appName: appName || app?.name || "", appVersion, hub });
   syncTeacherPrefs(hub);   // 화면 색상·홈 앱 목록 방식: 계정 값을 적용하고, 바꾸면 계정에 저장(디자인 테마를 쓰는 화면만)
   // 수업 흐름 틀 안에서는 자동 로그아웃을 바깥 화면에 맡긴다
