@@ -330,6 +330,7 @@ export async function startApp(ctx = {}) {
   $$("[data-wc-size]").forEach((b) => b.addEventListener("click", () => { st.look[scene].size = b.dataset.wcSize; save(); paintShoot(); }));
   $$("[data-wc-cappos]").forEach((b) => b.addEventListener("click", () => { st.captionPos = b.dataset.wcCappos; save(); paintShoot(); }));
   $$("[data-wc-capmode]").forEach((b) => b.addEventListener("click", () => { st.captionMode = b.dataset.wcCapmode; stage.restartCaption(); save(); paintShoot(); }));
+  $$("[data-wc-captag]").forEach((b) => b.addEventListener("click", () => { st.captionTag = b.dataset.wcCaptag; save(); paintShoot(); }));
   const capInput = $("[data-wc-caption]");
   capInput.addEventListener("input", () => { st.captions[scene] = capInput.value.slice(0, 40); stage.restartCaption(); save(); });
 
@@ -360,6 +361,7 @@ export async function startApp(ctx = {}) {
     $$("[data-wc-size]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcSize === st.look[scene].size)));
     $$("[data-wc-cappos]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcCappos === st.captionPos)));
     $$("[data-wc-capmode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcCapmode === st.captionMode)));
+    $$("[data-wc-captag]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcCaptag === st.captionTag)));
     $("[data-wc-cut]").setAttribute("aria-pressed", String(st.cutout && cutout.state !== "error"));
     const badge = $("[data-wc-cut-state]");
     const cs = st.cutout ? cutout.state : "off";

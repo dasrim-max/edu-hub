@@ -160,9 +160,11 @@ export function drawLowerThird(ctx, tag, name, color = "#0071e3", y = 540, x = 4
  *  mode "stop"(멈추기): 글이 가만히 / "flow"(흐르기): 흰 띠 안의 글자만 왼쪽 → 오른쪽으로 지나가고, 다 지나가면 1초 쉬고 처음부터.
  *  pos = "top" | "middle" | "bottom"(세로 위치), t = 자막 시간(초), news = 방송 이름 */
 export const CAPTION_SPEED = 75;     // 흐르기: 1초에 움직이는 거리(1280 기준 px)
-export const CAPTION_BOX = { x: 40, w: 170, h: 58, right: 40 + Math.round(W * 2 / 3) };   // 띠 전체 가로 = 화면의 2/3
+const CAP_TOTAL = Math.round(W * 2 / 3);   // 띠 전체 가로 = 화면의 2/3, 가로 가운데
+export const CAPTION_BOX = { x: Math.round((W - CAP_TOTAL) / 2), w: 170, h: 58, right: Math.round((W + CAP_TOTAL) / 2) };
+export const CAPTION_TAGS = { life: { label: "생활정보", color: ["#1f6fe0", "#0a3d9e"] }, urgent: { label: "긴급뉴스", color: ["#e5322d", "#a3100c"] } };
 export const CAPTION_Y = { top: 96, middle: 331, bottom: 624 };   // 띠 윗변
-export function drawCaption(ctx, text, t = 0, pos = "bottom", mode = "stop", news = "") {
+export function drawCaption(ctx, text, t = 0, pos = "bottom", mode = "stop", tag = "life") {
   const s = String(text || "").trim();
   if (!s) return;
   const { x: bx, w: bw, h, right } = CAPTION_BOX, y = CAPTION_Y[pos] ?? CAPTION_Y.bottom;
@@ -171,13 +173,11 @@ export function drawCaption(ctx, text, t = 0, pos = "bottom", mode = "stop", new
   // 반투명: 뒤 배경이 반쯤 보이게
   ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(tx, y, tw, h);
   ctx.globalAlpha = 0.8;
-  ctx.fillStyle = lin(ctx, 0, y, 0, y + h, ["#1f6fe0", "#0a3d9e"]); ctx.fillRect(bx, y - 4, bw, h + 8);
+  ctx.fillStyle = lin(ctx, 0, y, 0, y + h, (CAPTION_TAGS[tag] || CAPTION_TAGS.life).color); ctx.fillRect(bx, y - 4, bw, h + 8);
   ctx.globalAlpha = 1;
-  // 파란 상자: 방송 이름 + 날씨
+  // 왼쪽 칸: 생활정보(파랑) / 긴급뉴스(빨강)
   ctx.fillStyle = "#ffffff"; ctx.textBaseline = "middle";
-  fitText(ctx, news || "우리 반 뉴스", bx + bw / 2, y + h * 0.38, bw - 20, 24, 900, "center", 12);
-  ctx.fillStyle = "#bfe0ff";
-  fitText(ctx, "날씨", bx + bw / 2, y + h * 0.78, bw - 20, 14, 700, "center", 10);
+  fitText(ctx, (CAPTION_TAGS[tag] || CAPTION_TAGS.life).label, bx + bw / 2, y + h / 2 + 2, bw - 20, 28, 900, "center", 14);
   // 흰 띠 안의 글
   ctx.beginPath(); ctx.rect(tx, y, tw, h); ctx.clip();
   ctx.fillStyle = "#111111"; ctx.font = font(900, 36); ctx.textAlign = "left";

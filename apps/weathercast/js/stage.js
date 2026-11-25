@@ -78,7 +78,7 @@ export function drawScene(ctx, scene, st, t, cache, photos, person, capT = t) { 
   // 자막이 아래에 있으면 이름표를 자막 띠 위로 올린다(겹치지 않게)
   const capText = st.captions[scene], capLow = !!String(capText || "").trim() && st.captionPos === "bottom";
   const ltY = capLow ? CAPTION_Y.bottom - 120 : 540;
-  const caption = () => drawCaption(ctx, capText, capT, st.captionPos, st.captionMode, st.setup.news);
+  const caption = () => drawCaption(ctx, capText, capT, st.captionPos, st.captionMode, st.captionTag);
   if (scene === "studio") {
     drawNewsroom(ctx, st.setup.studio, st, person, cache, st.setup.bg === "photo" ? ph.studio : null);
     drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#0071e3", ltY);
