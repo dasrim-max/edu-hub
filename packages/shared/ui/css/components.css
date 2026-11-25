@@ -318,6 +318,24 @@
 :where(.ss-emoji button[aria-pressed="true"]) { box-shadow: 0 0 0 3px var(--ss-sky); }
 :where(.ss-emoji button.ss-emoji__none) { font-size: 13px; color: var(--ss-mut); }
 
+/* ---- 앱 이름표: 쌤허브가 띄운 앱 창 왼쪽 위에 늘 떠 있는 "앱 이름 + 버전"(/shared/appbadge.js) ----
+   쌤허브 공통 밝은 유리로 고정(앱 스타일을 따라가지 않음). 앱은 --ss-appbadge-w × --ss-appbadge-h 자리를 비워 둔다. */
+:where(.ss-appbadge) { position: fixed; z-index: 90; top: calc(10px + env(safe-area-inset-top, 0px)); left: max(10px, env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; gap: 6px; max-width: calc(100vw - 20px); height: 36px; padding: 0 12px; border-radius: 999px;
+  background: var(--ap-bar, rgba(255, 255, 255, .82)); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: var(--ap-shadow, 0 4px 14px rgba(0, 0, 0, .12)), inset 0 0 0 1px rgba(255, 255, 255, .45);
+  color: var(--ap-text, #1d1d1f); font: 700 14px/1 var(--ss-font-body); white-space: nowrap; letter-spacing: 0; }
+:where(.ss-appbadge__icon) { font-size: 18px; line-height: 1; }
+:where(.ss-appbadge__name) { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+:where(.ss-appbadge__ver) { padding: 1px 7px; font-size: 11px; font-weight: 600; }
+:where(.ss-appbadge__acts) { display: flex; gap: 4px; margin-right: -6px; }
+:where(.ss-appbadge__acts:empty) { display: none; }
+:where(.ss-appbadge__btn) { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--ap-accent, #0071e3); color: #fff;
+  font: 600 13px/1 var(--ss-font-body); cursor: pointer; }
+:where(.ss-appbadge__btn + .ss-appbadge__btn) { background: var(--ap-fill, rgba(118, 118, 128, .12)); color: var(--ap-text, #1d1d1f); }
+@media (max-width: 720px) { :where(.ss-appbadge__icon + .ss-appbadge__name) { display: none; } }   /* 좁은 화면: 아이콘 + 버전만 */
+@media print { :where(.ss-appbadge) { display: none; } }
+
 /* ---- 사용량 막대: <meter class="ss-meter" min="0" max="100" low="80" high="90" optimum="0" value="…"> (80% 넘으면 주황, 90% 넘으면 빨강) ---- */
 :where(.ss-meter) { display: block; width: 100%; height: 12px; border: 0; border-radius: 999px; background: var(--ss-cell); overflow: hidden; -webkit-appearance: none; appearance: none; }
 :where(.ss-meter)::-webkit-meter-bar { height: 12px; border: 0; border-radius: 999px; background: var(--ss-cell); }
