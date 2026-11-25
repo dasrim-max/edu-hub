@@ -7,8 +7,8 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
   var flows = $$('.ss-flow');
-  var stripLive = $('#strip-live'), stripIdle = $('#strip-idle');
-  var state = { live: 'f1', now: null, sel: null };
+  var flowState = $('[data-flow-state]'), flowEmpty = $('[data-flow-empty]');
+  var state = { live: flows.length ? 'f1' : null, now: null, sel: null };
 
   /* 수업 흐름 탭: 흐름마다 줄을 만들지 않고, 탭으로 하나만 골라 같은 틀 안에서 바꿔 보여 줘요.
      처음에는 진행 중인 수업 흐름(없으면 첫 번째)을 보여 줘요. */
@@ -27,6 +27,7 @@
   function selectFlow(id, focus) {
     state.sel = id;
     flows.forEach(function (f) { f.hidden = f.getAttribute('data-flow') !== id; });
+    var row = $('[data-ss-slide]', flowById(id)); if (row) row.dispatchEvent(new Event('scroll'));
     $$('[data-flowtab]', tabs).forEach(function (b) {
       var on = b.getAttribute('data-flowtab') === id;
       b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
@@ -57,16 +58,11 @@
     });
     $$('[data-flowtab]', tabs).forEach(function (b) { b.classList.toggle('is-live', b.getAttribute('data-flowtab') === state.live); });
     var f = state.live ? flowById(state.live) : null;
-    stripLive.hidden = !f; stripIdle.hidden = !!f;
-    if (f) {
-      $('[data-live-name]', stripLive).textContent = f.getAttribute('data-title');
-      var n = nowIcon(f);
-      if (n) {
-        var ico = $('[data-now-icon]', stripLive);
-        ico.src = n.getAttribute('data-shot');
-        $('[data-now-name]', stripLive).textContent = n.getAttribute('data-app');
-      }
-    }
+    /* 앱 PICK 제목 옆 상태: 쉬는 중 · 진행 중인 수업이 없어요 / 진행 중 · 수업 흐름 이름 */
+    if (flowState) flowState.innerHTML = f
+      ? '<span class="ss-badge ss-badge--live">진행 중</span><b></b>'
+      : '<span class="ss-badge">쉬는 중</span><b>진행 중인 수업이 없어요</b>';
+    if (flowState && f) $('b', flowState).textContent = f.getAttribute('data-title');
   }
 
   function setLive(id, icon) {
@@ -111,13 +107,14 @@
     SSUI.toast('수업을 종료했어요', { action: '되돌리기 (5초)', timeout: 5000, onAction: function () { setLive(prev.id, prev.icon); } });
   });
 
-  $('[data-live-name]', stripLive).addEventListener('click', function () { if (state.live) { selectFlow(state.live); $('#h-flows').scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
+  /* 제목 옆 "진행 중 · 이름"을 누르면 진행 중인 수업 흐름 탭으로 */
+  if (flowState) flowState.addEventListener('click', function () { if (state.live) selectFlow(state.live, true); });
 
   /* QR 버튼 → 학생 초대 창 */
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-qr]');
     if (!b) return;
-    var f = b.closest('.ss-flow'), title = f ? f.getAttribute('data-title') : $('[data-live-name]', stripLive).textContent;
+    var f = b.closest('.ss-flow'), title = f ? f.getAttribute('data-title') : (state.live ? flowById(state.live).getAttribute('data-title') : '');
     $('#invite-title').textContent = title;
     SSUI.openModal($('#invite'));
   });
@@ -129,6 +126,10 @@
   document.addEventListener('ss:palette', syncPal);
   syncPal();
 
-  selectFlow(state.live || flows[0].getAttribute('data-flow'));
+  /* 수업 흐름이 없으면 탭·틀 대신 반투명 자리만 */
+  var none = !flows.length;
+  if (flowEmpty) flowEmpty.hidden = !none;
+  tabs.hidden = none; $('#flows').hidden = none;
+  if (!none) selectFlow(state.live || flows[0].getAttribute('data-flow'));
   render();
 })();

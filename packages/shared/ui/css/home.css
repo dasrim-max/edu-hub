@@ -264,3 +264,22 @@
   .ss-appcard--plain { --w: 84px; }
   .ss-al-grid { grid-template-columns: 1fr; }
 }
+
+/* ==========================================================================
+   v2.0 — 앱 PICK (예전 "내 수업 흐름"): 제목 옆 상태, 수업 흐름 없음 = 반투명 자리, 카드 줄 마우스 슬라이드
+   ========================================================================== */
+.ss-panel__title { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
+.ss-flowstate { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; }
+.ss-flowstate b { overflow: hidden; max-width: 320px; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; color: var(--ss-ink); }
+.ss-flowempty { display: flex; gap: 12px; overflow: hidden; padding: 16px; margin-top: 18px; }
+.ss-ghost { flex: none; display: grid; gap: 6px; width: 78px; }
+.ss-ghost i { display: block; aspect-ratio: 3 / 4; border-radius: 8px; background: var(--ss-paper); opacity: .55; box-shadow: inset 0 0 0 1px var(--ss-line); }
+.ss-ghost b { display: block; width: 70%; height: 9px; border-radius: 5px; background: var(--ss-paper); opacity: .55; }
+.ss-ghost:nth-child(n+5) { opacity: .7; } .ss-ghost:nth-child(n+7) { opacity: .4; }
+/* 카드 줄: 넘친 쪽 가장자리를 흐리게 */
+.ss-flow__cards[data-ss-slide].is-more-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent); }
+.ss-flow__cards[data-ss-slide].is-more-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px); mask-image: linear-gradient(90deg, transparent, #000 40px); }
+.ss-flow__cards[data-ss-slide].is-more-l.is-more-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 56px), transparent); }
+@media (hover: hover) and (pointer: fine) { .ss-flow__cards[data-ss-slide] { scrollbar-width: none; } .ss-flow__cards[data-ss-slide]::-webkit-scrollbar { display: none; } }
+@media (max-width: 720px) { .ss-flowstate b { max-width: 180px; } .ss-flowempty { margin-top: 14px; } }
+.ss-flowstate:has(.ss-badge--live) { cursor: pointer; }

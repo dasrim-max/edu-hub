@@ -1,5 +1,5 @@
 // 포털 화면들이 함께 쓰는 작은 도우미(새 디자인용). 화면을 그리지 않는 함수와 앱 아이콘 하나만 둔다.
-import { PATHS } from "/shared/config.js";
+import { PATHS, SERVICE_VERSION } from "/shared/config.js";
 import { isSafeRelativePath } from "/shared/util.js";
 import { h } from "/shared/ui.js";
 
@@ -78,6 +78,8 @@ export function recordLaunch(hub, slug) {
 /** 디자인 상단 바(전체형)에 이름·역할·관리자 메뉴·로그아웃을 채운다 */
 export function fillTopbar(hub) {
   const q = (s) => document.querySelector(s);
+  const ver = q("[data-service-version]");   // "쌤허브" 글씨 옆 버전 배지
+  if (ver) { ver.textContent = `v${SERVICE_VERSION}`; ver.setAttribute("aria-label", `쌤허브 버전 ${SERVICE_VERSION}`); ver.hidden = false; }
   const who = hub.profile.display_name || "선생님";
   const name = q("[data-user-name]"); if (name) name.textContent = who;
   if (hub.profile.role === "admin") {

@@ -1,23 +1,25 @@
 # edu-hub (쌤허브) 작업 규칙
 
-## UI 규칙 (쌤허브 디자인 v1.0)
+## UI 규칙 (쌤허브 디자인 v2.0)
 
-- UI 파일은 `packages/shared/ui/` 에 있다(사이트 주소 `/shared/ui/`). 화면을 만들거나 고치기 전에 `packages/shared/ui/DESIGN.md` 를 먼저 읽는다. 사용법은 `packages/shared/ui/README.md`.
+- UI 파일은 `packages/shared/ui/` 에 있다(사이트 주소 `/shared/ui/`). 화면을 만들거나 고치기 전에 `packages/shared/ui/DESIGN.md` 를 먼저 읽는다(맨 위 "버전 기록" 표 포함). 사용법은 `packages/shared/ui/README.md`.
 - 스타일은 애플 스타일(v1.0). 모든 화면은 CSS 맨 뒤에 `packages/shared/ui/css/fonts.css`(쿠키런 글꼴) → `packages/shared/ui/css/skin-apple.css` 순서로 불러온다.
 - 색·글꼴·간격·모서리는 `--ss-*`, `--ap-*` 변수만 쓴다. 새 색이나 새 글꼴을 만들지 않는다. 예외: 교사가 고르는 꾸미기(보드 배경·카드 색처럼 화면 틀이 아니라 내용인 것)는 앱 안의 꾸미기 전용 파일에 색 값을 둘 수 있다(예: 모아보드 `css/moaboard-style.css`).
 - 버튼, 입력, 알림, 패널, 모달, 배지는 `packages/shared/ui/css/components.css` 의 `ss-` 클래스를 쓴다.
   필요한 컴포넌트가 없으면 components.css 에 추가하고(규칙은 `:where()` 로 감싼다) README 표에 적는다.
 - 인라인 스타일을 쓰지 않는다. 동작은 `data-ss-*` 속성으로 `packages/shared/ui/js/ui.js` 에 연결한다.
-- 교사 홈의 앱은 앱 카드(`ss-appcard`: 첫 화면 사진 + 앱 이름)로 보여 준다. 앱 카드에는 관리자 앱 등록 표의 정식 앱 이름만 넣고(길면 두 줄), 마우스를 올리면 뜨는 설명(title 툴팁)은 넣지 않는다. 수업 흐름은 탭 + 한 틀(`packages/shared/ui/js/home.js`).
+- 교사 홈의 앱은 앱 카드(`ss-appcard`: 첫 화면 사진 + 앱 이름)로 보여 준다. 앱 카드에는 관리자 앱 등록 표의 정식 앱 이름만 넣고(길면 두 줄), 마우스를 올리면 뜨는 설명(title 툴팁)은 넣지 않는다.
+- 수업 흐름은 탭 + 한 틀(`packages/shared/ui/js/home.js`)이고 화면 이름은 **"앱 PICK"**. 쉬는 중/진행 중 상태는 제목 옆에 짧게(`[data-flow-state]`), 수업 흐름이 없으면 문구 없이 반투명 자리만(`[data-flow-empty]`), 넘치는 카드 줄은 `data-ss-slide`. 교사 홈 맨 위에 "진행 중" 띠를 두지 않는다(QR·수업 종료·지금 활동은 앱 PICK 의 수업 흐름 틀 안).
+- 수업 흐름으로 연 앱 창에는 수업 흐름 위젯(`ss-dock ss-dock--float`, `data-ss-dock`)이 아래 가운데에 뜬다. 단독 실행·학생 화면·틀 안에는 넣지 않는다. 앱에서 따로 할 일은 없다: `initHub` 가 주소의 `flow=<수업 흐름 id>` 를 보고 `/shared/dock.js` 로 붙인다(앱 바꾸기 `ss:dock-go`, 수업 종료 `ss:dock-end`·`ss:dock-undo`).
 - 홈 앱 목록 방식은 `<html data-ss-home="quick|tiles|shelf|catalog">` (지금 기본 quick, `packages/shared/ui/js/applist.js`).
 - 화면 색상은 `<html data-ss-palette="a|b|d|e|f">` (기본 c 라이트; d·e 밝은, a·b·f 어두운), 앱 스타일은 앱 최상위 요소의 `data-app-style="번호"`. 스타일 번호가 비어 있으면 앱도 애플 기본 스타일이다(새 앱은 애플 기본 스타일로 먼저 만들고, 개성 있는 스타일은 나중에 정한다). 앱 CSS 는 `--as-*` 변수만 쓴다.
-- 수업 흐름으로 연 앱 창에는 수업 흐름 위젯(`ss-dock ss-dock--float`, `data-ss-dock`)이 아래 가운데에 뜬다. 단독 실행·학생 화면·틀 안에는 넣지 않는다. 앱에서 따로 할 일은 없다: `initHub` 가 주소의 `flow=<수업 흐름 id>` 를 보고 `/shared/dock.js` 로 붙인다(앱 바꾸기 `ss:dock-go`, 수업 종료 `ss:dock-end`·`ss:dock-undo`).
-- 캐릭터는 v1.0 에서 쓰지 않는다. 학생 화면과 앱 창에는 쌤허브 메뉴를 넣지 않는다. 학생 화면은 글자 20px 이상, 터치 영역 52px 이상, 한 화면에 하나만.
+- 캐릭터는 아직 쓰지 않는다. 학생 화면과 앱 창에는 쌤허브 메뉴를 넣지 않는다. 학생 화면은 글자 20px 이상, 터치 영역 52px 이상, 한 화면에 하나만.
 - 화면 문구는 DESIGN.md 의 용어표를 그대로 쓴다(수업 흐름, 수업 종료, 진행 중, 활동, 학생 초대, 참여 코드).
 - 빈 상태, 불러오는 중, 오류 상태를 빠뜨리지 않는다. 휴대폰(≤720px)에서 확인한다.
-- 시안 확인용 DEMO 상자(`css/demo.css`, `[data-demo]`, "시안 확인용" 표시 코드)는 배포 전에 지운다.
+- 시안 확인용 DEMO 상자(`css/demo.css`, `[data-demo]`, "시안 확인용" 표시 코드, `?flows=0`·`?live=0` 같은 데모 주소 처리, `pages.html`)는 실제 사이트에 넣지 않는다.
 - 학생 화면과 모든 앱의 학생 화면은 `packages/shared/ui/js/idle.js`(자동 로그아웃 경고)를 쓴다.
 - 앱 목록(자주 쓰는 앱·전체 앱·최근 사용한 앱)에서 앱을 누르면 수업 흐름과 상관없이 그 앱이 새 탭에서 바로 단독 실행된다. 수업 흐름의 앱 카드를 누르면 순서와 상관없이 누른 그 앱으로 수업이 시작·전환된다(앱 창이 열리고 학생 화면도 그 앱으로). 모든 앱은 수업 흐름 없이도 단독으로 실행할 수 있어야 한다.
+- 쌤허브(포털) 버전은 `/shared/config.js` 의 `SERVICE_VERSION`(지금 2.0). 교사 홈 "쌤허브" 글씨 옆 배지(`ss-topbar__ver`)로 보인다.
 
 ## 이 저장소의 화면 연결
 
