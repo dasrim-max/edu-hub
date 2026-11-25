@@ -69,6 +69,7 @@ function paintHead() {
   $("[data-ed-dirty]").hidden = !cur.dirty();
 }
 function select(r, { scroll = false } = {}) {
+  if (r !== cur) $("[data-ed-error]").hidden = true;
   cur = r; editor.hidden = false;
   const v = r.v, colorNo = /^([1-9]|10)$/.test(String(v.color ?? "")) ? String(v.color) : "";
   for (const k of ["name", "slug", "url", "icon", "shot", "description"]) F[k].value = v[k] ?? "";
@@ -152,10 +153,18 @@ document.addEventListener("paste", (e) => {
 });
 
 /* 저장 */
-const check = (v) => !/^[a-z0-9][a-z0-9-]{0,39}$/.test(v.slug) ? `slug "${v.slug}": 영문 소문자·숫자·하이픈만 쓸 수 있어요.`
-  : !v.name ? "이름을 채워 주세요." : !v.icon ? `${v.name}: 아이콘(이모지)을 넣어 주세요.`
-  : safeUrl(v.url) !== v.url ? `${v.name}: 주소는 /경로 또는 https:// 로 시작해야 해요.`
-  : v.shot && safeUrl(v.shot) !== v.shot ? `${v.name}: 첫 화면 사진 주소는 /경로 또는 https:// 로 시작해야 해요.` : "";
+// 저장 전에 확인: 문제가 있으면 { msg, field }. 아이콘은 비워도 된다(앱 카드는 첫 화면 사진, 없으면 이름 첫 글자)
+const check = (v) => !/^[a-z0-9][a-z0-9-]{0,39}$/.test(v.slug) ? { field: "slug", msg: `slug "${v.slug}": 영문 소문자·숫자·하이픈만 쓸 수 있어요.` }
+  : !v.name ? { field: "name", msg: "이름을 채워 주세요." }
+  : safeUrl(v.url) !== v.url ? { field: "url", msg: `${v.name}: 주소는 /경로 또는 https:// 로 시작해야 해요.` }
+  : v.shot && safeUrl(v.shot) !== v.shot ? { field: "shot", msg: `${v.name}: 첫 화면 사진 주소는 /경로 또는 https:// 로 시작해야 해요.` } : null;
+// 저장하지 못한 이유는 고치는 칸 위에 남긴다(토스트는 금방 사라져 놓치기 쉬움)
+const edError = $("[data-ed-error]");
+function showSaveError(msg, field) {
+  edError.textContent = msg; edError.hidden = false;
+  SSUI.toast(msg);
+  (field && F[field] ? F[field] : edError).focus?.();
+}
 const bucketPath = (url) => {
   const base = hub.sb.storage.from(BUCKET).getPublicUrl("").data.publicUrl;
   return typeof url === "string" && url.startsWith(base) ? decodeURIComponent(url.slice(base.length)) : null;
@@ -164,7 +173,8 @@ saveBtn.addEventListener("click", async () => {
   if (cur) readForm();
   const changed = rows.filter((r) => r.dirty());
   if (!changed.length) { SSUI.toast("바뀐 내용이 없어요"); return; }
-  for (const r of changed) { const bad = check(r.v); if (bad) { select(r); SSUI.toast(bad); return; } }
+  for (const r of changed) { const bad = check(r.v); if (bad) { select(r); showSaveError(bad.msg, bad.field); return; } }
+  edError.hidden = true;
   saveBtn.disabled = true; saveBtn.textContent = "저장하는 중…";
   const keep = cur?.v.slug;
   try {
@@ -176,8 +186,10 @@ saveBtn.addEventListener("click", async () => {
         if (up.error) throw Object.assign(new Error(`${v.name}: 사진을 올리지 못했어요.`), { cause: up.error });
         v.shot = hub.sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
       }
-      const res = r.isNew ? await hub.sb.from("apps").insert(v) : await hub.sb.from("apps").update((({ slug, ...rest }) => rest)(v)).eq("slug", r.app.slug);
-      if (res.error) throw Object.assign(new Error(res.error.code === "23505" ? `slug "${v.slug}" 앱이 이미 있어요.` : `${v.name} 저장하지 못했어요: ${res.error.message}`), { cause: res.error });
+      // 고친 줄을 돌려받아 실제로 저장됐는지 확인한다(권한 등으로 0줄이면 서버는 오류 없이 넘어가므로)
+      const res = r.isNew ? await hub.sb.from("apps").insert(v).select("slug") : await hub.sb.from("apps").update((({ slug, ...rest }) => rest)(v)).eq("slug", r.app.slug).select("slug");
+      if (res.error) throw Object.assign(new Error(res.error.code === "23505" ? `slug "${v.slug}" 앱이 이미 있어요.` : `${v.name} 저장하지 못했어요: ${res.error.message}`), { cause: res.error, row: r });
+      if (!res.data?.length) throw Object.assign(new Error(`${v.name} 저장되지 않았어요. 관리자 계정으로 다시 로그인한 뒤 저장해 주세요.`), { row: r });
       // 바꾸거나 뺀 예전 사진(보관함에 있던 것)은 지운다. 못 지워도 화면에는 영향 없음
       if (oldPath && v.shot !== r.app.shot) hub.sb.storage.from(BUCKET).remove([oldPath]).then(({ error }) => error && console.warn("old shot:", error.message));
     }
@@ -185,7 +197,8 @@ saveBtn.addEventListener("click", async () => {
     await loadApps(keep);
   } catch (e) {
     console.error("apps save:", e?.cause?.message || e?.message || e);
-    SSUI.toast(e?.message || "저장하지 못했어요. 다시 시도해 주세요.");
+    if (e?.row && e.row !== cur) select(e.row);
+    showSaveError(e?.message || "저장하지 못했어요. 다시 시도해 주세요.");
   } finally {
     saveBtn.disabled = false; saveBtn.textContent = "저장";
   }
