@@ -178,6 +178,7 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | 입력 | `.ss-input`, `.ss-select`, `.ss-label`, `.ss-check`, 6칸 코드 `.ss-code` + `.ss-code__box` |
 | 사진 넣기 | `.ss-drop` + `__shot`(`.ss-thumb`) / `__body`, 끌어 놓는 중 `.is-over` (관리자 첫 화면 사진: 끌어 놓기 · Ctrl+V · 파일 고르기) |
 | 사용량 막대 | `<meter class="ss-meter" min="0" max="100" low="80" high="90" optimum="0">` (80%↑ 주황, 90%↑ 빨강) |
+| 이모지 고르기 | `.ss-emoji > button` (지금 고른 것 `aria-pressed="true"`, 비우기 `.ss-emoji__none`) — 관리자 앱 아이콘 |
 | 알림 | `.ss-alert` + `--error / --ok / --warn`, 배지 `.ss-badge` + `--live / --teacher / --admin / --on / --off / --expired` |
 | 탐색 | 알약 탭 `.ss-pills > .ss-pill`, 상단 바 `.ss-topbar`(전체형) / `.ss-topbar--app`(앱 최소형), 진행 중 띠 `.ss-strip` |
 | 수업 흐름 위젯 | `.ss-dock.ss-dock--float` + `__handle / __panel / __head / __cards / __card / __shot / __step / __name / __btn`, 동작 `data-ss-dock`(ui.js) |
