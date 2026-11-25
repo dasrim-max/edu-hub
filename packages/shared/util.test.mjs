@@ -1,7 +1,7 @@
 // 실행: node --test packages/shared/util.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isSafeRelativePath, sanitizeNext, studentLink, normName, parseCsv, rosterFromRows, normJoinCode, isUuid, isSlug, classifyState, idlePhase, validateActivity } from "./util.js";
+import { isSafeRelativePath, sanitizeNext, studentLink, normName, parseCsv, rosterFromRows, normJoinCode, isUuid, isSlug, classifyState, idlePhase, validateActivity, versionLabel } from "./util.js";
 
 test("next/url 은 사이트 안 경로만 허용한다", () => {
   for (const ok of ["/", "/sample/", "/games/weather?x=1#a", "/padlet/board/3"]) assert.equal(isSafeRelativePath(ok), true, ok);
@@ -77,4 +77,13 @@ test("참여 코드 정리", () => {
   assert.equal(normJoinCode("ab3-k7z"), "AB3K7Z");
   assert.equal(normJoinCode("AB1CDE"), null);   // 1 은 쓰지 않음
   assert.equal(normJoinCode("ABCDE"), null);
+});
+
+test("앱 버전 배지 글자", () => {
+  assert.equal(versionLabel("1.0"), "v1.0");
+  assert.equal(versionLabel(" 2.3.1 "), "v2.3.1");
+  assert.equal(versionLabel("V1.2"), "v1.2");
+  assert.equal(versionLabel("1.0-beta"), "v1.0-beta");
+  assert.equal(versionLabel(3), "v3");
+  for (const bad of ["", null, undefined, "abc", "1.0.0.0", "1.0<script>", "v", "1..0"]) assert.equal(versionLabel(bad), "", String(bad));
 });

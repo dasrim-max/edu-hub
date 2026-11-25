@@ -20,5 +20,5 @@ export function isLaunchedFromHub() {
     return sessionStorage.getItem(LAUNCH_KEY) === "1";
   } catch { return false; }
 }
-/** 틀 안이거나 쌤허브가 띄운 창이면 참: 공통 상단 바를 접는다 */
+/** 틀 안이거나 쌤허브가 띄운 창이면 참: 공통 상단 바 대신 앱 자체 메뉴(앱 이름 + 버전 + 앱 버튼)만 */
 export const isSlimChrome = () => isEmbedded() || isLaunchedFromHub();

@@ -19,10 +19,11 @@
 <!-- 앱 스타일 번호는 관리자 > 앱 등록 표의 "스타일 번호" 값. 여기서는 보드 = STYLE-B1 -->
 <body class="ss-appwin" data-app-style="B1">
 
-  <!-- 앱 자체 메뉴: 쌤허브 메뉴(학생 명단·내 정보 등)는 넣지 않아요. 앱 전용 버튼이 없으면 이 줄 자체를 빼요. -->
+  <!-- 앱 자체 메뉴: 쌤허브 메뉴(학생 명단·내 정보 등)는 넣지 않아요. 왼쪽 앱 이름 + 버전 배지, 오른쪽 앱 전용 버튼. 버튼이 없어도 줄은 늘 보여요. -->
   <header class="ss-appbar" data-appbar>
     <span class="ss-icon ss-icon--xs" data-c="4" aria-hidden="true">📌</span>
     <span class="ss-appbar__name">보드</span>
+    <span class="ss-badge ss-appbar__ver" aria-label="버전 1.0">v1.0</span>
     <span class="ss-appbar__sp"></span>
     <button class="ss-appbtn" type="button" data-ss-open="#invite">학생 초대</button>
     <button class="ss-appbtn ss-appbtn--sub" type="button">결과 보기</button>
