@@ -2,7 +2,7 @@
 
 export const APP_SLUG = "weathercast";
 export const APP_NAME = "기상캐스터 스튜디오";
-export const APP_VERSION = "1.5";   // v1.0 2026-11-24 교사 확정 → v1.1 앱으로 설치 단추 → v1.2 장면 저장·파일 이름·불러와 합치기 → v1.3 장면별 보기 → v1.4 흐르는 자막 → v1.5 바탕 없는 가운데 자막
+export const APP_VERSION = "1.6";   // v1.0 2026-11-24 교사 확정 → v1.1 앱으로 설치 단추 → v1.2 장면 저장·파일 이름·불러와 합치기 → v1.3 장면별 보기 → v1.4 흐르는 자막 → v1.5 바탕 없는 가운데 자막 → v1.6 자막 멈추기·흐르기(헤드라인 띠)
 
 /** 날씨 종류. 날씨 자료(오늘·내일 날씨)와 시민 인터뷰 거리 배경이 같은 목록을 쓴다 */
 export const WEATHERS = [
@@ -71,11 +71,12 @@ export function defaultState() {
     captions: { studio: "", board: "", interview: "" },
     // 장면 1은 데스크 가운데, 장면 2는 왼쪽 날씨 표 옆(오른쪽)
     look: { studio: { pos: "center", size: "md" }, board: { pos: "right", size: "md" }, interview: { pos: "center", size: "md" } },
-    v: 2,
+    v: 3,
     cutout: true,
     facing: "environment",   // 조별 촬영: 카메라 담당 학생이 뒤 카메라로 찍는다
     quality: "mid",          // 화질: low 360p / mid 720p / high 1080p
-    captionPos: "middle",    // 자막 세로 위치: top / middle / bottom
+    captionPos: "bottom",    // 자막 세로 위치: top / middle / bottom
+    captionMode: "stop",     // 자막 방식: stop(멈추기) / flow(흐르기)
   };
 }
 
@@ -93,7 +94,7 @@ export function cleanState(raw) {
   const d = defaultState();
   const r = raw && typeof raw === "object" ? raw : {};
   const s = r.setup || {}, f = r.forecast || {}, i = r.interview || {}, c = r.captions || {};
-  const l = r.v === 2 ? r.look || {} : {};   // 화면 배치가 바뀐 v2 전에 저장한 위치는 새 기본값으로
+  const l = r.v >= 2 ? r.look || {} : {};   // 화면 배치가 바뀐 v2 전에 저장한 위치는 새 기본값으로
   return {
     setup: { news: str(s.news, MAX.news), caster: str(s.caster, MAX.name), camera: str(s.camera, MAX.name), prompter: str(s.prompter, MAX.name), studio: pick(Number(s.studio), [1, 2, 3, 4, 5], 1), bg: pick(s.bg, ["theme", "photo"], "theme") },
     forecast: {
@@ -114,8 +115,10 @@ export function cleanState(raw) {
     cutout: r.cutout !== false,
     facing: pick(r.facing, ["environment", "user"], "environment"),
     quality: pick(r.quality, ["low", "mid", "high"], "mid"),
-    captionPos: pick(r.captionPos, ["top", "middle", "bottom"], "middle"),
-    v: 2,
+    // v3(뉴스 헤드라인 자막)부터 기본 위치는 아래. 그 전에 저장한 위치는 아래로
+    captionPos: r.v >= 3 ? pick(r.captionPos, ["top", "middle", "bottom"], "bottom") : "bottom",
+    captionMode: pick(r.captionMode, ["stop", "flow"], "stop"),
+    v: 3,
   };
 }
 

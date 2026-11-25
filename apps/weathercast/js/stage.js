@@ -1,5 +1,5 @@
 // 무대: 배경 + 사람(카메라) + 방송 자막을 한 캔버스(화질에 따라 640×360~1920×1080)에 그린다. 녹화는 이 캔버스를 그대로 찍는다.
-import { W, H, rr, drawStreet, drawPhoto, drawLowerThird, drawCaption, font, fitText } from "./art.js";
+import { W, H, rr, drawStreet, drawPhoto, drawLowerThird, drawCaption, CAPTION_Y, font, fitText } from "./art.js";
 import { drawNewsroom, drawForecast, logo, liveTag } from "./broadcast.js";
 
 const POS = { left: 0.27, center: 0.5, right: 0.73 };
@@ -75,14 +75,18 @@ export class Stage {
 /** 한 장면을 그린다. photos = { studio, board, interview } 학생이 고른 배경 사진(없으면 null), person(ctx) = 사람 그리기 */
 export function drawScene(ctx, scene, st, t, cache, photos, person, capT = t) {   // capT: 자막 시간(처음부터 흐른 초)
   const fc = st.forecast, ph = photos || {};
+  // 자막이 아래에 있으면 이름표를 자막 띠 위로 올린다(겹치지 않게)
+  const capText = st.captions[scene], capLow = !!String(capText || "").trim() && st.captionPos === "bottom";
+  const ltY = capLow ? CAPTION_Y.bottom - 120 : 540;
+  const caption = () => drawCaption(ctx, capText, capT, st.captionPos, st.captionMode, st.setup.news);
   if (scene === "studio") {
     drawNewsroom(ctx, st.setup.studio, st, person, cache, st.setup.bg === "photo" ? ph.studio : null);
-    drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#0071e3");
-    drawCaption(ctx, st.captions.studio, capT, st.captionPos);
+    drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#0071e3", ltY);
+    caption();
   } else if (scene === "board") {
-    drawForecast(ctx, st, t, person, cache, fc.bg === "photo" ? ph.board : null);
-    drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#0a84ff", 540, "right");
-    drawCaption(ctx, st.captions.board, capT, st.captionPos);
+    drawForecast(ctx, st, t, person, cache, fc.bg === "photo" ? ph.board : null, capLow);
+    drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#0a84ff", ltY, "right");
+    caption();
   } else {
     const iv = st.interview, photo = ph.interview;
     if (iv.bg === "photo" && photo) drawPhoto(ctx, photo, iv.effect, t);
@@ -91,8 +95,8 @@ export function drawScene(ctx, scene, st, t, cache, photos, person, capT = t) { 
     liveTag(ctx, "");
     logo(ctx, st.setup.news);
     if (iv.reporter) reporterTag(ctx, iv.reporter);
-    drawLowerThird(ctx, "시민 인터뷰", iv.citizen, "#ff2d55");
-    drawCaption(ctx, st.captions.interview, capT, st.captionPos);
+    drawLowerThird(ctx, "시민 인터뷰", iv.citizen, "#ff2d55", ltY);
+    caption();
   }
 }
 

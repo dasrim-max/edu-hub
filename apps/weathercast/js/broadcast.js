@@ -243,13 +243,16 @@ function forecastTable(ctx, st, t) {
 }
 
 /** 장면 2 날씨 예보. 배경은 오늘 날씨에 따라 바뀐다 */
-export function drawForecast(ctx, st, t, person, cache, photo = null) {
+export function drawForecast(ctx, st, t, person, cache, photo = null, compact = false) {
   if (photo) {
     // 학생이 고른 사진 위에, 왼쪽을 조금 어둡게 해서 날씨 표 글자가 잘 보이게
     drawPhoto(ctx, photo, "none", 0);
     ctx.fillStyle = lin(ctx, 0, 0, W * 0.6, 0, ["rgba(0,10,30,.45)", "rgba(0,10,30,0)"]); ctx.fillRect(0, 0, W * 0.6, H);
   } else layer(ctx, cache, `bd:${st.forecast.weather}`, (c) => backdrop(c, st.forecast.weather));
   person(ctx);
+  // compact: 아래에 자막 띠가 있으면 날씨 표를 조금 줄여(90%) 자막과 겹치지 않게
+  if (compact) { ctx.save(); ctx.translate(36, 72); ctx.scale(0.88, 0.88); ctx.translate(-36, -72); }
   forecastTable(ctx, st, t);
+  if (compact) ctx.restore();
   logo(ctx, st.setup.news);
 }
