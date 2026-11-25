@@ -36,7 +36,7 @@
 
 | 하는 일 | 쓰는 것 |
 |---|---|
-| 교사 로그인·앱 스타일·수업 흐름 위젯 | `initHub({ appSlug })` (`/shared/index.js`) |
+| 교사 로그인·앱 스타일·수업 흐름 위젯·위쪽 줄 | `initHub({ appSlug, appName, appVersion, topbar })` (`/shared/index.js`). 쌤허브가 띄운 앱 창에서는 위쪽 줄(왼쪽 앱 이름 + 버전 배지 `v1.0`, 오른쪽 앱 버튼)이 늘 보인다. 버전은 앱 코드가 기준(관리자 표에 두지 않음) |
 | 학생 입장·세션 | 화면 `initStudent({ appSlug, contentId })`, 서버 `studentRequest(req, appSlug)` (`_shared/student-app.ts`) |
 | 자동 로그아웃 경고 | `/shared/idle.js` 의 `startIdleLogout` |
 | 학생 초대(QR·참여 코드) | `/shared/invite.js` 의 `openInvite` |

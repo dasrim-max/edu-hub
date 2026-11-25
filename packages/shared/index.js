@@ -1,5 +1,5 @@
 // 공통 화면 모듈의 입구. 앱은 이 한 줄로 로그인·교사 인증·역할 확인을 통과한다:
-//   const hub = await initHub({ appName: "패들렛", topbar: "#bar" });
+//   const hub = await initHub({ appName: "모아보드", appVersion: "1.0", appSlug: "moaboard", topbar: "#bar" });
 // 통과하지 못하면(로그인 안 함·미인증·정지) 알맞은 화면으로 보내고 이 함수는 끝나지 않는다.
 import { requireTeacher, logout, getClient, getAuthState, goToLogin, signInWithKakao, rememberNext, takeNext, sendTeacherCode, verifyTeacherCode, deleteAccount } from "./session.js";
 import { mountTopBar } from "./topbar.js";
@@ -14,12 +14,13 @@ import { mountFlowDock } from "./dock.js";
 /**
  * @param {object}  o
  * @param {string}  [o.appName]  상단 바에 보일 앱 이름
+ * @param {string}  [o.appVersion] 앱 버전(예: "1.0"). 상단 바 앱 이름 옆에 "v1.0" 배지로 보인다. 앱 코드가 기준(관리자 표에는 두지 않음)
  * @param {string|Element} [o.topbar]  상단 바를 넣을 요소(선택자 또는 요소). 없으면 상단 바를 만들지 않는다
  * @param {string}  [o.appSlug]  앱 화면이면 앱 slug: 관리자 앱 등록 표의 "스타일 번호"를 <html data-app-style> 로 넣는다
  * @param {boolean} [o.admin]    true면 관리자만 통과
  * @param {boolean|{minutes?:number,warnSeconds?:number,viewOnly?:boolean}} [o.idle]  자동 로그아웃(기본 꺼짐; 학생 화면은 5단계에서 20분으로 켠다)
  */
-export async function initHub({ appName = "", appSlug = "", topbar, admin = false, idle = false } = {}) {
+export async function initHub({ appName = "", appVersion = "", appSlug = "", topbar, admin = false, idle = false } = {}) {
   const st = await requireTeacher({ admin });
   if (appSlug) {
     const { data } = await st.sb.from("apps").select("style_code").eq("slug", appSlug).maybeSingle();
@@ -32,7 +33,7 @@ export async function initHub({ appName = "", appSlug = "", topbar, admin = fals
     recordActivity: (o) => recordActivity(hub, o),
     removeActivity: (o) => removeActivity(hub, o),
   };
-  if (topbar) hub.topbar = mountTopBar(topbar, { appName, hub });
+  if (topbar) hub.topbar = mountTopBar(topbar, { appName, appVersion, hub });
   syncTeacherPrefs(hub);   // 화면 색상·홈 앱 목록 방식: 계정 값을 적용하고, 바꾸면 계정에 저장(디자인 테마를 쓰는 화면만)
   // 수업 흐름 틀 안에서는 자동 로그아웃을 바깥 화면에 맡긴다
   if (idle && !isEmbedded()) hub.idle = startIdleLogout(hub, typeof idle === "object" ? idle : {});

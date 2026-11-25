@@ -1,10 +1,11 @@
-// 공통 상단 바. 앱 이름, 사용자 이름·역할, 로그아웃. 앱이 버튼을 더 붙일 수 있다.
+// 공통 상단 바. 앱 이름(+ 버전 배지), 사용자 이름·역할, 로그아웃. 앱이 버튼을 더 붙일 수 있다.
 import { SERVICE_NAME, PATHS } from "./config.js";
 import { h, ensureStyle } from "./ui.js";
-import { isSlimChrome } from "./embed.js";
+import { isEmbedded, isSlimChrome } from "./embed.js";
+import { versionLabel } from "./util.js";
 import { ensureDesignCss } from "./design.js";
 
-export function mountTopBar(target, { appName = "", hub }) {
+export function mountTopBar(target, { appName = "", appVersion = "", hub }) {
   ensureStyle();
   const host = typeof target === "string" ? document.querySelector(target) : target;
   if (!host) throw new Error("mountTopBar: 상단 바를 넣을 요소를 찾지 못했습니다");
@@ -14,13 +15,17 @@ export function mountTopBar(target, { appName = "", hub }) {
     actions.append(b);
     return b;
   };
-  // 수업 흐름 틀 안이거나 쌤허브가 별도 창으로 띄운 앱: 쌤허브 메뉴(서비스 이름·공통 메뉴·로그아웃) 없이
-  // 앱 자체 메뉴(디자인의 .ss-appbar: 앱 이름 + 앱 전용 버튼)만. 앱 전용 버튼이 없으면 줄 자체를 숨긴다.
+  const ver = versionLabel(appVersion);
+  // 쌤허브가 별도 창으로 띄운 앱(launch=hub)이거나 수업 흐름 틀 안: 쌤허브 메뉴(서비스 이름·공통 메뉴·로그아웃) 없이
+  // 앱 자체 메뉴(디자인의 .ss-appbar: 왼쪽 앱 이름 + 버전 배지, 오른쪽 앱 전용 버튼)만.
+  // 앱 창에서는 앱 전용 버튼이 없어도 항상 보인다. 틀 안에서는 바깥 화면이 이름을 보여 주므로 버튼이 있을 때만 보인다.
   if (isSlimChrome()) {
     ensureDesignCss({ app: true });
     const btns = h("span", { class: "hub-actions" });
-    const bar = h("header", { class: "ss-appbar", hidden: true },
-      appName && h("span", { class: "ss-appbar__name", text: appName }), h("span", { class: "ss-appbar__sp" }), btns);
+    const bar = h("header", { class: "ss-appbar", hidden: isEmbedded() },
+      appName && h("span", { class: "ss-appbar__name", text: appName }),
+      ver && h("span", { class: "ss-badge ss-appbar__ver", text: ver, "aria-label": `버전 ${ver.slice(1)}` }),
+      h("span", { class: "ss-appbar__sp" }), btns);
     host.replaceChildren(bar);
     return {
       el: bar,
@@ -47,6 +52,7 @@ export function mountTopBar(target, { appName = "", hub }) {
   const bar = h("div", { class: "hub-bar", role: "banner" },
     h("a", { class: "hub-home", href: PATHS.home, text: SERVICE_NAME }),
     appName && h("span", { class: "hub-app", text: appName }),
+    ver && h("span", { class: "hub-badge", text: ver, "aria-label": `버전 ${ver.slice(1)}` }),
     h("span", { class: "hub-spacer" }),
     actions,
     nav,

@@ -107,3 +107,10 @@ export function validateActivity({ appSlug, contentId, title, url }) {
   if (!isSafeRelativePath(url)) return "url은 사이트 안 경로여야 함";
   return null;
 }
+
+/** 앱 버전 배지 글자: "1.0" → "v1.0", "v2.1" 그대로. 비었거나 이상하면 "" (배지를 그리지 않음) */
+export function versionLabel(v) {
+  const t = String(v ?? "").trim();
+  if (!/^v?\d+(\.\d+){0,2}([-+][0-9a-z.]{1,12})?$/i.test(t)) return "";
+  return /^v/i.test(t) ? "v" + t.slice(1) : "v" + t;
+}
