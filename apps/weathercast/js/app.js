@@ -328,8 +328,9 @@ export async function startApp(ctx = {}) {
   });
   $$("[data-wc-pos]").forEach((b) => b.addEventListener("click", () => { st.look[scene].pos = b.dataset.wcPos; save(); paintShoot(); }));
   $$("[data-wc-size]").forEach((b) => b.addEventListener("click", () => { st.look[scene].size = b.dataset.wcSize; save(); paintShoot(); }));
+  $$("[data-wc-cappos]").forEach((b) => b.addEventListener("click", () => { st.captionPos = b.dataset.wcCappos; save(); paintShoot(); }));
   const capInput = $("[data-wc-caption]");
-  capInput.addEventListener("input", () => { st.captions[scene] = capInput.value.slice(0, 40); save(); });
+  capInput.addEventListener("input", () => { st.captions[scene] = capInput.value.slice(0, 40); stage.restartCaption(); save(); });
 
   function paintShoot() {
     sceneBox.replaceChildren(...sceneList().map((s) => {
@@ -356,6 +357,7 @@ export async function startApp(ctx = {}) {
     if (document.activeElement !== capInput) capInput.value = st.captions[scene] || "";
     $$("[data-wc-pos]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcPos === st.look[scene].pos)));
     $$("[data-wc-size]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcSize === st.look[scene].size)));
+    $$("[data-wc-cappos]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcCappos === st.captionPos)));
     $("[data-wc-cut]").setAttribute("aria-pressed", String(st.cutout && cutout.state !== "error"));
     const badge = $("[data-wc-cut-state]");
     const cs = st.cutout ? cutout.state : "off";
@@ -400,6 +402,7 @@ export async function startApp(ctx = {}) {
   function startRec() {
     try {
       recorder = new ClipRecorder(stageCanvas, camera.audio, qualityOf(st.quality).clip);
+      stage.restartCaption();   // 녹화가 시작될 때 자막도 처음부터
       recorder.start();
     } catch (e) {
       console.warn(e); recorder = null; toast("녹화를 시작하지 못했어요. 다시 눌러 주세요."); paintShoot(); return;

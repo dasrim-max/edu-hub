@@ -2,7 +2,7 @@
 
 export const APP_SLUG = "weathercast";
 export const APP_NAME = "기상캐스터 스튜디오";
-export const APP_VERSION = "1.4";   // v1.0 2026-11-24 교사 확정 → v1.1 앱으로 설치 단추 → v1.2 장면 저장·파일 이름·불러와 합치기 → v1.3 장면별 보기 → v1.4 흐르는 자막
+export const APP_VERSION = "1.5";   // v1.0 2026-11-24 교사 확정 → v1.1 앱으로 설치 단추 → v1.2 장면 저장·파일 이름·불러와 합치기 → v1.3 장면별 보기 → v1.4 흐르는 자막 → v1.5 바탕 없는 가운데 자막
 
 /** 날씨 종류. 날씨 자료(오늘·내일 날씨)와 시민 인터뷰 거리 배경이 같은 목록을 쓴다 */
 export const WEATHERS = [
@@ -75,6 +75,7 @@ export function defaultState() {
     cutout: true,
     facing: "environment",   // 조별 촬영: 카메라 담당 학생이 뒤 카메라로 찍는다
     quality: "mid",          // 화질: low 360p / mid 720p / high 1080p
+    captionPos: "middle",    // 자막 세로 위치: top / middle / bottom
   };
 }
 
@@ -113,6 +114,7 @@ export function cleanState(raw) {
     cutout: r.cutout !== false,
     facing: pick(r.facing, ["environment", "user"], "environment"),
     quality: pick(r.quality, ["low", "mid", "high"], "mid"),
+    captionPos: pick(r.captionPos, ["top", "middle", "bottom"], "middle"),
     v: 2,
   };
 }

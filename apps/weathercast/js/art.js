@@ -156,26 +156,40 @@ export function drawLowerThird(ctx, tag, name, color = "#0071e3", y = 540, x = 4
   ctx.restore();
 }
 
-/** 화면 아래 흐르는 자막(학생이 입력한 글): 아래 띠 위로 왼쪽에서 오른쪽으로 흐르며 끊임없이 되풀이된다. t = 시간(초) */
-export const CAPTION_SPEED = 110;   // 1초에 움직이는 거리(1280 기준 px)
-export function drawCaption(ctx, text, t = 0) {
+/** 흐르는 자막(학생이 입력한 글): 바탕 없이 글자만, 화면 가운데 영역에서 왼쪽 → 오른쪽으로 천천히 지나간다.
+ *  글이 다 지나가 사라지면 잠깐 쉬었다가 처음부터 되풀이. 가운데 영역 양 끝에서는 부드럽게 나타나고 사라진다.
+ *  pos = "top" | "middle" | "bottom"(세로 위치), t = 시간(초) */
+export const CAPTION_SPEED = 75;     // 1초에 움직이는 거리(1280 기준 px)
+const CAPTION_Y = { top: 160, middle: 360, bottom: 640 };
+let capLayer = null;
+export function drawCaption(ctx, text, t = 0, pos = "middle") {
   const s = String(text || "").trim();
   if (!s) return;
-  const y = 650, h = 58;
-  ctx.save();
-  ctx.fillStyle = "rgba(0,0,0,.72)"; ctx.fillRect(0, y, W, h);
-  ctx.fillStyle = "#0a84ff"; ctx.fillRect(0, y, W, 4);
-  ctx.beginPath(); ctx.rect(0, y, W, h); ctx.clip();
-  ctx.font = font(700, 34);
-  ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
-  // 글 한 번 + 사이 간격을 한 칸으로 삼아 화면을 채울 만큼 이어 그리고, 시간에 따라 오른쪽으로 민다
-  const gap = 160, step = ctx.measureText(s).width + gap;
-  const shift = (t * CAPTION_SPEED) % step;
-  for (let x = -step + shift; x < W; x += step) {
-    ctx.fillText(s, x, y + h / 2 + 2);
-    ctx.fillStyle = "#ffd60a"; ctx.fillText("◆", x + step - gap / 2 - 12, y + h / 2 + 2); ctx.fillStyle = "#fff";
+  const x0 = W * 0.1, x1 = W * 0.9, win = x1 - x0, h = 110;
+  const y = CAPTION_Y[pos] ?? CAPTION_Y.middle;
+  if (!capLayer) capLayer = document.createElement("canvas");
+  if (capLayer.width !== Math.ceil(win) || capLayer.height !== h) { capLayer.width = Math.ceil(win); capLayer.height = h; }
+  const c = capLayer.getContext("2d");
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "source-over"; c.clearRect(0, 0, capLayer.width, h);
+  c.font = font(900, 46); c.textBaseline = "middle"; c.textAlign = "left";
+  const tw = c.measureText(s).width;
+  // 한 바퀴 = 왼쪽 밖에서 들어와 오른쪽 밖으로 다 나갈 때까지 + 1초 쉼
+  const travel = win + tw, cycle = travel / CAPTION_SPEED + 1;
+  const k = (t % cycle) * CAPTION_SPEED;
+  if (k <= travel) {
+    const x = -tw + k;
+    c.lineJoin = "round"; c.lineWidth = 9; c.strokeStyle = "rgba(0,0,0,.78)"; c.strokeText(s, x, h / 2);
+    c.fillStyle = "#ffffff"; c.fillText(s, x, h / 2);
+    // 가운데 영역 양 끝을 부드럽게(나타나고 사라지기)
+    c.globalCompositeOperation = "destination-in";
+    const g = c.createLinearGradient(0, 0, win, 0);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.1, "rgba(0,0,0,1)"); g.addColorStop(0.9, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = g; c.fillRect(0, 0, win, h);
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+    ctx.drawImage(capLayer, x0, y - h / 2, win, h);
+    ctx.restore();
   }
-  ctx.restore();
 }
 
 /* ───────────────────────── 날씨별 색(아이콘 단추·시작 화면) ───────────────────────── */

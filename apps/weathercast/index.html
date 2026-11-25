@@ -38,7 +38,7 @@
   <!-- 앱 자체 메뉴(쌤허브 메뉴 없음). 학생 초대 버튼은 교사에게만 보인다 -->
   <header class="ss-appbar">
     <span class="ss-appbar__name">기상캐스터 스튜디오</span>
-    <span class="ss-badge wc-ver">v1.4</span>
+    <span class="ss-badge wc-ver">v1.5</span>
     <span class="ss-appbar__sp"></span>
     <button class="ss-appbtn" type="button" data-wc-install hidden>앱으로 설치</button>
     <button class="ss-appbtn" type="button" data-wc-qr hidden>태블릿으로 열기 (QR)</button>
@@ -237,7 +237,13 @@
       <!-- 녹화 설정: 이름 + 작은 단추를 한 줄씩(촬영 화면 높이 안에 다 들어가게) -->
       <div class="wc-controls">
         <label class="wc-row"><span class="wc-row__k">자막</span>
-          <input class="ss-input wc-row__input" data-wc-caption maxlength="40" placeholder="화면 아래 글 (없어도 돼요)" autocomplete="off"></label>
+          <input class="ss-input wc-row__input" data-wc-caption maxlength="40" placeholder="흐르는 자막 (없어도 돼요)" autocomplete="off"></label>
+        <div class="wc-row"><span class="wc-row__k">자막 위치</span>
+          <div class="wc-mini" role="group" aria-label="자막 위치">
+            <button type="button" class="wc-chip" data-wc-cappos="top">위</button>
+            <button type="button" class="wc-chip" data-wc-cappos="middle">가운데</button>
+            <button type="button" class="wc-chip" data-wc-cappos="bottom">아래</button>
+          </div></div>
         <div class="wc-row"><span class="wc-row__k">화질</span>
           <div class="wc-mini" role="group" aria-label="화질">
             <button type="button" class="wc-chip" data-wc-quality="low">낮음</button>

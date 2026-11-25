@@ -123,7 +123,7 @@
 .wc-hint { grid-area: hint; }
 /* 녹화 설정: 한 줄에 이름 + 작은 단추 */
 .wc-controls { grid-area: side; display: grid; gap: 6px; align-content: start; }
-.wc-row { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 8px; }
+.wc-row { display: grid; grid-template-columns: 66px minmax(0, 1fr); align-items: center; gap: 8px; }
 .wc-row[hidden] { display: none; }
 .wc-row__k { font: 700 16px var(--as-fh); }
 .wc .wc-row__input { width: 100%; min-height: 40px; font-size: 16px; padding: 0 12px; }

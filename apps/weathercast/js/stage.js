@@ -17,8 +17,11 @@ export class Stage {
     this.getState = getState; this.cam = cam;
     this.scene = "studio"; this.photos = {}; this.cache = new Map();
     this.t0 = performance.now(); this.raf = 0; this.onFrame = null;
+    this.capT0 = this.t0;   // 자막이 처음부터 흐르기 시작한 때(녹화 시작·자막 고침 때 다시 맞춘다)
     this.setHeight(540);
   }
+  /** 자막을 처음부터 다시 흐르게 한다 */
+  restartCaption() { this.capT0 = performance.now(); }
   /** 촬영 화면·장면 녹화 크기(세로 화소 360/720/1080, 16:9). 그림은 1280×720 좌표로 그리고 이 크기에 맞춰 그린다 */
   setHeight(h) {
     const w = Math.round((h * 16) / 9);
@@ -36,9 +39,9 @@ export class Stage {
   reset() { this.cache.clear(); }
 
   draw() {
-    const st = this.getState(), ctx = this.ctx, t = (performance.now() - this.t0) / 1000;
+    const now = performance.now(), st = this.getState(), ctx = this.ctx, t = (now - this.t0) / 1000;
     ctx.setTransform(this.canvas.width / W, 0, 0, this.canvas.height / H, 0, 0);
-    drawScene(ctx, this.scene, st, t, this.cache, this.photos, (c) => this.drawPerson(c, st));
+    drawScene(ctx, this.scene, st, t, this.cache, this.photos, (c) => this.drawPerson(c, st), (now - this.capT0) / 1000);
   }
 
   drawPerson(ctx, st) {
@@ -70,16 +73,16 @@ export class Stage {
 }
 
 /** 한 장면을 그린다. photos = { studio, board, interview } 학생이 고른 배경 사진(없으면 null), person(ctx) = 사람 그리기 */
-export function drawScene(ctx, scene, st, t, cache, photos, person) {
+export function drawScene(ctx, scene, st, t, cache, photos, person, capT = t) {   // capT: 자막 시간(처음부터 흐른 초)
   const fc = st.forecast, ph = photos || {};
   if (scene === "studio") {
     drawNewsroom(ctx, st.setup.studio, st, person, cache, st.setup.bg === "photo" ? ph.studio : null);
     drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#0071e3");
-    drawCaption(ctx, st.captions.studio, t);
+    drawCaption(ctx, st.captions.studio, capT, st.captionPos);
   } else if (scene === "board") {
     drawForecast(ctx, st, t, person, cache, fc.bg === "photo" ? ph.board : null);
     drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#0a84ff", 540, "right");
-    drawCaption(ctx, st.captions.board, t);
+    drawCaption(ctx, st.captions.board, capT, st.captionPos);
   } else {
     const iv = st.interview, photo = ph.interview;
     if (iv.bg === "photo" && photo) drawPhoto(ctx, photo, iv.effect, t);
@@ -89,7 +92,7 @@ export function drawScene(ctx, scene, st, t, cache, photos, person) {
     logo(ctx, st.setup.news);
     if (iv.reporter) reporterTag(ctx, iv.reporter);
     drawLowerThird(ctx, "시민 인터뷰", iv.citizen, "#ff2d55");
-    drawCaption(ctx, st.captions.interview, t);
+    drawCaption(ctx, st.captions.interview, capT, st.captionPos);
   }
 }
 
