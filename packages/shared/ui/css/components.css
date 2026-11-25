@@ -310,6 +310,13 @@
 :where(.ss-drop__body) { display: grid; gap: 6px; min-width: 0; }
 :where(.ss-drop kbd) { padding: 0 5px; border-radius: 5px; background: var(--ss-cell); font: inherit; font-weight: 700; }
 
+/* ---- 이모지 고르기 판: .ss-emoji > button(aria-pressed="true" 가 지금 고른 것) ---- */
+:where(.ss-emoji) { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; padding: 8px; border-radius: var(--ss-radius); background: var(--ss-cell); }
+:where(.ss-emoji button) { display: grid; place-items: center; min-height: 44px; border: 0; border-radius: 10px; background: var(--ss-paper); font-size: 24px; line-height: 1; cursor: pointer; }
+:where(.ss-emoji button:hover) { filter: brightness(.95); }
+:where(.ss-emoji button[aria-pressed="true"]) { box-shadow: 0 0 0 3px var(--ss-sky); }
+:where(.ss-emoji button.ss-emoji__none) { font-size: 13px; color: var(--ss-mut); }
+
 /* ---- 사용량 막대: <meter class="ss-meter" min="0" max="100" low="80" high="90" optimum="0" value="…"> (80% 넘으면 주황, 90% 넘으면 빨강) ---- */
 :where(.ss-meter) { display: block; width: 100%; height: 12px; border: 0; border-radius: 999px; background: var(--ss-cell); overflow: hidden; -webkit-appearance: none; appearance: none; }
 :where(.ss-meter)::-webkit-meter-bar { height: 12px; border: 0; border-radius: 999px; background: var(--ss-cell); }

@@ -60,6 +60,7 @@
         <div class="ss-panel__head"><h2 id="h-edit"><span class="ss-icon ss-icon--sm" data-ed-icon aria-hidden="true"></span> <span data-ed-title></span></h2>
           <span class="ss-badge" data-ed-dirty hidden>바뀜</span></div>
         <div class="ss-panel__body ss-stack">
+          <div class="ss-alert ss-alert--error" role="alert" data-ed-error hidden></div>
           <div class="ss-drop" data-shot-drop tabindex="0" role="group" aria-labelledby="l-shot" aria-describedby="d-shot">
             <span class="ss-thumb ss-drop__shot" data-shot-prev aria-hidden="true"></span>
             <div class="ss-drop__body">
@@ -75,8 +76,14 @@
             <label class="ss-field"><span class="ss-label">이름</span><input class="ss-input" data-f="name" maxlength="40" placeholder="이름"></label>
             <label class="ss-field"><span class="ss-label">slug (영문 주소 이름)</span><input class="ss-input" data-f="slug" maxlength="40" placeholder="my-app"></label>
             <label class="ss-field ss-field--full"><span class="ss-label">주소</span><input class="ss-input" data-f="url" maxlength="200" placeholder="/my-app/"></label>
-            <label class="ss-field"><span class="ss-label">아이콘(이모지)</span><input class="ss-input" data-f="icon" maxlength="8" placeholder="😀"></label>
+            <div class="ss-field"><span class="ss-label" id="l-icon">아이콘(이모지, 비우면 이름 첫 글자)</span>
+              <div class="ss-inline ss-iconpick"><input class="ss-input" data-f="icon" maxlength="8" placeholder="😀" aria-labelledby="l-icon">
+                <button class="ss-btn ss-btn--sm" type="button" data-emoji-open aria-expanded="false" aria-controls="emoji-pick">고르기</button></div></div>
             <label class="ss-field"><span class="ss-label">색</span><select class="ss-select" data-f="color"></select></label>
+            <div class="ss-field ss-field--full" id="emoji-pick" data-emoji-pick hidden>
+              <div class="ss-emoji" role="group" aria-label="아이콘 이모지 고르기" data-emoji-grid></div>
+              <p class="ss-hint">누르면 아이콘 칸에 들어가요. 다른 이모지는 칸에 직접 넣어도 돼요(Windows: 윈도우 키 + 마침표).</p>
+            </div>
             <label class="ss-field"><span class="ss-label">분류</span><select class="ss-select" data-f="category"></select></label>
             <label class="ss-field"><span class="ss-label">스타일 번호</span><select class="ss-select" data-f="style_code"></select></label>
             <label class="ss-field"><span class="ss-label">순서</span><input class="ss-input" data-f="sort_order" inputmode="numeric"></label>

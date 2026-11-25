@@ -95,3 +95,5 @@
 .ss-page .ss-usage-list li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 6px 0; border-bottom: 1px solid var(--ss-line); }
 .ss-page .ss-usage-list li:last-child { border-bottom: 0; }
 .ss-page .ss-usage-list span:last-child { color: var(--ss-mut); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ss-page .ss-iconpick { flex-wrap: nowrap; }
+.ss-page .ss-iconpick .ss-input { flex: 1; min-width: 0; }
