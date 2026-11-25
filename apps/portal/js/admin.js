@@ -2,6 +2,7 @@
 // 앱 이름·설명은 관리자가 입력한 글이라 textContent/입력 값으로만 넣는다.
 import { initHub } from "/shared/index.js";
 import { CATEGORIES, categoryName } from "/shared/config.js";
+import { APP_STYLES, isAppStyle } from "/shared/app-styles.js";
 import { h } from "/shared/ui.js";
 import { fillThumb, fillTopbar, iconColor, iconEl, iconText, safeUrl, shotUrl } from "/js/lib.js";
 
@@ -9,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const hub = await initHub({ admin: true });
 fillTopbar(hub);
 
-const STYLES = [["Q1", "퀴즈쇼"], ["Q2", "시험지"], ["Q3", "연습장"], ["Q4", "깔끔 모던"], ["Q5", "파스텔 노트"], ["B1", "스티커 메모"], ["B2", "칠판 아이디어"], ["B3", "코르크 게시판"], ["B4", "화이트보드 마커"], ["B5", "블루프린트"], ["B6", "종이 콜라주"], ["G1", "하늘 도트"], ["G2", "별밤"], ["G3", "정글 모험"], ["G4", "캔디 팝"], ["G5", "레트로 아케이드"], ["G6", "마법 학교"], ["G7", "우주 정거장"], ["G8", "바닷속"], ["G9", "운동회"]];
+const STYLES = APP_STYLES;   // 스타일 목록은 /shared/app-styles.js 한 곳
 const COLORS = ["노랑", "민트", "분홍", "하늘", "보라", "주황", "연두", "장미", "모래", "물색"];
 
 /* ───── 앱 등록: 왼쪽 앱 목록 + 오른쪽 고르기한 앱 고치기 ─────
@@ -73,6 +74,9 @@ function select(r, { scroll = false } = {}) {
   cur = r; editor.hidden = false;
   const v = r.v, colorNo = /^([1-9]|10)$/.test(String(v.color ?? "")) ? String(v.color) : "";
   for (const k of ["name", "slug", "url", "icon", "shot", "description"]) F[k].value = v[k] ?? "";
+  // 목록에서 지운 스타일 번호를 쓰는 앱: 그 번호를 그대로 보여 준다(앱에서는 기본 스타일로 보임). 다른 번호를 고르면 사라진다
+  F.style_code.querySelector("[data-gone]")?.remove();
+  if (v.style_code && !isAppStyle(v.style_code)) F.style_code.append(h("option", { value: v.style_code, "data-gone": "", text: `${v.style_code} (지운 스타일 · 지금은 기본으로 보여요)` }));
   F.color.value = colorNo; F.category.value = v.category; F.style_code.value = v.style_code || ""; F.sort_order.value = v.sort_order;
   F.is_active.checked = v.is_active; F.show_activities.checked = v.show_activities;
   F.slug.readOnly = !r.isNew;
