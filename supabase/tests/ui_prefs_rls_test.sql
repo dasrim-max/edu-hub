@@ -77,8 +77,8 @@ do $$ declare c int; begin
   insert into r(name,pass) values('관리자: 스타일 번호·색 번호 저장', c=1);
 end $$;
 do $$ begin
-  begin update apps set style_code='X1' where slug='zz-test'; insert into r(name,pass) values('없는 스타일 번호 거부', false);
-  exception when others then insert into r(name,pass) values('없는 스타일 번호 거부', true); end;
+  begin update apps set style_code='x1' where slug='zz-test'; insert into r(name,pass) values('형식이 아닌 스타일 번호(x1) 거부', false);
+  exception when others then insert into r(name,pass) values('형식이 아닌 스타일 번호(x1) 거부', true); end;
 end $$;
 do $$ begin
   begin update apps set color='11' where slug='zz-test'; insert into r(name,pass) values('없는 색 번호(11) 거부', false);

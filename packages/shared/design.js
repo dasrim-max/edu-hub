@@ -1,6 +1,6 @@
 // 새 디자인(packages/shared/ui)의 공통 스타일을 쓰는 도우미.
 //  - ensureDesignCss(): 앱 화면처럼 디자인 CSS 를 직접 불러오지 않은 곳에서 공통 팝업(학생 초대 창, 자동 로그아웃 경고)·앱 상단 바를 띄울 때
-//  - setAppStyle(code): 관리자 앱 등록 표의 "스타일 번호"(Q1~G9)를 앱 화면 최상위 요소(<html>)의 data-app-style 로 넣는다
+//  - setAppStyle(code): 관리자 앱 등록 표의 "스타일 번호"(목록: /shared/app-styles.js)를 앱 화면 최상위 요소(<html>)의 data-app-style 로 넣는다
 // 불러오는 순서: tokens → components → fonts(쿠키런) → skin-apple(v1.0) → app-styles → app-window.
 //   skin-apple 과 app-styles 는 둘 다 맨 위 요소에 변수를 두므로(같은 우선순위), 앱 스타일이 뒤에 와야 앱 스타일 번호가 이긴다.
 const ORDER = [
@@ -11,7 +11,7 @@ const ORDER = [
 const BASE = ORDER.slice(0, 4);
 // 앱 스타일에 쓰인 글꼴(README 2번). 앱 스타일이 있을 때만 불러온다
 const APP_FONTS = "https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=Gaegu:wght@400;700&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Hi+Melody&family=Jua&display=swap";
-const STYLE_RE = /^(Q[1-5]|B[1-6]|G[1-9])$/;
+import { isAppStyle } from "./app-styles.js";
 const loading = new Map();
 
 const linkFor = (href) => [...document.querySelectorAll('link[rel="stylesheet"]')].find((l) => l.getAttribute("href") === href);
@@ -45,7 +45,7 @@ export function ensureDesignCss({ app = false } = {}) {
 
 /** 앱 스타일 번호를 <html data-app-style> 로 넣고, 앱 스타일 CSS·글꼴을 불러온다. 번호가 없거나 이상하면 아무것도 하지 않는다 */
 export function setAppStyle(code) {
-  if (!STYLE_RE.test(String(code || ""))) return false;
+  if (!isAppStyle(code)) return false;   // 비었거나 목록에서 지운 번호면 기본(애플) 스타일
   document.documentElement.setAttribute("data-app-style", code);
   ensureDesignCss({ app: true });
   if (![...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => l.href === APP_FONTS)) {
