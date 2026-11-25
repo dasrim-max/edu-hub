@@ -1,6 +1,7 @@
-// 앱 입구. 지금은 쌤허브에 등록하지 않고 단독으로 쓴다: 로그인 없이 바로 열린다.
-// 나중에 쌤허브에 등록하면 학생은 참여 코드로 들어온 세션(?as=student&c=…, initStudent)으로 들어온다.
-// 찍은 영상은 서버에 올리지 않고 이 태블릿에만 저장한다.
+// 앱 입구. 세 가지로 열린다(찍은 영상은 서버에 올리지 않고 이 기기에만 저장한다).
+//   1) 쌤허브 교사: 앱 목록·수업 흐름이 연 창(주소 launch=hub, flow=) → initHub(로그인·앱 스타일·수업 흐름 위젯)
+//   2) 학생: 참여 코드로 들어온 세션(?as=student&c=…) → initStudent(자동 로그아웃 포함)
+//   3) 단독: 그 밖의 주소(미리보기 주소로 다른 선생님께 공개한 것 포함) → 로그인 없이 바로 열린다
 import { APP_SLUG } from "./data.js";
 import { startApp } from "./app.js";
 import { setupOffline } from "./offline.js";
@@ -33,6 +34,11 @@ async function main() {
     const { APP_ENTRY_ID } = await import("/shared/config.js");
     const me = await initStudent({ appSlug: APP_SLUG, contentId: q.get("c") || APP_ENTRY_ID });
     ctx = { role: "student", studentName: me.name, keepAlive: () => me.idle?.extend?.() };
+    $("[data-wc-install]").hidden = true; $("[data-wc-install]").remove();   // 학생 화면에는 설치 단추를 두지 않는다
+  } else if (q.get("launch") === "hub" || q.has("flow")) {
+    const { initHub } = await import("/shared/index.js");
+    await initHub({ appSlug: APP_SLUG });
+    ctx = { role: "teacher" };
   }
   $('[data-view="loading"]').hidden = true;
   await startApp(ctx);
