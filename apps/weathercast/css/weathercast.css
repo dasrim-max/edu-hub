@@ -31,6 +31,8 @@
 
 /* 위쪽 줄: 앱 이름 · 만드는 순서(1~5) · 앱으로 설치 · 학생 초대 */
 .wc-bar { flex: none; }
+/* 위쪽 줄은 불투명 카드 색: 반투명+흐림(backdrop-filter) 위에 가로 스크롤 메뉴가 있으면 크롬에서 메뉴 자리만 바탕색이 비쳐 보여서(화면 색상 D·E 등) */
+html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .wc-bar__btns { flex: none; display: flex; gap: 8px; margin-left: auto; }
 .wc-bar__btns:not(:has(:not([hidden]))) { display: none; }
 .wc-steps { flex: 1 1 auto; min-width: 0; display: flex; justify-content: safe center; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
