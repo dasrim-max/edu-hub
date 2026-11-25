@@ -38,3 +38,6 @@
 .ss-appwin__hint { font-size: 13px; opacity: .8; }
 
 @media (prefers-reduced-motion: reduce) { .ss-note { transform: none !important; } }
+
+/* 앱 이름표 자리 비우기(디자인 시안): 실제 앱은 var(--ss-appbadge-w) 를 쓴다 */
+.ss-appwin .ss-appbadge ~ .ss-appbar { padding-left: var(--ss-appbadge-w, 150px); }

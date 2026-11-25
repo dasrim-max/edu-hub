@@ -4,6 +4,7 @@ import { h, ensureStyle } from "./ui.js";
 import { isEmbedded, isSlimChrome } from "./embed.js";
 import { versionLabel } from "./util.js";
 import { ensureDesignCss } from "./design.js";
+import { appBadge, mountAppBadge } from "./appbadge.js";
 
 export function mountTopBar(target, { appName = "", appVersion = "", hub }) {
   ensureStyle();
@@ -16,9 +17,14 @@ export function mountTopBar(target, { appName = "", appVersion = "", hub }) {
     return b;
   };
   const ver = versionLabel(appVersion);
-  // 쌤허브가 별도 창으로 띄운 앱(launch=hub)이거나 수업 흐름 틀 안: 쌤허브 메뉴(서비스 이름·공통 메뉴·로그아웃) 없이
-  // 앱 자체 메뉴(디자인의 .ss-appbar: 왼쪽 앱 이름 + 버전 배지, 오른쪽 앱 전용 버튼)만.
-  // 앱 창에서는 앱 전용 버튼이 없어도 항상 보인다. 틀 안에서는 바깥 화면이 이름을 보여 주므로 버튼이 있을 때만 보인다.
+  // 쌤허브가 별도 창으로 띄운 앱(launch=hub): 가로줄 없이 왼쪽 위 떠 있는 앱 이름표(이름 + 버전)만. 앱 버튼은 이름표 오른쪽에 붙는다.
+  // 앱은 이름표 자리(--ss-appbadge-w)를 비워 두고 자기 메뉴를 배치한다(/shared/appbadge.js).
+  if (isSlimChrome() && !isEmbedded()) {
+    host.replaceChildren();
+    const b = appBadge() || mountAppBadge({ name: appName, version: appVersion });
+    return { el: b.el, addAction: b.addAction };
+  }
+  // 수업 흐름 틀(iframe) 안: 바깥 화면이 이름을 보여 주므로 앱 버튼이 있을 때만 작은 줄(.ss-appbar)
   if (isSlimChrome()) {
     ensureDesignCss({ app: true });
     const btns = h("span", { class: "hub-actions" });

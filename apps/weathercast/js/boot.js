@@ -38,7 +38,7 @@ async function main() {
   } else if (q.get("launch") === "hub" || q.has("flow")) {
     const { initHub } = await import("/shared/index.js");
     const { APP_ENTRY_ID } = await import("/shared/config.js");
-    const hub = await initHub({ appSlug: APP_SLUG });
+    const hub = await initHub({ appSlug: APP_SLUG, appVersion: "2.0" });   // 쌤허브 앱 창: 왼쪽 위 앱 이름표(이름 + v2.0)
     ctx = { role: "teacher", invite: () => hub.openInvite({ appSlug: APP_SLUG, contentId: APP_ENTRY_ID, title: "기상캐스터 스튜디오" }) };
   }
   $('[data-view="loading"]').hidden = true;

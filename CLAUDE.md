@@ -19,6 +19,7 @@
 - 시안 확인용 DEMO 상자(`css/demo.css`, `[data-demo]`, "시안 확인용" 표시 코드, `?flows=0`·`?live=0` 같은 데모 주소 처리, `pages.html`)는 실제 사이트에 넣지 않는다.
 - 학생 화면과 모든 앱의 학생 화면은 `packages/shared/ui/js/idle.js`(자동 로그아웃 경고)를 쓴다.
 - 앱 목록(자주 쓰는 앱·전체 앱·최근 사용한 앱)에서 앱을 누르면 묻지 않고 항상 그 앱이 새 탭에서 단독 실행된다(`packages/shared/ui/js/applist.js`). 앱 PICK 의 앱 카드를 누르면 순서와 상관없이 누른 그 앱으로 그 수업 흐름의 수업이 시작·전환된다(앱 창이 열리고 학생 화면도 그 앱으로). 모든 앱은 수업 흐름 없이도 단독으로 실행할 수 있어야 한다.
+- 앱 화면은 왼쪽 위 **앱 이름표 자리**를 비워 두고 자기 메뉴·제목·점수를 배치한다: 이름표가 뜬 화면은 `<html data-ss-appbadge>`, 비울 크기는 `--ss-appbadge-w`(가로)·`--ss-appbadge-h`(세로). 예: `.앱-메뉴줄 { padding-left: var(--ss-appbadge-w, 16px); }`. 학생 화면·틀 안에는 이름표가 없다.
 - 쌤허브(포털) 버전은 `/shared/config.js` 의 `SERVICE_VERSION`(지금 2.0). 교사 홈 "쌤허브" 글씨 옆 배지(`ss-topbar__ver`)로 보인다.
 
 ## 이 저장소의 화면 연결
@@ -38,7 +39,7 @@
 
 | 하는 일 | 쓰는 것 |
 |---|---|
-| 교사 로그인·앱 스타일·수업 흐름 위젯·위쪽 줄 | `initHub({ appSlug, appName, appVersion, topbar })` (`/shared/index.js`). 쌤허브가 띄운 앱 창에서는 위쪽 줄(왼쪽 앱 이름 + 버전 배지 `v1.0`, 오른쪽 앱 버튼)이 늘 보인다. 버전은 앱 코드가 기준(관리자 표에 두지 않음) |
+| 교사 로그인·앱 스타일·수업 흐름 위젯·앱 이름표 | `initHub({ appSlug, appVersion })` (`/shared/index.js`). 쌤허브가 띄운 앱 창(단독 실행·수업 흐름)에는 왼쪽 위에 **앱 이름표**(앱 이름 + 버전 `v1.0`, 쌤허브 공통 유리, 접히지 않음)가 늘 떠 있다(`/shared/appbadge.js`). 가로 메뉴가 있든 없든 같다. 앱 버튼(`hub.topbar.addAction`)은 이름표 오른쪽에 붙는다. 이름은 관리자 앱 등록 표 이름(또는 `appName`), 버전은 앱 코드가 기준(관리자 표에 두지 않음) |
 | 학생 입장·세션 | 화면 `initStudent({ appSlug, contentId })`, 서버 `studentRequest(req, appSlug)` (`_shared/student-app.ts`) |
 | 자동 로그아웃 경고 | `/shared/idle.js` 의 `startIdleLogout` |
 | 학생 초대(QR·참여 코드) | `/shared/invite.js` 의 `openInvite` |
