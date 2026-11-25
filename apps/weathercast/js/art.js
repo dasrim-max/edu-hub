@@ -160,32 +160,33 @@ export function drawLowerThird(ctx, tag, name, color = "#0071e3", y = 540, x = 4
  *  mode "stop"(멈추기): 글이 가만히 / "flow"(흐르기): 흰 띠 안의 글자만 왼쪽 → 오른쪽으로 지나가고, 다 지나가면 1초 쉬고 처음부터.
  *  pos = "top" | "middle" | "bottom"(세로 위치), t = 자막 시간(초), news = 방송 이름 */
 export const CAPTION_SPEED = 75;     // 흐르기: 1초에 움직이는 거리(1280 기준 px)
-export const CAPTION_BOX = { x: 40, w: 210, h: 84, right: W - 40 };
-export const CAPTION_Y = { top: 96, middle: 318, bottom: 598 };   // 띠 윗변
+export const CAPTION_BOX = { x: 40, w: 170, h: 58, right: W - 40 };
+export const CAPTION_Y = { top: 96, middle: 331, bottom: 624 };   // 띠 윗변
 export function drawCaption(ctx, text, t = 0, pos = "bottom", mode = "stop", news = "") {
   const s = String(text || "").trim();
   if (!s) return;
   const { x: bx, w: bw, h, right } = CAPTION_BOX, y = CAPTION_Y[pos] ?? CAPTION_Y.bottom;
   const tx = bx + bw, tw = right - tx;
   ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,.3)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
-  ctx.fillStyle = "#ffffff"; ctx.fillRect(tx, y, tw, h);
-  ctx.fillStyle = lin(ctx, 0, y, 0, y + h, ["#1f6fe0", "#0a3d9e"]); ctx.fillRect(bx, y - 6, bw, h + 12);
-  ctx.shadowColor = "transparent";
+  // 반투명: 뒤 배경이 반쯤 보이게
+  ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(tx, y, tw, h);
+  ctx.globalAlpha = 0.8;
+  ctx.fillStyle = lin(ctx, 0, y, 0, y + h, ["#1f6fe0", "#0a3d9e"]); ctx.fillRect(bx, y - 4, bw, h + 8);
+  ctx.globalAlpha = 1;
   // 파란 상자: 방송 이름 + 날씨
   ctx.fillStyle = "#ffffff"; ctx.textBaseline = "middle";
-  fitText(ctx, news || "우리 반 뉴스", bx + bw / 2, y + h * 0.38, bw - 24, 34, 900, "center", 14);
+  fitText(ctx, news || "우리 반 뉴스", bx + bw / 2, y + h * 0.38, bw - 20, 24, 900, "center", 12);
   ctx.fillStyle = "#bfe0ff";
-  fitText(ctx, "날씨", bx + bw / 2, y + h * 0.78, bw - 24, 20, 700, "center", 12);
+  fitText(ctx, "날씨", bx + bw / 2, y + h * 0.78, bw - 20, 14, 700, "center", 10);
   // 흰 띠 안의 글
   ctx.beginPath(); ctx.rect(tx, y, tw, h); ctx.clip();
-  ctx.fillStyle = "#111111"; ctx.font = font(900, 52); ctx.textAlign = "left";
+  ctx.fillStyle = "#111111"; ctx.font = font(900, 36); ctx.textAlign = "left";
   if (mode === "flow") {
     const w = ctx.measureText(s).width, travel = tw + w, cycle = travel / CAPTION_SPEED + 1;
     const k = (t % cycle) * CAPTION_SPEED;
-    if (k <= travel) ctx.fillText(s, tx - w + k, y + h / 2 + 3);
+    if (k <= travel) ctx.fillText(s, tx - w + k, y + h / 2 + 2);
   } else {
-    fitText(ctx, s, tx + 28, y + h / 2 + 3, tw - 56, 52, 900, "left", 24);
+    fitText(ctx, s, tx + 22, y + h / 2 + 2, tw - 44, 36, 900, "left", 20);
   }
   ctx.restore();
 }
