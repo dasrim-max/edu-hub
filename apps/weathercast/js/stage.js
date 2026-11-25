@@ -75,11 +75,11 @@ export function drawScene(ctx, scene, st, t, cache, photos, person) {
   if (scene === "studio") {
     drawNewsroom(ctx, st.setup.studio, st, person, cache, st.setup.bg === "photo" ? ph.studio : null);
     drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#0071e3");
-    drawCaption(ctx, st.captions.studio);
+    drawCaption(ctx, st.captions.studio, t);
   } else if (scene === "board") {
     drawForecast(ctx, st, t, person, cache, fc.bg === "photo" ? ph.board : null);
     drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#0a84ff", 540, "right");
-    drawCaption(ctx, st.captions.board);
+    drawCaption(ctx, st.captions.board, t);
   } else {
     const iv = st.interview, photo = ph.interview;
     if (iv.bg === "photo" && photo) drawPhoto(ctx, photo, iv.effect, t);
@@ -89,7 +89,7 @@ export function drawScene(ctx, scene, st, t, cache, photos, person) {
     logo(ctx, st.setup.news);
     if (iv.reporter) reporterTag(ctx, iv.reporter);
     drawLowerThird(ctx, "시민 인터뷰", iv.citizen, "#ff2d55");
-    drawCaption(ctx, st.captions.interview);
+    drawCaption(ctx, st.captions.interview, t);
   }
 }
 

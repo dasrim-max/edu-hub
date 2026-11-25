@@ -156,16 +156,25 @@ export function drawLowerThird(ctx, tag, name, color = "#0071e3", y = 540, x = 4
   ctx.restore();
 }
 
-/** 화면 아래 가운데 자막(학생이 입력한 글) */
-export function drawCaption(ctx, text) {
+/** 화면 아래 흐르는 자막(학생이 입력한 글): 아래 띠 위로 왼쪽에서 오른쪽으로 흐르며 끊임없이 되풀이된다. t = 시간(초) */
+export const CAPTION_SPEED = 110;   // 1초에 움직이는 거리(1280 기준 px)
+export function drawCaption(ctx, text, t = 0) {
   const s = String(text || "").trim();
   if (!s) return;
+  const y = 650, h = 58;
   ctx.save();
+  ctx.fillStyle = "rgba(0,0,0,.72)"; ctx.fillRect(0, y, W, h);
+  ctx.fillStyle = "#0a84ff"; ctx.fillRect(0, y, W, 4);
+  ctx.beginPath(); ctx.rect(0, y, W, h); ctx.clip();
   ctx.font = font(700, 34);
-  const w = Math.min(W - 80, ctx.measureText(s).width + 64);
-  rr(ctx, (W - w) / 2, 652, w, 56, 14); fill(ctx, "rgba(0,0,0,.72)");
-  ctx.fillStyle = "#fff"; ctx.textBaseline = "middle";
-  fitText(ctx, s, W / 2, 681, w - 40, 34, 700, "center", 18);
+  ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  // 글 한 번 + 사이 간격을 한 칸으로 삼아 화면을 채울 만큼 이어 그리고, 시간에 따라 오른쪽으로 민다
+  const gap = 160, step = ctx.measureText(s).width + gap;
+  const shift = (t * CAPTION_SPEED) % step;
+  for (let x = -step + shift; x < W; x += step) {
+    ctx.fillText(s, x, y + h / 2 + 2);
+    ctx.fillStyle = "#ffd60a"; ctx.fillText("◆", x + step - gap / 2 - 12, y + h / 2 + 2); ctx.fillStyle = "#fff";
+  }
   ctx.restore();
 }
 
