@@ -89,10 +89,11 @@ export async function startApp(ctx = {}) {
   let saveTimer = 0;
   const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveDraft(st), 300); };
 
-  // 태블릿으로 열기(QR): 학생 화면에는 넣지 않는다
+  // 학생 초대(QR): 학생 화면에는 넣지 않는다
   if (ctx.role !== "student") {
     const b = $("[data-wc-qr]"); b.hidden = false;
-    b.addEventListener("click", () => { window.SSUI?.openModal($("#wc-qr")); showQr(); });
+    // 쌤허브 교사 창: 공통 학생 초대 창(QR·참여 코드). 단독 실행: 이 앱 주소 QR
+    b.addEventListener("click", () => { if (ctx.invite) ctx.invite(); else { window.SSUI?.openModal($("#wc-qr")); showQr(); } });
   }
   $("[data-wc-resume]").hidden = !(draft || Object.values(clips).some(Boolean));
 

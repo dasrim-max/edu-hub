@@ -37,8 +37,9 @@ async function main() {
     $("[data-wc-install]").hidden = true; $("[data-wc-install]").remove();   // 학생 화면에는 설치 단추를 두지 않는다
   } else if (q.get("launch") === "hub" || q.has("flow")) {
     const { initHub } = await import("/shared/index.js");
-    await initHub({ appSlug: APP_SLUG });
-    ctx = { role: "teacher" };
+    const { APP_ENTRY_ID } = await import("/shared/config.js");
+    const hub = await initHub({ appSlug: APP_SLUG });
+    ctx = { role: "teacher", invite: () => hub.openInvite({ appSlug: APP_SLUG, contentId: APP_ENTRY_ID, title: "기상캐스터 스튜디오" }) };
   }
   $('[data-view="loading"]').hidden = true;
   await startApp(ctx);

@@ -29,10 +29,13 @@
 .wc-crash[hidden] { display: none; }
 .wc-crash__btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 
-/* 만드는 순서 */
-.wc-steps { flex: none; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
-  padding: 8px max(16px, calc((100% - 1240px) / 2)); border-bottom: 1px solid var(--as-bd); background: var(--as-bg); }
-.wc-step { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 14px;
+/* 위쪽 줄: 앱 이름 · 만드는 순서(1~5) · 앱으로 설치 · 학생 초대 */
+.wc-bar { flex: none; }
+.wc-bar__btns { flex: none; display: flex; gap: 8px; margin-left: auto; }
+.wc-bar__btns:not(:has(:not([hidden]))) { display: none; }
+.wc-steps { flex: 1 1 auto; min-width: 0; display: flex; justify-content: safe center; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.wc-steps[hidden] { display: none; }
+.wc-step { flex: 0 1 150px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; white-space: nowrap;
   border: var(--as-bw) solid var(--as-bd); border-radius: 980px; background: var(--as-card); color: var(--as-ink);
   font: 700 20px var(--as-fh); cursor: pointer; }
 .wc-step b { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--as-acc2); color: var(--as-on2); font-size: 17px; }
@@ -184,6 +187,10 @@
 
 /* 태블릿 세로 · 좁은 화면 */
 @media (max-width: 1000px) {
+  /* 좁은 화면: 단계 메뉴는 앱 이름 줄 아래 둘째 줄에 */
+  .wc-bar { flex-wrap: wrap; row-gap: 6px; }
+  .wc-bar .wc-steps { order: 3; flex: 1 0 100%; }
+  .wc-step { flex: 1 1 0; }
   .wc-split { grid-template-columns: minmax(0, 1fr); }
   .wc-preview { position: static; order: -1; }
   .wc-view--shoot { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scenes" "stage" "rec" "hint" "side" "foot"; grid-template-rows: none; }
@@ -193,6 +200,7 @@
 @media (max-width: 720px) {
   .wc-grid2, .wc-grid3 { grid-template-columns: minmax(0, 1fr); }
   .wc-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wc-step { padding: 0 8px; gap: 6px; }
   .wc-step span { display: none; }
   .wc-step[aria-current] span { display: inline; }
   .wc-title { font-size: 26px; }
@@ -204,9 +212,9 @@
 @media (max-height: 520px) and (min-width: 560px) {
   .wc-view--shoot { grid-template-columns: minmax(0, 1fr) 200px; grid-template-areas: "scenes scenes" "stage rec" "hint side" "foot foot"; grid-template-rows: none; }
   .wc-stage { max-width: calc((100dvh - 118px) * 16 / 9); }
-  /* 휴대폰 가로는 화면이 아주 낮아서 앱 이름 줄을 숨기고 단계 메뉴·장면 단추를 낮게(단계 메뉴는 그대로 고정) */
-  .wc .ss-appbar { display: none; }
-  .wc-steps { padding-top: 4px; padding-bottom: 4px; }
+  /* 휴대폰 가로는 화면이 아주 낮아서 위쪽 줄에는 단계 메뉴만 남기고 낮게(단계 메뉴는 그대로 고정) */
+  .wc-bar > :not(.wc-steps) { display: none; }
+  .wc-bar { min-height: 0; padding-top: 4px; padding-bottom: 4px; }
   .wc-step, .wc-scene { min-height: 40px; }
   .wc-main { padding-top: 6px; }
   .wc-recrow { flex-direction: column; }
