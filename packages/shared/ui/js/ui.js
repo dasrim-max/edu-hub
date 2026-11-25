@@ -287,5 +287,37 @@
   }
   $$('[data-ss-dock]').forEach(dockInit);
 
-  window.SSUI = { toast: toast, openModal: openModal, closeModal: closeModal, fakeQR: fakeQR, resetCode: resetCode, dockInit: dockInit };
+  /* ---- 가로 카드 줄 마우스 슬라이드 (data-ss-slide) ----
+     줄이 넘칠 때 마우스를 좌우로 움직이면 줄이 따라 미끄러져요(왼쪽 끝 = 처음, 오른쪽 끝 = 마지막).
+     세로 휠도 가로로 넘기고, 넘친 쪽 가장자리는 흐리게(.is-more-l / .is-more-r). 터치는 손가락으로 밀어요. */
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function slideInit(t) {
+    var target = 0, raf = 0;
+    function edges() {
+      var max = t.scrollWidth - t.clientWidth;
+      t.classList.toggle('is-more-l', t.scrollLeft > 4);
+      t.classList.toggle('is-more-r', max > 4 && t.scrollLeft < max - 4);
+    }
+    function step() {
+      var d = target - t.scrollLeft;
+      if (reduceMotion || Math.abs(d) < 1) { t.scrollLeft = target; raf = 0; edges(); return; }
+      t.scrollLeft += d * 0.14; raf = requestAnimationFrame(step);
+    }
+    t.addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      var max = t.scrollWidth - t.clientWidth; if (max <= 0) return;
+      var r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+      target = Math.min(1, Math.max(0, (x - 0.12) / 0.76)) * max;
+      if (!raf) raf = requestAnimationFrame(step);
+    });
+    t.addEventListener('wheel', function (e) {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && t.scrollWidth > t.clientWidth) { t.scrollLeft += e.deltaY; target = t.scrollLeft; e.preventDefault(); }
+    }, { passive: false });
+    t.addEventListener('scroll', edges, { passive: true });
+    window.addEventListener('resize', edges);
+    edges(); setTimeout(edges, 300);
+  }
+  $$('[data-ss-slide]').forEach(slideInit);
+
+  window.SSUI = { slideInit: slideInit, toast: toast, openModal: openModal, closeModal: closeModal, fakeQR: fakeQR, resetCode: resetCode, dockInit: dockInit };
 })();

@@ -1,4 +1,4 @@
-# 쌤허브 UI 묶음 v1.0 (디자인 토큰 + 공통 컴포넌트 + 전체 화면)
+# 쌤허브 UI 묶음 v2.0 (디자인 토큰 + 공통 컴포넌트 + 전체 화면)
 
 > v1.0 (2026-11-20, 수업 흐름 위젯 포함 · 다음 수정부터 v2.0): 쿠키런 글꼴(`css/fonts.css`, `fonts/`), 애플 스타일(`css/skin-apple.css` 를 모든 화면 CSS 맨 뒤에 불러옴), 교사 홈 앱 카드(`ss-appcard`, 첫 화면 사진 + 이름),
 > 수업 흐름 탭, 홈 앱 목록 4가지, 화면 색상 6가지(밝은 C·D·E + 어두운 A·B·F), 캐릭터 없음. 디자인 규칙은 `DESIGN.md`.
@@ -80,7 +80,8 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 
 ## 1-2. 교사 홈: 수업 흐름 탭 + 앱 카드 + 앱 목록 4가지
 
-**수업 흐름 탭**: `home.html` 의 `.ss-flow`(수업 흐름 하나) 들을 `home.js` 가 읽어 위쪽 탭(`[data-flowtabs]`)을 만들고, 고른 것 하나만 틀(`.ss-flowframe`)에 보여 줘요.
+**수업 흐름 탭(화면 이름 "앱 PICK")**: 제목 옆 `[data-flow-state]` 에 쉬는 중/진행 중을 `home.js` 가 써 넣어요. `.ss-flow` 가 하나도 없으면 탭과 틀 대신 반투명 자리(`.ss-flowempty`, `[data-flow-empty]`)가 보여요.
+`home.html` 의 `.ss-flow`(수업 흐름 하나) 들을 `home.js` 가 읽어 위쪽 탭(`[data-flowtabs]`)을 만들고, 고른 것 하나만 틀(`.ss-flowframe`)에 보여 줘요.
 진행 중인 탭에는 분홍 점(`.is-live`). 다른 스크립트에서 탭을 열 때는 `SSHome.selectFlow('f2')`.
 활동은 `.ss-flow__cards` 안의 앱 카드(`button.ss-appcard.ss-appcard--flow[data-app][data-shot]`), 지금 활동은 `.is-now`.
 
@@ -100,12 +101,12 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 
 | 값 | 이름 | 모습 |
 |---|---|---|
-| `quick` (지금 기본) | 빠른 시작 + 순위 목록 | 자주 쓰는 앱 5개 카드 + "+ 새 활동", 전체 앱 순위 목록. "최근 사용한 앱" 칸은 숨겨요 |
+| `quick` (지금 기본) | 빠른 시작 + 순위 목록 | 자주 쓰는 앱 5개 카드, 전체 앱 순위 목록. "최근 사용한 앱" 칸은 숨겨요 |
 | `tiles` | 분류 탭 + 카드 격자 | 위쪽 분류 칩, 카드 옆 앱 설명, 검색·정렬 |
 | `shelf` | 분류별 선반 | 분류마다 카드 한 줄. 마우스를 좌우로 움직이면 줄이 따라 움직여요 |
 | `catalog` | 분류 목록 + 앱 진열 | 왼쪽 분류 목록 + 오른쪽 사진·이름만("수업 흐름에 있는 앱" / "단독 실행 앱") |
 
-앱을 누르면: 수업 흐름에 들어 있는 앱 → 그 수업 흐름 탭을 열고 강조(여러 개면 고르는 창 + "앱만 따로 열기"), 없는 앱 → 새 탭에서 단독 실행, "+ 새 활동"은 항상 단독 실행(`?mode=new`).
+앱을 누르면: 수업 흐름에 들어 있는 앱 → 그 수업 흐름 탭을 열고 강조(여러 개면 고르는 창 + "앱만 따로 열기"), 없는 앱 → 새 탭에서 단독 실행. 수업은 앱 PICK 의 앱 카드를 눌러 시작해요.
 
 **개발 때 할 일:** `applist.js` 의 `APPS` 자리에 관리자 앱 등록 데이터(보임 = 켜짐)와 교사별 사용 기록을 넣고, `shot`(첫 화면 사진 주소) 칸을 앱 등록 표에 추가하세요.
 수업 흐름·활동은 서버 데이터로 `.ss-flow` 를 그리면 탭은 `home.js` 가 알아서 만들어요.
@@ -178,6 +179,7 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | 입력 | `.ss-input`, `.ss-select`, `.ss-label`, `.ss-check`, 6칸 코드 `.ss-code` + `.ss-code__box` |
 | 사진 넣기 | `.ss-drop` + `__shot`(`.ss-thumb`) / `__body`, 끌어 놓는 중 `.is-over` (관리자 첫 화면 사진: 끌어 놓기 · Ctrl+V · 파일 고르기) |
 | 사용량 막대 | `<meter class="ss-meter" min="0" max="100" low="80" high="90" optimum="0">` (80%↑ 주황, 90%↑ 빨강) |
+| 서비스 버전 배지 | `<span class="ss-badge ss-topbar__ver" data-service-version>` — "쌤허브" 글씨 옆 `v2.0`(값은 `/shared/config.js` 의 `SERVICE_VERSION`) |
 | 이모지 고르기 | `.ss-emoji > button` (지금 고른 것 `aria-pressed="true"`, 비우기 `.ss-emoji__none`) — 관리자 앱 아이콘 |
 | 알림 | `.ss-alert` + `--error / --ok / --warn`, 배지 `.ss-badge` + `--live / --teacher / --admin / --on / --off / --expired` |
 | 탐색 | 알약 탭 `.ss-pills > .ss-pill`, 상단 바 `.ss-topbar`(전체형) / `.ss-topbar--app`(앱 최소형), 진행 중 띠 `.ss-strip` |

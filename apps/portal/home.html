@@ -12,16 +12,16 @@
   <script src="/shared/ui/js/theme.js"></script>
   <link rel="stylesheet" href="/shared/ui/css/tokens.css">
   <link rel="stylesheet" href="/shared/ui/css/components.css">
-  <link rel="stylesheet" href="/shared/ui/css/home.css">
+  <link rel="stylesheet" href="/shared/ui/css/home.css?v=20261125b">
   <link rel="stylesheet" href="/shared/ui/css/fonts.css">
   <link rel="stylesheet" href="/shared/ui/css/skin-apple.css">
 </head>
 <body class="ss-home">
 
-  <!-- 공통 상단 바(전체형) + 진행 중 띠: 스크롤해도 따라와요 -->
+  <!-- 공통 상단 바(전체형): 스크롤해도 따라와요. 진행 중 상태·QR·수업 종료는 앱 PICK 안에 있어요(디자인 v2.0) -->
   <div class="ss-home__bar">
     <header class="ss-topbar">
-      <a class="ss-topbar__logo" href="/home.html">쌤허브</a>
+      <a class="ss-topbar__logo" href="/home.html">쌤허브</a><span class="ss-badge ss-topbar__ver" data-service-version hidden></span>
       <span class="ss-topbar__sp"></span>
       <button class="ss-btn ss-btn--ghost ss-btn--sm ss-topbar__menu-btn" type="button" aria-expanded="false" aria-label="메뉴 열기">☰</button>
       <nav class="ss-topbar__nav" aria-label="쌤허브 메뉴">
@@ -35,19 +35,6 @@
       </nav>
     </header>
 
-    <div class="ss-strip" id="strip-live" aria-live="polite" hidden>
-      <span class="ss-badge ss-badge--live">진행 중</span>
-      <b data-live-name></b>
-      <span class="ss-strip__now">지금 <span class="ss-thumb ss-thumb--xs" data-now-icon aria-hidden="true"></span> <span data-now-name></span></span>
-      <span class="ss-strip__sp"></span>
-      <button class="ss-btn ss-btn--sm" type="button" data-qr>QR</button>
-      <button class="ss-btn ss-btn--sm ss-btn--danger" type="button" data-end>수업 종료</button>
-    </div>
-    <div class="ss-strip ss-strip--idle" id="strip-idle">
-      <span class="ss-badge">쉬는 중</span>
-      <b>진행 중인 수업이 없어요</b>
-      <span>수업 흐름의 앱 카드를 누르면 수업이 시작돼요</span>
-    </div>
   </div>
 
   <div class="ss-home__hello">
@@ -58,9 +45,11 @@
   <div class="ss-home__grid">
     <div class="ss-home__col">
 
-      <!-- ① 내 수업 흐름: 탭으로 하나를 고르면 아래 틀 하나에서 그 흐름만 보여요(/js/home.js) -->
+      <!-- ① 앱 PICK(수업 흐름): 탭으로 하나를 고르면 아래 틀 하나에서 그 흐름만 보여요(/js/home.js). 상태는 제목 옆에 짧게 -->
       <section class="ss-panel ss-panel--rel" aria-labelledby="h-flows">
-        <div class="ss-panel__head"><h2 id="h-flows">내 수업 흐름</h2><a class="ss-btn ss-btn--sm ss-btn--yellow" href="/flow-edit.html">+ 새 수업 흐름</a></div>
+        <div class="ss-panel__head"><div class="ss-panel__title"><h2 id="h-flows">앱 PICK</h2><span class="ss-flowstate" data-flow-state aria-live="polite"></span></div><a class="ss-btn ss-btn--sm ss-btn--yellow" href="/flow-edit.html">+ 새 수업 흐름</a></div>
+        <!-- 수업 흐름이 하나도 없을 때: 문구 없이 앱 카드가 들어갈 자리만 반투명으로(만들기는 위 "+ 새 수업 흐름" 하나) -->
+        <div class="ss-flowframe ss-flowempty" data-flow-empty hidden role="img" aria-label="아직 수업 흐름이 없어요. 위의 새 수업 흐름 버튼으로 만들어요."><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span></div>
         <div class="ss-flowtabs" role="tablist" aria-label="수업 흐름 고르기" data-flowtabs hidden></div>
         <div id="flows" class="ss-flowframe" aria-busy="true">
           <div class="ss-home__retry"><div class="ss-skeleton"></div><div class="ss-skeleton"></div></div>
@@ -130,8 +119,8 @@
     </div>
   </div>
 
-  <script src="/shared/ui/js/ui.js"></script>
-  <script src="/shared/ui/js/applist.js"></script>
-  <script type="module" src="/js/home.js"></script>
+  <script src="/shared/ui/js/ui.js?v=20261125b"></script>
+  <script src="/shared/ui/js/applist.js?v=20261125b"></script>
+  <script type="module" src="/js/home.js?v=20261125b"></script>
 </body>
 </html>

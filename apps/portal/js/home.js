@@ -6,7 +6,7 @@ import { initHub, openInvite } from "/shared/index.js";
 import { CATEGORIES, APP_ENTRY_ID } from "/shared/config.js";
 import { h } from "/shared/ui.js";
 import { isSafeRelativePath } from "/shared/util.js";
-import { appLaunchUrl, openAppWindow, appCardEl, thumbEl, fillThumb, shotUrl, iconColor, iconText, CAT_KEY, recordLaunch, timeAgo, fillTopbar } from "/js/lib.js";
+import { appLaunchUrl, openAppWindow, appCardEl, thumbEl, shotUrl, iconColor, iconText, CAT_KEY, recordLaunch, timeAgo, fillTopbar } from "/js/lib.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const hub = await initHub({});            // 상단 바는 화면에 있는 디자인 상단 바를 쓴다
@@ -92,7 +92,7 @@ function start(apps, acts, flows, uses) {
       h("div", { class: "ss-flow__name" },
         h("b", {}, f.title, " ", f.is_live && h("span", { class: "ss-badge ss-badge--live", text: "진행 중" })),
         h("small", { text: `앱 ${steps.length}개 · ${timeAgo(f.updated_at)}` })),
-      h("div", { class: "ss-flow__cards", role: "group", "aria-label": "앱 순서 · 누르면 그 앱으로 수업 시작" }, cards),
+      h("div", { class: "ss-flow__cards", "data-ss-slide": "", role: "group", "aria-label": "앱 순서 · 누르면 그 앱으로 수업 시작" }, cards),
       h("div", { class: "ss-flow__actions" },
         h("button", { class: "ss-btn ss-btn--sm", type: "button", "data-qr": "", text: "QR" }),
         f.is_live
@@ -117,6 +117,8 @@ function start(apps, acts, flows, uses) {
     if (!flows.some((f) => f.id === id)) return;
     selId = id;
     box.querySelectorAll(".ss-flow").forEach((el) => { el.hidden = el.dataset.flow !== id; });
+    // 숨겨져 있던 카드 줄은 넓이가 0이라 넘침 표시를 다시 계산한다(data-ss-slide)
+    box.querySelector(`.ss-flow[data-flow="${id}"] [data-ss-slide]`)?.dispatchEvent(new Event("scroll"));
     tabs.querySelectorAll("[data-flowtab]").forEach((b) => {
       const on = b.dataset.flowtab === id;
       b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
@@ -132,33 +134,31 @@ function start(apps, acts, flows, uses) {
     selectFlow(list[(i + (e.key === "ArrowRight" ? 1 : list.length - 1)) % list.length].dataset.flowtab, true);
   });
   window.SSHome = { selectFlow };
+  /* 수업 흐름이 없으면 탭·틀 대신 반투명 자리만(안내 문구·아래쪽 만들기 버튼 없음. 만들기는 제목 줄 하나) */
+  const flowEmpty = $("[data-flow-empty]");
   function renderFlows() {
     if (!flows.some((f) => f.id === selId)) selId = (liveFlow() || flows[0])?.id ?? null;
-    box.replaceChildren(...(flows.length ? flows.map(flowRow) : [h("div", { class: "ss-empty" },
-      h("b", { text: "아직 만든 수업 흐름이 없어요" }),
-      h("span", { text: "수업에 쓸 활동을 순서대로 이어 두면, 학생은 QR 한 번으로 들어와 선생님이 바꾸는 대로 따라와요." }),
-      h("a", { class: "ss-btn ss-btn--yellow ss-btn--sm", href: "/flow-edit.html", text: "+ 새 수업 흐름" }))]));
+    const none = !flows.length;
+    flowEmpty.hidden = !none; box.hidden = none;
+    box.replaceChildren(...flows.map(flowRow));
+    box.querySelectorAll("[data-ss-slide]").forEach((row) => SSUI.slideInit?.(row));   // 카드 줄: 마우스를 따라 가로로 미끄러짐
     renderTabs();
-    renderStrip();
+    renderState();
   }
 
-  /* ───── 진행 중 띠(스크롤해도 고정) ───── */
-  const stripLive = $("#strip-live"), stripIdle = $("#strip-idle");
-  // 진행 중 띠의 수업 이름을 누르면 그 수업 흐름 탭으로
-  $("[data-live-name]", stripLive).addEventListener("click", () => {
-    const f = liveFlow(); if (!f) return;
-    selectFlow(f.id); $("#h-flows").scrollIntoView({ block: "start", behavior: "smooth" });
-  });
-  function renderStrip() {
+  /* ───── 앱 PICK 제목 옆 상태: 쉬는 중 · 진행 중인 수업이 없어요 / 진행 중 · 수업 흐름 이름(누르면 그 탭) ───── */
+  const flowState = $("[data-flow-state]");
+  function renderState() {
     const f = liveFlow();
-    stripLive.hidden = !f; stripIdle.hidden = !!f;
-    if (!f) return;
-    $("[data-live-name]", stripLive).textContent = f.title;
-    const st = f.lesson_flow_steps.find((s) => s.position === f.current_step) || f.lesson_flow_steps[0];
-    const app = st ? appOf(st) : null;
-    fillThumb($("[data-now-icon]", stripLive), app);
-    $("[data-now-name]", stripLive).textContent = app ? app.name : "";
+    flowState.replaceChildren(
+      h("span", { class: f ? "ss-badge ss-badge--live" : "ss-badge", text: f ? "진행 중" : "쉬는 중" }),
+      h("b", { text: f ? f.title : "진행 중인 수업이 없어요" }));
+    if (f) { flowState.setAttribute("role", "button"); flowState.tabIndex = 0; flowState.setAttribute("aria-label", `진행 중 · ${f.title} · 누르면 이 수업 흐름 탭을 열어요`); }
+    else { flowState.removeAttribute("role"); flowState.removeAttribute("tabindex"); flowState.removeAttribute("aria-label"); }
   }
+  const openLive = () => { const f = liveFlow(); if (!f) return; selectFlow(f.id, true); $("#h-flows").scrollIntoView({ block: "start", behavior: "smooth" }); };
+  flowState.addEventListener("click", openLive);
+  flowState.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openLive(); } });
 
   /* ───── 수업 시작·전환 ───── */
   const popupBlocked = () => SSUI.toast("브라우저가 앱 창을 막았어요. 주소창의 팝업 차단 표시를 눌러 이 사이트를 허용해 주세요.", { timeout: 9000 });
@@ -215,14 +215,14 @@ function start(apps, acts, flows, uses) {
     } });
   }
 
-  /* ───── QR · 삭제 (수업 흐름 줄과 진행 중 띠의 버튼) ───── */
+  /* ───── QR · 수업 종료 · 삭제 (수업 흐름 틀 안의 버튼) ───── */
   const flowOfBtn = (b) => {
     const row = b.closest(".ss-flow");
     return row ? flows.find((x) => x.id === row.dataset.flow) : liveFlow();
   };
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-qr], [data-end], [data-del]");
-    if (!b || !(box.contains(b) || stripLive.contains(b))) return;
+    if (!b || !box.contains(b)) return;
     const f = flowOfBtn(b);
     if (!f) return;
     if (b.hasAttribute("data-qr")) openInvite(hub, { appSlug: "flow", contentId: f.id, title: f.title });
