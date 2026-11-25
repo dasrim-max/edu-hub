@@ -368,6 +368,7 @@ export async function startApp(ctx = {}) {
     rec.textContent = recorder ? "녹화 멈추기" : counting ? "그만하기" : clips[scene] ? "다시 찍기" : "녹화 시작";
     rec.classList.toggle("is-rec", !!recorder);
     $("[data-wc-play]").hidden = !clips[scene] || !!recorder || !!counting;
+    $("[data-wc-play]").textContent = `▶ 장면 ${sc.no} 보기`;
     $("[data-wc-save-clip]").hidden = !clips[scene] || !!recorder || !!counting;
     $$("[data-wc-facing]").forEach((b) => { b.disabled = !!(recorder || counting); b.setAttribute("aria-pressed", String(b.dataset.wcFacing === st.facing)); });
     $$("[data-wc-quality]").forEach((b) => { b.disabled = !!(recorder || counting); b.setAttribute("aria-pressed", String(b.dataset.wcQuality === st.quality)); });
@@ -435,17 +436,28 @@ export async function startApp(ctx = {}) {
 
   // 찍은 장면 보기
   const clipModal = $("#wc-clip"), clipVideo = $("[data-wc-clipvideo]");
-  let clipUrl = null;
-  $("[data-wc-play]").addEventListener("click", () => {
-    const c = clips[scene];
+  let clipUrl = null, clipId = "studio";
+  /** 장면 하나의 녹화 영상을 보기 창에서 튼다(촬영·완성 화면 어디서든) */
+  function openClip(id) {
+    const c = clips[id];
     if (!c) return;
+    clipId = id;
     if (clipUrl) URL.revokeObjectURL(clipUrl);
     clipUrl = URL.createObjectURL(c.blob);
     clipVideo.src = clipUrl;
-    $("#wc-clip-title").textContent = `장면 ${SCENES.find((s) => s.id === scene).no} ${SCENES.find((s) => s.id === scene).label}`;
+    const s = SCENES.find((x) => x.id === id);
+    $("#wc-clip-title").textContent = `장면 ${s.no} ${s.label}${c.loaded ? " (불러온 영상)" : ""}`;
     window.SSUI?.openModal(clipModal);
+    clipVideo.play?.().catch(() => {});
+  }
+  $("[data-wc-play]").addEventListener("click", () => openClip(scene));
+  // 다시 찍기: 그 장면의 촬영으로 가서 바로 3초 세기
+  $("[data-wc-retake]").addEventListener("click", () => {
+    clipVideo.pause(); window.SSUI?.closeModal(clipModal);
+    scene = clipId;
+    if (view !== "shoot") { go("shoot"); return; }
+    paintShoot(); countdown();
   });
-  $("[data-wc-retake]").addEventListener("click", () => { clipVideo.pause(); window.SSUI?.closeModal(clipModal); countdown(); });
   new MutationObserver(() => { if (clipModal.hidden) clipVideo.pause(); }).observe(clipModal, { attributes: true, attributeFilter: ["hidden"] });
 
   /* ───── 저장: 파일 이름 정하기 창 ───── */
@@ -475,7 +487,7 @@ export async function startApp(ctx = {}) {
     if (c) askSave(c.blob, baseName(st.setup.news, `장면${s.no}_${s.label.replace(/\s+/g, "")}`));
   };
   $("[data-wc-save-clip]").addEventListener("click", () => saveClip(scene));
-  $("[data-wc-modal-save]").addEventListener("click", () => { clipVideo.pause(); window.SSUI?.closeModal(clipModal); saveClip(scene); });
+  $("[data-wc-modal-save]").addEventListener("click", () => { clipVideo.pause(); window.SSUI?.closeModal(clipModal); saveClip(clipId); });
 
   /** 저장해 둔 장면 영상을 그 장면 자리에 불러온다 */
   async function loadClip(id, file) {
@@ -507,7 +519,9 @@ export async function startApp(ctx = {}) {
       load.append(inp);
       const save = el("button", "wc-chip", "저장"); save.type = "button"; save.disabled = !c;
       save.addEventListener("click", () => saveClip(s.id));
-      row.append(txt, load, save);
+      const play = el("button", "wc-chip", "▶ 보기"); play.type = "button"; play.disabled = !c;
+      play.addEventListener("click", () => openClip(s.id));
+      row.append(txt, play, load, save);
       return row;
     }));
     const none = !usedClips().length;

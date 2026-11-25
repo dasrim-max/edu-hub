@@ -156,14 +156,14 @@
 .wc-fin__steps li > b { font: 700 17px var(--as-fh); }
 /* ① 들어갈 장면: 한 줄에 상태 + [불러오기] [저장] */
 .wc-cliprows { display: grid; gap: 6px; }
-.wc-cliprow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 6px 8px 6px 12px;
+.wc-cliprow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 4px; padding: 6px 6px 6px 10px;
   border: var(--as-bw) solid var(--as-bd); border-radius: var(--as-rad); background: var(--as-card); }
 .wc-cliprow.is-done { background: var(--as-acc2); border-color: transparent; }
 .wc-cliprow__txt { display: grid; min-width: 0; }
 .wc-cliprow__txt b { font: 700 16px var(--as-fh); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wc-cliprow.is-done .wc-cliprow__txt b { color: var(--as-on2); }
 .wc-cliprow__txt small { font: 400 14px var(--as-ff); opacity: .8; }
-.wc-cliprow .wc-chip { min-height: 40px; padding: 0 12px; font-size: 15px; }
+.wc-cliprow .wc-chip { min-height: 40px; padding: 0 10px; font-size: 15px; }
 .wc-chip--file { position: relative; overflow: hidden; }
 /* 파일 이름 정하기 */
 .wc-savename { display: flex; align-items: center; gap: 8px; }
