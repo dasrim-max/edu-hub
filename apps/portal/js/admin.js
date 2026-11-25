@@ -69,7 +69,7 @@ function paintHead() {
   $("[data-ed-dirty]").hidden = !cur.dirty();
 }
 function select(r, { scroll = false } = {}) {
-  if (r !== cur) { $("[data-ed-error]").hidden = true; $("[data-emoji-pick]").hidden = true; $("[data-emoji-open]").setAttribute("aria-expanded", "false"); }
+  if (r !== cur) { $("[data-ed-error]").hidden = true; $("[data-emoji-pick]").hidden = true; $('[data-f="icon"]').setAttribute("aria-expanded", "false"); }
   cur = r; editor.hidden = false;
   const v = r.v, colorNo = /^([1-9]|10)$/.test(String(v.color ?? "")) ? String(v.color) : "";
   for (const k of ["name", "slug", "url", "icon", "shot", "description"]) F[k].value = v[k] ?? "";
@@ -102,25 +102,35 @@ $("[data-ed-revert]").addEventListener("click", () => {
   dropBlob(); Object.assign(cur.v, JSON.parse(cur.original)); select(cur);
   SSUI.toast("이 앱의 고친 내용을 되돌렸어요");
 });
-/* 아이콘 이모지 고르기 판: 누르면 아이콘 칸에 넣는다(직접 입력도 그대로 됨) */
-const EMOJIS = ["📌", "📝", "🗒️", "📚", "📖", "✏️", "🖍️", "🎨", "🧮", "📐", "🔬", "🧪", "🌦️", "🌤️", "🌈", "🌍",
-  "🗺️", "🎙️", "📺", "🎬", "📷", "🎵", "🎹", "🧩", "🎲", "🏆", "⭐", "💡", "🧠", "❓", "✅", "📊",
-  "🗳️", "💬", "👥", "🏫", "⏰", "📅", "🎯", "🚀", "🌱", "🐾"];
-const pick = $("[data-emoji-pick]"), pickBtn = $("[data-emoji-open]"), grid = $("[data-emoji-grid]");
-const setPick = (open) => { pick.hidden = !open; pickBtn.setAttribute("aria-expanded", String(open)); if (open) markPick(); };
+/* 아이콘 이모지 고르기: 아이콘 칸을 누르면 이모지 판이 열리고, 고르면 칸에 들어간다(직접 입력도 그대로 됨) */
+const EMOJI_GROUPS = [
+  ["학습", ["📌", "📝", "🗒️", "📚", "📖", "📒", "✏️", "🖊️", "🖍️", "📐", "📏", "🧮", "🔤", "🔢", "➕", "❓", "✅", "💡", "🧠", "🎓"]],
+  ["과학·자연", ["🔬", "🧪", "🧲", "🔭", "🌦️", "🌤️", "⛅", "🌧️", "❄️", "🌈", "🌍", "🗺️", "🌋", "🌱", "🌳", "🌸", "🐾", "🐶", "🐱", "🦋"]],
+  ["미디어·예술", ["🎙️", "📺", "🎬", "📷", "🎥", "📻", "🎨", "🖼️", "🎵", "🎹", "🥁", "🎸", "🎤", "🎭", "📰", "✂️"]],
+  ["놀이·게임", ["🧩", "🎲", "🎯", "🏆", "🥇", "⭐", "🌟", "🎮", "🃏", "🎳", "⚽", "🏀", "🚀", "🎉", "🎈", "🍀"]],
+  ["학급·소통", ["🏫", "👥", "🙋", "💬", "🗳️", "📊", "📈", "📋", "📅", "⏰", "🔔", "📢", "❤️", "👍", "🤝", "🗂️"]],
+];
+const pick = $("[data-emoji-pick]"), grid = $("[data-emoji-grid]");
 const markPick = () => grid.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.e || "") === F.icon.value.trim())));
+const setPick = (open) => { pick.hidden = !open; F.icon.setAttribute("aria-expanded", String(open)); if (open) markPick(); };
 grid.replaceChildren(
-  ...EMOJIS.map((e) => h("button", { type: "button", "data-e": e, "aria-label": `아이콘 ${e}`, text: e })),
-  h("button", { type: "button", class: "ss-emoji__none", "data-e": "", "aria-label": "아이콘 비우기", text: "비우기" }));
+  ...EMOJI_GROUPS.map(([title, list]) => h("div", { class: "ss-stack" },
+    h("p", { class: "ss-hint", text: title }),
+    h("div", { class: "ss-emoji" }, list.map((e) => h("button", { type: "button", "data-e": e, "aria-label": `아이콘 ${e}`, text: e }))))),
+  h("div", { class: "ss-emoji" }, h("button", { type: "button", class: "ss-emoji__none", "data-e": "", "aria-label": "아이콘 비우기", text: "비우기" })));
+F.icon.addEventListener("click", () => setPick(true));
+F.icon.addEventListener("focus", () => setPick(true));
+F.icon.addEventListener("keydown", (e) => { if (e.key === "Escape") setPick(false); if (e.key === "ArrowDown" && !pick.hidden) { e.preventDefault(); grid.querySelector("button")?.focus(); } });
 grid.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-e]");
   if (!b || !cur) return;
   F.icon.value = b.dataset.e;
   F.icon.dispatchEvent(new Event("input", { bubbles: true }));   // 고친 내용으로 기억(바뀜 표시)
-  setPick(false); F.icon.focus();
+  setPick(false);
 });
-pickBtn.addEventListener("click", () => setPick(pick.hidden));
-pick.addEventListener("keydown", (e) => { if (e.key === "Escape") { setPick(false); pickBtn.focus(); } });
+pick.addEventListener("keydown", (e) => { if (e.key === "Escape") { setPick(false); F.icon.focus(); setPick(false); } });
+// 판 바깥을 누르면 닫기
+document.addEventListener("pointerdown", (e) => { if (!pick.hidden && !pick.contains(e.target) && e.target !== F.icon) setPick(false); });
 
 $("[data-add-row]").addEventListener("click", () => {
   const r = rowFor(null); rows.push(r); renderList(); select(r, { scroll: true }); F.name.focus();
