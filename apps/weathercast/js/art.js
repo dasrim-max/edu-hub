@@ -160,7 +160,7 @@ export function drawLowerThird(ctx, tag, name, color = "#0071e3", y = 540, x = 4
  *  mode "stop"(멈추기): 글이 가만히 / "flow"(흐르기): 흰 띠 안의 글자만 왼쪽 → 오른쪽으로 지나가고, 다 지나가면 1초 쉬고 처음부터.
  *  pos = "top" | "middle" | "bottom"(세로 위치), t = 자막 시간(초), news = 방송 이름 */
 export const CAPTION_SPEED = 75;     // 흐르기: 1초에 움직이는 거리(1280 기준 px)
-export const CAPTION_BOX = { x: 40, w: 170, h: 58, right: W - 40 };
+export const CAPTION_BOX = { x: 40, w: 170, h: 58, right: 40 + Math.round(W * 2 / 3) };   // 띠 전체 가로 = 화면의 2/3
 export const CAPTION_Y = { top: 96, middle: 331, bottom: 624 };   // 띠 윗변
 export function drawCaption(ctx, text, t = 0, pos = "bottom", mode = "stop", news = "") {
   const s = String(text || "").trim();
