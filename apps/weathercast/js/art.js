@@ -157,7 +157,7 @@ export function drawLowerThird(ctx, tag, name, color = "#0071e3", y = 540, x = 4
 }
 
 /** 방송 자막(학생이 입력한 글). 뉴스 헤드라인 모양: 왼쪽 파란 상자에 방송 이름 + 흰 띠 안에 검은 굵은 글씨.
- *  mode "stop"(멈추기): 글이 가만히 / "flow"(흐르기): 흰 띠 안의 글자만 왼쪽 → 오른쪽으로 지나가고, 다 지나가면 1초 쉬고 처음부터.
+ *  mode "stop"(멈추기): 글이 가만히 / "flow"(흐르기): 흰 띠 안의 글자만 오른쪽 → 왼쪽으로 지나가고, 다 지나가면 1초 쉬고 처음부터.
  *  pos = "top" | "middle" | "bottom"(세로 위치), t = 자막 시간(초), news = 방송 이름 */
 export const CAPTION_SPEED = 75;     // 흐르기: 1초에 움직이는 거리(1280 기준 px)
 const CAP_TOTAL = Math.round(W * 2 / 3);   // 띠 전체 가로 = 화면의 2/3, 가로 가운데
@@ -184,7 +184,7 @@ export function drawCaption(ctx, text, t = 0, pos = "bottom", mode = "stop", tag
   if (mode === "flow") {
     const w = ctx.measureText(s).width, travel = tw + w, cycle = travel / CAPTION_SPEED + 1;
     const k = (t % cycle) * CAPTION_SPEED;
-    if (k <= travel) ctx.fillText(s, tx - w + k, y + h / 2 + 2);
+    if (k <= travel) ctx.fillText(s, tx + tw - k, y + h / 2 + 2);
   } else {
     fitText(ctx, s, tx + 22, y + h / 2 + 2, tw - 44, 36, 900, "left", 20);
   }
