@@ -320,9 +320,9 @@
 
 /* ---- 앱 이름표: 쌤허브가 띄운 앱 창 왼쪽 위에 늘 떠 있는 "앱 이름 + v1.0"(/shared/appbadge.js) ----
    유리 배경·그림자 없이 글씨만(패들렛 왼쪽 위 로고처럼). 글자색은 앱 스타일 글자색, 사진 배경 위에서도 읽히게 앱 바탕색으로 글자 그림자.
-   글자 크기는 앱 메뉴 글자와 같게: 기본 18px, 앱이 <html> 에 --ss-appbadge-size(예: 20px)로 맞춘다(좁은 화면은 16px 까지). 버전 배지·앱 버튼은 비례.
+   글자 크기는 모든 앱이 같다: --ss-appbadge-size(tokens.css, 20px, 좁은 화면은 16px). 앱 위쪽 메뉴 글자도 이 값을 쓰고, 메뉴 가운데 높이를 이름표 가운데(위 10px + 글자 0.9배)에 맞춘다. 버전 배지·앱 버튼은 비례.
    앱 이름은 appHome 을 주면 링크. 앱 버튼(addAction)도 배경 없는 글씨 버튼. 앱은 --ss-appbadge-w × --ss-appbadge-h 자리를 비워 둔다. */
-:where(.ss-appbadge) { --badge-halo: var(--as-bg, var(--ap-bg, #fff)); --badge-size: var(--ss-appbadge-size, 18px); position: fixed; z-index: 90; top: calc(10px + env(safe-area-inset-top, 0px)); left: max(14px, env(safe-area-inset-left, 0px));
+:where(.ss-appbadge) { --badge-halo: var(--as-bg, var(--ap-bg, #fff)); --badge-size: var(--ss-appbadge-size, 20px); position: fixed; z-index: 90; top: calc(10px + env(safe-area-inset-top, 0px)); left: max(14px, env(safe-area-inset-left, 0px));
   display: flex; align-items: center; gap: calc(var(--badge-size) * .4); max-width: calc(100vw - 28px); min-height: calc(var(--badge-size) * 1.8); padding: 0; background: none; border: 0; box-shadow: none;
   color: var(--as-ink, var(--ap-text, #1d1d1f)); font: 700 var(--badge-size)/1.2 var(--ss-font-body); white-space: nowrap; letter-spacing: 0;
   text-shadow: 0 0 2px var(--badge-halo), 0 0 6px var(--badge-halo), 0 1px 2px rgba(0, 0, 0, .18); }
@@ -336,7 +336,7 @@
   font: 600 calc(var(--badge-size) * .9)/1 var(--ss-font-body); text-shadow: inherit; cursor: pointer; }
 :where(.ss-appbadge__btn:hover, .ss-appbadge__btn:focus-visible) { background: color-mix(in srgb, currentColor 12%, transparent); outline: 0; }
 :where(.ss-appbadge__btn:focus-visible) { box-shadow: 0 0 0 2px var(--as-acc, var(--ap-accent, #0071e3)); }
-@media (max-width: 720px) { :where(.ss-appbadge) { --badge-size: min(var(--ss-appbadge-size, 18px), 16px); } :where(.ss-appbadge__name) { max-width: 46vw; } }   /* 좁은 화면: 긴 이름은 줄임표 */
+@media (max-width: 720px) { :where(.ss-appbadge) { --badge-size: min(var(--ss-appbadge-size, 20px), 16px); } :where(.ss-appbadge__name) { max-width: 46vw; } }   /* 좁은 화면: 긴 이름은 줄임표 */
 @media print { :where(.ss-appbadge) { display: none; } }
 
 /* ---- 사용량 막대: <meter class="ss-meter" min="0" max="100" low="80" high="90" optimum="0" value="…"> (80% 넘으면 주황, 90% 넘으면 빨강) ---- */

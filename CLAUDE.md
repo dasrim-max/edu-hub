@@ -20,6 +20,7 @@
 - 학생 화면과 모든 앱의 학생 화면은 `packages/shared/ui/js/idle.js`(자동 로그아웃 경고)를 쓴다.
 - 앱 목록(자주 쓰는 앱·전체 앱·최근 사용한 앱)에서 앱을 누르면 묻지 않고 항상 그 앱이 새 탭에서 단독 실행된다(`packages/shared/ui/js/applist.js`). 앱 PICK 의 앱 카드를 누르면 순서와 상관없이 누른 그 앱으로 그 수업 흐름의 수업이 시작·전환된다(앱 창이 열리고 학생 화면도 그 앱으로). 모든 앱은 수업 흐름 없이도 단독으로 실행할 수 있어야 한다.
 - 앱 화면은 왼쪽 위 **앱 이름표 자리**를 비워 두고 자기 메뉴·제목·점수를 배치한다: 이름표가 뜬 화면은 `<html data-ss-appbadge>`, 비울 크기는 `--ss-appbadge-w`(가로)·`--ss-appbadge-h`(세로). 예: `.앱-메뉴줄 { padding-left: var(--ss-appbadge-w, 16px); }`. 학생 화면·틀 안에는 이름표가 없다.
+- **앱 위쪽 메뉴 글자는 모든 앱이 같다**: `font-size: var(--ss-appbadge-size)`(tokens.css, 20px, 좁은 화면 ≤720px 은 16px). 앱에서 이 값을 바꾸지 않는다. 메뉴와 앱 이름표는 늘 같은 높이(가운데 선이 겹치게: 이름표는 위 10px, 높이 = 글자 1.8배).
 - 쌤허브(포털) 버전은 `/shared/config.js` 의 `SERVICE_VERSION`(지금 2.0). 교사 홈 "쌤허브" 글씨 옆 배지(`ss-topbar__ver`)로 보인다.
 
 ## 이 저장소의 화면 연결
@@ -39,7 +40,7 @@
 
 | 하는 일 | 쓰는 것 |
 |---|---|
-| 교사 로그인·앱 스타일·수업 흐름 위젯·앱 이름표 | `initHub({ appSlug, appVersion, appHome })` (`/shared/index.js`). 쌤허브가 띄운 앱 창(단독 실행·수업 흐름)에는 왼쪽 위에 **앱 이름표**(배경 없이 글씨 "앱 이름" + 버전 배지 `v1.0`, 글자색은 앱 스타일, 글자 그림자, 접히지 않음)가 늘 떠 있다. `appHome`(예: `"./"`)을 주면 앱 이름이 앱 첫 화면 링크. 글자 크기는 기본 18px, 앱 메뉴 글자와 다르면 `<html>`에 `--ss-appbadge-size`(예: `20px`)로 맞춘다(`/shared/appbadge.js`). 가로 메뉴가 있든 없든 같다. 앱 버튼(`hub.topbar.addAction`)은 배경 없는 글씨 버튼으로 이름표 오른쪽에 붙는다. 이름은 관리자 앱 등록 표 이름(또는 `appName`), 버전은 앱 코드가 기준(관리자 표에 두지 않음) |
+| 교사 로그인·앱 스타일·수업 흐름 위젯·앱 이름표 | `initHub({ appSlug, appVersion, appHome })` (`/shared/index.js`). 쌤허브가 띄운 앱 창(단독 실행·수업 흐름)에는 왼쪽 위에 **앱 이름표**(배경 없이 글씨 "앱 이름" + 버전 배지 `v1.0`, 글자색은 앱 스타일, 글자 그림자, 접히지 않음)가 늘 떠 있다. `appHome`(예: `"./"`)을 주면 앱 이름이 앱 첫 화면 링크. 글자 크기는 모든 앱이 같은 `--ss-appbadge-size`(20px, 앱 메뉴 글자도 같은 값, `/shared/appbadge.js`). 가로 메뉴가 있든 없든 같다. 앱 버튼(`hub.topbar.addAction`)은 배경 없는 글씨 버튼으로 이름표 오른쪽에 붙는다. 이름은 관리자 앱 등록 표 이름(또는 `appName`), 버전은 앱 코드가 기준(관리자 표에 두지 않음) |
 | 학생 입장·세션 | 화면 `initStudent({ appSlug, contentId })`, 서버 `studentRequest(req, appSlug)` (`_shared/student-app.ts`) |
 | 자동 로그아웃 경고 | `/shared/idle.js` 의 `startIdleLogout` |
 | 학생 초대(QR·참여 코드) | `/shared/invite.js` 의 `openInvite` |
