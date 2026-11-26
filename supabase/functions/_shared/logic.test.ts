@@ -89,3 +89,13 @@ test("safeEqual", () => {
   assert.equal(safeEqual("abc", "abd"), false);
   assert.equal(safeEqual("abc", "abcd"), false);
 });
+
+import { APP_ENTRY_ID, contentIdsFor } from "./student.ts";
+
+test("콘텐츠 자격 번호: 기본은 하나, entry 를 켜면 앱 첫 화면 번호도 본다", () => {
+  const c = "AAAAAAAA-0000-4000-8000-00000000cafe";
+  assert.deepEqual(contentIdsFor(c), [c.toLowerCase()]);
+  assert.deepEqual(contentIdsFor(c, true), [c.toLowerCase(), APP_ENTRY_ID]);
+  assert.deepEqual(contentIdsFor(APP_ENTRY_ID, true), [APP_ENTRY_ID]);
+  assert.equal(APP_ENTRY_ID, "00000000-0000-4000-8000-00000000a99a");
+});

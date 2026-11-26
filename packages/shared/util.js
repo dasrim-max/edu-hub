@@ -125,3 +125,45 @@ export function appHomeHref(appHome, current) {
   for (const k of ["launch", "flow"]) if (cur.searchParams.has(k) && !u.searchParams.has(k)) u.searchParams.set(k, cur.searchParams.get(k));
   return u.pathname + u.search + u.hash;
 }
+
+/**
+ * 학생용 서버 함수의 응답(studentCall 의 { status, data })을 해석한다(me.call 이 쓴다).
+ *  성공: { ok: true, data }
+ *  실패: { ok: false, error: { code, status, message }, expired }  — expired 면 입장 시간이 끝난 것(자동 로그아웃)
+ * message 는 서버가 준 한국어 문구, 없으면 상태에 맞는 기본 문구("무엇이 문제 + 어떻게 하면 되는지").
+ */
+export function interpretStudentResponse({ status, data } = {}) {
+  const d = data && typeof data === "object" ? data : {};
+  if (status >= 200 && status < 300 && !d.error) return { ok: true, data: d };
+  const code = typeof d.error === "string" ? d.error : status === 0 ? "network" : status === 401 ? "session_expired" : "failed";
+  const fallback = status === 0 || code === "network" ? "인터넷 연결을 확인해 주세요."
+    : status === 401 ? "입장 시간이 끝났어요. 다시 들어와 주세요."
+    : status === 403 ? "이 활동은 지금 참여할 수 없어요. 선생님께 확인해 주세요."
+    : "처리하지 못했어요. 잠시 뒤에 다시 해 주세요.";
+  const message = typeof d.message === "string" && d.message.trim() ? d.message : fallback;
+  return { ok: false, error: { code, status: status || 0, message }, expired: status === 401 };
+}
+
+/** 학생 화면 주소(?as=student&c=…)에서 콘텐츠 번호. 없거나 형식이 틀리면 앱 첫 화면 번호 */
+export function studentContentId(search, entryId) {
+  const c = new URLSearchParams(search || "").get("c");
+  return isUuid(c) ? c.toLowerCase() : entryId;
+}
+
+/**
+ * 앱 입구에서 누구로 열렸는지: "student"(?as=student) | "teacher"(쌤허브가 띄운 창: launch=hub·flow=) | "guest"(그 밖의 주소, 앱이 허용할 때만)
+ * 앱이 로그인 없는 단독 실행을 허용하지 않으면 그 밖의 주소는 "teacher"(로그인 화면으로 보냄).
+ */
+export function detectRole(search, { guest = false, launchedFromHub = false } = {}) {
+  const q = new URLSearchParams(search || "");
+  if (q.get("as") === "student") return "student";
+  if (launchedFromHub || q.get("launch") === "hub" || q.has("flow")) return "teacher";
+  return guest ? "guest" : "teacher";
+}
+
+/** 고르기 화면에서 할 일: 항목이 없으면 "empty", 하나면 "open"(바로 열기), 여럿이면 "list" */
+export function pickPlan(items, { autoOpen = true } = {}) {
+  const n = Array.isArray(items) ? items.length : 0;
+  if (n === 0) return "empty";
+  return n === 1 && autoOpen ? "open" : "list";
+}

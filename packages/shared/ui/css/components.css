@@ -136,6 +136,41 @@
 :where(.ss-toast-host) { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 120; display: grid; gap: 8px; }
 :where(.ss-toast) { display: inline-flex; align-items: center; gap: 14px; padding: 8px 14px; background: var(--ss-ink); color: #fff; border: var(--ss-bw) solid #fff; font-weight: 600; }
 
+/* ---- 공통 팝업 도구(/shared/dialog.js)의 모양: 확인 창 글·옆 창·불러오는 중·오류 상자·학생용 큰 글자 ---- */
+:where(.ss-modal__text) { margin: 0; font-size: 16px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+:where(.ss-modal--large .ss-modal__body) { font-size: 20px; }
+:where(.ss-modal--large .ss-modal__text) { font-size: 20px; }
+:where(.ss-modal--large .ss-btn) { min-height: 52px; font-size: 20px; }
+:where(.ss-scrim--drawer) { place-items: stretch end; padding: 0; }
+:where(.ss-drawer) {
+  display: flex; flex-direction: column; width: min(100%, 420px); height: 100%; overflow: auto;
+  background: var(--pop-bg); color: var(--pop-ink); font-family: var(--pop-font); border-left: var(--pop-bw) solid var(--pop-border); box-shadow: var(--pop-shadow);
+}
+:where(.ss-drawer .ss-modal__body) { flex: 1; align-content: start; }
+:where(.ss-loading) { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 28px 16px; color: var(--ss-mut); font-size: 15px; }
+:where(.ss-spinner) { flex: none; width: 22px; height: 22px; border: 3px solid var(--ss-line); border-top-color: var(--ss-ink); border-radius: 50%; animation: ss-spin .8s linear infinite; }
+@keyframes ss-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { :where(.ss-spinner) { animation-duration: 3s; } }
+:where(.ss-errbox) { align-items: center; }
+:where(.ss-errbox__text) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* ---- 학생 고르기 화면(/shared/pick.js): 글자 20px 이상 · 터치 52px 이상 · 한 화면에 하나 ---- */
+:where(.ss-pick) { display: grid; align-content: start; gap: 16px; width: min(100%, 560px); margin: 0 auto; padding: 24px 16px 40px; box-sizing: border-box; color: var(--ss-ink); }
+:where(.ss-pick__title) { margin: 0; font: 400 28px/1.3 var(--ss-font-display); }
+:where(.ss-pick__text) { margin: 0; font-size: 20px; line-height: 1.5; color: var(--ss-mut); }
+:where(.ss-pick__list) { display: grid; gap: 12px; }
+:where(.ss-pick__item) {
+  display: grid; gap: 2px; width: 100%; min-height: 64px; padding: 12px 18px; text-align: left; cursor: pointer; font: inherit;
+  background: var(--ss-paper); color: var(--ss-ink); border: var(--ss-bw) solid var(--ss-ink); box-shadow: var(--ss-shadow-panel);
+}
+:where(.ss-pick__item b) { font-size: 22px; line-height: 1.3; overflow-wrap: anywhere; }
+:where(.ss-pick__item small) { font-size: 20px; color: var(--ss-mut); }
+:where(.ss-pick__item:active) { transform: translateY(2px); }
+:where(.ss-pick .ss-empty b) { font-size: 22px; }
+:where(.ss-pick .ss-empty span, .ss-pick .ss-loading, .ss-pick .ss-alert) { font-size: 20px; }
+:where(.ss-pick .ss-errbox .ss-btn) { min-height: 52px; font-size: 20px; }
+@media (max-width: 720px) { :where(.ss-pick) { padding: 16px 16px 32px; } :where(.ss-pick__title) { font-size: 24px; } }
+
 /* ---- 참여 코드 6칸 ---- */
 :where(.ss-code) { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 :where(.ss-code__box) { display: grid; place-items: center; height: 60px; border: var(--ss-bw) solid var(--ss-ink); background: var(--ss-cell); color: var(--ss-ink); font: 400 32px var(--ss-font-display); }

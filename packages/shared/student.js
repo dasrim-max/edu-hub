@@ -6,6 +6,7 @@ import { startIdleLogout, relayActivity } from "./idle.js";
 import { isEmbedded, outerLocation } from "./embed.js";
 import { setAppStyle } from "./design.js";
 import { h, ensureStyle } from "./ui.js";
+import { interpretStudentResponse } from "./util.js";
 
 const KEY = "hub:student";
 export function loadStudent() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } }
@@ -28,6 +29,11 @@ export async function studentCall(fn, body, { timeoutMs = 15000 } = {}) {
 }
 
 const pending = () => new Promise(() => {});
+
+/** me.call 이 던지는 오류. message 는 학생에게 그대로 보여 줄 수 있는 한국어 문구, code 는 서버 오류 이름("not_allowed", "network" 등) */
+export class HubError extends Error {
+  constructor({ code, status, message }) { super(message); this.name = "HubError"; this.code = code; this.status = status; }
+}
 function goJoin(reason) { outerLocation().replace(`${PATHS.join}${reason ? "?reason=" + encodeURIComponent(reason) : ""}`); }
 
 export async function studentLogout({ reason } = {}) {
@@ -46,6 +52,8 @@ function blockPage(msg) {
 /**
  * 학생 화면 입구. 세션이 없거나 끝났으면 입장 화면으로 보낸다.
  * appSlug·contentId를 주면 그 활동에 같은 교사의 사용 가능한 링크가 있는지도 서버가 확인한다.
+ * 돌려주는 me 에는 me.call(fn, body)가 있다: 학생용 서버 함수를 세션 토큰·content_id 와 함께 부르고, 입장 시간이 끝났으면(401) 알아서
+ * 입장 화면으로 보내며, 그 밖의 오류는 HubError(message = 한국어 문구)로 던진다(앱은 try/catch 로 문구만 보여 주면 된다).
  * idle: 기본 20분 자동 로그아웃(1분 전 안내). 결과만 보는 화면은 { viewOnly: true }
  */
 export async function initStudent({ appSlug, contentId, idle = {} } = {}) {
@@ -62,7 +70,22 @@ export async function initStudent({ appSlug, contentId, idle = {} } = {}) {
   const me = {
     ...r.data.student,             // name, grade, class_no
     token: s.token,
+    appSlug: appSlug || null,
+    contentId: contentId || null,
     logout: (o) => studentLogout(o),
+    /**
+     * 학생용 서버 함수 부르기. fn: 서버 함수 이름(예: "weather-record"), body: { action, … }.
+     * session_token·content_id(기본은 initStudent 에 넘긴 것, body.content_id 로 바꿀 수 있음)를 알아서 붙인다. 성공하면 응답 내용을 돌려준다.
+     * 입장 시간이 끝났으면 입장 화면으로 보내고(이 함수는 끝나지 않음), 그 밖의 오류는 HubError 로 던진다. 15초 안에 답이 없으면 network 오류.
+     */
+    async call(fn, body = {}, opt = {}) {
+      const req = { ...body, session_token: s.token };
+      if (req.content_id == null && contentId) req.content_id = contentId;
+      const r = interpretStudentResponse(await studentCall(fn, req, opt));
+      if (r.ok) return r.data;
+      if (r.expired) { clearStudent(); goJoin("expired"); return pending(); }
+      throw new HubError(r.error);
+    },
     async touch() {
       const t = await studentCall("student-session", { action: "touch", session_token: s.token });
       if (t.status === 401) { clearStudent(); goJoin("expired"); }
