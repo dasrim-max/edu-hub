@@ -1,7 +1,7 @@
 // 실행: node --test packages/shared/util.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isSafeRelativePath, sanitizeNext, studentLink, normName, parseCsv, rosterFromRows, normJoinCode, isUuid, isSlug, classifyState, idlePhase, validateActivity, versionLabel } from "./util.js";
+import { isSafeRelativePath, sanitizeNext, studentLink, normName, parseCsv, rosterFromRows, normJoinCode, isUuid, isSlug, classifyState, idlePhase, validateActivity, versionLabel, appHomeHref } from "./util.js";
 
 test("next/url 은 사이트 안 경로만 허용한다", () => {
   for (const ok of ["/", "/sample/", "/games/weather?x=1#a", "/padlet/board/3"]) assert.equal(isSafeRelativePath(ok), true, ok);
@@ -86,4 +86,13 @@ test("앱 버전 배지 글자", () => {
   assert.equal(versionLabel("1.0-beta"), "v1.0-beta");
   assert.equal(versionLabel(3), "v3");
   for (const bad of ["", null, undefined, "abc", "1.0.0.0", "1.0<script>", "v", "1..0"]) assert.equal(versionLabel(bad), "", String(bad));
+});
+
+test("앱 이름표 링크 주소: 같은 사이트만, launch·flow 이어 붙이기", () => {
+  const cur = "https://ssamhub.com/moaboard/board.html?id=1&launch=hub&flow=f9";
+  assert.equal(appHomeHref("./", cur), "/moaboard/?launch=hub&flow=f9");
+  assert.equal(appHomeHref("/moaboard/", "https://ssamhub.com/moaboard/b.html?launch=hub"), "/moaboard/?launch=hub");
+  assert.equal(appHomeHref("./list.html?tab=2", "https://ssamhub.com/moaboard/b.html"), "/moaboard/list.html?tab=2");
+  assert.equal(appHomeHref("./?launch=hub", cur), "/moaboard/?launch=hub&flow=f9");
+  for (const bad of ["https://evil.com/", "//evil.com", "javascript:alert(1)", "", "   ", null, 5, "./a b", "\\evil"]) assert.equal(appHomeHref(bad, cur), null, String(bad));
 });

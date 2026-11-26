@@ -15,13 +15,14 @@ import { mountAppBadge } from "./appbadge.js";
 /**
  * @param {object}  o
  * @param {string}  [o.appName]  상단 바에 보일 앱 이름
+ * @param {string}  [o.appHome]    앱 첫 화면 주소(예: "./"). 주면 앱 이름표의 앱 이름이 링크가 된다(같은 사이트만)
  * @param {string}  [o.appVersion] 앱 버전(예: "1.0"). 앱 이름표(쌤허브가 띄운 앱 창 왼쪽 위)에 "v1.0" 으로 보인다. 앱 코드가 기준(관리자 표에는 두지 않음)
  * @param {string|Element} [o.topbar]  상단 바를 넣을 요소(선택자 또는 요소). 없으면 상단 바를 만들지 않는다
  * @param {string}  [o.appSlug]  앱 화면이면 앱 slug: 관리자 앱 등록 표의 "스타일 번호"를 <html data-app-style> 로 넣는다
  * @param {boolean} [o.admin]    true면 관리자만 통과
  * @param {boolean|{minutes?:number,warnSeconds?:number,viewOnly?:boolean}} [o.idle]  자동 로그아웃(기본 꺼짐; 학생 화면은 5단계에서 20분으로 켠다)
  */
-export async function initHub({ appName = "", appVersion = "", appSlug = "", topbar, admin = false, idle = false } = {}) {
+export async function initHub({ appName = "", appVersion = "", appHome = "", appSlug = "", topbar, admin = false, idle = false } = {}) {
   const st = await requireTeacher({ admin });
   let app = null;
   if (appSlug) {
@@ -37,7 +38,7 @@ export async function initHub({ appName = "", appVersion = "", appSlug = "", top
   };
   // 쌤허브가 띄운 앱 창(단독 실행·수업 흐름): 왼쪽 위에 앱 이름표(이름 + 버전)가 늘 떠 있다(/shared/appbadge.js).
   // 이름은 앱이 넘긴 appName, 없으면 관리자 앱 등록 표의 이름. 틀 안·학생 화면에는 없다
-  if (isLaunchedFromHub() && !isEmbedded() && (appName || app?.name)) hub.badge = mountAppBadge({ name: appName || app.name, version: appVersion });
+  if (isLaunchedFromHub() && !isEmbedded() && (appName || app?.name)) hub.badge = mountAppBadge({ name: appName || app.name, version: appVersion, home: appHome });
   if (topbar) hub.topbar = mountTopBar(topbar, { appName: appName || app?.name || "", appVersion, hub });
   syncTeacherPrefs(hub);   // 화면 색상·홈 앱 목록 방식: 계정 값을 적용하고, 바꾸면 계정에 저장(디자인 테마를 쓰는 화면만)
   // 수업 흐름 틀 안에서는 자동 로그아웃을 바깥 화면에 맡긴다

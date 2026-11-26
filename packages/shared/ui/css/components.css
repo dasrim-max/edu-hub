@@ -318,19 +318,23 @@
 :where(.ss-emoji button[aria-pressed="true"]) { box-shadow: 0 0 0 3px var(--ss-sky); }
 :where(.ss-emoji button.ss-emoji__none) { font-size: 13px; color: var(--ss-mut); }
 
-/* ---- 앱 이름표: 쌤허브가 띄운 앱 창 왼쪽 위에 늘 떠 있는 "앱 이름 v1.0"(/shared/appbadge.js) ----
-   단추 모양이 아니라 배경 없이 작은 글씨만(글자색은 앱 스타일 글자색을 따라감). 앱은 --ss-appbadge-w × --ss-appbadge-h 자리를 비워 둔다.
-   앱 버튼(addAction)만 작은 알약 버튼으로 이름 오른쪽에 붙는다. */
-:where(.ss-appbadge) { position: fixed; z-index: 90; top: calc(10px + env(safe-area-inset-top, 0px)); left: max(14px, env(safe-area-inset-left, 0px));
-  display: flex; align-items: center; gap: 6px; max-width: calc(100vw - 28px); min-height: 24px; padding: 0; background: none; border: 0; box-shadow: none;
-  color: var(--as-ink, var(--ap-text, #1d1d1f)); font: 600 13px/1.2 var(--ss-font-body); white-space: nowrap; letter-spacing: 0; }
-:where(.ss-appbadge__name) { overflow: hidden; text-overflow: ellipsis; min-width: 0; opacity: .85; }
-:where(.ss-appbadge__ver) { font-size: 11px; font-weight: 400; opacity: .6; }
-:where(.ss-appbadge__acts) { display: flex; gap: 4px; margin-left: 6px; }
+/* ---- 앱 이름표: 쌤허브가 띄운 앱 창 왼쪽 위에 늘 떠 있는 "앱 이름 + v1.0"(/shared/appbadge.js) ----
+   유리 배경·그림자 없이 글씨만(패들렛 왼쪽 위 로고처럼). 글자색은 앱 스타일 글자색, 사진 배경 위에서도 읽히게 앱 바탕색으로 글자 그림자.
+   앱 이름은 appHome 을 주면 링크. 앱 버튼(addAction)도 배경 없는 글씨 버튼. 앱은 --ss-appbadge-w × --ss-appbadge-h 자리를 비워 둔다. */
+:where(.ss-appbadge) { --badge-halo: var(--as-bg, var(--ap-bg, #fff)); position: fixed; z-index: 90; top: calc(10px + env(safe-area-inset-top, 0px)); left: max(14px, env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; gap: 6px; max-width: calc(100vw - 28px); min-height: 26px; padding: 0; background: none; border: 0; box-shadow: none;
+  color: var(--as-ink, var(--ap-text, #1d1d1f)); font: 700 14px/1.2 var(--ss-font-body); white-space: nowrap; letter-spacing: 0;
+  text-shadow: 0 0 2px var(--badge-halo), 0 0 6px var(--badge-halo), 0 1px 2px rgba(0, 0, 0, .18); }
+:where(.ss-appbadge__name) { overflow: hidden; text-overflow: ellipsis; min-width: 0; color: inherit; text-decoration: none; border-radius: 6px; }
+:where(a.ss-appbadge__name:hover) { text-decoration: underline; text-underline-offset: 3px; }
+:where(a.ss-appbadge__name:focus-visible) { outline: 2px solid var(--as-acc, var(--ap-accent, #0071e3)); outline-offset: 3px; }
+:where(.ss-appbadge__ver) { padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--badge-halo) 88%, transparent); color: inherit; font-size: 11px; font-weight: 600; text-shadow: none; opacity: .8; }
+:where(.ss-appbadge__acts) { display: flex; gap: 2px; margin-left: 6px; }
 :where(.ss-appbadge__acts:empty) { display: none; }
-:where(.ss-appbadge__btn) { height: 26px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--ap-accent, #0071e3); color: #fff;
-  font: 600 12px/1 var(--ss-font-body); cursor: pointer; }
-:where(.ss-appbadge__btn + .ss-appbadge__btn) { background: var(--ap-fill, rgba(118, 118, 128, .12)); color: inherit; }
+:where(.ss-appbadge__btn) { height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: inherit;
+  font: 600 13px/1 var(--ss-font-body); text-shadow: inherit; cursor: pointer; }
+:where(.ss-appbadge__btn:hover, .ss-appbadge__btn:focus-visible) { background: color-mix(in srgb, currentColor 12%, transparent); outline: 0; }
+:where(.ss-appbadge__btn:focus-visible) { box-shadow: 0 0 0 2px var(--as-acc, var(--ap-accent, #0071e3)); }
 @media (max-width: 720px) { :where(.ss-appbadge__name) { max-width: 46vw; } }   /* 좁은 화면: 긴 이름은 줄임표 */
 @media print { :where(.ss-appbadge) { display: none; } }
 

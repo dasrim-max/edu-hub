@@ -179,7 +179,7 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | 입력 | `.ss-input`, `.ss-select`, `.ss-label`, `.ss-check`, 6칸 코드 `.ss-code` + `.ss-code__box` |
 | 사진 넣기 | `.ss-drop` + `__shot`(`.ss-thumb`) / `__body`, 끌어 놓는 중 `.is-over` (관리자 첫 화면 사진: 끌어 놓기 · Ctrl+V · 파일 고르기) |
 | 사용량 막대 | `<meter class="ss-meter" min="0" max="100" low="80" high="90" optimum="0">` (80%↑ 주황, 90%↑ 빨강) |
-| 앱 이름표 | `.ss-appbadge` + `__name / __ver / __acts / __btn` — 쌤허브가 띄운 앱 창 왼쪽 위에 배경 없이 작은 글씨 "앱 이름 v1.0"으로 늘 떠 있음(`/shared/appbadge.js`, `initHub` 가 띄움). 앱은 `--ss-appbadge-w`·`--ss-appbadge-h` 자리를 비워 둠, 뜬 화면은 `<html data-ss-appbadge>` |
+| 앱 이름표 | `.ss-appbadge` + `__name`(링크면 `a`) / `__ver`(작은 배지) / `__acts` / `__btn`(배경 없는 글씨 버튼) — 쌤허브가 띄운 앱 창 왼쪽 위에 배경 없이 글씨만(글자 그림자). `initHub({ appHome: "./" })`면 앱 이름이 첫 화면 링크. 앱은 `--ss-appbadge-w`·`--ss-appbadge-h` 자리를 비워 둠, 뜬 화면은 `<html data-ss-appbadge>` |
 | 서비스 버전 배지 | `<span class="ss-badge ss-topbar__ver" data-service-version>` — "쌤허브" 글씨 옆 `v2.0`(값은 `/shared/config.js` 의 `SERVICE_VERSION`) |
 | 이모지 고르기 | `.ss-emoji > button` (지금 고른 것 `aria-pressed="true"`, 비우기 `.ss-emoji__none`) — 관리자 앱 아이콘 |
 | 알림 | `.ss-alert` + `--error / --ok / --warn`, 배지 `.ss-badge` + `--live / --teacher / --admin / --on / --off / --expired` |

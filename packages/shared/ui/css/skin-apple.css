@@ -279,3 +279,6 @@
 :root:not([data-app-style]) .ss-appbar { -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 :root:not([data-app-style]) .ss-appbtn { border: 0; border-radius: 980px; box-shadow: none; font-size: 14px; }
 :root:not([data-app-style]) .ss-appbtn--sub { background: var(--ap-fill); color: var(--ap-text); }
+
+/* 앱 이름표의 버전 배지: 사진·짙은 배경 위에서도 읽히게 앱 바탕색으로 채운다(위 .ss-badge 보다 우선) */
+.ss-appbadge .ss-appbadge__ver { background: color-mix(in srgb, var(--badge-halo, #fff) 90%, transparent); color: inherit; opacity: .85; }

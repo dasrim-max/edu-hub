@@ -12,7 +12,7 @@
 .wc .ss-input--lg, .wc .ss-select--lg { width: 100%; min-height: 56px; font-size: 20px; }
 .wc .ss-btn { min-height: 52px; font-size: 20px; padding: 0 22px; }
 .wc .ss-alert p { margin: 0; font-size: 20px; }
-.wc .ss-badge { font-size: 18px; padding: 6px 12px; }
+.wc .ss-badge:not(.ss-appbadge__ver) { font-size: 18px; padding: 6px 12px; }   /* 쌤허브 앱 이름표의 버전 배지는 공통 크기 그대로 */
 
 .wc .wc-ver { font-size: 13px; padding: 2px 8px; }
 

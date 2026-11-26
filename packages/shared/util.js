@@ -114,3 +114,14 @@ export function versionLabel(v) {
   if (!/^v?\d+(\.\d+){0,2}([-+][0-9a-z.]{1,12})?$/i.test(t)) return "";
   return /^v/i.test(t) ? "v" + t.slice(1) : "v" + t;
 }
+
+/** 앱 이름표의 "앱 첫 화면" 링크 주소. appHome 은 앱 기준 상대 주소(예: "./")나 사이트 안 경로.
+ *  같은 사이트만 허용하고, 지금 주소의 launch=hub·flow= 를 이어 붙여 이름표·수업 흐름 위젯이 유지되게 한다. 이상하면 null */
+export function appHomeHref(appHome, current) {
+  if (typeof appHome !== "string" || !appHome.trim() || /[\s\\]/.test(appHome.trim()) || /^[a-z][a-z0-9+.-]*:/i.test(appHome.trim()) || appHome.trim().startsWith("//")) return null;
+  let cur, u;
+  try { cur = new URL(current); u = new URL(appHome.trim(), cur); } catch { return null; }
+  if (u.origin !== cur.origin) return null;
+  for (const k of ["launch", "flow"]) if (cur.searchParams.has(k) && !u.searchParams.has(k)) u.searchParams.set(k, cur.searchParams.get(k));
+  return u.pathname + u.search + u.hash;
+}
