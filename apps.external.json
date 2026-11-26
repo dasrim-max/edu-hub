@@ -1,7 +1,7 @@
 {
   "_설명": "앱별 저장소를 빌드할 때 내려받아 사이트에 합칩니다. site: 앱 저장소 안에서 사이트로 내보낼 폴더, dest: 사이트 안 경로. 앱 저장소를 연결하면 apps/<slug> 의 내장 사본은 지웁니다.",
   "apps": [
-    { "slug": "weather", "repo": "dasrim-max/edu-hub-weather", "ref": "claude/kind-edison-pcomfy", "site": "site", "dest": "dist/games/weather" },
+    { "slug": "weather", "repo": "dasrim-max/edu-hub-weather", "ref": "main", "site": "site", "dest": "dist/games/weather" },
     { "slug": "moaboard", "repo": "dasrim-max/edu-hub-padlet", "ref": "main", "site": "site", "dest": "dist/moaboard" }
   ]
 }
