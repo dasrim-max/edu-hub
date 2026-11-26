@@ -232,5 +232,6 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 
 /* 쌤허브가 띄운 앱 창: 왼쪽 위에 공통 앱 이름표(이름 + 버전)가 떠 있으므로, 메뉴 줄의 이름·버전은 숨기고 그 자리를 비워 둔다.
    태블릿 단독 실행(이름표 없음)에서는 지금처럼 메뉴 줄에 이름·버전이 보인다. */
+html[data-ss-appbadge] { --ss-appbadge-size: 20px; }   /* 이름표 글자를 단계 메뉴(20px)와 같게 */
 html[data-ss-appbadge] .wc-bar > .ss-appbar__name, html[data-ss-appbadge] .wc-bar > .wc-ver { display: none; }
 html[data-ss-appbadge] .wc-bar { padding-left: var(--ss-appbadge-w, 16px); min-height: var(--ss-appbadge-h, 52px); }
