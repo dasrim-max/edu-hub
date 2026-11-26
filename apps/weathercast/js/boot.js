@@ -1,8 +1,13 @@
-// 앱 입구. 세 가지로 열린다(찍은 영상은 서버에 올리지 않고 이 기기에만 저장한다).
-//   1) 쌤허브 교사: 앱 목록·수업 흐름이 연 창(주소 launch=hub, flow=) → initHub(로그인·앱 스타일·수업 흐름 위젯)
-//   2) 학생: 참여 코드로 들어온 세션(?as=student&c=…) → initStudent(자동 로그아웃 포함)
-//   3) 단독: 그 밖의 주소(미리보기 주소로 다른 선생님께 공개한 것 포함) → 로그인 없이 바로 열린다
-import { APP_SLUG } from "./data.js";
+// 앱 입구: 공통 입구 initApp(/shared/app.js)이 주소를 보고 셋 중 하나로 연다(찍은 영상은 서버에 올리지 않고 이 기기에만 저장한다).
+//   1) 쌤허브 교사: 앱 목록·수업 흐름이 연 창(launch=hub, flow=) → 로그인·앱 이름표·앱 스타일·수업 흐름 위젯
+//   2) 학생: 참여 코드로 들어온 세션(?as=student&c=…) → 학생 세션·자동 로그아웃
+//   3) 단독(guest): 그 밖의 주소(미리보기 주소로 다른 선생님께 공개한 것 포함) → 로그인 없이 바로. 인터넷 없이도 열린다
+//      (guest: true 는 로그인 전환 때 지울 예정 — 그때는 그 밖의 주소도 로그인 화면으로 간다)
+// /shared/index.js(로그인·Supabase)는 교사·학생일 때만 initApp 이 불러오므로, 단독 실행은 인터넷 없이도 열린다.
+import { initApp } from "/shared/app.js";
+import { APP_ENTRY_ID } from "/shared/config.js";
+import { APP_SLUG, APP_VERSION } from "./data.js";
+import { migrateOldStorage } from "./store.js";
 import { startApp } from "./app.js";
 import { setupOffline } from "./offline.js";
 
@@ -27,18 +32,15 @@ const $ = (s) => document.querySelector(s);
 })();
 
 async function main() {
-  const q = new URLSearchParams(location.search);
+  $(".wc-ver").textContent = `v${APP_VERSION}`;   // 단독 실행 때 앱 이름 옆 버전(쌤허브 창은 앱 이름표가 보여 줌)
+  await migrateOldStorage();   // v2.0 까지 쓰던 저장 자리(weathercast:draft 등)를 한 번 옮긴다
+  const app = await initApp({ appSlug: APP_SLUG, appVersion: APP_VERSION, appHome: "./", guest: true });
   let ctx = { role: "standalone" };
-  if (q.get("as") === "student") {
-    const { initStudent } = await import("/shared/index.js");
-    const { APP_ENTRY_ID } = await import("/shared/config.js");
-    const me = await initStudent({ appSlug: APP_SLUG, contentId: q.get("c") || APP_ENTRY_ID });
-    ctx = { role: "student", studentName: me.name, keepAlive: () => me.idle?.extend?.() };
-    $("[data-wc-install]").hidden = true; $("[data-wc-install]").remove();   // 학생 화면에는 설치 단추를 두지 않는다
-  } else if (q.get("launch") === "hub" || q.has("flow")) {
-    const { initHub } = await import("/shared/index.js");
-    const { APP_ENTRY_ID } = await import("/shared/config.js");
-    const hub = await initHub({ appSlug: APP_SLUG, appVersion: "2.0" });   // 쌤허브 앱 창: 왼쪽 위 앱 이름표(이름 + v2.0)
+  if (app.role === "student") {
+    ctx = { role: "student", studentName: app.me.name, keepAlive: () => app.me.idle?.extend?.() };
+    $("[data-wc-install]").remove();   // 학생 화면에는 설치 단추를 두지 않는다
+  } else if (app.role === "teacher") {
+    const hub = app.hub;
     ctx = { role: "teacher", invite: () => hub.openInvite({ appSlug: APP_SLUG, contentId: APP_ENTRY_ID, title: "기상캐스터 스튜디오" }) };
   }
   $('[data-view="loading"]').hidden = true;

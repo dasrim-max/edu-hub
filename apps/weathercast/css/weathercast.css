@@ -39,7 +39,7 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 .wc-steps[hidden] { display: none; }
 .wc-step { flex: 0 1 150px; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; white-space: nowrap;
   border: var(--as-bw) solid var(--as-bd); border-radius: 980px; background: var(--as-card); color: var(--as-ink);
-  font: 700 20px var(--as-fh); cursor: pointer; }
+  font: 700 var(--ss-appbadge-size, 20px) var(--as-fh); cursor: pointer; }   /* 앱 위쪽 메뉴 글자: 모든 앱 같은 값(tokens.css) */
 .wc-step b { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--as-acc2); color: var(--as-on2); font-size: 17px; }
 .wc-step[aria-current] { background: var(--as-acc); color: var(--as-on-acc); border-color: var(--as-acc); }
 .wc-step[aria-current] b { background: var(--as-on-acc); color: var(--as-acc); }
@@ -234,3 +234,8 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
    태블릿 단독 실행(이름표 없음)에서는 지금처럼 메뉴 줄에 이름·버전이 보인다. */
 html[data-ss-appbadge] .wc-bar > .ss-appbar__name, html[data-ss-appbadge] .wc-bar > .wc-ver { display: none; }
 html[data-ss-appbadge] .wc-bar { padding-left: var(--ss-appbadge-w, 16px); min-height: var(--ss-appbadge-h, 52px); }
+/* 좁은 화면(단계 메뉴가 둘째 줄): 이름표 자리는 첫째 줄에만 비우고, 단계 메뉴는 왼쪽 끝부터(휴대폰에서 메뉴가 오른쪽으로 밀려 잘리던 것) */
+@media (max-width: 1000px) {
+  html[data-ss-appbadge] .wc-bar { padding-left: max(16px, env(safe-area-inset-left, 0px)); }
+  html[data-ss-appbadge] .wc-bar::before { content: ""; order: -1; flex: 0 0 calc(var(--ss-appbadge-w, 16px) - max(16px, env(safe-area-inset-left, 0px)) - 10px); min-height: var(--ss-appbadge-h, 52px); }
+}

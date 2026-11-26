@@ -1,7 +1,7 @@
 // 기상캐스터 스튜디오 오프라인 저장(서비스 워커). 범위: /weathercast/
 // - 앱 화면(HTML·CSS·JS·글꼴): 인터넷이 되면 늘 새로 받아 저장하고(최신 유지), 안 되면 저장해 둔 것을 쓴다
 // - 배경 지우기 엔진·모델(버전이 고정된 주소): 한 번 받으면 저장해 둔 것을 쓴다
-// 영상·사진·입력한 글은 여기서 다루지 않는다(IndexedDB·localStorage, store.js).
+// 영상·사진·입력한 글은 여기서 다루지 않는다(이 기기 저장: /shared/local.js, store.js).
 const CACHE = "wc-v1.0";   // 저장 칸 이름. 바꾸면 태블릿마다 배경 지우기 파일(10MB)을 다시 받으므로 저장 방식이 바뀔 때만 바꾼다
 const SHELL = [
   "/weathercast/", "/weathercast/index.html", "/weathercast/manifest.webmanifest",
@@ -9,15 +9,18 @@ const SHELL = [
   ...["app", "art", "boot", "broadcast", "camera", "data", "guard", "offline", "record", "stage", "store"].map((f) => `/weathercast/js/${f}.js`),
   "/weathercast/img/icon-192.png", "/weathercast/img/icon-512.png",
   "/shared/ui/js/theme.js", "/shared/ui/js/ui.js",
+  // 공통 앱 입구·이 기기 저장(단독 실행에 필요한 것만. 로그인·Supabase 쪽 index.js 는 교사·학생일 때만 불러오므로 넣지 않는다)
+  ...["app", "config", "embed", "util", "local"].map((f) => `/shared/${f}.js`),
   ...["tokens", "components", "app-window", "fonts", "skin-apple"].map((f) => `/shared/ui/css/${f}.css`),
   ...["Regular", "Bold", "Black"].map((w) => `/shared/ui/fonts/CookieRun-${w}.woff2`),
 ];
 // 주소에 버전이 고정되어 바뀌지 않는 것: 한 번 받으면 저장본을 쓴다
 const PINNED = ["https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/", "https://storage.googleapis.com/mediapipe-models/"];
 const isPinned = (url) => PINNED.some((p) => url.startsWith(p));
+const OWN_SHARED = new Set(SHELL.filter((u) => /^\/shared\/[a-z-]+\.js$/.test(u)));
 const isShell = (url) => {
   const u = new URL(url);
-  return u.origin === self.location.origin && (u.pathname.startsWith("/weathercast/") || u.pathname.startsWith("/shared/ui/"));
+  return u.origin === self.location.origin && (u.pathname.startsWith("/weathercast/") || u.pathname.startsWith("/shared/ui/") || OWN_SHARED.has(u.pathname));
 };
 
 self.addEventListener("install", (e) => {

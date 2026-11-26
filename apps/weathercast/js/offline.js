@@ -1,8 +1,9 @@
 // 오프라인 저장 켜기: 서비스 워커(sw.js)를 등록하고, 배경 지우기 파일을 미리 받아 둔다.
 // 처음 다 받아지면 한 번 "이제 인터넷 없이도 열 수 있어요"라고 알려 준다.
 import { VISION, MODEL } from "./camera.js";
+import { store } from "./store.js";
 
-const DONE_KEY = "weathercast:offline-ready";
+const DONE_KEY = "offline-ready";
 
 /** 이 기기가 SIMD(빠른 계산) 엔진을 쓰는지. MediaPipe 와 같은 방법으로 확인해 맞는 파일 하나만 받는다 */
 function simdSupported() {
@@ -23,7 +24,7 @@ export async function setupOffline(onReady) {
     navigator.serviceWorker.addEventListener("message", (e) => {
       if (e.data?.type !== "warmed" || !e.data.ok) return;
       let first = false;
-      try { first = localStorage.getItem(DONE_KEY) !== "1"; localStorage.setItem(DONE_KEY, "1"); } catch { /* 무시 */ }
+      first = store.get(DONE_KEY) == null; store.set(DONE_KEY, 1);
       if (first) onReady?.();
     });
     sw.postMessage({ type: "warm", urls });
