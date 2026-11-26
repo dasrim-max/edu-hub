@@ -6,6 +6,8 @@
 //       예) .my-bar { padding-left: var(--ss-appbadge-w, 16px); }   이름표가 없는 화면에서는 기본값이 쓰인다
 //   - 앱 버튼(addAction)은 이름표처럼 배경 없는 글씨 버튼으로 이름표 오른쪽에 붙는다(마우스·키보드로 고르면 연한 바탕).
 //   - 틀(iframe) 안·학생 화면에는 넣지 않는다(initHub 가 판단).
+//   - <html data-ss-appbadge> 는 /shared/ui/js/theme.js 가 <head> 에서 미리 붙여 둔다(이름표가 뜨기 전 깜빡임 방지).
+//   - 앱 화면에는 앱 이름(제목)을 따로 넣지 않는다. 앱 이름은 이 이름표가 보여 준다.
 import { h } from "./ui.js";
 import { appHomeHref, versionLabel } from "./util.js";
 import { ensureDesignCss } from "./design.js";
