@@ -6,6 +6,19 @@ export const SESSION_IDLE_MS = 20 * 60 * 1000;   // 마지막 갱신 뒤 20분�
 export const REFRESH_BELOW_MS = 10 * 60 * 1000;  // 남은 시간이 10분 미만일 때만 연장
 export const SESSION_MAX_MS = 4 * 60 * 60 * 1000; // 최대 4시간
 
+/** 수업 흐름의 한 단계 = 앱 하나. 학생이 이 번호로 들어오면 앱 첫 화면(포털 /shared/config.js 의 APP_ENTRY_ID 와 같은 값) */
+export const APP_ENTRY_ID = "00000000-0000-4000-8000-00000000a99a";
+
+/**
+ * 참여 자격을 볼 콘텐츠 번호들. 기본은 그 번호 하나.
+ * entry 를 켜면 "앱 첫 화면(APP_ENTRY_ID)" 자격도 인정한다: 수업 흐름·앱 초대 링크로 들어와 앱 안에서 콘텐츠(보드·미션 세트)를
+ * 직접 고르는 앱용. 이때 그 콘텐츠가 이 교사 것(또는 공개된 것)인지는 앱 서버 함수가 따로 확인해야 한다.
+ */
+export function contentIdsFor(contentId: string, entry = false): string[] {
+  const id = contentId.toLowerCase();
+  return entry && id !== APP_ENTRY_ID ? [id, APP_ENTRY_ID] : [id];
+}
+
 /** 이름 정규화: 유니코드 NFC, 앞뒤 공백 제거, 연속 공백은 하나로 (명단 등록과 같은 규칙) */
 export function normName(s: unknown): string {
   return String(s ?? "").normalize("NFC").trim().replace(/\s+/g, " ");

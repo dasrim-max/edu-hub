@@ -22,7 +22,7 @@
 - 앱 화면은 왼쪽 위 **앱 이름표 자리**를 비워 두고 자기 메뉴·제목·점수를 배치한다: 이름표가 뜬 화면은 `<html data-ss-appbadge>`, 비울 크기는 `--ss-appbadge-w`(가로)·`--ss-appbadge-h`(세로). 예: `.앱-메뉴줄 { padding-left: var(--ss-appbadge-w, 16px); }`. 학생 화면·틀 안에는 이름표가 없다.
 - **앱 화면에는 앱 이름(제목)을 따로 넣지 않는다**: 앱 이름은 왼쪽 위 앱 이름표가 보여 준다. 앱이 이름을 넣으면 이름표가 뜨기 전에 보였다가 바뀌고, 이름표·앱 버튼 자리와 겹친다. `<html data-ss-appbadge>` 는 `theme.js` 가 `<head>` 에서 미리 붙이므로 앱 CSS 의 이름표 자리 규칙은 처음부터 적용된다.
 - **앱 위쪽 메뉴 글자는 모든 앱이 같다**: `font-size: var(--ss-appbadge-size)`(tokens.css, 20px, 좁은 화면 ≤720px 은 16px). 앱에서 이 값을 바꾸지 않는다. 메뉴와 앱 이름표는 늘 같은 높이(가운데 선이 겹치게: 이름표는 위 10px, 높이 = 글자 1.8배).
-- 쌤허브(포털) 버전은 `/shared/config.js` 의 `SERVICE_VERSION`(지금 2.0). 교사 홈 "쌤허브" 글씨 옆 배지(`ss-topbar__ver`)로 보인다.
+- 쌤허브(포털) 버전은 `/shared/config.js` 의 `SERVICE_VERSION`(지금 2.1). 교사 홈 "쌤허브" 글씨 옆 배지(`ss-topbar__ver`)로 보인다.
 
 ## 이 저장소의 화면 연결
 
@@ -42,7 +42,12 @@
 | 하는 일 | 쓰는 것 |
 |---|---|
 | 교사 로그인·앱 스타일·수업 흐름 위젯·앱 이름표 | `initHub({ appSlug, appVersion, appHome })` (`/shared/index.js`). 쌤허브가 띄운 앱 창(단독 실행·수업 흐름)에는 왼쪽 위에 **앱 이름표**(배경 없이 글씨 "앱 이름" + 버전 배지 `v1.0`, 글자색은 앱 스타일, 글자 그림자, 접히지 않음)가 늘 떠 있다. `appHome`(예: `"./"`)을 주면 앱 이름이 앱 첫 화면 링크. 글자 크기는 모든 앱이 같은 `--ss-appbadge-size`(20px, 앱 메뉴 글자도 같은 값, `/shared/appbadge.js`). 가로 메뉴가 있든 없든 같다. 앱 버튼(`hub.topbar.addAction`)은 배경 없는 글씨 버튼으로 이름표 오른쪽에 붙는다. 이름은 관리자 앱 등록 표 이름(또는 `appName`), 버전은 앱 코드가 기준(관리자 표에 두지 않음) |
-| 학생 입장·세션 | 화면 `initStudent({ appSlug, contentId })`, 서버 `studentRequest(req, appSlug)` (`_shared/student-app.ts`) |
+| 앱 입구(교사·학생·단독 판단) | `initApp({ appSlug, appVersion, appHome, guest })` (`/shared/app.js`) → `{ role: "teacher"\|"student"\|"guest", hub, me, contentId, isEntry }`. 주소로 판단: `?as=student` 학생, `launch=hub`·`flow=` 교사, 그 밖은 `guest: true` 인 앱만 로그인 없이(아니면 로그인 화면). 이 파일은 가벼워서 인터넷 없이 열리는 단독 앱도 쓴다 |
+| 학생 입장·세션 | 화면 `initStudent({ appSlug, contentId })`, 서버 `studentRequest(req, appSlug)` (`_shared/student-app.ts`). 앱 안에서 학생이 콘텐츠(보드·미션 세트)를 고르는 앱은 서버에서 `studentRequest(req, appSlug, { entry: true })` |
+| 학생이 서버 함수 부르기 | `me.call(fn, body)` (`initStudent`/`initApp` 이 돌려주는 `me`): 세션 토큰·`content_id` 자동, 입장 시간이 끝나면(401) 알아서 입장 화면으로, 그 밖의 오류는 `HubError`(`e.message` = 한국어 문구)로 던짐. 앱에서 `studentCall` 을 직접 부르거나 401 을 따로 처리하지 않는다 |
+| 확인 창·팝업·옆 창·상태 상자 | `/shared/dialog.js`: `ask({ title, text, ok, danger })`(참/거짓), `openModal`, `openDrawer`, `errorBox(text, retry)`, `emptyBox(title, text)`, `loadingBox()`. 브라우저 기본 `confirm()`·`alert()` 와 앱 자체 모달을 쓰지 않는다. 학생 화면은 `{ large: true }` |
+| "앱 전체"로 들어온 학생의 고르기 화면 | `/shared/pick.js` 의 `pickContent({ root, title, items 또는 load, onPick })`: 학생 화면 규칙·불러오는 중·오류·빈 상태를 알아서, 하나뿐이면 바로 열기 |
+| 이 기기에 잠깐 저장 | `/shared/local.js` 의 `local(appSlug)`: `get/set/remove`, `draft(name)`(쓰던 글), `blobs`(IndexedDB 사진·영상). 저장이 막혀도 오류 없이 계속. 서버에 올릴 것은 아님 |
 | 자동 로그아웃 경고 | `/shared/idle.js` 의 `startIdleLogout` |
 | 학생 초대(QR·참여 코드) | `/shared/invite.js` 의 `openInvite` |
 | 내가 만든 활동 | `hub.recordActivity` / `hub.removeActivity` |

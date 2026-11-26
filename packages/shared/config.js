@@ -1,7 +1,7 @@
 // 공통 모듈 설정. 여기에는 공개 값만 둔다(Supabase 주소와 publishable 키는 브라우저에 공개되는 값).
 // service role·secret 키, 인증코드 비밀 값은 절대 넣지 않는다(배포 때 scripts/check-secrets.mjs가 검사).
 export const SERVICE_NAME = "쌤허브"; // 서비스 이름이 바뀌면 이 한 줄만 고친다
-export const SERVICE_VERSION = "2.0"; // 쌤허브(포털) 버전. 교사 홈 "쌤허브" 글씨 옆 배지(v2.0)로 보인다. 디자인·기능 큰 묶음이 바뀔 때 올린다
+export const SERVICE_VERSION = "2.1"; // 쌤허브(포털) 버전. 교사 홈 "쌤허브" 글씨 옆 배지(v2.1)로 보인다. 디자인·기능 큰 묶음이 바뀔 때 올린다
 export const SUPABASE_URL = "https://tcgjldvplpdymdcsdray.supabase.co";
 export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_7W-w22VFn-o9WW-wMZgq5w_ZUcC8_mo";
 

@@ -96,3 +96,44 @@ test("앱 이름표 링크 주소: 같은 사이트만, launch·flow 이어 붙�
   assert.equal(appHomeHref("./?launch=hub", cur), "/moaboard/?launch=hub&flow=f9");
   for (const bad of ["https://evil.com/", "//evil.com", "javascript:alert(1)", "", "   ", null, 5, "./a b", "\\evil"]) assert.equal(appHomeHref(bad, cur), null, String(bad));
 });
+
+import { interpretStudentResponse, studentContentId, detectRole, pickPlan } from "./util.js";
+
+test("학생 서버 응답 해석: 성공·401·403·네트워크·서버 문구", () => {
+  assert.deepEqual(interpretStudentResponse({ status: 200, data: { ok: true, n: 1 } }), { ok: true, data: { ok: true, n: 1 } });
+  const e401 = interpretStudentResponse({ status: 401, data: { error: "session_expired", message: "입장 시간이 끝났어요. 다시 들어와 주세요." } });
+  assert.equal(e401.ok, false); assert.equal(e401.expired, true); assert.equal(e401.error.code, "session_expired");
+  const e403 = interpretStudentResponse({ status: 403, data: { error: "not_allowed", message: "서버가 준 문구" } });
+  assert.equal(e403.error.message, "서버가 준 문구"); assert.equal(e403.expired, false);
+  assert.equal(interpretStudentResponse({ status: 403, data: { error: "not_allowed" } }).error.message, "이 활동은 지금 참여할 수 없어요. 선생님께 확인해 주세요.");
+  const net = interpretStudentResponse({ status: 0, data: { error: "network", message: "인터넷 연결을 확인해 주세요." } });
+  assert.equal(net.error.code, "network"); assert.equal(net.expired, false);
+  assert.equal(interpretStudentResponse({ status: 200, data: { error: "x" } }).ok, false);   // 200 이어도 error 가 있으면 실패
+  assert.equal(interpretStudentResponse({ status: 500, data: null }).error.code, "failed");
+  assert.equal(interpretStudentResponse(undefined).ok, false);
+});
+
+test("학생 콘텐츠 번호: 올바른 번호만, 아니면 앱 첫 화면 번호", () => {
+  const E = "00000000-0000-4000-8000-00000000a99a";
+  assert.equal(studentContentId("?as=student", E), E);
+  assert.equal(studentContentId("?as=student&c=zzz", E), E);
+  assert.equal(studentContentId("?as=student&c=AAAAAAAA-0000-4000-8000-00000000CAFE", E), "aaaaaaaa-0000-4000-8000-00000000cafe");
+});
+
+test("앱 입구 역할 판단", () => {
+  assert.equal(detectRole("?as=student&c=x"), "student");
+  assert.equal(detectRole("?as=student", { guest: true }), "student");
+  assert.equal(detectRole("?launch=hub"), "teacher");
+  assert.equal(detectRole("?flow=abc", { guest: true }), "teacher");
+  assert.equal(detectRole("", { guest: true, launchedFromHub: true }), "teacher");
+  assert.equal(detectRole("", { guest: true }), "guest");
+  assert.equal(detectRole(""), "teacher");   // 단독 허용이 아니면 로그인으로
+});
+
+test("고르기 화면 계획", () => {
+  assert.equal(pickPlan([]), "empty");
+  assert.equal(pickPlan(null), "empty");
+  assert.equal(pickPlan([{}]), "open");
+  assert.equal(pickPlan([{}], { autoOpen: false }), "list");
+  assert.equal(pickPlan([{}, {}]), "list");
+});

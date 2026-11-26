@@ -51,6 +51,10 @@ export async function initHub({ appName = "", appVersion = "", appHome = "", app
 }
 
 export { requireTeacher, logout, getClient, getAuthState, goToLogin, signInWithKakao, rememberNext, takeNext, sendTeacherCode, verifyTeacherCode, deleteAccount };
-export { initStudent, studentLogout, studentCall, loadStudent, saveStudent, clearStudent } from "./student.js";
+export { initStudent, studentLogout, studentCall, loadStudent, saveStudent, clearStudent, HubError } from "./student.js";
+export { initApp } from "./app.js";
+export { ask, openModal, openDrawer, errorBox, emptyBox, loadingBox } from "./dialog.js";
+export { pickContent } from "./pick.js";
+export { local } from "./local.js";
 export { mountTopBar, openInvite, startIdleLogout, recordActivity, removeActivity, isEmbedded, isLaunchedFromHub };
 export { ensureDesignCss, setAppStyle } from "./design.js";

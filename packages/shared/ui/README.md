@@ -180,7 +180,7 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | 사진 넣기 | `.ss-drop` + `__shot`(`.ss-thumb`) / `__body`, 끌어 놓는 중 `.is-over` (관리자 첫 화면 사진: 끌어 놓기 · Ctrl+V · 파일 고르기) |
 | 사용량 막대 | `<meter class="ss-meter" min="0" max="100" low="80" high="90" optimum="0">` (80%↑ 주황, 90%↑ 빨강) |
 | 앱 이름표 | `.ss-appbadge` + `__name`(링크면 `a`) / `__ver`(작은 배지) / `__acts` / `__btn`(배경 없는 글씨 버튼) — 쌤허브가 띄운 앱 창 왼쪽 위에 배경 없이 글씨만(글자 그림자). `initHub({ appHome: "./" })`면 앱 이름이 첫 화면 링크. 글자 크기는 모든 앱이 같은 `--ss-appbadge-size`(tokens.css, 20px, 좁은 화면 16px). 앱 위쪽 메뉴 글자도 같은 값이고, 메뉴 가운데 높이를 이름표에 맞춤. 앱은 `--ss-appbadge-w`·`--ss-appbadge-h` 자리를 비워 둠, 뜬 화면은 `<html data-ss-appbadge>`(쌤허브가 띄운 창이면 `theme.js` 가 처음부터 붙임). 앱 화면에는 앱 이름을 따로 넣지 않음 |
-| 서비스 버전 배지 | `<span class="ss-badge ss-topbar__ver" data-service-version>` — "쌤허브" 글씨 옆 `v2.0`(값은 `/shared/config.js` 의 `SERVICE_VERSION`) |
+| 서비스 버전 배지 | `<span class="ss-badge ss-topbar__ver" data-service-version>` — "쌤허브" 글씨 옆 `v2.1`(값은 `/shared/config.js` 의 `SERVICE_VERSION`) |
 | 이모지 고르기 | `.ss-emoji > button` (지금 고른 것 `aria-pressed="true"`, 비우기 `.ss-emoji__none`) — 관리자 앱 아이콘 |
 | 알림 | `.ss-alert` + `--error / --ok / --warn`, 배지 `.ss-badge` + `--live / --teacher / --admin / --on / --off / --expired` |
 | 탐색 | 알약 탭 `.ss-pills > .ss-pill`, 상단 바 `.ss-topbar`(전체형) / `.ss-topbar--app`(앱 최소형), 진행 중 띠 `.ss-strip` |
@@ -189,7 +189,9 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | 아이콘 | `.ss-icon[data-c="1..10"]` (첫 화면, 관리자 표, 수업 흐름 만들기에 남아 있음) |
 | 화면 색상 선택 | `.ss-palopt`(카드 6장, 밝은 3 + 어두운 3) + `SSTheme.set()`, 홈 앱 목록 방식 `.ss-layopt`(4장) |
 | 목록 | `.ss-panel`, `.ss-row`, `.ss-table`, `.ss-empty`, `.ss-skeleton` |
-| 팝업 | `.ss-scrim > .ss-modal`, 토스트 `SSUI.toast()` |
+| 팝업 | `.ss-scrim > .ss-modal`, 토스트 `SSUI.toast()`. 앱은 직접 만들지 않고 `/shared/dialog.js` 의 `ask`·`openModal`·`openDrawer` 를 부른다(옆 창 `.ss-scrim--drawer > .ss-drawer`, 학생용 큰 글자 `.ss-modal--large`, 안 글 `.ss-modal__text`) |
+| 상태 상자 | 불러오는 중 `.ss-loading` + `.ss-spinner`, 오류 `.ss-alert--error.ss-errbox`(+ 다시 시도), 빈 상태 `.ss-empty` — `/shared/dialog.js` 의 `loadingBox`·`errorBox`·`emptyBox` |
+| 학생 고르기 화면 | `.ss-pick`(제목 `__title`, 안내 `__text`, 목록 `__list`, 항목 `__item`) — `/shared/pick.js` 의 `pickContent` (글자 20px 이상·터치 52px 이상) |
 | 마우스 반응 | 애플 방식: 카드는 살짝 떠오르고 버튼은 살짝 어두워져요(`skin-apple.css` 맨 아래). 흔들림은 쓰지 않아요 |
 
 ## 5. 동작 (ui.js)

@@ -1,6 +1,6 @@
 // 학생 세션 조회·연장 (student-join, student-session 함수가 함께 쓴다)
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { isSessionToken, REFRESH_BELOW_MS, SESSION_IDLE_MS, tokenHash } from "./student.ts";
+import { contentIdsFor, isSessionToken, REFRESH_BELOW_MS, SESSION_IDLE_MS, tokenHash } from "./student.ts";
 
 export type StudentSession = {
   id: string; student_id: string; teacher_id: string; expires_at: string; max_expires_at: string;
@@ -35,13 +35,16 @@ export async function touchSession(admin: SupabaseClient, s: StudentSession): Pr
  * 이 학생이 이 활동(app_slug + content_id)에 들어가도 되는지.
  *  1) 같은 교사가 그 활동에 만든 사용 가능한 링크가 있거나
  *  2) 그 활동이 같은 교사의 진행 중인 수업 흐름에 들어 있고, 그 수업 흐름에 사용 가능한 링크가 있을 때
+ * entry: true 면 "앱 첫 화면(APP_ENTRY_ID)" 자격(앱 링크·수업 흐름의 그 앱 단계)이 있어도 그 앱의 다른 콘텐츠에 들어갈 수 있다
+ *        (앱 안에서 콘텐츠를 고르는 앱). 콘텐츠가 이 교사 것인지는 앱 서버 함수가 확인한다.
  */
-export async function contentAllowed(admin: SupabaseClient, s: StudentSession, app_slug: string, content_id: string): Promise<boolean> {
-  if (await hasUsableLink(admin, s.teacher_id, app_slug, [content_id])) return true;
+export async function contentAllowed(admin: SupabaseClient, s: StudentSession, app_slug: string, content_id: string, { entry = false } = {}): Promise<boolean> {
+  const ids = contentIdsFor(content_id, entry && app_slug !== "flow");
+  if (await hasUsableLink(admin, s.teacher_id, app_slug, ids)) return true;
   if (app_slug === "flow") return false;
   // 진행 중(is_live)인 수업 흐름에 든 활동만. 끝난 수업의 활동에는 들어갈 수 없다
   const { data: steps } = await admin.from("lesson_flow_steps").select("flow_id, flow:lesson_flows!inner(is_live)")
-    .eq("teacher_id", s.teacher_id).eq("app_slug", app_slug).eq("content_id", content_id).eq("flow.is_live", true);
+    .eq("teacher_id", s.teacher_id).eq("app_slug", app_slug).in("content_id", ids).eq("flow.is_live", true);
   const flowIds = [...new Set((steps ?? []).map((r) => r.flow_id as string))];
   return flowIds.length > 0 && await hasUsableLink(admin, s.teacher_id, "flow", flowIds);
 }
