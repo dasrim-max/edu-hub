@@ -7,7 +7,7 @@
 /* 위쪽(앱 이름 줄 + 단계 메뉴)은 고정하고 아래 내용 칸(.wc-main)만 스크롤한다 */
 .wc { font-size: 20px; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
 .wc-main { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; width: 100%;
-  padding: 12px max(16px, calc((100% - 1240px) / 2)) 40px; }
+  padding: 12px max(16px, calc((100% - 1240px) / 2)) 12px; }
 .wc .ss-label { font-size: 20px; color: inherit; }
 .wc .ss-input--lg, .wc .ss-select--lg { width: 100%; min-height: 56px; font-size: 20px; }
 .wc .ss-btn { min-height: 52px; font-size: 20px; padding: 0 22px; }
@@ -48,18 +48,34 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 /* 제목 · 안내 */
 .wc-view { display: grid; gap: 18px; align-content: start; }
 .wc-view[hidden] { display: none; }
+/* 이전·다음 줄은 모든 화면에서 같은 자리: 내용 칸 맨 아래(내용이 짧아도 아래에 붙고, 길면 내용 뒤에) */
+.wc-view:not(.wc-view--center) { min-height: 100%; }
+.wc-view:not(.wc-view--center):not(.wc-view--shoot):not(.wc-view--finish) { display: flex; flex-direction: column; }
+.wc-view:not(.wc-view--center):not(.wc-view--shoot):not(.wc-view--finish)[hidden] { display: none; }
+.wc-view > .wc-foot { margin-top: auto; }
 .wc-title { font: 900 32px/1.2 var(--as-fh); margin: 0; }
 .wc-title:focus { outline: none; }
 .wc-sub { font: 700 24px var(--as-fh); margin: 6px 0 0; }
-.wc-lead, .wc-hint { margin: 0; font-size: 20px; opacity: .85; }
+.wc-hint { margin: 0; font-size: 20px; opacity: .85; }
 .wc-note { margin: 0; font-size: 20px; opacity: .85; }
-.wc-resume { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.wc-titlerow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.wc-resume { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 4px 6px 4px 16px; }
+.wc-resume[hidden] { display: none; }
+.wc .wc-resume p { font-size: 18px; }
+.wc .wc-resume .ss-btn { min-height: 40px; padding: 0 12px; font-size: 18px; }
+/* 방송 준비 뉴스룸 고르기: 조금 작게(태블릿 한 화면에) */
+[data-view="setup"] .wc-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+[data-view="setup"] .wc-card__name { font-size: 18px; }
 
 /* 입력 칸 배치 */
 .wc-field { display: grid; gap: 6px; min-width: 0; }
 .wc-grid2, .wc-grid3, .wc-grid4 { display: grid; gap: 14px; }
 .wc-grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .wc-grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* 방송 준비 역할 칸: 3칸씩 2줄, 입력 칸은 조금 낮게 */
+.wc-roles { gap: 10px 14px; }
+.wc .wc-roles .ss-input--lg { min-height: 48px; }
+.wc-roles .ss-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wc-grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .wc-set { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
 .wc-set legend { margin-bottom: 8px; padding: 0; }
@@ -68,15 +84,62 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 .wc-preview { position: sticky; top: 12px; margin: 0; display: grid; gap: 8px; }
 .wc-preview figcaption { font-size: 20px; opacity: .8; text-align: center; }
 
+/* 2. 날씨 자료: 묶음 세 칸. 가운데 칸 높이는 왼쪽 칸에 맞추고(오늘 날씨 그림 단추가 늘어남), 태블릿 가로(1280×752) 한 화면 */
+.wc-view--forecast { gap: 10px; }
+.wc-view--forecast .wc-title { font-size: 26px; }
+.wc-fc { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; }
+.wc-fc__cols { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 12px; align-items: stretch; }
+.wc-fc__col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.wc-grp { display: grid; gap: 6px; align-content: start; min-width: 0; margin: 0; padding: 6px 12px 10px;
+  border: 1px solid var(--as-bd); border-radius: var(--as-rad); background: var(--as-card); }
+.wc-grp__h { margin: 0; font: 700 17px var(--as-fh); color: var(--as-acc); }
+.wc-grp__r { display: grid; gap: 8px; align-items: end; }
+.wc-grp__r--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wc-grp__r--3 { grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)); }
+/* 오늘 날씨 묶음이 남는 높이를 채우고, 그림 단추 줄도 같이 늘어난다 */
+.wc-grp--grow { flex: 1 1 auto; grid-template-rows: auto 1fr; }
+.wc-grp--grow .wc-chips--icon { grid-auto-rows: 1fr; }
+.wc-fc .ss-label { font-size: 17px; }
+.wc-fc .wc-field { gap: 4px; }
+.wc .wc-fc .ss-input--lg, .wc .wc-fc .ss-select--lg { min-height: 42px; font-size: 18px; }
+.wc-fc .wc-set { gap: 4px; }
+.wc-fc .wc-set legend { margin-bottom: 4px; }
+.wc-fc .wc-chips { gap: 6px; }
+.wc-fc .wc-chip { min-height: 42px; padding: 0 12px; font-size: 18px; }
+.wc-fc .wc-grp .wc-chips:not(.wc-chips--icon) { display: flex; }
+.wc-fc .wc-grp .wc-chips:not(.wc-chips--icon) .wc-chip { flex: 1 1 0; padding: 0 4px; font-size: 16px; white-space: nowrap; }
+.wc-fc .wc-chips--icon { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.wc-fc .wc-chip--icon { min-height: 0; padding: 4px 2px; gap: 2px; font-size: 15px; }
+.wc-fc .wc-chip__icon { width: 34px; height: 34px; }
+.wc-fc__side { position: sticky; top: 12px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.wc-fc__side .wc-preview { position: static; }
+.wc-fc .wc-preview figcaption { font-size: 16px; }
+.wc-fc .wc-note { font-size: 15px; }
+
+/* 3. 시민 인터뷰: 거리 배경 단추는 4칸씩(태블릿 한 화면을 빈 곳 없이 채우게) */
+.wc-view--interview { gap: 10px; }
+.wc-view--interview .wc-title { font-size: 26px; }
+.wc-view--interview .wc-form { gap: 10px; }
+.wc-view--interview .wc-chips--street { gap: 8px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.wc-view--interview .wc-chips--street .wc-card { gap: 4px; padding: 4px 4px 6px; }
+.wc-view--interview .wc-chips--street .wc-card__name { font-size: 16px; }
+.wc-view--interview .wc-split { grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); }
+.wc-view--interview .wc-chip { min-height: 42px; font-size: 18px; padding: 0 12px; }
+.wc-view--interview .wc-note { font-size: 15px; }
+.wc-view--interview .wc-preview figcaption { font-size: 16px; }
+.wc .wc-view--interview .wc-photo__btn { min-height: 48px; }
+.wc-iv__side { position: sticky; top: 12px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.wc-iv__side .wc-preview { position: static; }
+.wc-view--interview .wc-iv__side .wc-chip { min-height: 40px; padding: 0 10px; font-size: 17px; }
+
 /* 고르기 단추 */
-.wc-chips, .wc-seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.wc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .wc-chip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 18px;
   border: var(--as-bw) solid var(--as-bd); border-radius: 980px; background: var(--as-card); color: var(--as-ink);
   font: 700 20px var(--as-fh); cursor: pointer; transition: transform .15s; }
 .wc-chip[aria-pressed="true"] { background: var(--as-acc); color: var(--as-on-acc); border-color: var(--as-acc); }
 .wc-chip:active { transform: scale(.97); }
 .wc-chip:disabled { opacity: .5; cursor: not-allowed; }
-.wc-seg .wc-chip { min-width: 160px; }
 .wc-chips--icon { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
 .wc-chip--icon { flex-direction: column; gap: 4px; min-height: 104px; padding: 8px; border-radius: var(--as-rad); }
 .wc-chip__icon { width: 56px; height: 56px; }
@@ -136,7 +199,7 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 .wc-row--stack .wc-row__k { font-size: 20px; }
 .wc .wc-row__input { width: 100%; min-height: var(--wc-set-h); font-size: 18px; padding: 0 14px; }
 .wc-mini { display: flex; gap: 6px; }
-.wc-mini .wc-chip { flex: 1 1 0; min-height: var(--wc-set-h); padding: 0 8px; font-size: 18px; white-space: nowrap; }
+.wc-mini .wc-chip { flex: 1 1 0; min-height: var(--wc-set-h, 44px); padding: 0 8px; font-size: 18px; white-space: nowrap; }
 .wc .wc-note--sm { font-size: 15px; }
 /* 녹화 단추: 촬영 화면 바로 아래 가운데. 찍은 뒤에는 옆에 '찍은 장면 보기'·'장면 저장' */
 .wc-recrow { grid-area: rec; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; align-self: start; }
@@ -154,13 +217,14 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 
 /* 완성: 왼쪽 영상, 오른쪽 ①~④ */
 .wc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.wc-view--finish { grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+.wc-view--finish { grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: 1fr auto; gap: 16px; align-items: start; }
+.wc-view--finish > .wc-foot { grid-column: 1 / -1; align-self: end; }
 .wc-view--finish[hidden] { display: none; }
 .wc-fin__video { display: grid; gap: 8px; }
 .wc-fin__video .wc-canvas, .wc-fin__video .wc-video { max-height: calc(100dvh - 200px); }
 .wc-fin__video [hidden] { display: none; }
 .wc-fin__side { display: grid; gap: 12px; }
-.wc-fin__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.wc-fin__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .wc-fin__steps li { display: grid; gap: 6px; }
 .wc-fin__steps li > b { font: 700 17px var(--as-fh); }
 /* ① 들어갈 장면: 한 줄에 상태 + [불러오기] [저장] */
@@ -178,17 +242,24 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 .wc-savename { display: flex; align-items: center; gap: 8px; }
 .wc-savename .ss-input { flex: 1; min-width: 0; }
 .wc-savename b { font: 700 18px var(--as-fh); }
-.wc .wc-big { min-height: 56px; font-size: 22px; width: 100%; }
+/* ③ 합치기 · ④ 저장하기: 위아래로(태블릿 한 화면에 들어감), 단추는 ② 화질 단추와 같은 높이·글자 */
+.wc-fin__steps li.wc-fin__pair { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+.wc-fin__pair > .wc-note { grid-column: 1 / -1; }
+.wc-fin__cell { display: grid; gap: 6px; align-content: start; }
+.wc-fin__cell > b { font: 700 17px var(--as-fh); }
+.wc .wc-fin__cell .ss-btn { width: 100%; min-height: 44px; padding: 0 8px; font-size: 18px; white-space: nowrap; }
+.wc-fin__cell [hidden] { display: none; }
 .wc-fin__row { display: flex; gap: 8px; }
 .wc-fin__row > * { flex: 1 1 0; }
 .wc-fin__row [hidden] { display: none; }
-.wc-fin__foot { margin-top: 0; padding-top: 10px; }
+
 .wc-merge { display: grid; gap: 8px; }
 .wc-merge[hidden] { display: none; }
 .wc-progress { width: 100%; height: 14px; accent-color: var(--as-acc); }
 
 /* 아래 이전·다음 */
-.wc-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--as-bd); }
+.wc-foot { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid var(--as-bd); }
+.wc .wc-foot .ss-btn { min-height: 52px; }
 .wc-next { min-width: 220px; }
 
 /* 태블릿 세로 · 좁은 화면 */
@@ -197,21 +268,30 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
   .wc-bar { flex-wrap: wrap; row-gap: 6px; }
   .wc-bar .wc-steps { order: 3; flex: 1 0 100%; }
   .wc-step { flex: 1 1 0; }
-  .wc-split { grid-template-columns: minmax(0, 1fr); }
+  .wc-split, .wc-view--interview .wc-split { grid-template-columns: minmax(0, 1fr); }
+  [data-view="setup"] .wc-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* 태블릿 세로: 뉴스룸 3칸씩 */
+  .wc-fin__steps li.wc-fin__pair { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }   /* 태블릿 세로: 합치기·저장 나란히(한 화면에) */
   .wc-preview { position: static; order: -1; }
+  /* 태블릿 세로: 미리 보기(왼쪽) + 장면 2 배경(오른쪽)을 위에 한 줄로, 입력은 그 아래 */
+  .wc-iv__side { position: static; order: -1; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; gap: 14px; }   /* 태블릿 세로: 미리 보기 + 사진 효과 나란히 */
+  .wc-fc__side { position: static; order: -1; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; gap: 14px; }
   .wc-view--shoot { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scenes" "stage" "rec" "hint" "side" "foot"; grid-template-rows: none; }
-  .wc-controls { --wc-set-h: 42px; gap: 6px; }
+  .wc-controls { --wc-set-h: 38px; gap: 5px; }
   .wc-view--finish { grid-template-columns: minmax(0, 1fr); }
 }
 /* 휴대폰 */
 @media (max-width: 720px) {
   .wc-grid2, .wc-grid3 { grid-template-columns: minmax(0, 1fr); }
   .wc-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wc-fc__cols { grid-template-columns: minmax(0, 1fr); }
+  .wc-fc__side, .wc-iv__side { grid-template-columns: minmax(0, 1fr); }
+  .wc-fc .wc-chips--icon { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .wc-view--interview .wc-chips--street { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .wc-step { padding: 0 8px; gap: 6px; }
   .wc-step span { display: none; }
   .wc-step[aria-current] span { display: inline; }
   .wc-title { font-size: 26px; }
-  .wc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wc-cards, [data-view="setup"] .wc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .wc-next { min-width: 0; flex: 1; }
   .wc-count { width: 120px; height: 120px; font-size: 72px; }
 }

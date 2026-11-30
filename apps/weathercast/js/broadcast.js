@@ -137,7 +137,9 @@ function newsroom(ctx, th) {
 export function drawNewsroom(ctx, id, st, person, cache, photo = null) {
   const th = THEMES[id] || THEMES[1];
   // 학생이 고른 사진이 있으면 뉴스룸 벽 대신 사진(데스크·로고는 그대로)
-  if (photo) drawPhoto(ctx, photo, "none", 0);
+  // photo 가 함수면 그 함수가 뒷배경을 그린다(배경 미사용: 카메라 화면)
+  if (typeof photo === "function") photo(ctx);
+  else if (photo) drawPhoto(ctx, photo, "none", 0);
   else layer(ctx, cache, `room:${id}`, (c) => newsroom(c, th));
   person(ctx);
   desk(ctx, th);
@@ -245,8 +247,8 @@ function forecastTable(ctx, st, t) {
 /** 장면 2 날씨 예보. 배경은 오늘 날씨에 따라 바뀐다 */
 export function drawForecast(ctx, st, t, person, cache, photo = null, compact = false) {
   if (photo) {
-    // 학생이 고른 사진 위에, 왼쪽을 조금 어둡게 해서 날씨 표 글자가 잘 보이게
-    drawPhoto(ctx, photo, "none", 0);
+    // 학생이 고른 사진(함수면 카메라 화면) 위에, 왼쪽을 조금 어둡게 해서 날씨 표 글자가 잘 보이게
+    if (typeof photo === "function") photo(ctx); else drawPhoto(ctx, photo, "none", 0);
     ctx.fillStyle = lin(ctx, 0, 0, W * 0.6, 0, ["rgba(0,10,30,.45)", "rgba(0,10,30,0)"]); ctx.fillRect(0, 0, W * 0.6, H);
   } else layer(ctx, cache, `bd:${st.forecast.weather}`, (c) => backdrop(c, st.forecast.weather));
   person(ctx);

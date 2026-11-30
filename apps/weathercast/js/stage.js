@@ -41,7 +41,18 @@ export class Stage {
   draw() {
     const now = performance.now(), st = this.getState(), ctx = this.ctx, t = (now - this.t0) / 1000;
     ctx.setTransform(this.canvas.width / W, 0, 0, this.canvas.height / H, 0, 0);
-    drawScene(ctx, this.scene, st, t, this.cache, this.photos, (c) => this.drawPerson(c, st), (now - this.capT0) / 1000);
+    drawScene(ctx, this.scene, st, t, this.cache, this.photos, (c) => this.drawPerson(c, st), (now - this.capT0) / 1000, (c) => this.drawCameraBg(c));
+  }
+
+  /** 배경 미사용: 카메라로 찍는 화면을 영상 화면 가득(가운데 맞춰 자름) 뒷배경으로 */
+  drawCameraBg(ctx) {
+    const { camera } = this.cam, v = camera.video;
+    if (!camera.ready || !v.videoWidth) { ctx.fillStyle = "#1c1c1e"; ctx.fillRect(0, 0, W, H); return; }
+    const s = Math.max(W / v.videoWidth, H / v.videoHeight), dw = v.videoWidth * s, dh = v.videoHeight * s;
+    ctx.save();
+    if (camera.mirrored) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    ctx.restore();
   }
 
   drawPerson(ctx, st) {
@@ -72,24 +83,29 @@ export class Stage {
   }
 }
 
-/** 한 장면을 그린다. photos = { studio, board, interview } 학생이 고른 배경 사진(없으면 null), person(ctx) = 사람 그리기 */
-export function drawScene(ctx, scene, st, t, cache, photos, person, capT = t) {   // capT: 자막 시간(처음부터 흐른 초)
+/** 한 장면을 그린다. photos = { studio, board, interview } 학생이 고른 배경 사진(없으면 null), person(ctx) = 사람 그리기
+ *  camBg(ctx) = 카메라 화면을 뒷배경으로 그리기(촬영 화면만). 장면의 '배경 미사용'이면 꾸민 배경·사람 대신 카메라 화면이 뒷배경
+ *  (스튜디오 데스크·날씨 표·이름표·자막은 그대로 위에) */
+export function drawScene(ctx, scene, st, t, cache, photos, person, capT = t, camBg = null) {   // capT: 자막 시간(처음부터 흐른 초)
   const fc = st.forecast, ph = photos || {};
+  const useBg = !camBg || st.look[scene]?.bg !== false;
+  if (!useBg) person = () => {};
   // 자막이 아래에 있으면 이름표를 자막 띠 위로 올린다(겹치지 않게)
   const capText = st.captions[scene], capLow = !!String(capText || "").trim() && st.captionPos === "bottom";
   const ltY = capLow ? CAPTION_Y.bottom - 120 : 540;
   const caption = () => drawCaption(ctx, capText, capT, st.captionPos, st.captionMode, st.captionTag);
   if (scene === "studio") {
-    drawNewsroom(ctx, st.setup.studio, st, person, cache, st.setup.bg === "photo" ? ph.studio : null);
+    drawNewsroom(ctx, st.setup.studio, st, person, cache, !useBg ? camBg : st.setup.bg === "photo" ? ph.studio : null);
     drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#0071e3", ltY);
     caption();
   } else if (scene === "board") {
-    drawForecast(ctx, st, t, person, cache, fc.bg === "photo" ? ph.board : null, capLow);
+    drawForecast(ctx, st, t, person, cache, !useBg ? camBg : fc.bg === "photo" ? ph.board : null, capLow);
     drawLowerThird(ctx, "기상캐스터", st.setup.caster, "#0a84ff", ltY, "right");
     caption();
   } else {
     const iv = st.interview, photo = ph.interview;
-    if (iv.bg === "photo" && photo) drawPhoto(ctx, photo, iv.effect, t);
+    if (!useBg) camBg(ctx);
+    else if (iv.bg === "photo" && photo) drawPhoto(ctx, photo, iv.effect, t);
     else drawStreet(ctx, iv.bg === "auto" || iv.bg === "photo" ? fc.weather : iv.bg, t, cache);
     person(ctx);
     liveTag(ctx, "");

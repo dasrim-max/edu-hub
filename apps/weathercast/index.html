@@ -82,13 +82,16 @@
 
     <!-- 1. 방송 준비 -->
     <section class="wc-view" data-view="setup" hidden>
-      <div class="ss-alert wc-resume" data-wc-resume hidden>
-        <p>이어서 만들던 방송이 있어요. 처음부터 다시 하려면 "새 방송 만들기"를 눌러요.</p>
-        <button class="ss-btn ss-btn--ghost" type="button" data-wc-new>새 방송 만들기</button>
+      <!-- 제목 줄 오른쪽에 '이어서 만들던 방송' 안내(따로 줄을 차지하지 않게) -->
+      <div class="wc-titlerow">
+        <h1 class="wc-title">방송 준비</h1>
+        <div class="ss-alert wc-resume" data-wc-resume hidden>
+          <p>이어서 만들던 방송이 있어요. 처음부터 하려면</p>
+          <button class="ss-btn ss-btn--ghost" type="button" data-wc-new>새 방송 만들기</button>
+        </div>
       </div>
-      <h1 class="wc-title">방송 준비</h1>
-      <p class="wc-lead">방송 이름과 모둠 친구들의 역할·이름을 쓰고, 마음에 드는 뉴스룸을 골라요. 이름은 영상 속 이름표와 마지막 '함께한 사람들'에 나와요.</p>
-      <div class="wc-grid2">
+      <!-- 방송 이름 + 역할 5가지: 가로 3칸씩 2줄 -->
+      <div class="wc-grid3 wc-roles">
         <label class="wc-field"><span class="ss-label">방송 이름</span>
           <input class="ss-input ss-input--lg" data-f="setup.news" maxlength="12" placeholder="예: BBS" autocomplete="off"></label>
         <label class="wc-field"><span class="ss-label">기상캐스터 <small class="wc-note--sm">장면 1·2 이름표</small></span>
@@ -116,43 +119,58 @@
     </section>
 
     <!-- 2. 날씨 자료 -->
-    <section class="wc-view" data-view="forecast" hidden>
+    <!-- 2. 날씨 자료: 묶음 세 칸 — 왼쪽 [지역·날짜][오늘 기온·비·바람], 가운데 [오늘 날씨 그림][내일 날씨] + 생활 정보, 오른쪽 미리 보기 + 장면 2 배경.
+         가운데 칸 높이는 왼쪽 칸에 맞춘다(오늘 날씨 그림 단추가 늘어남). 태블릿 가로 한 화면 -->
+    <section class="wc-view wc-view--forecast" data-view="forecast" hidden>
       <h1 class="wc-title">날씨 자료</h1>
-      <p class="wc-lead">조사한 날씨를 적어요. 적은 내용이 기상캐스터 뒤 화면에 바로 나와요.</p>
-      <div class="wc-split">
-        <div class="wc-form">
-          <div class="wc-grid2">
-            <label class="wc-field"><span class="ss-label">지역</span>
-              <input class="ss-input ss-input--lg" data-f="forecast.region" maxlength="12" placeholder="예: 서울" autocomplete="off"></label>
-            <label class="wc-field"><span class="ss-label">날짜</span>
-              <input class="ss-input ss-input--lg" type="date" data-f="forecast.date"></label>
+      <div class="wc-split wc-fc">
+        <div class="wc-form wc-fc__cols">
+          <div class="wc-fc__col">
+            <section class="wc-grp"><h2 class="wc-grp__h">지역 · 날짜</h2>
+              <div class="wc-grp__r wc-grp__r--2">
+                <label class="wc-field"><span class="ss-label">지역</span>
+                  <input class="ss-input ss-input--lg" data-f="forecast.region" maxlength="12" placeholder="예: 서울" autocomplete="off"></label>
+                <label class="wc-field"><span class="ss-label">날짜</span>
+                  <input class="ss-input ss-input--lg" type="date" data-f="forecast.date"></label>
+              </div></section>
+            <section class="wc-grp"><h2 class="wc-grp__h">오늘 기온 · 비 · 바람</h2>
+              <div class="wc-grp__r wc-grp__r--2">
+                <label class="wc-field"><span class="ss-label">최저 기온(℃)</span>
+                  <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.tmin" placeholder="-2"></label>
+                <label class="wc-field"><span class="ss-label">최고 기온(℃)</span>
+                  <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.tmax" placeholder="8"></label>
+                <label class="wc-field"><span class="ss-label">비 올 확률(%)</span>
+                  <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="0" max="100" data-f="forecast.rain" placeholder="20"></label>
+                <label class="wc-field"><span class="ss-label">습도(%)</span>
+                  <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="0" max="100" data-f="forecast.humid" placeholder="45"></label>
+              </div>
+              <fieldset class="wc-set"><legend class="ss-label">미세먼지</legend>
+                <div class="wc-chips" data-wc-choice="forecast.dust" data-list="좋음,보통,나쁨,매우 나쁨"></div></fieldset>
+              <fieldset class="wc-set"><legend class="ss-label">바람</legend>
+                <div class="wc-chips" data-wc-choice="forecast.wind" data-list="약함,보통,강함"></div></fieldset>
+            </section>
           </div>
-          <fieldset class="wc-set"><legend class="ss-label">오늘 날씨</legend>
-            <div class="wc-chips wc-chips--icon" data-wc-weather="forecast.weather"></div></fieldset>
-          <div class="wc-grid4">
-            <label class="wc-field"><span class="ss-label">최저 기온(℃)</span>
-              <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.tmin" placeholder="-2"></label>
-            <label class="wc-field"><span class="ss-label">최고 기온(℃)</span>
-              <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.tmax" placeholder="8"></label>
-            <label class="wc-field"><span class="ss-label">비 올 확률(%)</span>
-              <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="0" max="100" data-f="forecast.rain" placeholder="20"></label>
-            <label class="wc-field"><span class="ss-label">습도(%)</span>
-              <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="0" max="100" data-f="forecast.humid" placeholder="45"></label>
+          <div class="wc-fc__col">
+            <section class="wc-grp wc-grp--grow"><h2 class="wc-grp__h">오늘 날씨</h2>
+              <div class="wc-chips wc-chips--icon" data-wc-weather="forecast.weather" role="group" aria-label="오늘 날씨"></div></section>
+            <section class="wc-grp"><h2 class="wc-grp__h">내일 날씨</h2>
+              <div class="wc-grp__r wc-grp__r--3">
+                <label class="wc-field"><span class="ss-label">내일 날씨</span>
+                  <select class="ss-select ss-select--lg" data-f="forecast.tweather" data-wc-weather-select></select></label>
+                <label class="wc-field"><span class="ss-label">내일 최저(℃)</span>
+                  <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.ttmin"></label>
+                <label class="wc-field"><span class="ss-label">내일 최고(℃)</span>
+                  <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.ttmax"></label>
+              </div></section>
+            <label class="wc-field"><span class="ss-label">생활 정보 한마디</span>
+              <input class="ss-input ss-input--lg" data-f="forecast.tip" maxlength="40" placeholder="예: 아침에는 쌀쌀하니 겉옷을 챙기세요" autocomplete="off"></label>
           </div>
-          <fieldset class="wc-set"><legend class="ss-label">미세먼지</legend>
-            <div class="wc-chips" data-wc-choice="forecast.dust" data-list="좋음,보통,나쁨,매우 나쁨"></div></fieldset>
-          <fieldset class="wc-set"><legend class="ss-label">바람</legend>
-            <div class="wc-chips" data-wc-choice="forecast.wind" data-list="약함,보통,강함"></div></fieldset>
-          <div class="wc-grid3">
-            <label class="wc-field"><span class="ss-label">내일 날씨</span>
-              <select class="ss-select ss-select--lg" data-f="forecast.tweather" data-wc-weather-select></select></label>
-            <label class="wc-field"><span class="ss-label">내일 최저(℃)</span>
-              <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.ttmin"></label>
-            <label class="wc-field"><span class="ss-label">내일 최고(℃)</span>
-              <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.ttmax"></label>
-          </div>
-          <label class="wc-field"><span class="ss-label">생활 정보 한마디</span>
-            <input class="ss-input ss-input--lg" data-f="forecast.tip" maxlength="40" placeholder="예: 아침에는 쌀쌀하니 겉옷을 챙기세요" autocomplete="off"></label>
+        </div>
+        <div class="wc-fc__side">
+          <figure class="wc-preview">
+            <canvas class="wc-canvas" data-wc-preview="board" aria-label="날씨 정보 화면 미리 보기"></canvas>
+            <figcaption>미리 보기: 장면 2 날씨 정보</figcaption>
+          </figure>
           <fieldset class="wc-set"><legend class="ss-label">장면 2 배경</legend>
             <div class="wc-photo">
               <button type="button" class="wc-chip" data-wc-board-bg="auto">날씨에 따라</button>
@@ -162,10 +180,6 @@
             <span class="wc-note" data-wc-photo-name="board">태블릿에 저장한 사진을 날씨 안내 배경으로 쓸 수 있어요.</span>
           </fieldset>
         </div>
-        <figure class="wc-preview">
-          <canvas class="wc-canvas" data-wc-preview="board" aria-label="날씨 정보 화면 미리 보기"></canvas>
-          <figcaption>미리 보기: 장면 2 날씨 정보</figcaption>
-        </figure>
       </div>
       <div class="wc-foot">
         <button class="ss-btn wc-prev" type="button" data-go="setup">이전</button>
@@ -174,15 +188,9 @@
     </section>
 
     <!-- 3. 시민 인터뷰 -->
-    <section class="wc-view" data-view="interview" hidden>
+    <section class="wc-view wc-view--interview" data-view="interview" hidden>
       <h1 class="wc-title">시민 인터뷰</h1>
-      <p class="wc-lead">기자가 거리에서 시민에게 날씨를 물어보는 장면이에요. 넣을지 먼저 골라요.</p>
-      <div class="wc-seg" role="group" aria-label="시민 인터뷰 장면">
-        <button type="button" class="wc-chip" data-wc-iv="on">인터뷰 넣기</button>
-        <button type="button" class="wc-chip" data-wc-iv="off">인터뷰 빼기</button>
-      </div>
-      <div data-wc-iv-body>
-        <p class="wc-note">기자·시민 이름은 1번 방송 준비에서 적어요.</p>
+      <div>
         <div class="wc-split">
           <div class="wc-form">
             <fieldset class="wc-set"><legend class="ss-label">거리 배경</legend>
@@ -192,13 +200,16 @@
                 <input class="wc-file" type="file" accept="image/*" data-wc-photo="interview"></label>
               <span class="wc-note" data-wc-photo-name="interview">태블릿에 저장한 거리 사진을 배경으로 쓸 수 있어요.</span>
             </div>
+          </div>
+          <!-- 오른쪽: 미리 보기 + (내 사진일 때) 사진 위 날씨 효과 -->
+          <div class="wc-iv__side">
+            <figure class="wc-preview">
+              <canvas class="wc-canvas" data-wc-preview="interview" aria-label="거리 배경 미리 보기"></canvas>
+              <figcaption>미리 보기: 장면 3 시민 인터뷰</figcaption>
+            </figure>
             <fieldset class="wc-set" data-wc-effect-set hidden><legend class="ss-label">사진 위 날씨 효과</legend>
               <div class="wc-chips" data-wc-effect></div></fieldset>
           </div>
-          <figure class="wc-preview">
-            <canvas class="wc-canvas" data-wc-preview="interview" aria-label="거리 배경 미리 보기"></canvas>
-            <figcaption>미리 보기: 장면 3 시민 인터뷰</figcaption>
-          </figure>
         </div>
       </div>
       <div class="wc-foot">
@@ -278,8 +289,9 @@
             <button type="button" class="wc-chip" data-wc-size="lg">크게</button>
           </div></div>
         <div class="wc-row"><span class="wc-row__k">배경</span>
-          <div class="wc-mini">
-            <button type="button" class="wc-chip" data-wc-cut aria-pressed="true">배경 지우기</button>
+          <div class="wc-mini" role="group" aria-label="배경">
+            <button type="button" class="wc-chip" data-wc-usebg="on">배경 사용</button>
+            <button type="button" class="wc-chip" data-wc-usebg="off">배경 미사용</button>
           </div></div>
         <p class="wc-note wc-note--sm" data-wc-mic-note hidden>마이크가 꺼져 있어 소리 없이 찍혀요. 브라우저에서 마이크를 허용하면 소리도 함께 찍혀요.</p>
       </div>
@@ -316,19 +328,19 @@
               <button type="button" class="wc-chip" data-wc-q="high">높음 1080p</button>
             </div>
             <span class="wc-note wc-note--sm" data-wc-q-size></span></li>
-          <li><b>③ 합치기</b>
-            <button class="ss-btn ss-btn--main wc-big" type="button" data-wc-merge>영상 합치기</button></li>
-          <li><b>④ 저장하기</b>
-            <div class="wc-fin__row">
+          <!-- ③ 합치기 · ④ 저장하기: ② 화질 단추와 같은 크기로 위아래 -->
+          <li class="wc-fin__pair">
+            <div class="wc-fin__cell"><b>③ 합치기</b>
+              <button class="ss-btn ss-btn--main" type="button" data-wc-merge>영상 합치기</button></div>
+            <div class="wc-fin__cell"><b>④ 저장하기</b>
               <button class="ss-btn ss-btn--main" type="button" data-wc-download disabled>태블릿에 저장</button>
-              <button class="ss-btn" type="button" data-wc-share hidden disabled>공유하기</button>
-            </div>
+              <button class="ss-btn" type="button" data-wc-share hidden disabled>공유하기</button></div>
             <p class="wc-note wc-note--sm">갤러리(또는 내 파일 › 다운로드)에 저장돼요. 패들렛 ＋ → 업로드 → 이 영상을 골라요.</p></li>
         </ol>
-        <div class="wc-foot wc-fin__foot">
-          <button class="ss-btn wc-prev" type="button" data-go="shoot">이전</button>
-          <button class="ss-btn ss-btn--ghost" type="button" data-wc-new>새 방송 만들기</button>
-        </div>
+      </div>
+      <div class="wc-foot wc-fin__foot">
+        <button class="ss-btn wc-prev" type="button" data-go="shoot">이전</button>
+        <button class="ss-btn ss-btn--ghost" type="button" data-wc-new>새 방송 만들기</button>
       </div>
     </section>
   </main>

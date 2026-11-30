@@ -70,7 +70,8 @@ export function defaultState() {
     interview: { on: true, reporter: "", citizen: "", bg: "auto", effect: "none" },
     captions: { studio: "", board: "", interview: "" },
     // 장면 1은 데스크 가운데, 장면 2는 왼쪽 날씨 표 옆(오른쪽)
-    look: { studio: { pos: "center", size: "md" }, board: { pos: "right", size: "md" }, interview: { pos: "center", size: "md" } },
+    // 장면마다: 서 있는 곳·크기·배경 사용(bg: true = 꾸민 배경 + 배경 지운 사람, false = 카메라 화면이 뒷배경)
+    look: { studio: { pos: "center", size: "md", bg: true }, board: { pos: "right", size: "md", bg: true }, interview: { pos: "center", size: "md", bg: true } },
     v: 3,
     cutout: true,
     facing: "environment",   // 조별 촬영: 카메라 담당 학생이 뒤 카메라로 찍는다
@@ -106,12 +107,13 @@ export function cleanState(raw) {
       bg: pick(f.bg, ["auto", "photo"], "auto"),
     },
     interview: {
-      on: i.on !== false, reporter: str(i.reporter, MAX.name), citizen: str(i.citizen, MAX.name),
+      on: true, reporter: str(i.reporter, MAX.name), citizen: str(i.citizen, MAX.name),
       bg: pick(i.bg, ["auto", "photo", ...WIDS], "auto"), effect: pick(i.effect, ["none", ...WIDS], "none"),
     },
     captions: { studio: str(c.studio, MAX.caption), board: str(c.board, MAX.caption), interview: str(c.interview, MAX.caption) },
     look: Object.fromEntries(["studio", "board", "interview"].map((k) => [k, {
       pos: pick(l[k]?.pos, ["left", "center", "right"], d.look[k].pos), size: pick(l[k]?.size, ["sm", "md", "lg"], d.look[k].size),
+      bg: l[k]?.bg !== false,
     }])),
     cutout: r.cutout !== false,
     facing: pick(r.facing, ["environment", "user"], "environment"),
