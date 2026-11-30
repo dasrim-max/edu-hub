@@ -84,11 +84,21 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 .wc-preview { position: sticky; top: 12px; margin: 0; display: grid; gap: 8px; }
 .wc-preview figcaption { font-size: 20px; opacity: .8; text-align: center; }
 
-/* 2. 날씨 자료(시안 A): 왼쪽 입력 · 오른쪽 미리 보기, 태블릿 가로(1280×752) 한 화면에 다 들어가게 칸·단추를 촘촘히 */
+/* 2. 날씨 자료: 묶음 세 칸. 가운데 칸 높이는 왼쪽 칸에 맞추고(오늘 날씨 그림 단추가 늘어남), 태블릿 가로(1280×752) 한 화면 */
 .wc-view--forecast { gap: 10px; }
 .wc-view--forecast .wc-title { font-size: 26px; }
-.wc-fc { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px; }
-.wc-fc .wc-form { gap: 8px; }
+.wc-fc { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; }
+.wc-fc__cols { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 12px; align-items: stretch; }
+.wc-fc__col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.wc-grp { display: grid; gap: 6px; align-content: start; min-width: 0; margin: 0; padding: 6px 12px 10px;
+  border: 1px solid var(--as-bd); border-radius: var(--as-rad); background: var(--as-card); }
+.wc-grp__h { margin: 0; font: 700 17px var(--as-fh); color: var(--as-acc); }
+.wc-grp__r { display: grid; gap: 8px; align-items: end; }
+.wc-grp__r--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wc-grp__r--3 { grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)); }
+/* 오늘 날씨 묶음이 남는 높이를 채우고, 그림 단추 줄도 같이 늘어난다 */
+.wc-grp--grow { flex: 1 1 auto; grid-template-rows: auto 1fr; }
+.wc-grp--grow .wc-chips--icon { grid-auto-rows: 1fr; }
 .wc-fc .ss-label { font-size: 17px; }
 .wc-fc .wc-field { gap: 4px; }
 .wc .wc-fc .ss-input--lg, .wc .wc-fc .ss-select--lg { min-height: 42px; font-size: 18px; }
@@ -96,20 +106,15 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 .wc-fc .wc-set legend { margin-bottom: 4px; }
 .wc-fc .wc-chips { gap: 6px; }
 .wc-fc .wc-chip { min-height: 42px; padding: 0 12px; font-size: 18px; }
-.wc-fc .wc-chips--icon { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.wc-fc .wc-grp .wc-chips:not(.wc-chips--icon) { display: flex; }
+.wc-fc .wc-grp .wc-chips:not(.wc-chips--icon) .wc-chip { flex: 1 1 0; padding: 0 4px; font-size: 16px; white-space: nowrap; }
+.wc-fc .wc-chips--icon { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .wc-fc .wc-chip--icon { min-height: 0; padding: 4px 2px; gap: 2px; font-size: 15px; }
 .wc-fc .wc-chip__icon { width: 34px; height: 34px; }
-.wc-fc__g4, .wc-fc__g5 { display: grid; gap: 8px; align-items: end; }
-.wc-fc__g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.wc-fc__g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.wc-fc__pair { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
-.wc-fc__pair .wc-chips { display: flex; }
-.wc-fc__pair .wc-chip { flex: 1 1 0; padding: 0 6px; white-space: nowrap; }
 .wc-fc__side { position: sticky; top: 12px; display: grid; gap: 10px; align-content: start; min-width: 0; }
 .wc-fc__side .wc-preview { position: static; }
 .wc-fc .wc-preview figcaption { font-size: 16px; }
 .wc-fc .wc-note { font-size: 15px; }
-
 
 /* 3. 시민 인터뷰: 거리 배경 단추는 4칸씩(태블릿 한 화면을 빈 곳 없이 채우게) */
 .wc-view--interview { gap: 10px; }
@@ -278,8 +283,7 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 @media (max-width: 720px) {
   .wc-grid2, .wc-grid3 { grid-template-columns: minmax(0, 1fr); }
   .wc-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .wc-fc__g4, .wc-fc__g5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .wc-fc__pair { grid-template-columns: minmax(0, 1fr); }
+  .wc-fc__cols { grid-template-columns: minmax(0, 1fr); }
   .wc-fc__side, .wc-iv__side { grid-template-columns: minmax(0, 1fr); }
   .wc-fc .wc-chips--icon { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .wc-view--interview .wc-chips--street { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -119,43 +119,52 @@
     </section>
 
     <!-- 2. 날씨 자료 -->
-    <!-- 2. 날씨 자료(시안 A): 왼쪽 입력, 오른쪽 미리 보기 + 장면 2 배경. 태블릿 가로 한 화면에 다 들어가게 촘촘히 -->
+    <!-- 2. 날씨 자료: 묶음 세 칸 — 왼쪽 [지역·날짜][오늘 기온·비·바람], 가운데 [오늘 날씨 그림][내일 날씨] + 생활 정보, 오른쪽 미리 보기 + 장면 2 배경.
+         가운데 칸 높이는 왼쪽 칸에 맞춘다(오늘 날씨 그림 단추가 늘어남). 태블릿 가로 한 화면 -->
     <section class="wc-view wc-view--forecast" data-view="forecast" hidden>
       <h1 class="wc-title">날씨 자료</h1>
       <div class="wc-split wc-fc">
-        <div class="wc-form">
-          <div class="wc-fc__g4">
-            <label class="wc-field"><span class="ss-label">지역</span>
-              <input class="ss-input ss-input--lg" data-f="forecast.region" maxlength="12" placeholder="예: 서울" autocomplete="off"></label>
-            <label class="wc-field"><span class="ss-label">날짜</span>
-              <input class="ss-input ss-input--lg" type="date" data-f="forecast.date"></label>
-            <label class="wc-field"><span class="ss-label">최저 기온(℃)</span>
-              <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.tmin" placeholder="-2"></label>
-            <label class="wc-field"><span class="ss-label">최고 기온(℃)</span>
-              <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.tmax" placeholder="8"></label>
+        <div class="wc-form wc-fc__cols">
+          <div class="wc-fc__col">
+            <section class="wc-grp"><h2 class="wc-grp__h">지역 · 날짜</h2>
+              <div class="wc-grp__r wc-grp__r--2">
+                <label class="wc-field"><span class="ss-label">지역</span>
+                  <input class="ss-input ss-input--lg" data-f="forecast.region" maxlength="12" placeholder="예: 서울" autocomplete="off"></label>
+                <label class="wc-field"><span class="ss-label">날짜</span>
+                  <input class="ss-input ss-input--lg" type="date" data-f="forecast.date"></label>
+              </div></section>
+            <section class="wc-grp"><h2 class="wc-grp__h">오늘 기온 · 비 · 바람</h2>
+              <div class="wc-grp__r wc-grp__r--2">
+                <label class="wc-field"><span class="ss-label">최저 기온(℃)</span>
+                  <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.tmin" placeholder="-2"></label>
+                <label class="wc-field"><span class="ss-label">최고 기온(℃)</span>
+                  <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.tmax" placeholder="8"></label>
+                <label class="wc-field"><span class="ss-label">비 올 확률(%)</span>
+                  <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="0" max="100" data-f="forecast.rain" placeholder="20"></label>
+                <label class="wc-field"><span class="ss-label">습도(%)</span>
+                  <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="0" max="100" data-f="forecast.humid" placeholder="45"></label>
+              </div>
+              <fieldset class="wc-set"><legend class="ss-label">미세먼지</legend>
+                <div class="wc-chips" data-wc-choice="forecast.dust" data-list="좋음,보통,나쁨,매우 나쁨"></div></fieldset>
+              <fieldset class="wc-set"><legend class="ss-label">바람</legend>
+                <div class="wc-chips" data-wc-choice="forecast.wind" data-list="약함,보통,강함"></div></fieldset>
+            </section>
           </div>
-          <fieldset class="wc-set"><legend class="ss-label">오늘 날씨</legend>
-            <div class="wc-chips wc-chips--icon" data-wc-weather="forecast.weather"></div></fieldset>
-          <div class="wc-fc__g5">
-            <label class="wc-field"><span class="ss-label">비 올 확률(%)</span>
-              <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="0" max="100" data-f="forecast.rain" placeholder="20"></label>
-            <label class="wc-field"><span class="ss-label">습도(%)</span>
-              <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="0" max="100" data-f="forecast.humid" placeholder="45"></label>
-            <label class="wc-field"><span class="ss-label">내일 날씨</span>
-              <select class="ss-select ss-select--lg" data-f="forecast.tweather" data-wc-weather-select></select></label>
-            <label class="wc-field"><span class="ss-label">내일 최저(℃)</span>
-              <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.ttmin"></label>
-            <label class="wc-field"><span class="ss-label">내일 최고(℃)</span>
-              <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.ttmax"></label>
+          <div class="wc-fc__col">
+            <section class="wc-grp wc-grp--grow"><h2 class="wc-grp__h">오늘 날씨</h2>
+              <div class="wc-chips wc-chips--icon" data-wc-weather="forecast.weather" role="group" aria-label="오늘 날씨"></div></section>
+            <section class="wc-grp"><h2 class="wc-grp__h">내일 날씨</h2>
+              <div class="wc-grp__r wc-grp__r--3">
+                <label class="wc-field"><span class="ss-label">내일 날씨</span>
+                  <select class="ss-select ss-select--lg" data-f="forecast.tweather" data-wc-weather-select></select></label>
+                <label class="wc-field"><span class="ss-label">내일 최저(℃)</span>
+                  <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.ttmin"></label>
+                <label class="wc-field"><span class="ss-label">내일 최고(℃)</span>
+                  <input class="ss-input ss-input--lg" type="number" inputmode="numeric" min="-40" max="50" data-f="forecast.ttmax"></label>
+              </div></section>
+            <label class="wc-field"><span class="ss-label">생활 정보 한마디</span>
+              <input class="ss-input ss-input--lg" data-f="forecast.tip" maxlength="40" placeholder="예: 아침에는 쌀쌀하니 겉옷을 챙기세요" autocomplete="off"></label>
           </div>
-          <div class="wc-fc__pair">
-            <fieldset class="wc-set"><legend class="ss-label">미세먼지</legend>
-              <div class="wc-chips" data-wc-choice="forecast.dust" data-list="좋음,보통,나쁨,매우 나쁨"></div></fieldset>
-            <fieldset class="wc-set"><legend class="ss-label">바람</legend>
-              <div class="wc-chips" data-wc-choice="forecast.wind" data-list="약함,보통,강함"></div></fieldset>
-          </div>
-          <label class="wc-field"><span class="ss-label">생활 정보 한마디</span>
-            <input class="ss-input ss-input--lg" data-f="forecast.tip" maxlength="40" placeholder="예: 아침에는 쌀쌀하니 겉옷을 챙기세요" autocomplete="off"></label>
         </div>
         <div class="wc-fc__side">
           <figure class="wc-preview">
