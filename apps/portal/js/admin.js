@@ -15,7 +15,7 @@ const COLORS = ["노랑", "민트", "분홍", "하늘", "보라", "주황", "연
 
 /* ───── 앱 등록: 왼쪽 앱 목록 + 오른쪽 고르기한 앱 고치기 ─────
    고친 내용은 앱마다 기억해 두었다가(목록에 "바뀜") 저장을 누르면 한꺼번에 저장한다.
-   첫 화면 사진: PC에서 고르기 · 끌어 놓기 · 캡처 후 Ctrl+V → 세로 3:4(600×800)로 맞춰 두었다가 저장할 때 app-shots 보관함에 올린다. */
+   첫 화면 사진: PC에서 고르기 · 끌어 놓기 · 캡처 후 Ctrl+V → 세로 3:4(600×800) 칸 가운데에 사진 전체가 보이게(자르지 않고) 맞춰 두었다가 저장할 때 app-shots 보관함에 올린다. */
 const BUCKET = "app-shots";
 const SHOT_W = 600, SHOT_H = 800, SHOT_MAX = 1024 * 1024;
 const listEl = $("[data-apps]"), editor = $("[data-editor]"), drop = $("[data-shot-drop]"), saveBtn = $("[data-save-apps]");
@@ -143,12 +143,22 @@ $("[data-add-row]").addEventListener("click", () => {
 /* 첫 화면 사진 넣기 */
 function dropBlob() { if (cur?.local) URL.revokeObjectURL(cur.local); if (cur) { cur.blob = null; cur.local = null; } }
 const canvasBlob = (c, type, q) => new Promise((ok) => c.toBlob(ok, type, q));
+/** 사진 전체의 평균 색(맞추고 남는 자리를 채울 색) */
+function avgColor(bmp) {
+  const t = document.createElement("canvas"); t.width = t.height = 1;
+  const g = t.getContext("2d"); g.drawImage(bmp, 0, 0, 1, 1);
+  const [r, gr, b] = g.getImageData(0, 0, 1, 1).data;
+  return `rgb(${r}, ${gr}, ${b})`;
+}
 async function toShotBlob(file) {
   const bmp = await createImageBitmap(file);
   const c = document.createElement("canvas"); c.width = SHOT_W; c.height = SHOT_H;
-  const s = Math.max(SHOT_W / bmp.width, SHOT_H / bmp.height), w = bmp.width * s, hh = bmp.height * s;
-  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, SHOT_W, SHOT_H);
-  g.drawImage(bmp, (SHOT_W - w) / 2, 0, w, hh);   // 가운데 맞추고 위쪽부터(앱 카드도 위쪽을 보여 줌)
+  // 칸에 맞춤: 사진 전체가 보이게 줄이거나 늘려 가운데에 둔다(자르지 않음). 남는 자리는 사진의 평균 색으로 채운다
+  const s = Math.min(SHOT_W / bmp.width, SHOT_H / bmp.height), w = bmp.width * s, hh = bmp.height * s;
+  const g = c.getContext("2d");
+  let bg = "#fff"; try { bg = avgColor(bmp); } catch { /* 색을 못 읽으면 흰색 */ }
+  g.fillStyle = bg; g.fillRect(0, 0, SHOT_W, SHOT_H);
+  g.drawImage(bmp, (SHOT_W - w) / 2, (SHOT_H - hh) / 2, w, hh);
   bmp.close?.();
   for (const q of [0.85, 0.7, 0.55]) {
     let b = await canvasBlob(c, "image/webp", q);

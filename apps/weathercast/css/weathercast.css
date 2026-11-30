@@ -101,7 +101,8 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 .wc-hidden-media { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; z-index: -1; }
 
 /* 촬영 */
-.wc-view--shoot { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "scenes scenes" "stage rec" "stage side" "hint side" "foot foot"; grid-template-rows: auto auto 1fr auto auto; column-gap: 16px; row-gap: 10px; }
+/* 넓은 화면: 왼쪽 = 촬영 화면 · 그 아래 녹화 단추·마이크·안내, 오른쪽 = 설정(이름 + 단추 한 줄씩). 한 화면에 다 들어가게 */
+.wc-view--shoot { grid-template-columns: minmax(0, 1fr) clamp(340px, 30vw, 440px); grid-template-areas: "scenes scenes" "stage side" "rec side" "hint side" "foot foot"; grid-template-rows: auto auto auto 1fr auto; column-gap: 24px; row-gap: 10px; }
 .wc-view--shoot[hidden] { display: none; }
 /* 장면 단추: "장면 1 스튜디오 · 상태" 한 줄 */
 .wc-scenes { grid-area: scenes; display: flex; gap: 8px; overflow-x: auto; }
@@ -117,7 +118,7 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 .wc-stage .wc-stage__warn { position: absolute; left: 12px; right: 12px; top: 12px; margin: 0; background: var(--as-card); color: var(--as-ink); box-shadow: var(--as-sh); }
 .wc-stage__warn[hidden] { display: none; }
 /* 촬영 화면은 화면 높이에 맞춰(위쪽 메뉴·장면 단추를 뺀 높이) 스크롤 없이 다 보이게 */
-.wc-stage { grid-area: stage; position: relative; justify-self: center; width: 100%; max-width: calc((100dvh - 225px) * 16 / 9); }
+.wc-stage { grid-area: stage; position: relative; justify-self: center; width: 100%; max-width: calc((100dvh - 395px) * 16 / 9); }   /* 위쪽 메뉴·장면 단추·녹화 단추·마이크·안내·이전/다음을 뺀 높이 */
 .wc-stage__top { position: absolute; right: 12px; bottom: 12px; justify-content: flex-end; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
 .wc-stage__msg { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px;
   background: var(--as-card); border-radius: var(--as-rad); text-align: center; }
@@ -126,23 +127,26 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
   border-radius: 50%; background: var(--as-acc); color: var(--as-on-acc); font: 900 110px/1 var(--as-fh); box-shadow: var(--as-sh); pointer-events: none; }
 .wc-count[hidden] { display: none; }
 .wc-hint { grid-area: hint; }
-/* 녹화 설정: 한 줄에 이름 + 작은 단추 */
-.wc-controls { grid-area: side; display: grid; gap: 6px; align-content: start; }
-.wc-row { display: grid; grid-template-columns: 66px minmax(0, 1fr); align-items: center; gap: 8px; }
+/* 녹화 설정: 뉴스 자막(이름 위, 입력 칸 아래) + 이름 왼쪽·단추 오른쪽 한 줄씩. 단추 높이는 화면 높이에 맞춰(40~56px) */
+.wc-controls { grid-area: side; display: grid; gap: 8px; align-content: start; --wc-set-h: clamp(40px, 5.4dvh, 56px); }
+.wc-row { display: grid; grid-template-columns: 86px minmax(0, 1fr); align-items: center; gap: 8px; }
 .wc-row[hidden] { display: none; }
-.wc-row__k { font: 700 16px var(--as-fh); }
-.wc .wc-row__input { width: 100%; min-height: 40px; font-size: 16px; padding: 0 12px; }
-.wc-mini { display: flex; gap: 4px; }
-.wc-mini .wc-chip { flex: 1 1 0; min-height: 40px; padding: 0 8px; font-size: 16px; white-space: nowrap; }
+.wc-row--stack { grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 4px; }
+.wc-row__k { font: 700 18px var(--as-fh); }
+.wc-row--stack .wc-row__k { font-size: 20px; }
+.wc .wc-row__input { width: 100%; min-height: var(--wc-set-h); font-size: 18px; padding: 0 14px; }
+.wc-mini { display: flex; gap: 6px; }
+.wc-mini .wc-chip { flex: 1 1 0; min-height: var(--wc-set-h); padding: 0 8px; font-size: 18px; white-space: nowrap; }
 .wc .wc-note--sm { font-size: 15px; }
-.wc-recrow { grid-area: rec; display: flex; flex-wrap: wrap; gap: 8px; align-self: start; }
-.wc-recrow > * { flex: 1 1 140px; }
-.wc-recrow > .wc-rec { flex: 2 1 200px; }
+/* 녹화 단추: 촬영 화면 바로 아래 가운데. 찍은 뒤에는 옆에 '찍은 장면 보기'·'장면 저장' */
+.wc-recrow { grid-area: rec; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; align-self: start; }
+.wc-recrow > * { flex: 0 1 auto; }
+.wc-recrow > .wc-rec { flex: 0 1 240px; }
 /* 마이크 소리 막대 */
 .wc-recrow > .wc-mic { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; }
 .wc-mic__k { font: 700 15px var(--as-fh); white-space: nowrap; }
 .wc-mic__bar { flex: 1; width: 100%; height: 14px; }
-.wc .wc-rec { min-height: 56px; font-size: 24px; width: 100%; }
+.wc .wc-rec { min-height: 56px; font-size: 24px; width: 100%; padding: 0 28px; }
 .wc .wc-recrow .ss-btn:not(.wc-rec) { min-height: 56px; font-size: 18px; }
 .wc-rec.is-rec { animation: wc-pulse 1.2s ease-in-out infinite; }
 @keyframes wc-pulse { 50% { filter: brightness(.85); } }
@@ -196,6 +200,7 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
   .wc-split { grid-template-columns: minmax(0, 1fr); }
   .wc-preview { position: static; order: -1; }
   .wc-view--shoot { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scenes" "stage" "rec" "hint" "side" "foot"; grid-template-rows: none; }
+  .wc-controls { --wc-set-h: 42px; gap: 6px; }
   .wc-view--finish { grid-template-columns: minmax(0, 1fr); }
 }
 /* 휴대폰 */

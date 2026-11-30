@@ -223,7 +223,7 @@
           <button class="ss-btn ss-btn--main" type="button" data-wc-cam-retry>카메라 다시 켜기</button>
         </div>
       </div>
-      <!-- 녹화 단추는 촬영 화면 바로 아래(휴대폰), 넓은 화면은 오른쪽 칸 맨 위 -->
+      <!-- 녹화 단추는 촬영 화면 바로 아래 가운데(휴대폰 가로는 오른쪽) -->
       <div class="wc-recrow">
         <button type="button" class="ss-btn ss-btn--danger wc-rec" data-wc-record>녹화 시작</button>
         <button type="button" class="ss-btn" data-wc-play hidden>찍은 장면 보기</button>
@@ -233,9 +233,9 @@
           <meter class="wc-mic__bar" min="0" max="1" low="0.08" high="0.85" optimum="0.4" value="0" data-wc-mic-level></meter></label>
       </div>
       <p class="wc-hint" data-wc-scene-hint></p>
-      <!-- 녹화 설정: 이름 + 작은 단추를 한 줄씩(촬영 화면 높이 안에 다 들어가게) -->
+      <!-- 녹화 설정: 뉴스 자막(이름 위) + 이름 왼쪽·단추 오른쪽 한 줄씩(촬영 화면 높이 안에 다 들어가게) -->
       <div class="wc-controls">
-        <label class="wc-row"><span class="wc-row__k">자막</span>
+        <label class="wc-row wc-row--stack"><span class="wc-row__k">뉴스 자막</span>
           <input class="ss-input wc-row__input" data-wc-caption maxlength="40" placeholder="뉴스 자막 (없어도 돼요)" autocomplete="off"></label>
         <div class="wc-row"><span class="wc-row__k">자막 방식</span>
           <div class="wc-mini" role="group" aria-label="자막 방식">
