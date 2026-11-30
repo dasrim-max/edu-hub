@@ -184,13 +184,6 @@ export async function startApp(ctx = {}) {
   }));
   $("[data-wc-board-bg]").addEventListener("click", () => { st.forecast.bg = "auto"; paintChoices(); save(); });
 
-  // 인터뷰 넣기/빼기
-  $$("[data-wc-iv]").forEach((b) => b.addEventListener("click", () => {
-    st.interview.on = b.dataset.wcIv === "on";
-    if (!st.interview.on && scene === "interview") scene = "studio";
-    paintChoices(); save();
-  }));
-
   function paintChoices() {
     const press = (box, v) => $$("[data-v]", box).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(v))));
     press(weatherBox, st.forecast.weather);
@@ -201,8 +194,6 @@ export async function startApp(ctx = {}) {
     press(effBox, st.interview.effect);
     if (autoThumb && autoFor !== st.forecast.weather) { autoFor = st.forecast.weather; paintStreetThumb(autoThumb, autoFor); }
     tsel.value = st.forecast.tweather;
-    $$("[data-wc-iv]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.wcIv === "on") === st.interview.on)));
-    $("[data-wc-iv-body]").hidden = !st.interview.on;
     const using = { studio: st.setup.bg === "photo" && !!photos.studio, board: st.forecast.bg === "photo" && !!photos.board, interview: st.interview.bg === "photo" && !!photos.interview };
     $("[data-wc-effect-set]").hidden = !using.interview;
     const NOTE = {

@@ -107,7 +107,7 @@ export function cleanState(raw) {
       bg: pick(f.bg, ["auto", "photo"], "auto"),
     },
     interview: {
-      on: i.on !== false, reporter: str(i.reporter, MAX.name), citizen: str(i.citizen, MAX.name),
+      on: true, reporter: str(i.reporter, MAX.name), citizen: str(i.citizen, MAX.name),
       bg: pick(i.bg, ["auto", "photo", ...WIDS], "auto"), effect: pick(i.effect, ["none", ...WIDS], "none"),
     },
     captions: { studio: str(c.studio, MAX.caption), board: str(c.board, MAX.caption), interview: str(c.interview, MAX.caption) },

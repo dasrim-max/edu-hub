@@ -51,7 +51,7 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 .wc-title { font: 900 32px/1.2 var(--as-fh); margin: 0; }
 .wc-title:focus { outline: none; }
 .wc-sub { font: 700 24px var(--as-fh); margin: 6px 0 0; }
-.wc-lead, .wc-hint { margin: 0; font-size: 20px; opacity: .85; }
+.wc-hint { margin: 0; font-size: 20px; opacity: .85; }
 .wc-note { margin: 0; font-size: 20px; opacity: .85; }
 .wc-resume { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 
@@ -73,14 +73,13 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 .wc-preview figcaption { font-size: 20px; opacity: .8; text-align: center; }
 
 /* 고르기 단추 */
-.wc-chips, .wc-seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.wc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .wc-chip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 18px;
   border: var(--as-bw) solid var(--as-bd); border-radius: 980px; background: var(--as-card); color: var(--as-ink);
   font: 700 20px var(--as-fh); cursor: pointer; transition: transform .15s; }
 .wc-chip[aria-pressed="true"] { background: var(--as-acc); color: var(--as-on-acc); border-color: var(--as-acc); }
 .wc-chip:active { transform: scale(.97); }
 .wc-chip:disabled { opacity: .5; cursor: not-allowed; }
-.wc-seg .wc-chip { min-width: 160px; }
 .wc-chips--icon { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
 .wc-chip--icon { flex-direction: column; gap: 4px; min-height: 104px; padding: 8px; border-radius: var(--as-rad); }
 .wc-chip__icon { width: 56px; height: 56px; }
