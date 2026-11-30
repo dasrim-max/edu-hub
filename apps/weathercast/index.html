@@ -235,51 +235,51 @@
       <p class="wc-hint" data-wc-scene-hint></p>
       <!-- 녹화 설정: 이름 + 작은 단추를 한 줄씩(촬영 화면 높이 안에 다 들어가게) -->
       <div class="wc-controls">
-        <label class="ss-setrow"><span class="ss-setrow__k">자막</span>
-          <input class="ss-input ss-setrow__input" data-wc-caption maxlength="40" placeholder="뉴스 자막 (없어도 돼요)" autocomplete="off"></label>
-        <div class="ss-setrow"><span class="ss-setrow__k">자막 방식</span>
-          <div class="ss-setrow__opts" role="group" aria-label="자막 방식">
-            <button type="button" class="ss-setrow__opt" data-wc-capmode="stop">멈추기</button>
-            <button type="button" class="ss-setrow__opt" data-wc-capmode="flow">흐르기</button>
+        <label class="wc-row"><span class="wc-row__k">자막</span>
+          <input class="ss-input wc-row__input" data-wc-caption maxlength="40" placeholder="뉴스 자막 (없어도 돼요)" autocomplete="off"></label>
+        <div class="wc-row"><span class="wc-row__k">자막 방식</span>
+          <div class="wc-mini" role="group" aria-label="자막 방식">
+            <button type="button" class="wc-chip" data-wc-capmode="stop">멈추기</button>
+            <button type="button" class="wc-chip" data-wc-capmode="flow">흐르기</button>
           </div></div>
-        <div class="ss-setrow"><span class="ss-setrow__k">자막 이름</span>
-          <div class="ss-setrow__opts" role="group" aria-label="자막 왼쪽 칸">
-            <button type="button" class="ss-setrow__opt" data-wc-captag="life">생활정보</button>
-            <button type="button" class="ss-setrow__opt" data-wc-captag="urgent">긴급뉴스</button>
+        <div class="wc-row"><span class="wc-row__k">자막 이름</span>
+          <div class="wc-mini" role="group" aria-label="자막 왼쪽 칸">
+            <button type="button" class="wc-chip" data-wc-captag="life">생활정보</button>
+            <button type="button" class="wc-chip" data-wc-captag="urgent">긴급뉴스</button>
           </div></div>
-        <div class="ss-setrow"><span class="ss-setrow__k">자막 위치</span>
-          <div class="ss-setrow__opts" role="group" aria-label="자막 위치">
-            <button type="button" class="ss-setrow__opt" data-wc-cappos="top">위</button>
-            <button type="button" class="ss-setrow__opt" data-wc-cappos="middle">가운데</button>
-            <button type="button" class="ss-setrow__opt" data-wc-cappos="bottom">아래</button>
+        <div class="wc-row"><span class="wc-row__k">자막 위치</span>
+          <div class="wc-mini" role="group" aria-label="자막 위치">
+            <button type="button" class="wc-chip" data-wc-cappos="top">위</button>
+            <button type="button" class="wc-chip" data-wc-cappos="middle">가운데</button>
+            <button type="button" class="wc-chip" data-wc-cappos="bottom">아래</button>
           </div></div>
-        <div class="ss-setrow"><span class="ss-setrow__k">화질</span>
-          <div class="ss-setrow__opts" role="group" aria-label="화질">
-            <button type="button" class="ss-setrow__opt" data-wc-quality="low">낮음</button>
-            <button type="button" class="ss-setrow__opt" data-wc-quality="mid">중간</button>
-            <button type="button" class="ss-setrow__opt" data-wc-quality="high">높음</button>
+        <div class="wc-row"><span class="wc-row__k">화질</span>
+          <div class="wc-mini" role="group" aria-label="화질">
+            <button type="button" class="wc-chip" data-wc-quality="low">낮음</button>
+            <button type="button" class="wc-chip" data-wc-quality="mid">중간</button>
+            <button type="button" class="wc-chip" data-wc-quality="high">높음</button>
           </div></div>
         <p class="wc-note wc-note--sm" data-wc-quality-note hidden>높음은 성능 좋은 기기에서 써요. 끊기면 중간·낮음으로.</p>
-        <div class="ss-setrow" data-wc-facing-set><span class="ss-setrow__k">카메라</span>
-          <div class="ss-setrow__opts" role="group" aria-label="카메라">
-            <button type="button" class="ss-setrow__opt" data-wc-facing="environment">뒤</button>
-            <button type="button" class="ss-setrow__opt" data-wc-facing="user">앞(셀카)</button>
+        <div class="wc-row" data-wc-facing-set><span class="wc-row__k">카메라</span>
+          <div class="wc-mini" role="group" aria-label="카메라">
+            <button type="button" class="wc-chip" data-wc-facing="environment">뒤</button>
+            <button type="button" class="wc-chip" data-wc-facing="user">앞(셀카)</button>
           </div></div>
-        <div class="ss-setrow"><span class="ss-setrow__k">위치</span>
-          <div class="ss-setrow__opts" role="group" aria-label="서 있는 곳">
-            <button type="button" class="ss-setrow__opt" data-wc-pos="left">왼쪽</button>
-            <button type="button" class="ss-setrow__opt" data-wc-pos="center">가운데</button>
-            <button type="button" class="ss-setrow__opt" data-wc-pos="right">오른쪽</button>
+        <div class="wc-row"><span class="wc-row__k">위치</span>
+          <div class="wc-mini" role="group" aria-label="서 있는 곳">
+            <button type="button" class="wc-chip" data-wc-pos="left">왼쪽</button>
+            <button type="button" class="wc-chip" data-wc-pos="center">가운데</button>
+            <button type="button" class="wc-chip" data-wc-pos="right">오른쪽</button>
           </div></div>
-        <div class="ss-setrow"><span class="ss-setrow__k">크기</span>
-          <div class="ss-setrow__opts" role="group" aria-label="크기">
-            <button type="button" class="ss-setrow__opt" data-wc-size="sm">작게</button>
-            <button type="button" class="ss-setrow__opt" data-wc-size="md">보통</button>
-            <button type="button" class="ss-setrow__opt" data-wc-size="lg">크게</button>
+        <div class="wc-row"><span class="wc-row__k">크기</span>
+          <div class="wc-mini" role="group" aria-label="크기">
+            <button type="button" class="wc-chip" data-wc-size="sm">작게</button>
+            <button type="button" class="wc-chip" data-wc-size="md">보통</button>
+            <button type="button" class="wc-chip" data-wc-size="lg">크게</button>
           </div></div>
-        <div class="ss-setrow"><span class="ss-setrow__k">배경</span>
-          <div class="ss-setrow__opts">
-            <button type="button" class="ss-setrow__opt" data-wc-cut aria-pressed="true">배경 지우기</button>
+        <div class="wc-row"><span class="wc-row__k">배경</span>
+          <div class="wc-mini">
+            <button type="button" class="wc-chip" data-wc-cut aria-pressed="true">배경 지우기</button>
           </div></div>
         <p class="wc-note wc-note--sm" data-wc-mic-note hidden>마이크가 꺼져 있어 소리 없이 찍혀요. 브라우저에서 마이크를 허용하면 소리도 함께 찍혀요.</p>
       </div>
@@ -310,10 +310,10 @@
             <div class="wc-cliprows" data-wc-cliplist></div>
             <p class="wc-note wc-note--sm" data-wc-noclip hidden>아직 장면이 없어요. 촬영에서 찍거나, '불러오기'로 저장해 둔 장면 영상을 넣어요.</p></li>
           <li><b>② 완성 영상 화질</b>
-            <div class="ss-setrow__opts" role="group" aria-label="완성 영상 화질">
-              <button type="button" class="ss-setrow__opt" data-wc-q="low">낮음 360p</button>
-              <button type="button" class="ss-setrow__opt" data-wc-q="mid">중간 720p</button>
-              <button type="button" class="ss-setrow__opt" data-wc-q="high">높음 1080p</button>
+            <div class="wc-mini" role="group" aria-label="완성 영상 화질">
+              <button type="button" class="wc-chip" data-wc-q="low">낮음 360p</button>
+              <button type="button" class="wc-chip" data-wc-q="mid">중간 720p</button>
+              <button type="button" class="wc-chip" data-wc-q="high">높음 1080p</button>
             </div>
             <span class="wc-note wc-note--sm" data-wc-q-size></span></li>
           <li><b>③ 합치기</b>
