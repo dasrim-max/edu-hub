@@ -72,6 +72,34 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 .wc-preview { position: sticky; top: 12px; margin: 0; display: grid; gap: 8px; }
 .wc-preview figcaption { font-size: 20px; opacity: .8; text-align: center; }
 
+/* 2. 날씨 자료(시안 A): 왼쪽 입력 · 오른쪽 미리 보기, 태블릿 가로(1280×752) 한 화면에 다 들어가게 칸·단추를 촘촘히 */
+.wc-view--forecast { gap: 10px; }
+.wc-view--forecast .wc-title { font-size: 26px; }
+.wc-fc { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px; }
+.wc-fc .wc-form { gap: 8px; }
+.wc-fc .ss-label { font-size: 17px; }
+.wc-fc .wc-field { gap: 4px; }
+.wc .wc-fc .ss-input--lg, .wc .wc-fc .ss-select--lg { min-height: 42px; font-size: 18px; }
+.wc-fc .wc-set { gap: 4px; }
+.wc-fc .wc-set legend { margin-bottom: 4px; }
+.wc-fc .wc-chips { gap: 6px; }
+.wc-fc .wc-chip { min-height: 42px; padding: 0 12px; font-size: 18px; }
+.wc-fc .wc-chips--icon { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.wc-fc .wc-chip--icon { min-height: 0; padding: 4px 2px; gap: 2px; font-size: 15px; }
+.wc-fc .wc-chip__icon { width: 34px; height: 34px; }
+.wc-fc__g4, .wc-fc__g5 { display: grid; gap: 8px; align-items: end; }
+.wc-fc__g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.wc-fc__g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.wc-fc__pair { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+.wc-fc__pair .wc-chips { display: flex; }
+.wc-fc__pair .wc-chip { flex: 1 1 0; padding: 0 6px; white-space: nowrap; }
+.wc-fc__side { position: sticky; top: 12px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.wc-fc__side .wc-preview { position: static; }
+.wc-fc .wc-preview figcaption { font-size: 16px; }
+.wc-fc .wc-note { font-size: 15px; }
+.wc-view--forecast .wc-foot { margin-top: 0; padding-top: 8px; }
+.wc .wc-view--forecast .wc-foot .ss-btn { min-height: 48px; }
+
 /* 고르기 단추 */
 .wc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .wc-chip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 18px;
@@ -208,6 +236,8 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
   .wc-step { flex: 1 1 0; }
   .wc-split { grid-template-columns: minmax(0, 1fr); }
   .wc-preview { position: static; order: -1; }
+  /* 태블릿 세로: 미리 보기(왼쪽) + 장면 2 배경(오른쪽)을 위에 한 줄로, 입력은 그 아래 */
+  .wc-fc__side { position: static; order: -1; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; gap: 14px; }
   .wc-view--shoot { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scenes" "stage" "rec" "hint" "side" "foot"; grid-template-rows: none; }
   .wc-controls { --wc-set-h: 42px; gap: 6px; }
   .wc-view--finish { grid-template-columns: minmax(0, 1fr); }
@@ -216,6 +246,10 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 @media (max-width: 720px) {
   .wc-grid2, .wc-grid3 { grid-template-columns: minmax(0, 1fr); }
   .wc-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wc-fc__g4, .wc-fc__g5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wc-fc__pair { grid-template-columns: minmax(0, 1fr); }
+  .wc-fc__side { grid-template-columns: minmax(0, 1fr); }
+  .wc-fc .wc-chips--icon { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .wc-step { padding: 0 8px; gap: 6px; }
   .wc-step span { display: none; }
   .wc-step[aria-current] span { display: inline; }
