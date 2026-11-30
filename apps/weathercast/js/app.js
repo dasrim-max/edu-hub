@@ -59,7 +59,7 @@ export async function startApp(ctx = {}) {
   }
   // 배경 지우기는 앱을 열 때마다 켜진 채로 시작한다. 바로 전에 배경 지우기 중 브라우저가 멈췄을 때만 이번 한 번 꺼 둔다
   st.cutout = true;
-  if (left.cutout) { st.cutout = false; crash.push("지난번에 배경 지우기 중 브라우저가 멈췄어요. 이번에는 배경 지우기를 꺼 두었어요. 촬영 화면에서 다시 켤 수 있어요."); }
+  if (left.cutout) { st.cutout = false; crash.push("지난번에 배경 지우기 중 브라우저가 멈췄어요. 이번에는 배경 지우기를 꺼 두었어요. 촬영 화면에서 '배경 사용'을 누르면 다시 켜져요."); }
   if (left.camera && !left.cutout) crash.push("지난번에 카메라를 켜다가 브라우저가 멈췄어요. 카메라를 쓰는 다른 프로그램을 닫고 다시 해 주세요.");
   if (left.shoot && !left.cutout && !left.camera && !left.rec) crash.push("지난번에 촬영 화면에서 브라우저가 멈췄어요.");
   if (avoid().cutout) clearAvoidCutout();   // 예전 판에서 계속 꺼 두라고 남긴 기록은 지운다
@@ -322,11 +322,18 @@ export async function startApp(ctx = {}) {
   navigator.permissions?.query?.({ name: "camera" }).then((p) => {
     p.onchange = () => { if (p.state === "granted" && view === "shoot" && !camera.stream) openCamera(); };
   }).catch(() => {});
-  $("[data-wc-cut]").addEventListener("click", () => {
-    if (cutout.state === "error") { cutout.state = "off"; st.cutout = true; startCutout(); }
-    else { st.cutout = !st.cutout; if (st.cutout && cutout.state === "off") startCutout(); }
+  // 배경 사용(꾸민 배경 + 배경 지운 사람) / 배경 미사용(카메라 화면이 뒷배경). 배경 지우기는 늘 켜 두고, 배경 사용일 때만 돌린다.
+  // 배경 지우기를 불러오지 못했으면 '배경 사용'을 다시 누를 때 다시 시도한다
+  $$("[data-wc-usebg]").forEach((b) => b.addEventListener("click", () => {
+    const on = b.dataset.wcUsebg === "on";
+    st.look[scene].bg = on;
+    if (on) {
+      if (cutout.state === "error") cutout.state = "off";
+      st.cutout = true;   // 지난번에 멈춰서 꺼 두었어도 '배경 사용'을 누르면 다시 켠다
+      if (cutout.state === "off") startCutout();
+    }
     save(); paintShoot();
-  });
+  }));
   $$("[data-wc-pos]").forEach((b) => b.addEventListener("click", () => { st.look[scene].pos = b.dataset.wcPos; save(); paintShoot(); }));
   $$("[data-wc-size]").forEach((b) => b.addEventListener("click", () => { st.look[scene].size = b.dataset.wcSize; save(); paintShoot(); }));
   $$("[data-wc-cappos]").forEach((b) => b.addEventListener("click", () => { st.captionPos = b.dataset.wcCappos; save(); paintShoot(); }));
@@ -363,11 +370,12 @@ export async function startApp(ctx = {}) {
     $$("[data-wc-cappos]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcCappos === st.captionPos)));
     $$("[data-wc-capmode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcCapmode === st.captionMode)));
     $$("[data-wc-captag]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wcCaptag === st.captionTag)));
-    $("[data-wc-cut]").setAttribute("aria-pressed", String(st.cutout && cutout.state !== "error"));
+    const useBg = st.look[scene].bg !== false;
+    $$("[data-wc-usebg]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.wcUsebg === "on") === useBg)));
     const badge = $("[data-wc-cut-state]");
-    const cs = st.cutout ? cutout.state : "off";
+    const cs = st.cutout && useBg ? cutout.state : "off";
     badge.hidden = !(cs === "loading" || cs === "error");
-    badge.textContent = cs === "loading" ? "배경 지우기 준비 중…" : "배경 지우기를 불러오지 못했어요 · '배경 지우기'를 눌러 다시 시도";
+    badge.textContent = cs === "loading" ? "배경 지우기 준비 중…" : "배경 지우기를 불러오지 못했어요 · '배경 사용'을 다시 누르면 다시 시도";
     badge.className = cs === "error" ? "ss-badge ss-badge--off" : "ss-badge";
     const rec = $("[data-wc-record]");
     const ok = canRecord() && camera.ready;
