@@ -82,11 +82,14 @@
 
     <!-- 1. 방송 준비 -->
     <section class="wc-view" data-view="setup" hidden>
-      <div class="ss-alert wc-resume" data-wc-resume hidden>
-        <p>이어서 만들던 방송이 있어요. 처음부터 다시 하려면 "새 방송 만들기"를 눌러요.</p>
-        <button class="ss-btn ss-btn--ghost" type="button" data-wc-new>새 방송 만들기</button>
+      <!-- 제목 줄 오른쪽에 '이어서 만들던 방송' 안내(따로 줄을 차지하지 않게) -->
+      <div class="wc-titlerow">
+        <h1 class="wc-title">방송 준비</h1>
+        <div class="ss-alert wc-resume" data-wc-resume hidden>
+          <p>이어서 만들던 방송이 있어요. 처음부터 하려면</p>
+          <button class="ss-btn ss-btn--ghost" type="button" data-wc-new>새 방송 만들기</button>
+        </div>
       </div>
-      <h1 class="wc-title">방송 준비</h1>
       <!-- 방송 이름 + 역할 5가지: 가로 3칸씩 2줄 -->
       <div class="wc-grid3 wc-roles">
         <label class="wc-field"><span class="ss-label">방송 이름</span>
@@ -316,7 +319,7 @@
               <button type="button" class="wc-chip" data-wc-q="high">높음 1080p</button>
             </div>
             <span class="wc-note wc-note--sm" data-wc-q-size></span></li>
-          <!-- ③ 합치기 · ④ 저장하기: ② 화질 단추와 같은 크기로 가로 나란히 -->
+          <!-- ③ 합치기 · ④ 저장하기: ② 화질 단추와 같은 크기로 위아래 -->
           <li class="wc-fin__pair">
             <div class="wc-fin__cell"><b>③ 합치기</b>
               <button class="ss-btn ss-btn--main" type="button" data-wc-merge>영상 합치기</button></div>
@@ -325,10 +328,10 @@
               <button class="ss-btn" type="button" data-wc-share hidden disabled>공유하기</button></div>
             <p class="wc-note wc-note--sm">갤러리(또는 내 파일 › 다운로드)에 저장돼요. 패들렛 ＋ → 업로드 → 이 영상을 골라요.</p></li>
         </ol>
-        <div class="wc-foot wc-fin__foot">
-          <button class="ss-btn wc-prev" type="button" data-go="shoot">이전</button>
-          <button class="ss-btn ss-btn--ghost" type="button" data-wc-new>새 방송 만들기</button>
-        </div>
+      </div>
+      <div class="wc-foot wc-fin__foot">
+        <button class="ss-btn wc-prev" type="button" data-go="shoot">이전</button>
+        <button class="ss-btn ss-btn--ghost" type="button" data-wc-new>새 방송 만들기</button>
       </div>
     </section>
   </main>
