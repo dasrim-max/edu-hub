@@ -128,12 +128,7 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 .wc-hint { grid-area: hint; }
 /* 녹화 설정: 한 줄에 이름 + 작은 단추 */
 .wc-controls { grid-area: side; display: grid; gap: 6px; align-content: start; }
-.wc-row { display: grid; grid-template-columns: 66px minmax(0, 1fr); align-items: center; gap: 8px; }
-.wc-row[hidden] { display: none; }
-.wc-row__k { font: 700 16px var(--as-fh); }
-.wc .wc-row__input { width: 100%; min-height: 40px; font-size: 16px; padding: 0 12px; }
-.wc-mini { display: flex; gap: 4px; }
-.wc-mini .wc-chip { flex: 1 1 0; min-height: 40px; padding: 0 8px; font-size: 16px; white-space: nowrap; }
+/* 설정 줄(이름 + 같은 너비 단추 묶음)은 공통 부품 ss-setrow(components.css) */
 .wc .wc-note--sm { font-size: 15px; }
 .wc-recrow { grid-area: rec; display: flex; flex-wrap: wrap; gap: 8px; align-self: start; }
 .wc-recrow > * { flex: 1 1 140px; }

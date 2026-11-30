@@ -171,6 +171,24 @@
 :where(.ss-pick .ss-errbox .ss-btn) { min-height: 52px; font-size: 20px; }
 @media (max-width: 720px) { :where(.ss-pick) { padding: 16px 16px 32px; } :where(.ss-pick__title) { font-size: 24px; } }
 
+/* ---- 도구형 화면의 "설정 줄"(DESIGN.md 3-2): 왼쪽 이름 + 오른쪽 같은 너비 단추 묶음. 글자 16px·높이 40px(--ss-tool-*)은 이 부품에만 ----
+   <div class="ss-setrow"><span class="ss-setrow__k">화질</span><div class="ss-setrow__opts" role="group" aria-label="화질"><button type="button" class="ss-setrow__opt" aria-pressed="true">중간</button>…</div></div>
+   짧은 입력 칸은 <label class="ss-setrow"><span class="ss-setrow__k">자막</span><input class="ss-input ss-setrow__input"></label>. 색·글꼴·모서리는 앱 스타일(--as-*)을 따른다 */
+:where(.ss-setrow) { display: grid; grid-template-columns: var(--ss-setrow-k, 66px) minmax(0, 1fr); align-items: center; gap: 8px; color: var(--as-ink, var(--ap-text, #1d1d1f)); }
+:where(.ss-setrow[hidden]) { display: none; }
+:where(.ss-setrow__k) { font: 700 var(--ss-tool-fs, 16px) var(--as-fh, var(--ss-font-display)); }
+:where(.ss-setrow__input) { width: 100%; min-height: var(--ss-tool-h, 40px); padding: 0 12px; box-sizing: border-box; font-size: var(--ss-tool-fs, 16px); }
+:where(.ss-setrow__opts) { display: flex; gap: 4px; }
+:where(.ss-setrow__opt) {
+  flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; min-height: var(--ss-tool-h, 40px); padding: 0 8px; margin: 0;
+  border: var(--as-bw, 1px) solid var(--as-bd, var(--ap-sep, #d2d2d7)); border-radius: 980px; background: var(--as-card, var(--ap-card, #fff)); color: var(--as-ink, var(--ap-text, #1d1d1f));
+  font: 700 var(--ss-tool-fs, 16px) var(--as-fh, var(--ss-font-display)); white-space: nowrap; cursor: pointer; transition: transform .15s;
+}
+:where(.ss-setrow__opt[aria-pressed="true"]) { background: var(--as-acc, var(--ap-accent, #0071e3)); color: var(--as-on-acc, #fff); border-color: var(--as-acc, var(--ap-accent, #0071e3)); }
+:where(.ss-setrow__opt:active) { transform: scale(.97); }
+:where(.ss-setrow__opt:disabled) { opacity: .5; cursor: not-allowed; }
+:where(.ss-setrow__opt:focus-visible) { outline: 3px solid var(--as-acc, var(--ap-accent, #0071e3)); outline-offset: 2px; }
+
 /* ---- 참여 코드 6칸 ---- */
 :where(.ss-code) { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 :where(.ss-code__box) { display: grid; place-items: center; height: 60px; border: var(--ss-bw) solid var(--ss-ink); background: var(--ss-cell); color: var(--ss-ink); font: 400 32px var(--ss-font-display); }
