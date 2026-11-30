@@ -136,7 +136,7 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 .wc-row--stack .wc-row__k { font-size: 20px; }
 .wc .wc-row__input { width: 100%; min-height: var(--wc-set-h); font-size: 18px; padding: 0 14px; }
 .wc-mini { display: flex; gap: 6px; }
-.wc-mini .wc-chip { flex: 1 1 0; min-height: var(--wc-set-h); padding: 0 8px; font-size: 18px; white-space: nowrap; }
+.wc-mini .wc-chip { flex: 1 1 0; min-height: var(--wc-set-h, 44px); padding: 0 8px; font-size: 18px; white-space: nowrap; }
 .wc .wc-note--sm { font-size: 15px; }
 /* 녹화 단추: 촬영 화면 바로 아래 가운데. 찍은 뒤에는 옆에 '찍은 장면 보기'·'장면 저장' */
 .wc-recrow { grid-area: rec; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; align-self: start; }
@@ -178,7 +178,13 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 .wc-savename { display: flex; align-items: center; gap: 8px; }
 .wc-savename .ss-input { flex: 1; min-width: 0; }
 .wc-savename b { font: 700 18px var(--as-fh); }
-.wc .wc-big { min-height: 56px; font-size: 22px; width: 100%; }
+/* ③ 합치기 · ④ 저장하기: 두 칸 나란히, 단추는 ② 화질 단추와 같은 높이·글자 */
+.wc-fin__steps li.wc-fin__pair { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
+.wc-fin__pair > .wc-note { grid-column: 1 / -1; }
+.wc-fin__cell { display: grid; gap: 6px; align-content: start; }
+.wc-fin__cell > b { font: 700 17px var(--as-fh); }
+.wc .wc-fin__cell .ss-btn { width: 100%; min-height: 44px; padding: 0 8px; font-size: 18px; white-space: nowrap; }
+.wc-fin__cell [hidden] { display: none; }
 .wc-fin__row { display: flex; gap: 8px; }
 .wc-fin__row > * { flex: 1 1 0; }
 .wc-fin__row [hidden] { display: none; }
