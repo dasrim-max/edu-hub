@@ -191,6 +191,7 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | 목록 | `.ss-panel`, `.ss-row`, `.ss-table`, `.ss-empty`, `.ss-skeleton` |
 | 팝업 | `.ss-scrim > .ss-modal`, 토스트 `SSUI.toast()`. 앱은 직접 만들지 않고 `/shared/dialog.js` 의 `ask`·`openModal`·`openDrawer` 를 부른다(옆 창 `.ss-scrim--drawer > .ss-drawer`, 학생용 큰 글자 `.ss-modal--large`, 안 글 `.ss-modal__text`) |
 | 상태 상자 | 불러오는 중 `.ss-loading` + `.ss-spinner`, 오류 `.ss-alert--error.ss-errbox`(+ 다시 시도), 빈 상태 `.ss-empty` — `/shared/dialog.js` 의 `loadingBox`·`errorBox`·`emptyBox` |
+| 도구형 화면 설정 줄 | `.ss-setrow`(왼쪽 이름 `__k`, 단추 묶음 `__opts` + 단추 `__opt`(`aria-pressed="true"` 가 고른 것), 짧은 입력 칸 `ss-input ss-setrow__input`) — 촬영 같은 도구형 학생 화면 전용. 글자 16px·높이 40px(`--ss-tool-fs`·`--ss-tool-h`)는 이 부품에만(DESIGN.md 3-2). 주요 단추는 `ss-btn` 그대로 |
 | 학생 고르기 화면 | `.ss-pick`(제목 `__title`, 안내 `__text`, 목록 `__list`, 항목 `__item`) — `/shared/pick.js` 의 `pickContent` (글자 20px 이상·터치 52px 이상) |
 | 마우스 반응 | 애플 방식: 카드는 살짝 떠오르고 버튼은 살짝 어두워져요(`skin-apple.css` 맨 아래). 흔들림은 쓰지 않아요 |
 
