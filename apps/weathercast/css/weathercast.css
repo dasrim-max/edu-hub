@@ -60,6 +60,10 @@ html .wc .wc-bar.ss-appbar { background: var(--as-card); -webkit-backdrop-filter
 .wc-grid2, .wc-grid3, .wc-grid4 { display: grid; gap: 14px; }
 .wc-grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .wc-grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* 방송 준비 역할 칸: 3칸씩 2줄, 입력 칸은 조금 낮게 */
+.wc-roles { gap: 10px 14px; }
+.wc .wc-roles .ss-input--lg { min-height: 48px; }
+.wc-roles .ss-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wc-grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .wc-set { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
 .wc-set legend { margin-bottom: 8px; padding: 0; }
