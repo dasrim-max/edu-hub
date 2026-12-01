@@ -114,7 +114,10 @@ export async function mergeClips({ actx, canvas, clips, state, quality = "mid", 
   await actx.resume?.().catch(() => {});
 
   // 소리는 미리 풀어 둔다(동영상은 소리 없이 틀고, 소리는 따로 정확한 때에 이어 붙인다)
-  const audio = await Promise.all(clips.map(async (c) => decode(actx, await c.blob.arrayBuffer())));
+  // 하나씩 차례로 푼다(큰 영상 여러 개를 한꺼번에 메모리에 올리면 태블릿에서 멈출 수 있어서).
+  // 아주 큰 영상(30MB 넘음)은 미리 풀지 않고, 아래에서 영상을 틀면서 소리를 바로 녹음에 넣는다
+  const audio = [];
+  for (const c of clips) audio.push(c.blob.size > 30e6 ? null : await decode(actx, await c.blob.arrayBuffer()));
   let withSound = 0;   // 소리가 들어간 장면 수
   const TITLE = 2.2, END = 2.6;
   const total = TITLE + END + clips.reduce((s, c) => s + (c.duration || 0), 0);
