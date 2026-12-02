@@ -132,7 +132,7 @@ export async function mergeClips({ actx, canvas, clips, state, quality = "mid", 
       const k = (performance.now() - t0) / 1000;
       if (k >= sec) break;
       ctx.save(); ctx.scale(sx, sy); draw(ctx, state, k / sec, k); ctx.restore();
-      onProgress((doneSec + k) / total);
+      onProgress(Math.min(1, (doneSec + k) / total));
       await frame();
     }
     doneSec += sec;
@@ -177,12 +177,13 @@ export async function mergeClips({ actx, canvas, clips, state, quality = "mid", 
           // 장면 사이를 부드럽게(처음·끝 0.3초 어둡게)
           const fade = Math.min(1, ct / 0.3, dur ? Math.max(0, (dur - ct) / 0.3) : 1);
           if (fade < 1) { ctx.fillStyle = `rgba(0,0,0,${1 - fade})`; ctx.fillRect(0, 0, q.w, q.h); }
-          onProgress((doneSec + Math.min(ct, dur || ct)) / total);
+          // 길이를 모르는 영상(dur 0)은 total 에 안 들어 있어 100% 를 넘지 않게 막는다
+          onProgress(Math.min(1, (doneSec + Math.min(ct, dur || ct)) / total));
           await frame();
         }
         try { src?.stop(); } catch { /* 이미 끝남 */ }
         src?.disconnect();
-        doneSec += dur;
+        doneSec += dur || lastT;   // 길이를 모르던 영상은 실제로 튼 만큼
       } finally {
         v.pause(); v.removeAttribute("src"); v.load(); v.remove(); URL.revokeObjectURL(url);
       }
@@ -197,7 +198,7 @@ export async function mergeClips({ actx, canvas, clips, state, quality = "mid", 
   try { hum.stop(); } catch { /* 이미 멈춤 */ }
   onProgress(1);
   if (signal.cancelled) return null;
-  return { blob, mime: blob.type, codecs: rec.mimeType || mime, seconds: total, withSound, clipCount: clips.length };
+  return { blob, mime: blob.type, codecs: rec.mimeType || mime, seconds: doneSec, withSound, clipCount: clips.length };
 }
 
 /** 공유 창(카카오톡·드라이브 등)으로 보내기. 공유를 못 하는 기기면 false */
