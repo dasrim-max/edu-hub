@@ -339,7 +339,7 @@ export async function startApp(ctx = {}) {
       b.setAttribute("aria-selected", String(s.id === scene));
       // 한 줄: "장면 1 스튜디오" + 찍은 상태(높이를 줄여 촬영 화면이 스크롤 없이 보이게)
       b.append(el("b", null, `장면 ${s.no}`), el("span", null, ` ${s.label}`),
-        el("small", clips[s.id] ? "wc-done" : null, clips[s.id] ? `찍었어요 ${timeText(clips[s.id].duration)}` : "아직 안 찍었어요"));
+        el("small", clips[s.id] ? "wc-done" : null, clips[s.id] ? `찍었어요${clips[s.id].duration ? " " + timeText(clips[s.id].duration) : ""}` : "아직 안 찍었어요"));
       b.disabled = !!(recorder || counting);
       b.addEventListener("click", () => {
         scene = s.id; paintShoot();
@@ -500,9 +500,10 @@ export async function startApp(ctx = {}) {
   async function loadClip(id, file) {
     if (!file) return;
     if (!/^video\//.test(file.type) && !/\.(mp4|webm|mov|m4v)$/i.test(file.name)) { toast("동영상 파일만 불러올 수 있어요."); return; }
-    toast("영상을 불러오는 중이에요…");
-    const duration = await videoDuration(file);
-    if (!duration) { toast("이 영상을 열지 못했어요. 이 앱에서 저장한 mp4·webm 영상을 골라 주세요."); return; }
+    toast(file.size > 20e6 ? "큰 영상이라 불러오는 데 조금 걸려요. 기다려 주세요…" : "영상을 불러오는 중이에요…");
+    const duration = await videoDuration(file, { open: true });
+    // null: 열 수 없는 영상. 0: 열리지만 길이를 아직 모름(느린 기기의 큰 webm) — 합칠 때 끝까지 틀어서 맞춘다
+    if (duration == null) { toast("이 영상을 열지 못했어요. 이 앱에서 저장한 mp4·webm 영상을 골라 주세요."); return; }
     clips[id] = { blob: file, duration, mime: file.type, loaded: true, name: file.name };
     putFile(`clip:${id}`, clips[id]);
     finalBlob = null;
@@ -519,7 +520,7 @@ export async function startApp(ctx = {}) {
       const row = el("div", c ? "wc-cliprow is-done" : "wc-cliprow");
       const txt = el("span", "wc-cliprow__txt");
       txt.append(el("b", null, `${c ? "✓ " : ""}장면 ${s.no} ${s.label}`),
-        el("small", null, c ? `${c.loaded ? "불러온 영상" : "찍은 장면"} ${timeText(c.duration)}${c.hasAudio === false ? " · 소리 없음" : ""}` : "안 찍음 · 빠져요"));
+        el("small", null, c ? `${c.loaded ? "불러온 영상" : "찍은 장면"}${c.duration ? " " + timeText(c.duration) : ""}${c.hasAudio === false ? " · 소리 없음" : ""}` : "안 찍음 · 빠져요"));
       const load = el("label", "wc-chip wc-chip--file", "불러오기");
       const inp = el("input", "wc-file"); inp.type = "file"; inp.accept = "video/*";
       inp.addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; loadClip(s.id, f); });
@@ -701,20 +702,26 @@ function iconCanvas(id) {
   return c;
 }
 
-/** 동영상 길이(초). 크롬이 만든 webm 은 길이가 파일에 안 적혀 있어 끝으로 넘겨 알아낸다. 못 열면 0 */
-function videoDuration(blob) {
+/** 동영상 길이(초). 크롬이 만든 webm 은 길이가 파일에 안 적혀 있어 끝으로 넘겨 알아낸다. 못 열면 0.
+ *  open: true 면 못 연 영상은 null, 열렸지만 길이를 못 알아낸 영상은 0(큰 영상은 느린 태블릿에서 끝으로 넘기는 데 오래 걸림) */
+function videoDuration(blob, { open = false } = {}) {
   return new Promise((ok) => {
     const v = document.createElement("video"), url = URL.createObjectURL(blob);
-    let done = false;
-    const finish = (d) => { if (done) return; done = true; v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url); ok(Number.isFinite(d) && d > 0 ? d : 0); };
+    let done = false, meta = false;
+    const finish = (d) => {
+      if (done) return; done = true; v.removeAttribute("src"); v.load(); URL.revokeObjectURL(url);
+      ok(Number.isFinite(d) && d > 0 ? d : open && !meta ? null : 0);
+    };
     v.preload = "metadata"; v.muted = true;
     v.onloadedmetadata = () => {
+      meta = true;
       if (Number.isFinite(v.duration) && v.duration > 0) return finish(v.duration);
       v.ondurationchange = () => { if (Number.isFinite(v.duration) && v.duration > 0) finish(v.duration); };
       try { v.currentTime = 1e7; } catch { finish(0); }
     };
     v.onerror = () => finish(0);
-    setTimeout(() => finish(v.duration), 10000);
+    // 큰 영상(최대 50MB 쯤)은 느린 태블릿에서 길이를 알아내는 데 오래 걸린다: 1MB 에 1초, 10~60초까지 기다린다
+    setTimeout(() => finish(v.duration), Math.min(60000, Math.max(10000, blob.size / 1000)));
     v.src = url;
   });
 }
