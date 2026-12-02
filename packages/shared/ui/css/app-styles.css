@@ -1,7 +1,7 @@
 /* ==========================================================================
    쌤허브 앱 스타일 20가지 (app-styles.css)
    - 앱 최상위 요소에 data-app-style="G4" 처럼 번호를 지정하면 돼요.
-   - 변수는 --as-* 로 정의하고, 마지막 블록이 공통 팝업 스킨(--pop-*)에 연결해 줘요.
+   - 변수는 --as-* 로 정의하고(지우기·위험용 빨강은 --as-danger 와 그 위의 글자색 --as-on-danger), 마지막 블록이 공통 팝업 스킨(--pop-*)에 연결해 줘요.
    - 번호 지정은 관리자 > 앱 등록 표의 "스타일 번호" 값을 그대로 쓰면 돼요.
    - 글꼴은 Google Fonts 의 Black Han Sans, Gaegu, Gowun Batang, Gowun Dodum, Hi Melody, Jua 가 필요해요.
    ========================================================================== */
@@ -21,6 +21,8 @@
   --as-sh: 4px 4px 0 #0a0420;
   --as-ff: 'Noto Sans KR',sans-serif;
   --as-fh: 'Do Hyeon','Noto Sans KR',sans-serif;
+  --as-danger: #ff5f57;
+  --as-on-danger: #2b0000;
 }
 
 /* STYLE-Q2 시험지 — 줄 쳐진 종이와 빨간 색연필. 차분한 시험 분위기. (어울림: 확인 문제 · 서술형 설문) */
@@ -39,6 +41,8 @@
   --as-ff: 'Gowun Batang','Noto Sans KR',serif;
   --as-fh: 'Gowun Batang','Noto Sans KR',serif;
   --as-pat: repeating-linear-gradient(#fffdf5 0 27px,#d8e6ff 27px 28px);
+  --as-danger: #d92d20;
+  --as-on-danger: #ffffff;
 }
 
 /* STYLE-Q3 연습장 — 모눈종이에 파란 펜으로 쓴 손글씨 느낌. (어울림: 수학 · 과학 문제, 낱말 퀴즈) */
@@ -58,6 +62,8 @@
   --as-fh: 'Gaegu','Noto Sans KR',sans-serif;
   --as-pat: linear-gradient(rgba(31,58,138,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(31,58,138,.12) 1px,transparent 1px);
   --as-patsz: 20px 20px;
+  --as-danger: #d92d20;
+  --as-on-danger: #ffffff;
 }
 
 /* STYLE-Q4 깔끔 모던 — 흰 카드와 인디고. 교사 화면과 어울리는 단정한 스타일. (어울림: 설문 · 출석 · 의견 모으기) */
@@ -75,6 +81,8 @@
   --as-sh: 0 6px 18px rgba(34,37,74,.08);
   --as-ff: 'Noto Sans KR',sans-serif;
   --as-fh: 'Noto Sans KR',sans-serif;
+  --as-danger: #d92d20;
+  --as-on-danger: #ffffff;
 }
 
 /* STYLE-Q5 파스텔 노트 — 연분홍 다이어리에 보라 펜. 포근하고 다정한 느낌. (어울림: 소감 쓰기 · 마음 나누기 설문) */
@@ -94,6 +102,8 @@
   --as-fh: 'Gowun Dodum','Noto Sans KR',sans-serif;
   --as-pat: radial-gradient(#e7cfe6 1.5px,transparent 2px);
   --as-patsz: 18px 18px;
+  --as-danger: #d92d20;
+  --as-on-danger: #ffffff;
 }
 
 /* STYLE-B1 스티커 메모 — 삐뚤게 붙인 파스텔 포스트잇. 가볍고 장난기 있는 느낌. (어울림: 아이디어 모으기 · 모둠 활동) */
@@ -117,6 +127,8 @@
   --as-n2: #c9f0ff;
   --as-n3: #d6f6c4;
   --as-n4: #ffffff;
+  --as-danger: #d92d20;
+  --as-on-danger: #ffffff;
 }
 
 /* STYLE-B2 칠판 아이디어 — 초록 칠판에 분필 점선. 교실 느낌이 가장 강해요. (어울림: 토론 · 브레인스토밍) */
@@ -145,6 +157,8 @@
   --as-r2: 0deg;
   --as-r3: 0deg;
   --as-r4: 0deg;
+  --as-danger: #ff7b7b;
+  --as-on-danger: #2b0000;
 }
 
 /* STYLE-B3 코르크 게시판 — 코르크 판에 압정으로 꽂은 종이. 따뜻하고 아날로그. (어울림: 우리 반 게시판 · 전시) */
@@ -170,6 +184,8 @@
   --as-n2: #ffeab8;
   --as-n3: #e1f3ff;
   --as-n4: #ffe0e0;
+  --as-danger: #d92d20;
+  --as-on-danger: #ffffff;
 }
 
 /* STYLE-B4 화이트보드 마커 — 흰 보드에 색 마커로 쓴 글씨. 밝고 깨끗해요. (어울림: 모둠 정리 · 발표 준비) */
@@ -201,6 +217,8 @@
   --as-r2: 0deg;
   --as-r3: 0deg;
   --as-r4: 0deg;
+  --as-danger: #d92d20;
+  --as-on-danger: #ffffff;
 }
 
 /* STYLE-B5 블루프린트 — 파란 설계도에 흰 선. 과학·실험 보고에 어울려요. (어울림: 실험 기록 · 설계 활동) */
@@ -230,6 +248,8 @@
   --as-r2: 0deg;
   --as-r3: 0deg;
   --as-r4: 0deg;
+  --as-danger: #ff6b6b;
+  --as-on-danger: #2b0000;
 }
 
 /* STYLE-B6 종이 콜라주 — 크래프트지에 오려 붙인 색종이. 손맛이 있어요. (어울림: 미술 · 모둠 포스터) */
@@ -256,6 +276,8 @@
   --as-r2: 3deg;
   --as-r3: -2deg;
   --as-r4: 4deg;
+  --as-danger: #d92d20;
+  --as-on-danger: #ffffff;
 }
 
 /* STYLE-G1 하늘 도트 — 맑은 하늘색과 두꺼운 도트 테두리. 쌤허브 셸과 가장 닮았어요. (어울림: 낱말 · 날씨 · 저학년 게임) */
@@ -275,6 +297,8 @@
   --as-fh: 'Do Hyeon','Noto Sans KR',sans-serif;
   --as-pat: radial-gradient(rgba(255,255,255,.55) 2px,transparent 2.5px);
   --as-patsz: 28px 28px;
+  --as-danger: #d92d20;
+  --as-on-danger: #ffffff;
 }
 
 /* STYLE-G2 별밤 — 깊은 밤하늘과 금빛 별. 차분하게 집중하는 게임. (어울림: 암기 · 순서 맞추기 · 타이머 게임) */
@@ -294,6 +318,8 @@
   --as-fh: 'Do Hyeon','Noto Sans KR',sans-serif;
   --as-pat: radial-gradient(#ffffff 1.2px,transparent 1.8px);
   --as-patsz: 34px 34px;
+  --as-danger: #ff5f57;
+  --as-on-danger: #2b0000;
 }
 
 /* STYLE-G3 정글 모험 — 나무 간판과 초록 숲. 굵고 힘 있는 제목 글꼴. (어울림: 탐험 · 미션형 게임) */
@@ -311,6 +337,8 @@
   --as-sh: 0 5px 0 #1b4a2d;
   --as-ff: 'Noto Sans KR',sans-serif;
   --as-fh: 'Black Han Sans','Noto Sans KR',sans-serif;
+  --as-danger: #ff8f8f;
+  --as-on-danger: #2b0000;
 }
 
 /* STYLE-G4 캔디 팝 — 말랑한 분홍과 민트, 큰 둥근 모서리. 저학년에 잘 맞아요. (어울림: 저학년 놀이 · 짝 맞추기) */
@@ -330,6 +358,8 @@
   --as-fh: 'Jua','Noto Sans KR',sans-serif;
   --as-pat: radial-gradient(rgba(255,255,255,.8) 5px,transparent 6px);
   --as-patsz: 40px 40px;
+  --as-danger: #d92d20;
+  --as-on-danger: #ffffff;
 }
 
 /* STYLE-G5 레트로 아케이드 — 검은 화면에 네온 분홍·하늘색 선. 고학년 대결 게임. (어울림: 점수 경쟁 · 속도 게임) */
@@ -350,6 +380,8 @@
   --as-pat: linear-gradient(rgba(25,230,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(25,230,255,.12) 1px,transparent 1px);
   --as-patsz: 24px 24px;
   --as-tsh: 0 0 8px rgba(25,230,255,.7);
+  --as-danger: #ff5f57;
+  --as-on-danger: #2b0000;
 }
 
 /* STYLE-G6 마법 학교 — 깊은 보라에 금색 장식. 이야기가 있는 퀴즈 게임. (어울림: 독서 · 역사 · 스토리형 게임) */
@@ -369,6 +401,8 @@
   --as-fh: 'Gowun Batang','Noto Sans KR',serif;
   --as-pat: radial-gradient(rgba(245,197,66,.35) 1.5px,transparent 2px);
   --as-patsz: 30px 30px;
+  --as-danger: #ff5f57;
+  --as-on-danger: #2b0000;
 }
 
 /* STYLE-G7 우주 정거장 — 검은 우주에 주황·하늘색 신호등. 미션 느낌이 나요. (어울림: 과학 · 코딩 · 미션형 게임) */
@@ -388,6 +422,8 @@
   --as-fh: 'Black Han Sans','Noto Sans KR',sans-serif;
   --as-pat: radial-gradient(#ffffff 1.2px,transparent 1.8px);
   --as-patsz: 40px 40px;
+  --as-danger: #ff5f57;
+  --as-on-danger: #2b0000;
 }
 
 /* STYLE-G8 바닷속 — 맑은 물빛과 방울. 산호색 버튼이 통통 튀어요. (어울림: 생물 · 환경 · 저학년 게임) */
@@ -407,6 +443,8 @@
   --as-fh: 'Jua','Noto Sans KR',sans-serif;
   --as-pat: radial-gradient(rgba(255,255,255,.7) 6px,transparent 7px);
   --as-patsz: 46px 46px;
+  --as-danger: #d92d20;
+  --as-on-danger: #ffffff;
 }
 
 /* STYLE-G9 운동회 — 빨강·파랑 팀 색과 굵은 제목. 에너지가 넘쳐요. (어울림: 팀 대항 · 체육 · 퀴즈 대회) */
@@ -425,6 +463,8 @@
   --as-ff: 'Noto Sans KR',sans-serif;
   --as-fh: 'Black Han Sans','Noto Sans KR',sans-serif;
   --as-pat: repeating-linear-gradient(45deg,#fff4e0 0 14px,#ffe8c2 14px 28px);
+  --as-danger: #d92d20;
+  --as-on-danger: #ffffff;
 }
 
 /* 앱 스타일 → 공통 팝업 스킨(학생 초대 창, 자동 로그아웃 경고) 연결 */
