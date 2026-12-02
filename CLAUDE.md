@@ -12,7 +12,7 @@
 - 수업 흐름은 탭 + 한 틀(`packages/shared/ui/js/home.js`)이고 화면 이름은 **"앱 PICK"**. 쉬는 중/진행 중 상태는 제목 옆에 짧게(`[data-flow-state]`), 수업 흐름이 없으면 문구 없이 반투명 자리만(`[data-flow-empty]`), 넘치는 카드 줄은 `data-ss-slide`. 교사 홈 맨 위에 "진행 중" 띠를 두지 않는다(QR·수업 종료·지금 활동은 앱 PICK 의 수업 흐름 틀 안).
 - 수업 흐름으로 연 앱 창에는 수업 흐름 위젯(`ss-dock ss-dock--float`, `data-ss-dock`)이 아래 가운데에 뜬다. 단독 실행·학생 화면·틀 안에는 넣지 않는다. 앱에서 따로 할 일은 없다: `initHub` 가 주소의 `flow=<수업 흐름 id>` 를 보고 `/shared/dock.js` 로 붙인다(앱 바꾸기 `ss:dock-go`, 수업 종료 `ss:dock-end`·`ss:dock-undo`).
 - 홈 앱 목록 방식은 `<html data-ss-home="quick|tiles|shelf|catalog">` (지금 기본 quick, `packages/shared/ui/js/applist.js`).
-- 화면 색상은 `<html data-ss-palette="a|b|d|e|f">` (기본 c 라이트; d·e 밝은, a·b·f 어두운), 앱 스타일은 앱 최상위 요소의 `data-app-style="번호"`. 스타일 번호가 비어 있으면 앱도 애플 기본 스타일이다(새 앱은 애플 기본 스타일로 먼저 만들고, 개성 있는 스타일은 나중에 정한다). 앱 CSS 는 `--as-*` 변수만 쓴다.
+- 화면 색상은 `<html data-ss-palette="a|b|d|e|f">` (기본 c 라이트; d·e 밝은, a·b·f 어두운), 앱 스타일은 앱 최상위 요소의 `data-app-style="번호"`. 스타일 번호가 비어 있으면 앱도 애플 기본 스타일이다(새 앱은 애플 기본 스타일로 먼저 만들고, 개성 있는 스타일은 나중에 정한다). 앱 CSS 는 `--as-*` 변수만 쓴다(지우기·위험 ×의 빨강 바탕은 `--as-danger`, 그 위 글자·×는 `--as-on-danger` — 앱이 빨강을 따로 정하지 않는다).
 - 캐릭터는 아직 쓰지 않는다. 학생 화면과 앱 창에는 쌤허브 메뉴를 넣지 않는다. 학생 화면은 글자 20px 이상, 터치 영역 52px 이상, 한 화면에 하나만.
 - 화면 문구는 DESIGN.md 의 용어표를 그대로 쓴다(수업 흐름, 수업 종료, 진행 중, 활동, 학생 초대, 참여 코드).
 - 빈 상태, 불러오는 중, 오류 상태를 빠뜨리지 않는다. 휴대폰(≤720px)에서 확인한다.

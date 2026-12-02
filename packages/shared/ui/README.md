@@ -156,7 +156,13 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | 게임 | G1 하늘 도트 · G2 별밤 · G3 정글 모험 · G4 캔디 팝 · G5 레트로 아케이드 · G6 마법 학교 · G7 우주 정거장 · G8 바닷속 · G9 운동회 |
 
 각 스타일은 `--as-bg, --as-ink, --as-card, --as-acc, --as-on-acc, --as-acc2, --as-on2, --as-bd, --as-bw,
---as-rad, --as-sh, --as-ff, --as-fh` 변수를 정의해요. 앱 CSS 에서 이렇게 쓰세요.
+--as-rad, --as-sh, --as-ff, --as-fh, --as-danger, --as-on-danger` 변수를 정의해요. **`--as-danger` 는 지우기·위험(×, 삭제 단추)용 빨강 바탕, `--as-on-danger` 는 그 위의 글자·× 색**이에요(스타일마다 카드 위에서 3:1 이상, 글자는 4.5:1 이상으로 맞춰 둠. 밝은 바탕 스타일은 `#d92d20`+흰색, 어두운 바탕 스타일은 밝은 빨강+진한 글자). 스타일 번호가 없을 때(애플 기본)는 쌤허브 빨강(`--ap-red`)이 들어와요. 앱이 빨강을 따로 정하지 않아요:
+
+```css
+.my-app__del { background: var(--as-danger); color: var(--as-on-danger); }   /* 카드의 × · 삭제 단추 */
+```
+
+그 밖의 변수도 앱 CSS 에서 이렇게 써요.
 
 ```css
 .my-app            { background: var(--as-bg) var(--as-pat, none); color: var(--as-ink); font-family: var(--as-ff); }

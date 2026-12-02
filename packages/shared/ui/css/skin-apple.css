@@ -17,6 +17,7 @@
   --ap-accent-tint: rgba(0, 113, 227, .1);
   --ap-accent-text: #0066cc;
   --ap-red: #e3242b;      --ap-red-tint: rgba(255, 59, 48, .12);
+  --ap-on-red: #ffffff;   /* 빨강 바탕 위 글자·× */
   --ap-green: #248a3d;    --ap-green-tint: rgba(52, 199, 89, .14);
   --ap-orange: #c93400;   --ap-orange-tint: rgba(255, 149, 0, .16);
   --ap-purple: #8944ab;   --ap-purple-tint: rgba(175, 82, 222, .12);
@@ -50,6 +51,7 @@
   --ap-fill: rgba(118, 118, 128, .24); --ap-fill-2: rgba(118, 118, 128, .36);
   --ap-text: #f5f5f7; --ap-text-2: #a1a1a6; --ap-sep: rgba(84, 84, 88, .55);
   --ap-accent: #0a84ff; --ap-accent-tint: rgba(10, 132, 255, .18); --ap-accent-text: #4aa3ff;
+  --ap-on-red: #2b0504;
   --ap-red: #ff6961; --ap-green: #30d158; --ap-orange: #ffb340; --ap-purple: #da8fff; --ap-pink: #ff6482;
   --ap-red-tint: rgba(255, 69, 58, .2); --ap-green-tint: rgba(48, 209, 88, .18); --ap-orange-tint: rgba(255, 159, 10, .2);
   --ap-purple-tint: rgba(191, 90, 242, .2); --ap-pink-tint: rgba(255, 55, 95, .2);
@@ -275,6 +277,7 @@
   --as-bd: var(--ap-sep); --as-bw: 1px; --as-rad: var(--ap-r); --as-sh: var(--ap-shadow);
   --as-ff: var(--ss-font-body); --as-fh: var(--ss-font-display);
   --as-barbg: var(--ap-bar); --as-barink: var(--ap-text);
+  --as-danger: var(--ap-red); --as-on-danger: var(--ap-on-red);   /* 지우기·위험(×) 바탕과 그 위 글자 */
 }
 :root:not([data-app-style]) .ss-appbar { -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 :root:not([data-app-style]) .ss-appbtn { border: 0; border-radius: 980px; box-shadow: none; font-size: 14px; }
