@@ -1,6 +1,6 @@
 # edu-hub (쌤허브) 작업 규칙
 
-## UI 규칙 (쌤허브 디자인 v3.0)
+## UI 규칙 (쌤허브 디자인 v2.0)
 
 - UI 파일은 `packages/shared/ui/` 에 있다(사이트 주소 `/shared/ui/`). 화면을 만들거나 고치기 전에 `packages/shared/ui/DESIGN.md` 를 먼저 읽는다(맨 위 "버전 기록" 표 포함). 사용법은 `packages/shared/ui/README.md`.
 - 스타일은 애플 스타일(v1.0). 모든 화면은 CSS 맨 뒤에 `packages/shared/ui/css/fonts.css`(쿠키런 글꼴) → `packages/shared/ui/css/skin-apple.css` 순서로 불러온다.
