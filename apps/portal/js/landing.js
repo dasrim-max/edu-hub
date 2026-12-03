@@ -1,6 +1,6 @@
 // 첫 화면(로그아웃 상태): 학생은 참여 코드로 입장하고, 교사는 카카오로 로그인한다.
 // 이미 로그인한 교사가 오면 교사 홈으로 보낸다(인증 전이면 홈이 교사 인증 화면으로 보낸다).
-import { getAuthState, signInWithKakao, studentCall } from "/shared/index.js";
+import { getAuthState, signInWithKakao, signInWithGoogle, studentCall } from "/shared/index.js";
 import { PATHS } from "/shared/config.js";
 import { normJoinCode } from "/shared/util.js";
 
@@ -36,15 +36,17 @@ form.addEventListener("ss:code", async (e) => {
   msg.textContent = r.data.message || "참여 코드나 링크가 올바르지 않아요. 선생님께 다시 물어봐 주세요.";
 });
 
-/* 교사: 카카오 로그인 → 돌아오면 교사 홈(인증 전이면 교사 인증) */
-const kakao = $("[data-kakao]");
-kakao.addEventListener("click", async (e) => {
-  e.preventDefault();
-  if (kakao.getAttribute("aria-disabled") === "true") return;
-  kakao.setAttribute("aria-disabled", "true");
-  try { await signInWithKakao(PATHS.home); }
-  catch { kakao.removeAttribute("aria-disabled"); notice("카카오 로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요."); }
-});
+/* 교사: 카카오 또는 구글 로그인 → 돌아오면 교사 홈(인증 전이면 교사 인증) */
+const logins = [[$("[data-kakao]"), signInWithKakao, "카카오"], [$("[data-google]"), signInWithGoogle, "구글"]];
+for (const [btn, start, name] of logins) {
+  btn.addEventListener("click", async (e) => {
+    e.preventDefault();
+    if (logins.some(([b]) => b.getAttribute("aria-disabled") === "true")) return;
+    logins.forEach(([b]) => b.setAttribute("aria-disabled", "true"));
+    try { await start(PATHS.home); }
+    catch { logins.forEach(([b]) => b.removeAttribute("aria-disabled")); notice(`${name} 로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.`); }
+  });
+}
 
 /* 이미 로그인한 교사는 홈으로 */
 try {
