@@ -22,7 +22,7 @@
   <main class="ss-auth__main">
     <section class="ss-auth__card" aria-labelledby="verify-title">
       <span class="ss-badge ss-auth__step" data-step-label>교사 인증 1 / 2</span>
-      <h1 id="verify-title">학교 메일로 인증하기</h1>
+      <h1 id="verify-title">메일로 인증하기</h1>
       <p class="ss-auth__help">처음 한 번만 하면 돼요. 인증하면 모든 앱을 쓸 수 있어요.</p>
 
       <!-- 상태 메시지: 발송 중 / 성공 / 코드 오류 / 시도 초과 / 허용되지 않는 메일 -->
@@ -31,9 +31,9 @@
       <!-- 1단계: 메일 입력 -->
       <form class="ss-auth__card-step ss-auth__form" id="step-mail" novalidate>
         <div>
-          <label class="ss-label" for="v-mail">학교·공무원 메일</label>
+          <label class="ss-label" for="v-mail">메일 주소</label>
           <input class="ss-input ss-input--lg" id="v-mail" type="email" inputmode="email" autocomplete="email" placeholder="name@goedu.kr">
-          <p class="ss-auth__small ss-auth__note">@goedu.kr, @korea.kr, @○○.go.kr 메일만 쓸 수 있어요.</p>
+          <p class="ss-auth__small ss-auth__note">공무원·학교 메일(@goedu.kr, @korea.kr, @○○.go.kr)로 인증할 수 있어요.</p>
         </div>
         <button class="ss-btn ss-btn--main ss-btn--lg" type="submit" data-send>인증코드 보내기</button>
       </form>
@@ -60,7 +60,7 @@
     </section>
   </main>
 
-  <footer class="ss-auth__foot">교사 전용 서비스</footer>
+  <footer class="ss-auth__foot">교사 전용 서비스 · <a href="/privacy.html">개인정보처리방침</a></footer>
 
 
   <script src="/shared/ui/js/ui.js"></script>

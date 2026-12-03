@@ -1,6 +1,6 @@
 // 로그인 상태·역할 조회, 화면 가드, 로그아웃. 화면 가드는 편의일 뿐이며 실제 권한은 DB(RLS)와 서버 함수가 막는다.
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_JS_URL, PATHS } from "./config.js";
-import { classifyState, sanitizeNext } from "./util.js";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_JS_URL, PATHS, PRIVACY_VERSION } from "./config.js";
+import { classifyState, privacyState, sanitizeNext } from "./util.js";
 import { outerLocation } from "./embed.js";
 
 let clientPromise;
@@ -11,7 +11,8 @@ export function getClient() {
   return clientPromise;
 }
 
-/** { status: "signed_out"|"no_profile"|"unverified"|"verified"|"suspended"|"error", sb, session, user, profile } */
+/** { status: "signed_out"|"no_profile"|"unverified"|"verified"|"suspended"|"error", sb, session, user, profile, privacy }
+ *  privacy: 개인정보 수집·이용 동의 기록 { privacy_version, privacy_agreed_at } — 동의 기록 기능(DB 변경) 전이면 null */
 export async function getAuthState() {
   const sb = await getClient();
   const { data: { session } } = await sb.auth.getSession();
@@ -20,7 +21,13 @@ export async function getAuthState() {
     .select("display_name, role, teacher_status, homeroom_grade, homeroom_class, palette, home_layout")
     .eq("id", session.user.id).maybeSingle();
   if (error) return { status: "error", sb, session, user: session.user, profile: null, error };
-  return { status: classifyState(session, profile), sb, session, user: session.user, profile };
+  // 동의 기록은 따로 읽는다: DB 변경 전(칸이 없음)이어도 로그인은 그대로 되게
+  let privacy = null;
+  if (profile) {
+    const pr = await sb.from("profiles").select("privacy_version, privacy_agreed_at").eq("id", session.user.id).maybeSingle();
+    privacy = pr.error ? null : pr.data;
+  }
+  return { status: classifyState(session, profile), sb, session, user: session.user, profile, privacy };
 }
 
 const NEXT_KEY = "hub:next";
@@ -41,17 +48,57 @@ export function goToLogin(next = hereNow(), reason) {
   if (reason) q.set("reason", reason);
   outerLocation().replace(`${PATHS.login}?${q}`);
 }
+export function goToConsent(next = hereNow()) {
+  outerLocation().replace(`${PATHS.consent}?${new URLSearchParams({ next: sanitizeNext(next) })}`);
+}
+
+// 개인정보 수집·이용 동의. 로그인 버튼을 누르기 전 동의 체크를 이 탭에 기억했다가, 로그인에서 돌아오면 계정에 기록한다.
+// 처리방침 판(PRIVACY_VERSION)이 바뀌면 기록된 판과 달라져 다시 동의 화면이 뜬다.
+const PRIVACY_KEY = "hub:privacy-agree";
+/** 로그인 화면에서 "동의" 체크 후 로그인 버튼을 누를 때 */
+export function rememberPrivacyAgree() {
+  try { sessionStorage.setItem(PRIVACY_KEY, PRIVACY_VERSION); } catch { /* 저장 불가면 로그인 뒤 동의 화면에서 다시 묻는다 */ }
+}
+/** 지금 판에 동의했다고 계정에 기록(서버 함수 agree_privacy) */
+export async function agreePrivacy(sb) {
+  const { error } = await sb.rpc("agree_privacy", { p_version: PRIVACY_VERSION });
+  if (error) throw error;
+}
+/**
+ * 동의 확인. 이미 동의했거나 기록 기능이 없으면(DB 변경 전) 바로 통과.
+ * 로그인 전 동의 체크가 남아 있으면 기록하고 통과, 아니면 동의 화면으로 보내고 이 함수는 끝나지 않는다.
+ */
+export async function ensurePrivacy(st, next = hereNow()) {
+  if (privacyState(st.privacy, PRIVACY_VERSION) !== "needed") return true;
+  let agreed = null;
+  try { agreed = sessionStorage.getItem(PRIVACY_KEY); } catch { /* 무시 */ }
+  if (agreed === PRIVACY_VERSION) {
+    try {
+      await agreePrivacy(st.sb);
+      try { sessionStorage.removeItem(PRIVACY_KEY); } catch { /* 무시 */ }
+      st.privacy = { privacy_version: PRIVACY_VERSION, privacy_agreed_at: new Date().toISOString() };
+      return true;
+    } catch { /* 기록하지 못하면 동의 화면에서 다시 */ }
+  }
+  goToConsent(next);
+  return pending();
+}
+
 export function goToVerify(next = hereNow()) {
   outerLocation().replace(`${PATHS.verify}?${new URLSearchParams({ next: sanitizeNext(next) })}`);
 }
 
-export async function signInWithKakao(next) {
+// 소셜 로그인(카카오·구글). 어떤 방식으로 들어와도 교사 인증(메일 코드)은 똑같이 거친다.
+async function signInWith(provider, next) {
   const sb = await getClient();
   rememberNext(next);
   // 돌아올 주소는 쿼리 없는 고정 경로(허용 목록과 일치). 원래 가려던 곳은 sessionStorage에 저장한다.
-  const { error } = await sb.auth.signInWithOAuth({ provider: "kakao", options: { redirectTo: location.origin + PATHS.login } });
+  const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + PATHS.login } });
   if (error) throw error;
 }
+export const signInWithKakao = (next) => signInWith("kakao", next);
+/** 구글 로그인. Supabase 인증 설정(Authentication > Providers > Google)에서 구글을 켜 두어야 한다(docs/교사-로그인-인증.md) */
+export const signInWithGoogle = (next) => signInWith("google", next);
 
 /** 로그아웃: 실시간 연결을 먼저 닫고 세션을 지운 뒤 첫 화면으로(사유가 있으면 첫 화면이 안내한다) */
 export async function logout({ reason } = {}) {
@@ -76,6 +123,8 @@ function blockPage(title, lines) {
 /** 인증된 교사만 통과. 아니면 로그인·인증 화면으로 보내고 이 함수는 끝나지 않는다. */
 export async function requireTeacher({ admin = false } = {}) {
   const st = await getAuthState();
+  // 개인정보 수집·이용 동의가 먼저(교사 인증 전이어도). 정지 계정·오류는 아래에서 막는다
+  if (st.status === "verified" || st.status === "unverified") await ensurePrivacy(st);
   switch (st.status) {
     case "verified":
       if (admin && st.profile.role !== "admin") { blockPage("권한이 없습니다", ["관리자만 볼 수 있는 화면입니다."]); return pending(); }

@@ -260,7 +260,7 @@ async function loadApps(keepSlug) {
 }
 
 /* ───── 교사 목록: 정상 ↔ 정지(자기 자신·관리자·미인증은 바꿀 수 없음) ───── */
-const VERIFIED_BY = { korea_code: "공무원 메일", goedu_code: "학교 메일", gokr_code: "공무원 메일", email_code: "메일" };
+const VERIFIED_BY = { korea_code: "공무원 메일", goedu_code: "학교 메일", gokr_code: "공무원 메일", google_code: "구글 메일", email_code: "일반 메일" };
 let teachers = [];
 async function setStatus(t, next) {
   const { error } = await hub.sb.rpc("admin_set_teacher_status", { target: t.id, new_status: next });
@@ -293,4 +293,28 @@ async function loadTeachers() {
   teachers = data; renderTeachers();
 }
 
-await Promise.all([loadApps(), loadTeachers()]);
+/* 교사 인증 메일 종류: 관리자가 고른 값을 DB(portal_settings)에 저장하고, 인증코드 발송 함수가 그 값을 읽는다 */
+const kindBoxes = [...document.querySelectorAll("[data-kind]")], kindsErr = $("[data-kinds-error]"), kindsBadge = $("[data-kinds-badge]");
+const kindsSay = (t) => { kindsErr.textContent = t; kindsErr.hidden = !t; };
+const kindsValue = () => kindBoxes.filter((b) => b.checked).map((b) => b.dataset.kind).join(",");
+function paintKinds(value) {
+  // 저장값이 없으면 기본(공무원·학교 메일만)이 적용되므로 공무원·학교 칸만 체크해 보여 준다
+  const on = new Set(value ? String(value).split(",").map((v) => v.trim()) : ["official"]);
+  kindBoxes.forEach((b) => { b.checked = b.dataset.kind === "official" || on.has(b.dataset.kind); });
+  kindsBadge.hidden = false;
+  kindsBadge.textContent = value ? "저장됨" : "아직 저장 안 함 · 기본값(공무원·학교 메일만)";
+}
+async function loadKinds() {
+  const { data, error } = await hub.sb.rpc("teacher_mail_kinds");
+  if (error) { kindsSay("메일 종류 설정을 불러오지 못했어요. 설정 기능이 아직 켜지지 않았을 수 있어요(DB 변경 적용 필요)."); return; }
+  kindsSay(""); paintKinds(data);
+}
+$("[data-save-kinds]").addEventListener("click", async (e) => {
+  const btn = e.currentTarget; btn.disabled = true; kindsSay("");
+  const { data, error } = await hub.sb.rpc("admin_set_teacher_mail_kinds", { p_kinds: kindsValue() });
+  btn.disabled = false;
+  if (error) { kindsSay("저장하지 못했어요. 잠시 뒤에 다시 시도해 주세요."); return; }
+  paintKinds(data); SSUI.toast("메일 종류를 저장했어요. 새로 인증하는 교사부터 적용돼요");
+});
+
+await Promise.all([loadApps(), loadTeachers(), loadKinds()]);

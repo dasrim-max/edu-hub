@@ -171,6 +171,28 @@
 :where(.ss-pick .ss-errbox .ss-btn) { min-height: 52px; font-size: 20px; }
 @media (max-width: 720px) { :where(.ss-pick) { padding: 16px 16px 32px; } :where(.ss-pick__title) { font-size: 24px; } }
 
+/* ---- 개인정보 동의 상자(/shared/privacy.js) · 처리방침 같은 긴 글 문서(.ss-doc) ---- */
+:where(.ss-consent) { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--ss-line); border-radius: var(--ss-radius); background: var(--ss-cell); color: var(--ss-ink); text-align: left; }
+:where(.ss-consent__list) { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: 13px; line-height: 1.5; }
+:where(.ss-consent__list dt) { font-weight: 700; }
+:where(.ss-consent__list dd) { margin: 0; color: var(--ss-mut); overflow-wrap: anywhere; }
+:where(.ss-consent__note) { margin: 0; font-size: 13px; color: var(--ss-mut); }
+:where(.ss-consent a) { color: var(--ss-ink); font-weight: 700; text-underline-offset: 3px; }
+:where(.ss-consent__check) { font-size: 15px; font-weight: 700; }
+:where(.ss-consent.is-missing) { outline: 3px solid var(--ss-danger); outline-offset: 2px; }
+:where(.ss-doc) { width: min(100%, 820px); margin: 0 auto; padding: 24px 16px 48px; box-sizing: border-box; color: var(--ss-ink); font-family: var(--ss-font-body); font-size: 15px; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
+:where(.ss-doc h1) { margin: 0 0 8px; font: 400 28px/1.3 var(--ss-font-display); }
+:where(.ss-doc h2) { margin: 32px 0 8px; font: 400 20px/1.4 var(--ss-font-display); }
+:where(.ss-doc h3) { margin: 16px 0 4px; font-size: 16px; }
+:where(.ss-doc p, .ss-doc ul, .ss-doc ol) { margin: 6px 0; }
+:where(.ss-doc ul, .ss-doc ol) { padding-left: 20px; }
+:where(.ss-doc .ss-table-wrap) { margin: 8px 0; }
+:where(.ss-doc .ss-table td, .ss-doc .ss-table th) { white-space: normal; vertical-align: top; }
+:where(.ss-doc a) { color: var(--ss-ink); font-weight: 700; text-underline-offset: 3px; }
+:where(.ss-doc__meta) { color: var(--ss-mut); font-size: 14px; }
+:where(.ss-doc__toc) { margin: 16px 0; padding: 12px 16px; border: 1px solid var(--ss-line); border-radius: var(--ss-radius); background: var(--ss-cell); }
+:where(.ss-doc__todo) { padding: 0 4px; background: var(--ss-yellow); color: var(--ss-ink); font-weight: 700; }
+
 /* ---- 참여 코드 6칸 ---- */
 :where(.ss-code) { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 :where(.ss-code__box) { display: grid; place-items: center; height: 60px; border: var(--ss-bw) solid var(--ss-ink); background: var(--ss-cell); color: var(--ss-ink); font: 400 32px var(--ss-font-display); }

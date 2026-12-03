@@ -1,6 +1,6 @@
-// 교사 인증: 학교·공무원 메일 → 6자리 인증코드 → 확인. 시도 횟수와 코드 유효 시간(10분)은 서버가 지킨다.
-import { getAuthState, goToLogin, logout, sendTeacherCode, verifyTeacherCode } from "/shared/index.js";
-import { sanitizeNext } from "/shared/util.js";
+// 교사 인증: 메일(공무원·학교 / 구글 / 일반) → 6자리 인증코드 → 확인. 시도 횟수와 코드 유효 시간(10분)은 서버가 지킨다.
+import { getAuthState, goToLogin, logout, sendTeacherCode, verifyTeacherCode, ensurePrivacy } from "/shared/index.js";
+import { sanitizeNext, mailKindsHint } from "/shared/util.js";
 import { PATHS } from "/shared/config.js";
 
 const $ = (s) => document.querySelector(s);
@@ -23,7 +23,7 @@ const done = () => { show("ok", "인증이 끝났어요. 이제 모든 앱을 �
 
 /* 서버 응답 → 화면 문구("~해요" 체). 모르는 오류는 서버 문구를 그대로 */
 const SEND_MSG = {
-  invalid_email_domain: "이 메일은 쓸 수 없어요. 학교·공무원 메일(@goedu.kr, @korea.kr, @○○.go.kr)을 입력해 주세요.",
+  invalid_email_kind: null,   // 서버가 켜져 있는 메일 종류에 맞춘 문구를 보내 줘요(그대로 보여 줘요)
   invalid_email_plus: "'+'가 들어간 별칭 주소는 쓸 수 없어요. 실제 메일 주소를 입력해 주세요.",
   invalid_email_format: "메일 주소 형식을 확인해 주세요. 예: name@goedu.kr",
   too_soon: "방금 코드를 보냈어요. 1분 뒤에 다시 받을 수 있어요.",
@@ -75,6 +75,15 @@ $("[data-resend]").addEventListener("click", () => { toStep(1); send(); });
 $("[data-change-mail]").addEventListener("click", () => { show("", ""); toStep(1); mailInput.focus(); });
 $("[data-logout]").addEventListener("click", () => logout());
 
+/* 켜진 메일 종류에 맞춘 안내(관리자가 화면에서 고른 값). 읽지 못하면 기본 안내를 그대로 둔다 */
+async function showKindsHint(sb) {
+  try {
+    const { data } = await sb.rpc("teacher_mail_kinds");
+    const text = mailKindsHint(data), el = document.querySelector(".ss-auth__note");
+    if (text && el) el.textContent = text;
+  } catch { /* 기본 안내 유지 */ }
+}
+
 /* 들어올 때: 로그인 안 했으면 로그인으로, 이미 인증했으면 원래 가려던 곳으로 */
 try {
   const st = await getAuthState();
@@ -82,6 +91,7 @@ try {
   else if (st.status === "verified") location.replace(next);
   else if (st.status === "suspended") stop(SEND_MSG.suspended);
   else if (st.status !== "unverified") stop("계정 정보를 읽지 못했어요. 잠시 후 새로고침해 주세요.");
+  else { await ensurePrivacy(st, location.pathname + location.search); showKindsHint(st.sb); }
 } catch {
   stop(NET);
 }

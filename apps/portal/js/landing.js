@@ -1,6 +1,7 @@
 // 첫 화면(로그아웃 상태): 학생은 참여 코드로 입장하고, 교사는 카카오로 로그인한다.
 // 이미 로그인한 교사가 오면 교사 홈으로 보낸다(인증 전이면 홈이 교사 인증 화면으로 보낸다).
-import { getAuthState, signInWithKakao, studentCall } from "/shared/index.js";
+import { getAuthState, signInWithKakao, signInWithGoogle, studentCall, rememberPrivacyAgree } from "/shared/index.js";
+import { consentBox } from "/shared/privacy.js";
 import { PATHS } from "/shared/config.js";
 import { normJoinCode } from "/shared/util.js";
 
@@ -36,15 +37,26 @@ form.addEventListener("ss:code", async (e) => {
   msg.textContent = r.data.message || "참여 코드나 링크가 올바르지 않아요. 선생님께 다시 물어봐 주세요.";
 });
 
-/* 교사: 카카오 로그인 → 돌아오면 교사 홈(인증 전이면 교사 인증) */
-const kakao = $("[data-kakao]");
-kakao.addEventListener("click", async (e) => {
-  e.preventDefault();
-  if (kakao.getAttribute("aria-disabled") === "true") return;
-  kakao.setAttribute("aria-disabled", "true");
-  try { await signInWithKakao(PATHS.home); }
-  catch { kakao.removeAttribute("aria-disabled"); notice("카카오 로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요."); }
-});
+/* 교사: 카카오 또는 구글 로그인 → 돌아오면 교사 홈(인증 전이면 교사 인증) */
+// 개인정보 수집·이용 동의(필수): 체크해야 로그인을 시작하고, 체크한 것을 기억했다가 로그인에서 돌아오면 계정에 기록한다
+const consent = consentBox({ id: "landing-privacy-agree" });
+$("[data-privacy-consent]").replaceChildren(consent.el);
+consent.checkbox.addEventListener("change", () => consent.el.classList.remove("is-missing"));
+const logins = [[$("[data-kakao]"), signInWithKakao, "카카오"], [$("[data-google]"), signInWithGoogle, "구글"]];
+for (const [btn, start, name] of logins) {
+  btn.addEventListener("click", async (e) => {
+    e.preventDefault();
+    if (logins.some(([b]) => b.getAttribute("aria-disabled") === "true")) return;
+    if (!consent.checkbox.checked) {
+      consent.el.classList.add("is-missing"); consent.checkbox.focus();
+      notice("개인정보 수집·이용에 동의해야 로그인할 수 있어요."); return;
+    }
+    rememberPrivacyAgree();
+    logins.forEach(([b]) => b.setAttribute("aria-disabled", "true"));
+    try { await start(PATHS.home); }
+    catch { logins.forEach(([b]) => b.removeAttribute("aria-disabled")); notice(`${name} 로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.`); }
+  });
+}
 
 /* 이미 로그인한 교사는 홈으로 */
 try {

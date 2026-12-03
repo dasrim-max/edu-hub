@@ -1,0 +1,26 @@
+// 개인정보 수집·이용 동의 상자(첫 화면·로그인·동의 화면이 같이 쓴다). 문구는 여기 한 곳에서만 고친다.
+// 처리방침 전문은 /privacy.html, 판(시행일)은 config.js 의 PRIVACY_VERSION. 수집 항목·목적·보유 기간을 바꾸면 처리방침과 함께 고치고 판을 올린다.
+import { h } from "./ui.js";
+import { PATHS } from "./config.js";
+
+/** 동의 받을 때 알려야 하는 것(목적·항목·보유 기간). 처리방침 제1~3조의 요약 */
+export const PRIVACY_SUMMARY = [
+  ["목적", "교사 회원 가입과 본인 확인, 교사 인증, 수업 서비스 제공(학생 초대·수업 흐름·앱 사용), 부정 이용 방지, 문의 응대"],
+  ["항목", "카카오·구글 계정의 식별값과 이름(닉네임)·이메일(로그인 서비스가 주는 경우), 교사 인증 메일 주소, 이용 기록(설정·앱 사용·만든 활동). 선생님이 입력하는 학생 명단(학년·반·이름)과 수업 활동 내용"],
+  ["보유 기간", "탈퇴할 때까지(탈퇴하면 바로 파기). 법령에 따라 보존해야 하는 경우에는 그 기간"],
+];
+
+/**
+ * 동의 상자를 만든다. { el, checkbox } 를 돌려준다. 체크해야 로그인·계속을 진행한다(진행 판단은 화면이 한다).
+ * @param {object} o
+ * @param {string} [o.id]  체크 칸 id(한 화면에 하나)
+ */
+export function consentBox({ id = "privacy-agree" } = {}) {
+  const checkbox = h("input", { type: "checkbox", id, required: true, "aria-describedby": `${id}-desc` });
+  const el = h("div", { class: "ss-consent" },
+    h("dl", { class: "ss-consent__list", id: `${id}-desc` }, PRIVACY_SUMMARY.flatMap(([k, v]) => [h("dt", { text: k }), h("dd", { text: v })])),
+    h("p", { class: "ss-consent__note", text: "동의하지 않을 수 있어요. 다만 동의하지 않으면 교사로 가입하거나 이용할 수 없어요." }),
+    h("p", { class: "ss-consent__note" }, h("a", { href: PATHS.privacy, target: "_blank", rel: "noopener", text: "개인정보처리방침 전체 보기" })),
+    h("label", { class: "ss-check ss-consent__check", for: id }, checkbox, h("span", { text: "[필수] 개인정보 수집·이용에 동의해요" })));
+  return { el, checkbox };
+}

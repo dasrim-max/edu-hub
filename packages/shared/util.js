@@ -167,3 +167,27 @@ export function pickPlan(items, { autoOpen = true } = {}) {
   if (n === 0) return "empty";
   return n === 1 && autoOpen ? "open" : "list";
 }
+
+/** 켜진 교사 인증 메일 종류('official,google,general' 의 부분 목록 글, 서버 portal_settings 값)에 맞춘 안내. 값이 없으면 "" (화면은 기본 문구를 그대로 둠) */
+export function mailKindsHint(value) {
+  const set = new Set(String(value ?? "").split(",").map((v) => v.trim().toLowerCase()).filter((v) => ["official", "google", "general"].includes(v)));
+  if (set.size === 0) return "";
+  set.add("official");   // 공무원·학교 메일은 항상 가능
+  if (set.size === 3) return "공무원·학교 메일, 구글 메일, 일반 메일 모두 쓸 수 있어요.";
+  const names = [set.has("official") && "공무원·학교 메일(@goedu.kr, @korea.kr, @○○.go.kr)", set.has("google") && "구글 메일(Gmail)", set.has("general") && "일반 메일"].filter(Boolean);
+  return `${names.join(", ")}로만 인증할 수 있어요.`;
+}
+
+/**
+ * 교사의 개인정보 수집·이용 동의 상태. row = profiles 의 { privacy_version, privacy_agreed_at } (읽지 못했으면 null)
+ *  "off"    : 동의 기록 기능이 아직 없음(DB 변경 전) → 막지 않는다
+ *  "ok"     : 지금 판(version)에 동의함
+ *  "needed" : 동의한 적이 없거나 처리방침이 바뀌어 다시 동의해야 함
+ */
+export function privacyState(row, version) {
+  if (!row || typeof row !== "object") return "off";
+  return row.privacy_version === version && row.privacy_agreed_at ? "ok" : "needed";
+}
+
+/** 개인정보 처리방침 판 형식(시행일 YYYY-MM-DD) */
+export const isPrivacyVersion = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
