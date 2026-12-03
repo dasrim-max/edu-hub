@@ -2,12 +2,22 @@
 //  - 주소에 flow=<수업 흐름 id> 가 있는 교사 앱 창에만(initHub 가 부른다). 단독 실행·학생 화면·틀 안(embed)에는 없다.
 //  - 모양·접기/펴기·키보드는 디자인 묶음의 /shared/ui/js/ui.js(data-ss-dock)가 맡고, 여기서는 서버 데이터로 그리고 동작을 잇는다.
 //    ss:dock-go  → 서버에서 그 앱으로 전환(lesson_flow_switch) + 학생 화면에 알림 + 이 창을 그 앱으로
-//    ss:dock-end → 수업 종료(lesson_flow_set_live false), ss:dock-undo → 다시 진행 중으로
+//    수업 종료 단추 → "전체 앱을 종료합니다" 확인 → 수업 종료(lesson_flow_set_live false) + 학생 화면에 알림 + 교사 홈에 알림 + 이 앱 창 닫기
+//      (창을 닫으므로 되돌리기 대신 확인 창으로 잘못 누르는 것을 막는다. 공통 UI 의 확인 없는 종료·되돌리기(ss:dock-end/undo)는 쓰지 않는다)
+//  - 교사 홈에는 같은 사이트 창끼리 쓰는 알림(BroadcastChannel "ss-flow")으로 바뀐 것을 알린다: { type: "ended" | "switched", flowId, position }
 //  - 수업 흐름 이름·앱 이름은 교사·관리자가 입력한 글이라 textContent 로만 넣는다.
 import { isEmbedded } from "./embed.js";
 import { ensureDesignCss } from "./design.js";
 import { openInvite } from "./invite.js";
 import { isUuid } from "./util.js";
+import { ask } from "./dialog.js";
+import { PATHS } from "./config.js";
+
+/** 같은 사이트의 교사 홈·앱 창끼리 수업 흐름 변화를 알리는 통로 이름(교사 홈 /js/home.js 가 듣는다) */
+export const FLOW_CHANNEL = "ss-flow";
+function tellOtherWindows(msg) {
+  try { const bc = new BroadcastChannel(FLOW_CHANNEL); bc.postMessage(msg); bc.close(); } catch { /* 지원하지 않는 브라우저: 교사 홈은 다시 볼 때 서버에서 읽는다 */ }
+}
 
 const UI_JS = "/shared/ui/js/ui.js";
 const SVG = {
@@ -128,19 +138,29 @@ export async function mountFlowDock(hub) {
     flow.is_live = true; flow.current_step = st.position;
     await notify();
     hub.sb.rpc("record_app_launch", { p_slug: st.app_slug }).then(() => {}, () => {});
+    tellOtherWindows({ type: "switched", flowId: flow.id, position: st.position });
     e.detail.done();
     location.assign(flowAppUrl(app, flow.id));     // 이 앱 창을 고른 앱으로(학생 화면도 같은 앱)
   });
-  dock.addEventListener("ss:dock-end", async () => {
+  /* 수업 종료: 공통 UI 의 "확인 없이 종료 + 되돌리기"보다 먼저 가로채서(capture), 확인 창을 띄우고 앱 창을 닫는다 */
+  let ending = false;
+  dock.addEventListener("click", async (e) => {
+    if (!e.target.closest("[data-ss-dock-end]")) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (ending) return;
+    const ok = await ask({ title: "전체 앱을 종료합니다", ok: "수업 종료", cancel: "계속 수업", danger: true,
+      text: `'${flow.title}' 수업을 종료하고 이 앱 창을 닫아요.\n학생 화면은 '지금은 수업 시간이 아니에요'로 바뀌어요.` });
+    if (!ok) return;
+    ending = true; dock.setAttribute("data-busy", "");
     const r = await hub.sb.rpc("lesson_flow_set_live", { p_flow_id: flow.id, p_live: false });
-    if (r.error) { setState(true, flow.current_step); dock.ssDock.paint(); toast("수업을 끝내지 못했어요. 다시 시도해 주세요."); return; }
-    flow.is_live = false; notify();
-  });
-  dock.addEventListener("ss:dock-undo", async () => {
-    const r = await hub.sb.rpc("lesson_flow_set_live", { p_flow_id: flow.id, p_live: true });
-    if (r.error) { setState(false, flow.current_step); dock.ssDock.paint(); toast("되돌리지 못했어요. 카드를 눌러 다시 시작해 주세요."); return; }
-    flow.is_live = true; notify();
-  });
+    if (r.error) { ending = false; dock.removeAttribute("data-busy"); toast("수업을 끝내지 못했어요. 다시 시도해 주세요."); return; }
+    flow.is_live = false; setState(false, flow.current_step); dock.ssDock.paint();
+    await notify();                                              // 학생 화면: 지금은 수업 시간이 아니에요
+    tellOtherWindows({ type: "ended", flowId: flow.id });       // 교사 홈: 쉬는 중으로(따로 종료하지 않아도 됨)
+    window.close();
+    // 브라우저가 창 닫기를 막은 경우(직접 연 탭 등): 교사 홈으로 옮긴다
+    setTimeout(() => { if (!window.closed) location.replace(PATHS.home); }, 400);
+  }, true);
   dock.querySelector("[data-dock-qr]").addEventListener("click", () => openInvite(hub, { appSlug: "flow", contentId: flow.id, title: flow.title }));
 
   /* 홈 창에서 수업을 바꾸거나 끝냈으면, 이 창으로 돌아올 때 위젯도 맞춘다 */

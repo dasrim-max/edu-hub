@@ -232,6 +232,35 @@ function start(apps, acts, flows, uses, favR) {
     } });
   }
 
+  /* ───── 앱 창(수업 흐름 위젯)에서 수업을 종료·전환하면 교사 홈도 따라 바뀐다(따로 종료하지 않아도 됨) ─────
+     같은 브라우저 창끼리는 알림 통로("ss-flow", /shared/dock.js)로 바로, 그 밖에는 홈 탭을 다시 볼 때 서버에서 읽는다 */
+  function applyFlowState(id, isLive, step) {
+    const f = flows.find((x) => x.id === id);
+    if (!f || (f.is_live === isLive && (step == null || f.current_step === step))) return;
+    if (isLive) flows.forEach((x) => { if (x !== f) x.is_live = false; });
+    f.is_live = isLive; if (step != null) f.current_step = step;
+    if (!isLive) pickTab = null;
+    renderFlows();
+  }
+  try {
+    const bc = new BroadcastChannel("ss-flow");
+    bc.onmessage = ({ data: m }) => {
+      if (m?.type === "ended") applyFlowState(m.flowId, false);
+      else if (m?.type === "switched") applyFlowState(m.flowId, true, m.position);
+    };
+  } catch { /* 지원하지 않는 브라우저: 아래 다시 읽기로 */ }
+  async function refreshLive() {
+    const r = await hub.sb.from("lesson_flows").select("id,is_live,current_step").in("id", flows.map((f) => f.id));
+    if (r.error) return;
+    let changed = false;
+    for (const row of r.data) {
+      const f = flows.find((x) => x.id === row.id);
+      if (f && (f.is_live !== row.is_live || f.current_step !== row.current_step)) { f.is_live = row.is_live; f.current_step = row.current_step; changed = true; }
+    }
+    if (changed) { if (!liveFlow()) pickTab = null; renderFlows(); }
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && flows.length) refreshLive(); });
+
   /* ───── 수업 종료: 확인 없이 바로, 5초 되돌리기 ───── */
   async function end(f) {
     const r = await hub.sb.rpc("lesson_flow_set_live", { p_flow_id: f.id, p_live: false });
