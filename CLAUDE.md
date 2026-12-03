@@ -22,7 +22,7 @@
 - 앱 화면은 왼쪽 위 **앱 이름표 자리**를 비워 두고 자기 메뉴·제목·점수를 배치한다: 이름표가 뜬 화면은 `<html data-ss-appbadge>`, 비울 크기는 `--ss-appbadge-w`(가로)·`--ss-appbadge-h`(세로). 예: `.앱-메뉴줄 { padding-left: var(--ss-appbadge-w, 16px); }`. 학생 화면·틀 안에는 이름표가 없다.
 - **앱 화면에는 앱 이름(제목)을 따로 넣지 않는다**: 앱 이름은 왼쪽 위 앱 이름표가 보여 준다. 앱이 이름을 넣으면 이름표가 뜨기 전에 보였다가 바뀌고, 이름표·앱 버튼 자리와 겹친다. `<html data-ss-appbadge>` 는 `theme.js` 가 `<head>` 에서 미리 붙이므로 앱 CSS 의 이름표 자리 규칙은 처음부터 적용된다.
 - **앱 위쪽 메뉴 글자는 모든 앱이 같다**: `font-size: var(--ss-appbadge-size)`(tokens.css, 20px, 좁은 화면 ≤720px 은 16px). 앱에서 이 값을 바꾸지 않는다. 메뉴와 앱 이름표는 늘 같은 높이(가운데 선이 겹치게: 이름표는 위 10px, 높이 = 글자 1.8배).
-- 쌤허브(포털) 버전은 `/shared/config.js` 의 `SERVICE_VERSION`(지금 2.1). 교사 홈 "쌤허브" 글씨 옆 배지(`ss-topbar__ver`)로 보인다.
+- 쌤허브(포털) 버전은 `/shared/config.js` 의 `SERVICE_VERSION`(지금 2.5). 교사 홈 "쌤허브" 글씨 옆 배지(`ss-topbar__ver`)로 보인다.
 
 ## 이 저장소의 화면 연결
 
