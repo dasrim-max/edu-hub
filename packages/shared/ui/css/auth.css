@@ -26,6 +26,7 @@
 .ss-auth__form[hidden] { display: none; }
 .ss-auth__note { margin-top: 4px; }
 .ss-auth__foot { padding: 14px 16px 18px; text-align: center; font-size: 15px; color: var(--ss-soft); }
+.ss-auth__foot a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
 .ss-auth .ss-code__box { height: 56px; }
 @media (max-width: 720px) {
   .ss-auth__top { height: 56px; }

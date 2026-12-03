@@ -177,3 +177,17 @@ export function mailKindsHint(value) {
   const names = [set.has("official") && "공무원·학교 메일(@goedu.kr, @korea.kr, @○○.go.kr)", set.has("google") && "구글 메일(Gmail)", set.has("general") && "일반 메일"].filter(Boolean);
   return `${names.join(", ")}로만 인증할 수 있어요.`;
 }
+
+/**
+ * 교사의 개인정보 수집·이용 동의 상태. row = profiles 의 { privacy_version, privacy_agreed_at } (읽지 못했으면 null)
+ *  "off"    : 동의 기록 기능이 아직 없음(DB 변경 전) → 막지 않는다
+ *  "ok"     : 지금 판(version)에 동의함
+ *  "needed" : 동의한 적이 없거나 처리방침이 바뀌어 다시 동의해야 함
+ */
+export function privacyState(row, version) {
+  if (!row || typeof row !== "object") return "off";
+  return row.privacy_version === version && row.privacy_agreed_at ? "ok" : "needed";
+}
+
+/** 개인정보 처리방침 판 형식(시행일 YYYY-MM-DD) */
+export const isPrivacyVersion = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);

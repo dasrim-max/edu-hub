@@ -6,7 +6,11 @@ export const SUPABASE_URL = "https://tcgjldvplpdymdcsdray.supabase.co";
 export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_7W-w22VFn-o9WW-wMZgq5w_ZUcC8_mo";
 
 // 사이트 안 경로(한 사이트·경로 통합). 포털을 만드는 6단계에서 첫 화면이 바뀌어도 이 경로 이름은 유지한다.
-export const PATHS = { landing: "/", home: "/home.html", login: "/login.html", verify: "/verify.html", join: "/join.html", students: "/students.html", me: "/me.html", admin: "/admin.html" };
+export const PATHS = { landing: "/", home: "/home.html", login: "/login.html", verify: "/verify.html", join: "/join.html", students: "/students.html", me: "/me.html", admin: "/admin.html", privacy: "/privacy.html", consent: "/consent.html" };
+
+// 개인정보 처리방침 판(시행일). 처리방침 내용(수집 항목·목적·위탁 등)을 바꾸면 이 값을 새 시행일로 올린다 →
+// 모든 교사가 다음 접속 때 바뀐 내용을 보고 다시 동의한다(apps/portal/privacy.html, docs/개인정보-처리방침.md).
+export const PRIVACY_VERSION = "2026-12-03";
 
 // 앱 분류(apps.category). 포털의 분류 탭 순서도 이 순서다
 export const CATEGORIES = [

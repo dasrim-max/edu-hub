@@ -1,7 +1,7 @@
 // 공통 화면 모듈의 입구. 앱은 이 한 줄로 로그인·교사 인증·역할 확인을 통과한다:
 //   const hub = await initHub({ appName: "모아보드", appVersion: "1.0", appSlug: "moaboard", topbar: "#bar" });
 // 통과하지 못하면(로그인 안 함·미인증·정지) 알맞은 화면으로 보내고 이 함수는 끝나지 않는다.
-import { requireTeacher, logout, getClient, getAuthState, goToLogin, signInWithKakao, signInWithGoogle, rememberNext, takeNext, sendTeacherCode, verifyTeacherCode, deleteAccount } from "./session.js";
+import { requireTeacher, logout, getClient, getAuthState, goToLogin, signInWithKakao, signInWithGoogle, ensurePrivacy, rememberPrivacyAgree, agreePrivacy, goToConsent, rememberNext, takeNext, sendTeacherCode, verifyTeacherCode, deleteAccount } from "./session.js";
 import { mountTopBar } from "./topbar.js";
 import { openInvite } from "./invite.js";
 import { startIdleLogout } from "./idle.js";
@@ -50,7 +50,7 @@ export async function initHub({ appName = "", appVersion = "", appHome = "", app
   return hub;
 }
 
-export { requireTeacher, logout, getClient, getAuthState, goToLogin, signInWithKakao, signInWithGoogle, rememberNext, takeNext, sendTeacherCode, verifyTeacherCode, deleteAccount };
+export { requireTeacher, logout, getClient, getAuthState, goToLogin, signInWithKakao, signInWithGoogle, ensurePrivacy, rememberPrivacyAgree, agreePrivacy, goToConsent, rememberNext, takeNext, sendTeacherCode, verifyTeacherCode, deleteAccount };
 export { initStudent, studentLogout, studentCall, loadStudent, saveStudent, clearStudent, HubError } from "./student.js";
 export { initApp } from "./app.js";
 export { ask, openModal, openDrawer, errorBox, emptyBox, loadingBox } from "./dialog.js";

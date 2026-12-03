@@ -197,6 +197,8 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | 목록 | `.ss-panel`, `.ss-row`, `.ss-table`, `.ss-empty`, `.ss-skeleton` |
 | 팝업 | `.ss-scrim > .ss-modal`, 토스트 `SSUI.toast()`. 앱은 직접 만들지 않고 `/shared/dialog.js` 의 `ask`·`openModal`·`openDrawer` 를 부른다(옆 창 `.ss-scrim--drawer > .ss-drawer`, 학생용 큰 글자 `.ss-modal--large`, 안 글 `.ss-modal__text`) |
 | 상태 상자 | 불러오는 중 `.ss-loading` + `.ss-spinner`, 오류 `.ss-alert--error.ss-errbox`(+ 다시 시도), 빈 상태 `.ss-empty` — `/shared/dialog.js` 의 `loadingBox`·`errorBox`·`emptyBox` |
+| 개인정보 동의 상자 | `.ss-consent`(`__list` 목적·항목·보유 기간, `__note`, `__check` 필수 체크, 빠졌을 때 `.is-missing`) — `/shared/privacy.js` 의 `consentBox()` 로 만든다(문구는 그 파일 한 곳). 교사 로그인 전(첫 화면·로그인)과 동의 화면 |
+| 긴 글 문서 | `.ss-doc`(제목·조항 `h2`·표 `ss-table`·목차 `__toc`·시행일 `__meta`, 작성 필요 표시 `__todo`) — 개인정보처리방침(`/privacy.html`) |
 | 학생 고르기 화면 | `.ss-pick`(제목 `__title`, 안내 `__text`, 목록 `__list`, 항목 `__item`) — `/shared/pick.js` 의 `pickContent` (글자 20px 이상·터치 52px 이상) |
 | 마우스 반응 | 애플 방식: 카드는 살짝 떠오르고 버튼은 살짝 어두워져요(`skin-apple.css` 맨 아래). 흔들림은 쓰지 않아요 |
 

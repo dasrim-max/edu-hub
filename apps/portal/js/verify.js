@@ -1,5 +1,5 @@
 // 교사 인증: 메일(공무원·학교 / 구글 / 일반) → 6자리 인증코드 → 확인. 시도 횟수와 코드 유효 시간(10분)은 서버가 지킨다.
-import { getAuthState, goToLogin, logout, sendTeacherCode, verifyTeacherCode } from "/shared/index.js";
+import { getAuthState, goToLogin, logout, sendTeacherCode, verifyTeacherCode, ensurePrivacy } from "/shared/index.js";
 import { sanitizeNext, mailKindsHint } from "/shared/util.js";
 import { PATHS } from "/shared/config.js";
 
@@ -91,7 +91,7 @@ try {
   else if (st.status === "verified") location.replace(next);
   else if (st.status === "suspended") stop(SEND_MSG.suspended);
   else if (st.status !== "unverified") stop("계정 정보를 읽지 못했어요. 잠시 후 새로고침해 주세요.");
-  else showKindsHint(st.sb);
+  else { await ensurePrivacy(st, location.pathname + location.search); showKindsHint(st.sb); }
 } catch {
   stop(NET);
 }

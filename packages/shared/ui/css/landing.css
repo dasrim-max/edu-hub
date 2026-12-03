@@ -41,6 +41,7 @@
 .ss-landing__card .ss-btn--lg { margin-top: 12px; }
 .ss-landing__card .ss-btn--kakao { margin-top: 0; }
 .ss-landing__foot { padding: 14px 16px 18px; text-align: center; font-size: 15px; color: var(--ss-soft); }
+.ss-landing__foot a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
 
 /* 마스코트: 카드 위에서 내다보기 + 카드 왼쪽 작은 소품 */
 .ss-peek { position: absolute; right: 44px; top: -84px; width: 120px; height: 84px; overflow: hidden; pointer-events: none; }
