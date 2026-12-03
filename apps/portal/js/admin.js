@@ -293,4 +293,28 @@ async function loadTeachers() {
   teachers = data; renderTeachers();
 }
 
-await Promise.all([loadApps(), loadTeachers()]);
+/* 교사 인증 메일 종류: 관리자가 고른 값을 DB(portal_settings)에 저장하고, 인증코드 발송 함수가 그 값을 읽는다 */
+const kindBoxes = [...document.querySelectorAll("[data-kind]")], kindsErr = $("[data-kinds-error]"), kindsBadge = $("[data-kinds-badge]");
+const kindsSay = (t) => { kindsErr.textContent = t; kindsErr.hidden = !t; };
+const kindsValue = () => kindBoxes.filter((b) => b.checked).map((b) => b.dataset.kind).join(",");
+function paintKinds(value) {
+  // 저장값이 없으면 서버 기본값(처음에는 세 종류 모두)이 적용되므로 세 칸을 모두 체크해 보여 준다
+  const on = new Set(value ? String(value).split(",").map((v) => v.trim()) : ["official", "google", "general"]);
+  kindBoxes.forEach((b) => { b.checked = b.dataset.kind === "official" || on.has(b.dataset.kind); });
+  kindsBadge.hidden = false;
+  kindsBadge.textContent = value ? "저장됨" : "아직 저장 안 함 · 서버 기본값(처음에는 세 종류 모두)";
+}
+async function loadKinds() {
+  const { data, error } = await hub.sb.rpc("teacher_mail_kinds");
+  if (error) { kindsSay("메일 종류 설정을 불러오지 못했어요. 설정 기능이 아직 켜지지 않았을 수 있어요(DB 변경 적용 필요)."); return; }
+  kindsSay(""); paintKinds(data);
+}
+$("[data-save-kinds]").addEventListener("click", async (e) => {
+  const btn = e.currentTarget; btn.disabled = true; kindsSay("");
+  const { data, error } = await hub.sb.rpc("admin_set_teacher_mail_kinds", { p_kinds: kindsValue() });
+  btn.disabled = false;
+  if (error) { kindsSay("저장하지 못했어요. 잠시 뒤에 다시 시도해 주세요."); return; }
+  paintKinds(data); SSUI.toast("메일 종류를 저장했어요. 새로 인증하는 교사부터 적용돼요");
+});
+
+await Promise.all([loadApps(), loadTeachers(), loadKinds()]);

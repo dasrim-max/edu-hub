@@ -1,6 +1,6 @@
-// 교사 인증코드 발송: 로그인한 사용자가 메일 주소(공무원·학교 / 구글 / 일반 메일)를 보내면 6자리 코드를 메일로 보낸다. 허용 종류는 서버 비밀 ENABLED_MAIL_KINDS(기본: 세 종류 모두).
+// 교사 인증코드 발송: 로그인한 사용자가 메일 주소(공무원·학교 / 구글 / 일반 메일)를 보내면 6자리 코드를 메일로 보낸다. 허용 종류: 관리자 화면 설정(DB portal_settings) > 서버 비밀 ENABLED_MAIL_KINDS > 세 종류 모두.
 import { adminClient, codeMac, hmacKey, json, preflight, requireUser } from "../_shared/common.ts";
-import { checkTeacherEmail, kindsHint, parseAllowedDomains, parseEnabledKinds } from "../_shared/email.ts";
+import { checkTeacherEmail, kindsHint, parseAllowedDomains, resolveEnabledKinds } from "../_shared/email.ts";
 import { generateCode } from "../_shared/code.ts";
 import { sendVerificationMail } from "../_shared/mail.ts";
 
@@ -20,7 +20,9 @@ Deno.serve(async (req: Request) => {
   let body: { email?: unknown };
   try { body = await req.json(); } catch { return json(req, { error: "bad_request" }, 400); }
 
-  const kinds = parseEnabledKinds(Deno.env.get("ENABLED_MAIL_KINDS"));
+  // 관리자 화면에서 저장한 메일 종류(없거나 읽지 못하면 서버 비밀 → 세 종류 모두로 이어진다)
+  const { data: setting } = await admin.from("portal_settings").select("value").eq("key", "teacher_mail_kinds").maybeSingle();
+  const kinds = resolveEnabledKinds(setting?.value, Deno.env.get("ENABLED_MAIL_KINDS"));
   const check = checkTeacherEmail(String(body?.email ?? ""), parseAllowedDomains(Deno.env.get("ALLOWED_EMAIL_DOMAINS")), kinds);
   if (!check.ok) {
     const message = check.reason === "kind"

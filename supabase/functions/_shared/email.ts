@@ -60,6 +60,18 @@ export function parseEnabledKinds(env: string | undefined): MailKind[] {
   return list.length ? [...new Set(list)] : ALL_MAIL_KINDS;
 }
 
+/**
+ * 지금 켜진 메일 종류. 우선순위: ① 관리자 화면에서 저장한 값(DB portal_settings.teacher_mail_kinds) ② 서버 비밀 ENABLED_MAIL_KINDS ③ 세 종류 모두.
+ * 관리자 설정(①)에서는 공무원·학교 메일(official)을 끌 수 없다(모두 막혀 아무도 인증하지 못하는 일을 막으려고 항상 포함).
+ */
+export function resolveEnabledKinds(dbValue: string | null | undefined, envValue: string | undefined): MailKind[] {
+  if (typeof dbValue === "string" && dbValue.trim() !== "") {
+    const kinds = parseEnabledKinds(dbValue);
+    return kinds.includes("official") ? kinds : ["official", ...kinds];
+  }
+  return parseEnabledKinds(envValue);
+}
+
 /** 메일을 거절할 때 학생이 아닌 교사에게 보여 줄 안내(켜져 있는 종류에 맞춘 문구) */
 export function kindsHint(kinds: MailKind[]): string {
   const names = [kinds.includes("official") && "공무원·학교 메일(@goedu.kr, @korea.kr, @○○.go.kr)", kinds.includes("google") && "구글 메일(Gmail)", kinds.includes("general") && "일반 메일"].filter(Boolean);

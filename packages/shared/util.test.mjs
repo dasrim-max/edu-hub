@@ -97,7 +97,7 @@ test("앱 이름표 링크 주소: 같은 사이트만, launch·flow 이어 붙�
   for (const bad of ["https://evil.com/", "//evil.com", "javascript:alert(1)", "", "   ", null, 5, "./a b", "\\evil"]) assert.equal(appHomeHref(bad, cur), null, String(bad));
 });
 
-import { interpretStudentResponse, studentContentId, detectRole, pickPlan } from "./util.js";
+import { interpretStudentResponse, studentContentId, detectRole, pickPlan, mailKindsHint } from "./util.js";
 
 test("학생 서버 응답 해석: 성공·401·403·네트워크·서버 문구", () => {
   assert.deepEqual(interpretStudentResponse({ status: 200, data: { ok: true, n: 1 } }), { ok: true, data: { ok: true, n: 1 } });
@@ -136,4 +136,15 @@ test("고르기 화면 계획", () => {
   assert.equal(pickPlan([{}]), "open");
   assert.equal(pickPlan([{}], { autoOpen: false }), "list");
   assert.equal(pickPlan([{}, {}]), "list");
+});
+
+test("인증 메일 안내 문구: 켜진 종류에 맞춘다", () => {
+  assert.equal(mailKindsHint("official,google,general"), "공무원·학교 메일, 구글 메일, 일반 메일 모두 쓸 수 있어요.");
+  assert.equal(mailKindsHint("official"), "공무원·학교 메일(@goedu.kr, @korea.kr, @○○.go.kr)로만 인증할 수 있어요.");
+  assert.equal(mailKindsHint("official,google"), "공무원·학교 메일(@goedu.kr, @korea.kr, @○○.go.kr), 구글 메일(Gmail)로만 인증할 수 있어요.");
+  assert.equal(mailKindsHint("official,general"), "공무원·학교 메일(@goedu.kr, @korea.kr, @○○.go.kr), 일반 메일로만 인증할 수 있어요.");
+  assert.equal(mailKindsHint("google"), "공무원·학교 메일(@goedu.kr, @korea.kr, @○○.go.kr), 구글 메일(Gmail)로만 인증할 수 있어요.");   // official 은 항상 포함
+  assert.equal(mailKindsHint(null), "");
+  assert.equal(mailKindsHint(""), "");
+  assert.equal(mailKindsHint("foo"), "");
 });

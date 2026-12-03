@@ -1,6 +1,6 @@
 // 교사 인증: 메일(공무원·학교 / 구글 / 일반) → 6자리 인증코드 → 확인. 시도 횟수와 코드 유효 시간(10분)은 서버가 지킨다.
 import { getAuthState, goToLogin, logout, sendTeacherCode, verifyTeacherCode } from "/shared/index.js";
-import { sanitizeNext } from "/shared/util.js";
+import { sanitizeNext, mailKindsHint } from "/shared/util.js";
 import { PATHS } from "/shared/config.js";
 
 const $ = (s) => document.querySelector(s);
@@ -75,6 +75,15 @@ $("[data-resend]").addEventListener("click", () => { toStep(1); send(); });
 $("[data-change-mail]").addEventListener("click", () => { show("", ""); toStep(1); mailInput.focus(); });
 $("[data-logout]").addEventListener("click", () => logout());
 
+/* 켜진 메일 종류에 맞춘 안내(관리자가 화면에서 고른 값). 읽지 못하면 기본 안내를 그대로 둔다 */
+async function showKindsHint(sb) {
+  try {
+    const { data } = await sb.rpc("teacher_mail_kinds");
+    const text = mailKindsHint(data), el = document.querySelector(".ss-auth__note");
+    if (text && el) el.textContent = text;
+  } catch { /* 기본 안내 유지 */ }
+}
+
 /* 들어올 때: 로그인 안 했으면 로그인으로, 이미 인증했으면 원래 가려던 곳으로 */
 try {
   const st = await getAuthState();
@@ -82,6 +91,7 @@ try {
   else if (st.status === "verified") location.replace(next);
   else if (st.status === "suspended") stop(SEND_MSG.suspended);
   else if (st.status !== "unverified") stop("계정 정보를 읽지 못했어요. 잠시 후 새로고침해 주세요.");
+  else showKindsHint(st.sb);
 } catch {
   stop(NET);
 }

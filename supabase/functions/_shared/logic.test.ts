@@ -1,7 +1,7 @@
 // 실행: node --experimental-strip-types --test supabase/functions/_shared/logic.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkTeacherEmail, kindsHint, mailKindOf, parseAllowedDomains, parseEnabledKinds, verifiedByFor, ALL_MAIL_KINDS } from "./email.ts";
+import { checkTeacherEmail, kindsHint, mailKindOf, parseAllowedDomains, parseEnabledKinds, resolveEnabledKinds, verifiedByFor, ALL_MAIL_KINDS } from "./email.ts";
 import { codeMac, generateCode, hmacHex, safeEqual } from "./code.ts";
 
 test("허용 도메인은 통과하고 소문자로 바뀐다", () => {
@@ -147,4 +147,18 @@ test("거절 안내 문구는 켜진 종류에 맞춘다", () => {
   assert.match(kindsHint(["official", "google", "general"]), /모두 쓸 수 있습니다/);
   assert.match(kindsHint(["official"]), /^공무원·학교 메일\(@goedu\.kr, @korea\.kr, @○○\.go\.kr\)로만 인증할 수 있습니다\.$/);
   assert.match(kindsHint(["official", "google"]), /공무원·학교 메일.*구글 메일.*로만/);
+});
+
+test("켜진 메일 종류: 관리자 저장값 > 서버 비밀 > 세 종류 모두", () => {
+  assert.deepEqual(resolveEnabledKinds(null, undefined), ["official", "google", "general"]);
+  assert.deepEqual(resolveEnabledKinds(undefined, "official"), ["official"]);                 // 관리자 값이 없으면 서버 비밀
+  assert.deepEqual(resolveEnabledKinds("official,google", "official"), ["official", "google"]); // 관리자 값이 있으면 서버 비밀보다 우선
+  assert.deepEqual(resolveEnabledKinds("", "official,google"), ["official", "google"]);       // 빈 값은 없는 것으로
+  assert.deepEqual(resolveEnabledKinds("   ", undefined), ["official", "google", "general"]);
+});
+
+test("관리자 설정에서는 공무원·학교 메일을 끌 수 없다(항상 포함)", () => {
+  assert.deepEqual(resolveEnabledKinds("general", undefined), ["official", "general"]);
+  assert.deepEqual(resolveEnabledKinds("google", "official"), ["official", "google"]);
+  assert.equal(checkTeacherEmail("t@goedu.kr", undefined, resolveEnabledKinds("general", undefined)).ok, true);
 });

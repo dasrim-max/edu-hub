@@ -167,3 +167,13 @@ export function pickPlan(items, { autoOpen = true } = {}) {
   if (n === 0) return "empty";
   return n === 1 && autoOpen ? "open" : "list";
 }
+
+/** 켜진 교사 인증 메일 종류('official,google,general' 의 부분 목록 글, 서버 portal_settings 값)에 맞춘 안내. 값이 없으면 "" (화면은 기본 문구를 그대로 둠) */
+export function mailKindsHint(value) {
+  const set = new Set(String(value ?? "").split(",").map((v) => v.trim().toLowerCase()).filter((v) => ["official", "google", "general"].includes(v)));
+  if (set.size === 0) return "";
+  set.add("official");   // 공무원·학교 메일은 항상 가능
+  if (set.size === 3) return "공무원·학교 메일, 구글 메일, 일반 메일 모두 쓸 수 있어요.";
+  const names = [set.has("official") && "공무원·학교 메일(@goedu.kr, @korea.kr, @○○.go.kr)", set.has("google") && "구글 메일(Gmail)", set.has("general") && "일반 메일"].filter(Boolean);
+  return `${names.join(", ")}로만 인증할 수 있어요.`;
+}
