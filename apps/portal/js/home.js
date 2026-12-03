@@ -1,9 +1,9 @@
 // 교사 홈: 앱 PICK([★ 즐겨 찾기 | 수업 앱 묶음]), 내 수업 흐름(시작·전환·종료·되돌리기, QR, 고치기, 삭제, 앱 빼기), 최근 사용한 앱, 앱 목록, 내가 만든 활동.
-//  - 한 번에 하나의 수업 흐름만 진행한다(DB 가 보장). 앱 카드를 누르면 수업 시작, "수업 종료"는 확인 없이 + 5초 되돌리기.
+//  - 한 번에 하나의 수업 흐름만 진행한다(DB 가 보장). 앱 카드를 누르면 수업 시작, "수업 종료"는 "전체 앱을 종료합니다" 확인 → 종료 + 열린 앱 창 닫기.
 //  - 앱은 별도 창(같은 이름의 창 하나)에서 열고, 학생 화면 전환은 서버(lesson_flow_switch) + 실시간 신호로 알린다.
 //  - 교사가 입력한 글(수업 흐름·활동 제목)은 textContent 로만 넣는다.
 import { initHub, openInvite } from "/shared/index.js";
-import { openModal } from "/shared/dialog.js";
+import { openModal, ask } from "/shared/dialog.js";
 import { local } from "/shared/local.js";
 import { CATEGORIES, APP_ENTRY_ID } from "/shared/config.js";
 import { h } from "/shared/ui.js";
@@ -31,7 +31,7 @@ const [appsR, actsR, flowsR, usesR, favR] = await Promise.all([
   hub.sb.from("lesson_flows").select("id,title,updated_at,is_live,current_step,channel_key,lesson_flow_steps(position,app_slug,content_id,title)")
     .order("updated_at", { ascending: false }).limit(50),
   hub.sb.rpc("my_app_uses_this_week"),
-  // 즐겨 찾기(교사 계정에 저장). DB 변경 전이라 칸이 없으면 이 기기에 저장한다
+  // 즐겨 찾기(교사 계정 profiles.fav_apps 에 저장). 읽지 못하면 이 기기에 저장한다
   hub.sb.from("profiles").select("fav_apps").eq("id", hub.user.id).maybeSingle(),
 ]);
 if (appsR.error || actsR.error || flowsR.error) {
@@ -261,18 +261,20 @@ function start(apps, acts, flows, uses, favR) {
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && flows.length) refreshLive(); });
 
-  /* ───── 수업 종료: 확인 없이 바로, 5초 되돌리기 ───── */
+  /* ───── 수업 종료: "전체 앱을 종료합니다" 확인 → 종료 + 그 수업의 앱 창 닫기(위젯의 수업 종료와 같다) ───── */
+  let ending = false;
   async function end(f) {
+    if (ending) return;
+    const ok = await ask({ title: "전체 앱을 종료합니다", ok: "수업 종료", cancel: "계속 수업", danger: true,
+      text: `'${f.title}' 수업을 종료하고 열려 있는 앱 창을 닫아요.\n학생 화면은 '지금은 수업 시간이 아니에요'로 바뀌어요.` });
+    if (!ok) return;
+    ending = true;
     const r = await hub.sb.rpc("lesson_flow_set_live", { p_flow_id: f.id, p_live: false });
+    ending = false;
     if (r.error) { SSUI.toast("수업을 끝내지 못했어요. 다시 시도해 주세요."); return; }
     f.is_live = false; pickTab = null; notify(f); renderFlows();
-    SSUI.toast("수업을 종료했어요", { action: "되돌리기 (5초)", timeout: 5000, onAction: async () => {
-      const other = liveFlow();
-      if (other && other !== f) { SSUI.toast("다른 수업이 진행 중이라 되돌릴 수 없어요."); return; }
-      const r2 = await hub.sb.rpc("lesson_flow_set_live", { p_flow_id: f.id, p_live: true });
-      if (r2.error) { SSUI.toast("되돌리지 못했어요. 앱 카드를 눌러 다시 시작해 주세요."); return; }
-      f.is_live = true; notify(f); renderFlows();
-    } });
+    try { const bc = new BroadcastChannel("ss-flow"); bc.postMessage({ type: "ended", flowId: f.id }); bc.close(); } catch { /* 앱 창은 다시 볼 때 서버에서 읽는다 */ }
+    SSUI.toast("수업을 종료했어요");
   }
 
   /* ───── QR · 수업 종료 · 삭제 (수업 흐름 틀 안의 버튼) ───── */
@@ -391,7 +393,7 @@ function start(apps, acts, flows, uses, favR) {
     e.preventDefault(); showPick(curPick() === "fav" ? "flows" : "fav", true);
   });
 
-  /* ───── 즐겨 찾기: 교사가 고른 앱 10개까지(교사 계정에 저장, DB 변경 전에는 이 기기에) · 누르면 새 탭에서 단독 실행 ───── */
+  /* ───── 즐겨 찾기: 교사가 고른 앱 10개까지(교사 계정에 저장, 읽지 못하면 이 기기에) · 누르면 새 탭에서 단독 실행 ───── */
   const FAV_MAX = 10, favLocal = local("portal"), favRemote = !favR?.error;
   let favs = ((favRemote ? favR?.data?.fav_apps : favLocal.get("fav_apps", [])) || []).filter((s) => visibleSlugs.has(s)).slice(0, FAV_MAX);
   const favBox = $("[data-fav-cards]");

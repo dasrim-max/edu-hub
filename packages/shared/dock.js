@@ -4,6 +4,7 @@
 //    ss:dock-go  → 서버에서 그 앱으로 전환(lesson_flow_switch) + 학생 화면에 알림 + 이 창을 그 앱으로
 //    수업 종료 단추 → "전체 앱을 종료합니다" 확인 → 수업 종료(lesson_flow_set_live false) + 학생 화면에 알림 + 교사 홈에 알림 + 이 앱 창 닫기
 //      (창을 닫으므로 되돌리기 대신 확인 창으로 잘못 누르는 것을 막는다. 공통 UI 의 확인 없는 종료·되돌리기(ss:dock-end/undo)는 쓰지 않는다)
+//  - 교사 홈에서 수업을 종료하면("ended" 알림) 이 앱 창도 닫는다.
 //  - 교사 홈에는 같은 사이트 창끼리 쓰는 알림(BroadcastChannel "ss-flow")으로 바뀐 것을 알린다: { type: "ended" | "switched", flowId, position }
 //  - 수업 흐름 이름·앱 이름은 교사·관리자가 입력한 글이라 textContent 로만 넣는다.
 import { isEmbedded } from "./embed.js";
@@ -162,6 +163,16 @@ export async function mountFlowDock(hub) {
     setTimeout(() => { if (!window.closed) location.replace(PATHS.home); }, 400);
   }, true);
   dock.querySelector("[data-dock-qr]").addEventListener("click", () => openInvite(hub, { appSlug: "flow", contentId: flow.id, title: flow.title }));
+
+  /* 교사 홈(또는 다른 창)에서 이 수업을 종료하면 이 앱 창도 닫는다(닫을 수 없는 탭이면 위젯만 쉬는 중으로) */
+  try {
+    const bc = new BroadcastChannel(FLOW_CHANNEL);
+    bc.onmessage = ({ data: m }) => {
+      if (ending || m?.type !== "ended" || m.flowId !== flow.id) return;
+      flow.is_live = false; setState(false, flow.current_step); dock.ssDock.paint();
+      window.close();
+    };
+  } catch { /* 지원하지 않는 브라우저: 아래 다시 읽기로 */ }
 
   /* 홈 창에서 수업을 바꾸거나 끝냈으면, 이 창으로 돌아올 때 위젯도 맞춘다 */
   document.addEventListener("visibilitychange", async () => {
