@@ -260,7 +260,7 @@ async function loadApps(keepSlug) {
 }
 
 /* ───── 교사 목록: 정상 ↔ 정지(자기 자신·관리자·미인증은 바꿀 수 없음) ───── */
-const VERIFIED_BY = { korea_code: "공무원 메일", goedu_code: "학교 메일", gokr_code: "공무원 메일", email_code: "메일" };
+const VERIFIED_BY = { korea_code: "공무원 메일", goedu_code: "학교 메일", gokr_code: "공무원 메일", google_code: "구글 메일", email_code: "일반 메일" };
 let teachers = [];
 async function setStatus(t, next) {
   const { error } = await hub.sb.rpc("admin_set_teacher_status", { target: t.id, new_status: next });

@@ -1,6 +1,6 @@
-// 교사 인증코드 발송: 로그인한 사용자가 학교 메일 주소를 보내면 6자리 코드를 메일로 보낸다.
+// 교사 인증코드 발송: 로그인한 사용자가 메일 주소(공무원·학교 / 구글 / 일반 메일)를 보내면 6자리 코드를 메일로 보낸다. 허용 종류는 서버 비밀 ENABLED_MAIL_KINDS(기본: 세 종류 모두).
 import { adminClient, codeMac, hmacKey, json, preflight, requireUser } from "../_shared/common.ts";
-import { checkTeacherEmail, parseAllowedDomains } from "../_shared/email.ts";
+import { checkTeacherEmail, kindsHint, parseAllowedDomains, parseEnabledKinds } from "../_shared/email.ts";
 import { generateCode } from "../_shared/code.ts";
 import { sendVerificationMail } from "../_shared/mail.ts";
 
@@ -20,14 +20,15 @@ Deno.serve(async (req: Request) => {
   let body: { email?: unknown };
   try { body = await req.json(); } catch { return json(req, { error: "bad_request" }, 400); }
 
-  const check = checkTeacherEmail(String(body?.email ?? ""), parseAllowedDomains(Deno.env.get("ALLOWED_EMAIL_DOMAINS")));
+  const kinds = parseEnabledKinds(Deno.env.get("ENABLED_MAIL_KINDS"));
+  const check = checkTeacherEmail(String(body?.email ?? ""), parseAllowedDomains(Deno.env.get("ALLOWED_EMAIL_DOMAINS")), kinds);
   if (!check.ok) {
-    const message = check.reason === "domain"
-      ? "교사 인증은 교육청·공무원 메일(@goedu.kr, @korea.kr, @○○.go.kr)로만 가능합니다."
+    const message = check.reason === "kind"
+      ? `이 종류의 메일은 지금 교사 인증에 쓸 수 없습니다. ${kindsHint(kinds)}`
       : check.reason === "plus"
       ? "'+'가 들어간 별칭 주소는 사용할 수 없습니다. 실제 메일 주소를 입력해 주세요."
       : "메일 주소 형식을 확인해 주세요.";
-    return json(req, { error: `invalid_email_${check.reason}`, message }, 400);
+    return json(req, { error: check.reason === "kind" ? "invalid_email_kind" : `invalid_email_${check.reason}`, message }, 400);
   }
   const email = check.email;
 

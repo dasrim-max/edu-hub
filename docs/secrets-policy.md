@@ -4,7 +4,7 @@
 - Netlify: 화면(정적 파일) 배포만 한다. 비밀 값을 넣지 않는다.
 - 서버 함수(인증코드 발송·검증, 탈퇴 등): Supabase Edge Functions(`supabase/functions`).
 - service role 키: Edge Functions 안에서만 쓰며 Supabase가 자동 제공한다. 저장소·Netlify·대화·문서에 적지 않는다.
-- CODE_HMAC_SECRET, ALLOWED_EMAIL_DOMAINS 등 서버 설정: Supabase Edge Functions 비밀(Secrets)로 등록한다.
+- CODE_HMAC_SECRET, ALLOWED_EMAIL_DOMAINS, ENABLED_MAIL_KINDS 등 서버 설정: Supabase Edge Functions 비밀(Secrets)로 등록한다.
 
 ## 규칙
 1. Netlify에 넣는 변수는 공개 가능한 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`뿐이다.

@@ -45,13 +45,17 @@ export function goToVerify(next = hereNow()) {
   outerLocation().replace(`${PATHS.verify}?${new URLSearchParams({ next: sanitizeNext(next) })}`);
 }
 
-export async function signInWithKakao(next) {
+// 소셜 로그인(카카오·구글). 어떤 방식으로 들어와도 교사 인증(메일 코드)은 똑같이 거친다.
+async function signInWith(provider, next) {
   const sb = await getClient();
   rememberNext(next);
   // 돌아올 주소는 쿼리 없는 고정 경로(허용 목록과 일치). 원래 가려던 곳은 sessionStorage에 저장한다.
-  const { error } = await sb.auth.signInWithOAuth({ provider: "kakao", options: { redirectTo: location.origin + PATHS.login } });
+  const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + PATHS.login } });
   if (error) throw error;
 }
+export const signInWithKakao = (next) => signInWith("kakao", next);
+/** 구글 로그인. Supabase 인증 설정(Authentication > Providers > Google)에서 구글을 켜 두어야 한다(docs/교사-로그인-인증.md) */
+export const signInWithGoogle = (next) => signInWith("google", next);
 
 /** 로그아웃: 실시간 연결을 먼저 닫고 세션을 지운 뒤 첫 화면으로(사유가 있으면 첫 화면이 안내한다) */
 export async function logout({ reason } = {}) {
