@@ -1,7 +1,7 @@
 // 실행: node --experimental-strip-types --test supabase/functions/_shared/logic.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkTeacherEmail, kindsHint, mailKindOf, parseAllowedDomains, parseEnabledKinds, resolveEnabledKinds, verifiedByFor, ALL_MAIL_KINDS } from "./email.ts";
+import { checkTeacherEmail, kindsHint, mailKindOf, parseAllowedDomains, parseEnabledKinds, resolveEnabledKinds, verifiedByFor, ALL_MAIL_KINDS, DEFAULT_MAIL_KINDS } from "./email.ts";
 import { codeMac, generateCode, hmacHex, safeEqual } from "./code.ts";
 
 test("허용 도메인은 통과하고 소문자로 바뀐다", () => {
@@ -104,17 +104,23 @@ test("콘텐츠 자격 번호: 기본은 하나, entry 를 켜면 앱 첫 화면
   assert.equal(APP_ENTRY_ID, "00000000-0000-4000-8000-00000000a99a");
 });
 
-test("메일 세 종류: 공무원·구글·일반 모두 기본으로 허용된다", () => {
+test("기본은 공무원·학교 메일만, 관리자가 켜면 구글·일반 메일도 허용된다", () => {
   assert.deepEqual(ALL_MAIL_KINDS, ["official", "google", "general"]);
-  assert.deepEqual(checkTeacherEmail("t@gmail.com"), { ok: true, email: "t@gmail.com", kind: "google" });
-  assert.deepEqual(checkTeacherEmail("t@naver.com"), { ok: true, email: "t@naver.com", kind: "general" });
-  assert.deepEqual(checkTeacherEmail("t@my-school.example.org"), { ok: true, email: "t@my-school.example.org", kind: "general" });
+  assert.deepEqual(DEFAULT_MAIL_KINDS, ["official"]);
+  // 기본(아무것도 켜지 않은 상태): 공무원·학교 메일만
+  assert.equal(checkTeacherEmail("t@goedu.kr").ok, true);
+  assert.deepEqual(checkTeacherEmail("t@gmail.com"), { ok: false, reason: "kind", kind: "google" });
+  assert.deepEqual(checkTeacherEmail("t@naver.com"), { ok: false, reason: "kind", kind: "general" });
+  // 세 종류를 모두 켠 경우
+  assert.deepEqual(checkTeacherEmail("t@gmail.com", undefined, ALL_MAIL_KINDS), { ok: true, email: "t@gmail.com", kind: "google" });
+  assert.deepEqual(checkTeacherEmail("t@naver.com", undefined, ALL_MAIL_KINDS), { ok: true, email: "t@naver.com", kind: "general" });
+  assert.deepEqual(checkTeacherEmail("t@my-school.example.org", undefined, ALL_MAIL_KINDS), { ok: true, email: "t@my-school.example.org", kind: "general" });
 });
 
 test("구글 메일은 점(.)·googlemail.com 이 같은 편지함이라 하나로 맞춘다", () => {
-  assert.equal((checkTeacherEmail("A.b.C@Gmail.com") as { email: string }).email, "abc@gmail.com");
-  assert.equal((checkTeacherEmail("a.b@googlemail.com") as { email: string }).email, "ab@gmail.com");
-  assert.equal(checkTeacherEmail("a+x@gmail.com").ok, false);   // + 별칭은 그대로 차단
+  assert.equal((checkTeacherEmail("A.b.C@Gmail.com", undefined, ALL_MAIL_KINDS) as { email: string }).email, "abc@gmail.com");
+  assert.equal((checkTeacherEmail("a.b@googlemail.com", undefined, ALL_MAIL_KINDS) as { email: string }).email, "ab@gmail.com");
+  assert.equal(checkTeacherEmail("a+x@gmail.com", undefined, ALL_MAIL_KINDS).ok, false);   // + 별칭은 그대로 차단
   assert.equal((checkTeacherEmail("a.b@goedu.kr") as { email: string }).email, "a.b@goedu.kr");   // 다른 도메인은 점을 그대로 둔다
 });
 
@@ -135,12 +141,13 @@ test("켜진 종류만 허용: 관리자가 나중에 일반·구글 메일을 �
   assert.equal(checkTeacherEmail("t@goedu.kr", undefined, ["general"]).ok, false);   // official 이 꺼져 있으면 공무원 메일도 거절
 });
 
-test("ENABLED_MAIL_KINDS 설정 읽기: 비면 세 종류 모두, 모르는 값은 무시", () => {
-  assert.deepEqual(parseEnabledKinds(undefined), ["official", "google", "general"]);
-  assert.deepEqual(parseEnabledKinds(""), ["official", "google", "general"]);
+test("ENABLED_MAIL_KINDS 설정 읽기: 비면 기본(공무원·학교만), 모르는 값은 무시", () => {
+  assert.deepEqual(parseEnabledKinds(undefined), ["official"]);
+  assert.deepEqual(parseEnabledKinds(""), ["official"]);
+  assert.deepEqual(parseEnabledKinds("official,google,general"), ["official", "google", "general"]);
   assert.deepEqual(parseEnabledKinds(" Official , GOOGLE "), ["official", "google"]);
   assert.deepEqual(parseEnabledKinds("official,official"), ["official"]);
-  assert.deepEqual(parseEnabledKinds("foo,bar"), ["official", "google", "general"]);
+  assert.deepEqual(parseEnabledKinds("foo,bar"), ["official"]);
 });
 
 test("거절 안내 문구는 켜진 종류에 맞춘다", () => {
@@ -149,12 +156,13 @@ test("거절 안내 문구는 켜진 종류에 맞춘다", () => {
   assert.match(kindsHint(["official", "google"]), /공무원·학교 메일.*구글 메일.*로만/);
 });
 
-test("켜진 메일 종류: 관리자 저장값 > 서버 비밀 > 세 종류 모두", () => {
-  assert.deepEqual(resolveEnabledKinds(null, undefined), ["official", "google", "general"]);
-  assert.deepEqual(resolveEnabledKinds(undefined, "official"), ["official"]);                 // 관리자 값이 없으면 서버 비밀
+test("켜진 메일 종류: 관리자 저장값 > 서버 비밀 > 기본(공무원·학교만)", () => {
+  assert.deepEqual(resolveEnabledKinds(null, undefined), ["official"]);
+  assert.deepEqual(resolveEnabledKinds(undefined, "official,google"), ["official", "google"]);   // 관리자 값이 없으면 서버 비밀
   assert.deepEqual(resolveEnabledKinds("official,google", "official"), ["official", "google"]); // 관리자 값이 있으면 서버 비밀보다 우선
   assert.deepEqual(resolveEnabledKinds("", "official,google"), ["official", "google"]);       // 빈 값은 없는 것으로
-  assert.deepEqual(resolveEnabledKinds("   ", undefined), ["official", "google", "general"]);
+  assert.deepEqual(resolveEnabledKinds("   ", undefined), ["official"]);
+  assert.deepEqual(resolveEnabledKinds("official,google,general", undefined), ["official", "google", "general"]);   // 관리자가 모두 허용
 });
 
 test("관리자 설정에서는 공무원·학교 메일을 끌 수 없다(항상 포함)", () => {

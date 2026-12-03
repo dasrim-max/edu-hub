@@ -7,8 +7,8 @@
   var mailInput = $('#v-mail'), sendBtn = $('[data-send]'), stepLabel = $('[data-step-label]');
   var tries = 3, locked = false;
 
-  /* 허용 메일: 공무원·학교, 구글, 일반 메일 모두(형식만 확인) */
-  function allowed(mail) { return /^[^\s@+]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(mail.trim()); }
+  /* 허용 메일: @goedu.kr, @korea.kr, @○○.go.kr */
+  function allowed(mail) { return /^[^\s@]+@(goedu\.kr|korea\.kr|[a-z0-9-]+\.go\.kr)$/i.test(mail.trim()); }
 
   function show(kind, text) {
     status.className = 'ss-alert' + (kind ? ' ss-alert--' + kind : '');
@@ -23,7 +23,7 @@
   function send() {
     var mail = mailInput.value.trim();
     if (!allowed(mail)) {
-      show('error', '메일 주소 형식을 확인해 주세요. 예: name@gmail.com');
+      show('error', '이 메일은 쓸 수 없어요. 학교·공무원 메일(@goedu.kr, @korea.kr 등)을 입력해 주세요.');
       mailInput.focus(); return;
     }
     sendBtn.disabled = true; sendBtn.textContent = '보내는 중…'; show('', '');

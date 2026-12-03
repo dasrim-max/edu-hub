@@ -4,8 +4,8 @@
 //   official  공무원·학교 메일 — 교육청 goedu.kr, 공무원 korea.kr, 정부·공공기관 *.go.kr (gge.goe.go.kr, sen.go.kr 등)
 //   google    구글 메일 — gmail.com, googlemail.com
 //   general   그 밖의 일반 메일 (naver.com, daum.net, 개인 도메인 등)
-// 지금은 세 종류 모두 인증에 쓸 수 있다(ALL_MAIL_KINDS). 서버 비밀 ENABLED_MAIL_KINDS(쉼표 구분, 예: "official" 또는 "official,google")를
-// 설정하면 그 종류만 허용한다. "official" 만 두면 예전처럼 공무원·학교 메일만 허용된다. 나중에 관리자 화면에서 고르게 바꿀 때도 이 목록만 바꾸면 된다.
+// 기본은 공무원·학교 메일(official)만 인증에 쓸 수 있다(DEFAULT_MAIL_KINDS). 구글·일반 메일은 관리자 화면("교사 인증 메일")에서 허용해야 쓸 수 있다.
+// 관리자 화면에 저장한 값이 없으면 서버 비밀 ENABLED_MAIL_KINDS(쉼표 구분, 예: "official,google")를 따르고, 그것도 없으면 기본(official)이다.
 // "official" 판정은 엄격하다: "*.go.kr" 항목은 .go.kr 로 끝나고 앞에 라벨이 하나 이상 있는 도메인과 맞고(go.kr 자체, xgo.kr, go.kr.evil.com 은 official 이 아님),
 // evil-goedu.kr·goedu.kr.attacker.com 같은 위장 주소는 official 이 아니라 general 로 분류된다.
 // 서버 비밀 ALLOWED_EMAIL_DOMAINS(쉼표 구분, "*." 접두 허용)를 설정하면 official 목록을 바꿀 수 있다.
@@ -13,6 +13,8 @@ export const DEFAULT_ALLOWED_DOMAINS = ["goedu.kr", "korea.kr", "*.go.kr"];
 
 export type MailKind = "official" | "google" | "general";
 export const ALL_MAIL_KINDS: MailKind[] = ["official", "google", "general"];
+/** 기본으로 켜진 종류: 공무원·학교 메일만. 구글·일반 메일은 관리자가 허용해야 한다 */
+export const DEFAULT_MAIL_KINDS: MailKind[] = ["official"];
 export const GOOGLE_DOMAINS = ["gmail.com", "googlemail.com"];
 
 export function domainAllowed(domain: string, allowed: string[]): boolean {
@@ -34,7 +36,7 @@ export type EmailCheck =
   | { ok: false; reason: "format" | "plus" }
   | { ok: false; reason: "kind"; kind: MailKind }; // 이 종류의 메일은 지금 인증에 쓸 수 없음(켜져 있지 않음)
 
-export function checkTeacherEmail(raw: string, allowed: string[] = DEFAULT_ALLOWED_DOMAINS, kinds: MailKind[] = ALL_MAIL_KINDS): EmailCheck {
+export function checkTeacherEmail(raw: string, allowed: string[] = DEFAULT_ALLOWED_DOMAINS, kinds: MailKind[] = DEFAULT_MAIL_KINDS): EmailCheck {
   const e = String(raw ?? "").trim().toLowerCase();
   if (e.length === 0 || e.length > 254) return { ok: false, reason: "format" };
   const parts = e.split("@");
@@ -54,14 +56,14 @@ export function checkTeacherEmail(raw: string, allowed: string[] = DEFAULT_ALLOW
   return { ok: true, email: e, kind };
 }
 
-/** 서버 비밀 ENABLED_MAIL_KINDS(쉼표 구분)를 읽는다. 비었거나 알 수 없는 값뿐이면 세 종류 모두 */
+/** 서버 비밀 ENABLED_MAIL_KINDS(쉼표 구분)를 읽는다. 비었거나 알 수 없는 값뿐이면 기본(공무원·학교 메일만) */
 export function parseEnabledKinds(env: string | undefined): MailKind[] {
   const list = (env ?? "").split(",").map((v) => v.trim().toLowerCase()).filter((v): v is MailKind => (ALL_MAIL_KINDS as string[]).includes(v));
-  return list.length ? [...new Set(list)] : ALL_MAIL_KINDS;
+  return list.length ? [...new Set(list)] : DEFAULT_MAIL_KINDS;
 }
 
 /**
- * 지금 켜진 메일 종류. 우선순위: ① 관리자 화면에서 저장한 값(DB portal_settings.teacher_mail_kinds) ② 서버 비밀 ENABLED_MAIL_KINDS ③ 세 종류 모두.
+ * 지금 켜진 메일 종류. 우선순위: ① 관리자 화면에서 저장한 값(DB portal_settings.teacher_mail_kinds) ② 서버 비밀 ENABLED_MAIL_KINDS ③ 기본(공무원·학교 메일만).
  * 관리자 설정(①)에서는 공무원·학교 메일(official)을 끌 수 없다(모두 막혀 아무도 인증하지 못하는 일을 막으려고 항상 포함).
  */
 export function resolveEnabledKinds(dbValue: string | null | undefined, envValue: string | undefined): MailKind[] {

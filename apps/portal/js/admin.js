@@ -298,11 +298,11 @@ const kindBoxes = [...document.querySelectorAll("[data-kind]")], kindsErr = $("[
 const kindsSay = (t) => { kindsErr.textContent = t; kindsErr.hidden = !t; };
 const kindsValue = () => kindBoxes.filter((b) => b.checked).map((b) => b.dataset.kind).join(",");
 function paintKinds(value) {
-  // 저장값이 없으면 서버 기본값(처음에는 세 종류 모두)이 적용되므로 세 칸을 모두 체크해 보여 준다
-  const on = new Set(value ? String(value).split(",").map((v) => v.trim()) : ["official", "google", "general"]);
+  // 저장값이 없으면 기본(공무원·학교 메일만)이 적용되므로 공무원·학교 칸만 체크해 보여 준다
+  const on = new Set(value ? String(value).split(",").map((v) => v.trim()) : ["official"]);
   kindBoxes.forEach((b) => { b.checked = b.dataset.kind === "official" || on.has(b.dataset.kind); });
   kindsBadge.hidden = false;
-  kindsBadge.textContent = value ? "저장됨" : "아직 저장 안 함 · 서버 기본값(처음에는 세 종류 모두)";
+  kindsBadge.textContent = value ? "저장됨" : "아직 저장 안 함 · 기본값(공무원·학교 메일만)";
 }
 async function loadKinds() {
   const { data, error } = await hub.sb.rpc("teacher_mail_kinds");

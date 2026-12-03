@@ -1,6 +1,6 @@
 -- 교사 인증에 쓸 수 있는 메일 종류를 관리자 화면에서 고르는 설정.
 -- 값은 'official,google,general' 의 부분 목록이다(official = 공무원·학교 메일은 항상 포함, google = 구글 메일, general = 일반 메일).
--- 서버 함수 send-teacher-code 가 이 값을 읽는다. 값이 없으면 서버 비밀 ENABLED_MAIL_KINDS, 그것도 없으면 세 종류 모두.
+-- 서버 함수 send-teacher-code 가 이 값을 읽는다. 값이 없으면 서버 비밀 ENABLED_MAIL_KINDS, 그것도 없으면 기본(공무원·학교 메일만).
 -- 이미 인증된 교사에게는 영향이 없다(새 인증에만 적용).
 
 -- 쌤허브 설정 표(키 → 글). 화면에서 직접 읽고 쓰지 않는다: 아래 함수와 서버 함수(service role)만 접근한다.

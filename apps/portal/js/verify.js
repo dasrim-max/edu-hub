@@ -25,7 +25,7 @@ const done = () => { show("ok", "인증이 끝났어요. 이제 모든 앱을 �
 const SEND_MSG = {
   invalid_email_kind: null,   // 서버가 켜져 있는 메일 종류에 맞춘 문구를 보내 줘요(그대로 보여 줘요)
   invalid_email_plus: "'+'가 들어간 별칭 주소는 쓸 수 없어요. 실제 메일 주소를 입력해 주세요.",
-  invalid_email_format: "메일 주소 형식을 확인해 주세요. 예: name@gmail.com",
+  invalid_email_format: "메일 주소 형식을 확인해 주세요. 예: name@goedu.kr",
   too_soon: "방금 코드를 보냈어요. 1분 뒤에 다시 받을 수 있어요.",
   rate_limited: "인증코드 요청이 너무 많아요. 1시간 뒤에 다시 해 주세요.",
   email_taken: "이미 다른 계정에 연결된 메일이에요. 그 계정으로 로그인해 주세요.",
