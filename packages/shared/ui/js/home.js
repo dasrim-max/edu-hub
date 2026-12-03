@@ -1,6 +1,8 @@
 /* home.js — 교사 홈 동작(시안 수준). 실제 서비스에서는 아래 "개발 시" 주석 자리에 서버 호출을 연결하세요.
    - 한 번에 하나의 수업 흐름만 진행해요(live 는 항상 0개 또는 1개).
-   - 수업 종료는 확인 창 없이 바로 끝내고, 5초 동안 되돌리기를 보여 줘요. */
+   - 앱 PICK: 제목 옆 [★ 즐겨 찾기 | 수업 앱 묶음] 전환. 교사가 고르지 않았으면 수업 중에는 수업 앱 묶음, 아니면 즐겨 찾기가 앞.
+   - 수업 종료는 "전체 앱을 종료합니다" 확인 창을 거쳐 끝내고 앱 창을 닫아요(되돌리기 없음).
+   - 수업 중이 아닌 수업 흐름의 앱 카드 ×: 바로 빼고 5초 되돌리기. */
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -44,8 +46,55 @@
   });
   window.SSHome = { selectFlow: selectFlow };
 
+  /* 수업 흐름 앱 카드 빼기(×): 카드와 ×를 .ss-appcard-wrap 안에 나란히. 수업 중인 흐름에는 ×를 숨겨요 */
+  $$('.ss-flow__cards .ss-appcard[data-app]').forEach(function (card) {
+    var wrap = document.createElement('span'), del = document.createElement('button');
+    wrap.className = 'ss-appcard-wrap';
+    del.type = 'button'; del.className = 'ss-appcard__del'; del.textContent = '×';
+    del.setAttribute('aria-label', (card.getAttribute('aria-label') || '').replace(/ 활동$/, '') + ' 빼기');
+    card.parentNode.insertBefore(wrap, card); wrap.appendChild(card); wrap.appendChild(del);
+    del.addEventListener('click', function () {
+      var f = wrap.closest('.ss-flow'), next = wrap.nextSibling, parent = wrap.parentNode;
+      if (f.getAttribute('data-flow') === state.live) return;
+      wrap.remove(); renumber(f);
+      /* 개발 시: 여기서 그 앱을 수업 흐름에서 빼는 요청을 서버에 보내세요. 되돌리기는 다시 넣는 요청이에요. */
+      SSUI.toast("'" + card.getAttribute('data-app') + "' 앱을 수업 흐름에서 뺐어요", { action: '되돌리기 (5초)', timeout: 5000, onAction: function () {
+        parent.insertBefore(wrap, next); renumber(f);
+      } });
+    });
+  });
+  function renumber(f) {
+    var list = $$('.ss-appcard[data-app]', f);
+    list.forEach(function (c, i) { var s = $('.ss-appcard__step', c); if (s) s.textContent = i + 1; });
+    var tab = $('[data-flowtab="' + f.getAttribute('data-flow') + '"] small', tabs); if (tab) tab.textContent = list.length;
+  }
+
+  /* 앱 PICK 전환 단추: [★ 즐겨 찾기 | 수업 앱 묶음] */
+  var pickTabs = $('[data-picktabs]'), pickTab = null;
+  function curPick() { return pickTab || (state.live ? 'flows' : 'fav'); }
+  function renderPick() {
+    if (!pickTabs) return;
+    var cur = curPick(), favBtn = $('[data-pick="fav"]', pickTabs), flowBtn = $('[data-pick="flows"]', pickTabs);
+    pickTabs.insertBefore(state.live ? flowBtn : favBtn, pickTabs.firstChild);   /* 수업 중에는 수업 앱 묶음이 앞으로 */
+    flowBtn.classList.toggle('is-live', !!state.live);
+    $('[data-flow-count]').textContent = flows.length;
+    [favBtn, flowBtn].forEach(function (b) { var on = b.getAttribute('data-pick') === cur; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+    $$('[data-pick-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-pick-panel') !== cur; });
+    var row = cur === 'fav' ? $('[data-fav-cards]') : (state.sel ? $('[data-ss-slide]', flowById(state.sel)) : null);
+    if (row) row.dispatchEvent(new Event('scroll'));
+  }
+  function showPick(which, focus) { pickTab = which; renderPick(); if (focus) $('[data-pick="' + which + '"]', pickTabs).focus(); }
+  if (pickTabs) {
+    pickTabs.addEventListener('click', function (e) { var b = e.target.closest('[data-pick]'); if (b) showPick(b.getAttribute('data-pick')); });
+    pickTabs.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault(); showPick(curPick() === 'fav' ? 'flows' : 'fav', true);
+    });
+  }
+  /* 즐겨 찾기 편집(시안: 고정된 예시 창). 개발 시: 고른 앱 목록을 교사 계정(profiles.fav_apps)에 저장 */
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-fav-edit]')) SSUI.openModal($('#fav-edit')); });
+
   function flowById(id) { return flows.filter(function (f) { return f.getAttribute('data-flow') === id; })[0]; }
-  function nowIcon(f) { return $('.ss-appcard.is-now', f); }
 
   function render() {
     flows.forEach(function (f) {
@@ -55,6 +104,7 @@
       $$('[data-when="live"]', f).forEach(function (el) { el.hidden = !on; });
       $$('[data-when="idle"]', f).forEach(function (el) { el.hidden = on; });
       $$('.ss-appcard', f).forEach(function (i) { if (!on) i.classList.remove('is-now'); });
+      $$('.ss-appcard__del', f).forEach(function (d) { d.hidden = on; });   /* 수업 중에는 앱을 뺄 수 없어요 */
     });
     $$('[data-flowtab]', tabs).forEach(function (b) { b.classList.toggle('is-live', b.getAttribute('data-flowtab') === state.live); });
     var f = state.live ? flowById(state.live) : null;
@@ -63,10 +113,12 @@
       ? '<span class="ss-badge ss-badge--live">진행 중</span><b></b>'
       : '<span class="ss-badge">쉬는 중</span><b>진행 중인 수업이 없어요</b>';
     if (flowState && f) $('b', flowState).textContent = f.getAttribute('data-title');
+    renderPick();
   }
 
   function setLive(id, icon) {
     state.live = id;
+    if (id) pickTab = null;                                       /* 수업이 시작되면 수업 앱 묶음이 앞에 와서 열려요 */
     if (id) {
       var f = flowById(id);
       $$('.ss-appcard', f).forEach(function (i) { i.classList.remove('is-now'); });
@@ -97,14 +149,18 @@
     if (pending) { setLive(pending.id, pending.icon); pending = null; }
   });
 
-  /* 수업 종료: 확인 창 없이 바로, 대신 5초 되돌리기 */
+  /* 수업 종료: "전체 앱을 종료합니다" 확인 창 → 종료 + 그 수업의 앱 창 닫기(되돌리기 없음) */
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-end]');
     if (!b || !state.live) return;
-    var prev = { id: state.live, icon: nowIcon(flowById(state.live)) };
-    state.live = null; render();
-    /* 개발 시: 여기서 수업 종료 요청을 서버에 보내세요. 되돌리기는 종료 취소 요청이에요. */
-    SSUI.toast('수업을 종료했어요', { action: '되돌리기 (5초)', timeout: 5000, onAction: function () { setLive(prev.id, prev.icon); } });
+    $('[data-end-name]', $('#end-confirm')).textContent = "'" + flowById(state.live).getAttribute('data-title') + "'";
+    SSUI.openModal($('#end-confirm'));
+  });
+  $('#end-go').addEventListener('click', function () {
+    SSUI.closeModal($('#end-confirm'));
+    state.live = null; pickTab = null; render();
+    /* 개발 시: 여기서 수업 종료 요청을 서버에 보내고, 그 수업의 앱 창에 닫으라고 알려요(BroadcastChannel "ss-flow") */
+    SSUI.toast('수업을 종료했어요');
   });
 
   /* 제목 옆 "진행 중 · 이름"을 누르면 진행 중인 수업 흐름 탭으로 */

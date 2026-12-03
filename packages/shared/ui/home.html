@@ -43,9 +43,28 @@
   <div class="ss-home__grid">
     <div class="ss-home__col">
 
-      <!-- ① 내 수업 흐름 -->
+      <!-- ① 앱 PICK: 제목 옆 전환 단추 [★ 즐겨 찾기 | 수업 앱 묶음] 중 하나를 보여요(js/home.js).
+           기본은 즐겨 찾기가 앞, 수업이 진행 중이면 수업 앱 묶음이 앞에 와서 열려요. 상태(쉬는 중/진행 중)는 그 옆에 짧게 -->
       <section class="ss-panel ss-panel--rel" aria-labelledby="h-flows">
-        <div class="ss-panel__head"><div class="ss-panel__title"><h2 id="h-flows">앱 PICK</h2><span class="ss-flowstate" data-flow-state aria-live="polite"></span></div><a class="ss-btn ss-btn--sm ss-btn--yellow" href="flow-edit.html">+ 새 수업 흐름</a></div>
+        <div class="ss-panel__head"><div class="ss-panel__title"><h2 id="h-flows">앱 PICK</h2>
+          <div class="ss-picktabs" role="tablist" aria-label="앱 PICK 보기" data-picktabs>
+            <button type="button" role="tab" id="picktab-fav" aria-controls="pick-fav" aria-selected="true" data-pick="fav">★ 즐겨 찾기 <small data-fav-count>7</small></button>
+            <button type="button" role="tab" id="picktab-flows" aria-controls="pick-flows" aria-selected="false" tabindex="-1" data-pick="flows"><span class="ss-picktabs__live" aria-hidden="true"></span>수업 앱 묶음 <small data-flow-count>0</small></button>
+          </div>
+          <span class="ss-flowstate" data-flow-state aria-live="polite"></span></div><a class="ss-btn ss-btn--sm ss-btn--yellow" href="flow-edit.html">+ 새 수업 흐름</a></div>
+
+        <!-- 즐겨 찾기: 교사가 고른 앱 10개까지(수업 흐름 앱 카드와 같은 크기, 교사 계정에 저장). 누르면 새 탭에서 단독 실행.
+             10개보다 적으면 끝에 "+ 앱 추가", 하나도 없으면 안내 문구 + "앱 고르기" 단추 -->
+        <div id="pick-fav" role="tabpanel" aria-labelledby="picktab-fav" data-pick-panel="fav">
+          <div class="ss-flowframe ss-favframe">
+            <div class="ss-favframe__head"><span class="ss-favframe__meta"><b>7 / 10</b> · 누르면 새 탭에서 바로 열려요</span><button class="ss-btn ss-btn--sm" type="button" data-fav-edit>편집</button></div>
+            <div class="ss-flow__cards ss-favframe__cards" data-fav-cards data-ss-slide role="group" aria-label="즐겨 찾기 앱 · 누르면 새 탭에서 열려요"><a class="ss-appcard ss-appcard--flow" href="app-window.html" target="_blank" rel="noopener"><span class="ss-appcard__shot"><img src="img/apps/survey.png" alt=""></span><span class="ss-appcard__name">설문</span></a><a class="ss-appcard ss-appcard--flow" href="app-window.html" target="_blank" rel="noopener"><span class="ss-appcard__shot"><img src="img/apps/board.png" alt=""></span><span class="ss-appcard__name">보드</span></a><a class="ss-appcard ss-appcard--flow" href="app-window.html" target="_blank" rel="noopener"><span class="ss-appcard__shot"><img src="img/apps/weather.png" alt=""></span><span class="ss-appcard__name">날씨 게임</span></a><a class="ss-appcard ss-appcard--flow" href="app-window.html" target="_blank" rel="noopener"><span class="ss-appcard__shot"><img src="img/apps/timer.png" alt=""></span><span class="ss-appcard__name">타이머</span></a><a class="ss-appcard ss-appcard--flow" href="app-window.html" target="_blank" rel="noopener"><span class="ss-appcard__shot"><img src="img/apps/seats.png" alt=""></span><span class="ss-appcard__name">자리 바꾸기</span></a><a class="ss-appcard ss-appcard--flow" href="app-window.html" target="_blank" rel="noopener"><span class="ss-appcard__shot"><img src="img/apps/groups.png" alt=""></span><span class="ss-appcard__name">모둠 나누기</span></a><a class="ss-appcard ss-appcard--flow" href="app-window.html" target="_blank" rel="noopener"><span class="ss-appcard__shot"><img src="img/apps/attendance.png" alt=""></span><span class="ss-appcard__name">출석 체크</span></a><button class="ss-appcard ss-appcard--flow ss-appcard--add" type="button" data-fav-edit><span class="ss-appcard__shot" aria-hidden="true">+</span><span class="ss-appcard__name">앱 추가</span></button></div>
+          </div>
+        </div>
+
+        <!-- 수업 앱 묶음(수업 흐름): 탭으로 하나를 고르면 아래 틀 하나에서 그 흐름만 보여요.
+             수업 중이 아닌 흐름의 앱 카드에는 마우스를 올리면 오른쪽 위 빨간 ×(바로 빼기 + 5초 되돌리기) -->
+        <div id="pick-flows" role="tabpanel" aria-labelledby="picktab-flows" data-pick-panel="flows" hidden>
         <!-- 수업 흐름이 하나도 없을 때: 문구 없이 앱 카드가 들어갈 자리만 반투명으로 보여요(위쪽 "+ 새 수업 흐름" 하나로 만들어요) -->
         <div class="ss-flowframe ss-flowempty" data-flow-empty hidden role="img" aria-label="아직 수업 흐름이 없어요. 위의 새 수업 흐름 버튼으로 만들어요."><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span></div>
         <div class="ss-flowtabs" role="tablist" aria-label="수업 흐름 고르기" data-flowtabs></div>
@@ -77,6 +96,7 @@
               <span data-when="idle"><a class="ss-btn ss-btn--sm" href="flow-edit.html?id=f2">고치기</a> <button class="ss-btn ss-btn--sm" type="button">삭제</button></span>
             </div>
           </article>
+        </div>
         </div>
       </section>
 
@@ -153,6 +173,40 @@
         <div class="ss-alert">그 수업의 학생 화면은 "지금은 수업 시간이 아니에요"로 바뀌어요.</div>
       </div>
       <div class="ss-modal__foot"><button class="ss-btn" type="button" data-ss-close>취소</button><button class="ss-btn ss-btn--main" type="button" id="switch-go">계속하기</button></div>
+    </div>
+  </div>
+
+  <!-- ===== 수업 종료 확인: 앱 창을 닫으므로 잘못 누르지 않게 한 번 더 물어요(되돌리기 없음). 앱 창 위젯의 수업 종료도 같은 창 ===== -->
+  <div class="ss-scrim" id="end-confirm" hidden role="dialog" aria-modal="true" aria-labelledby="end-title">
+    <div class="ss-modal">
+      <div class="ss-modal__head"><h2 id="end-title">전체 앱을 종료합니다</h2></div>
+      <div class="ss-modal__body">
+        <p class="ss-modal__text"><b data-end-name></b> 수업을 종료하고 열려 있는 앱 창을 닫아요.</p>
+        <p class="ss-modal__text">학생 화면은 '지금은 수업 시간이 아니에요'로 바뀌어요.</p>
+      </div>
+      <div class="ss-modal__foot"><button class="ss-btn" type="button" data-ss-close>계속 수업</button><button class="ss-btn ss-btn--danger" type="button" id="end-go">수업 종료</button></div>
+    </div>
+  </div>
+
+  <!-- ===== 즐겨 찾기 편집: 담은 앱(순서 바꾸기·빼기) + 앱 고르기(10개까지) ===== -->
+  <div class="ss-scrim" id="fav-edit" hidden role="dialog" aria-modal="true" aria-labelledby="fav-title">
+    <div class="ss-modal">
+      <div class="ss-modal__head"><h2 id="fav-title">즐겨 찾기 편집</h2><button class="ss-btn ss-btn--sm" type="button" data-ss-close>닫기</button></div>
+      <div class="ss-modal__body">
+        <div class="ss-favedit">
+          <p class="ss-favedit__hint">담은 앱 <b>3 / 10</b> · 이 순서대로 보여요</p>
+          <ol class="ss-favedit__picked">
+            <li><b>설문</b><button class="ss-btn ss-btn--sm" type="button" disabled>↑</button><button class="ss-btn ss-btn--sm" type="button">↓</button><button class="ss-btn ss-btn--sm" type="button">빼기</button></li>
+            <li><b>보드</b><button class="ss-btn ss-btn--sm" type="button">↑</button><button class="ss-btn ss-btn--sm" type="button">↓</button><button class="ss-btn ss-btn--sm" type="button">빼기</button></li>
+            <li><b>날씨 게임</b><button class="ss-btn ss-btn--sm" type="button">↑</button><button class="ss-btn ss-btn--sm" type="button" disabled>↓</button><button class="ss-btn ss-btn--sm" type="button">빼기</button></li>
+          </ol>
+          <p class="ss-favedit__hint">앱 고르기(10개까지)</p>
+          <div class="ss-favedit__all">
+            <label class="ss-check"><input type="checkbox" checked><span>설문</span></label><label class="ss-check"><input type="checkbox" checked><span>보드</span></label><label class="ss-check"><input type="checkbox" checked><span>날씨 게임</span></label><label class="ss-check"><input type="checkbox"><span>타이머</span></label><label class="ss-check"><input type="checkbox"><span>자리 바꾸기</span></label><label class="ss-check"><input type="checkbox"><span>모둠 나누기</span></label><label class="ss-check"><input type="checkbox"><span>출석 체크</span></label><label class="ss-check"><input type="checkbox"><span>상담 기록</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="ss-modal__foot"><button class="ss-btn" type="button" data-ss-close>취소</button><button class="ss-btn ss-btn--main" type="button" data-ss-close>저장</button></div>
     </div>
   </div>
 
