@@ -1,8 +1,10 @@
-// 교사 홈: 내 수업 흐름(시작·전환·종료·되돌리기, QR, 고치기, 삭제), 진행 중 띠, 최근 사용한 앱, 앱 목록, 내가 만든 활동.
+// 교사 홈: 앱 PICK([★ 즐겨 찾기 | 수업 앱 묶음]), 내 수업 흐름(시작·전환·종료·되돌리기, QR, 고치기, 삭제, 앱 빼기), 최근 사용한 앱, 앱 목록, 내가 만든 활동.
 //  - 한 번에 하나의 수업 흐름만 진행한다(DB 가 보장). 앱 카드를 누르면 수업 시작, "수업 종료"는 확인 없이 + 5초 되돌리기.
 //  - 앱은 별도 창(같은 이름의 창 하나)에서 열고, 학생 화면 전환은 서버(lesson_flow_switch) + 실시간 신호로 알린다.
 //  - 교사가 입력한 글(수업 흐름·활동 제목)은 textContent 로만 넣는다.
 import { initHub, openInvite } from "/shared/index.js";
+import { openModal } from "/shared/dialog.js";
+import { local } from "/shared/local.js";
 import { CATEGORIES, APP_ENTRY_ID } from "/shared/config.js";
 import { h } from "/shared/ui.js";
 import { isSafeRelativePath } from "/shared/util.js";
@@ -23,17 +25,19 @@ document.addEventListener("ss:palette", syncPal);
 syncPal();
 
 /* ───────── 데이터 ───────── */
-const [appsR, actsR, flowsR, usesR] = await Promise.all([
+const [appsR, actsR, flowsR, usesR, favR] = await Promise.all([
   hub.sb.from("apps").select("slug,name,url,icon,color,shot,description,category,sort_order,is_active,show_activities").order("sort_order").order("name"),
   hub.sb.from("activity_index").select("app_slug,content_id,title,url,last_used_at").order("last_used_at", { ascending: false }).limit(300),
   hub.sb.from("lesson_flows").select("id,title,updated_at,is_live,current_step,channel_key,lesson_flow_steps(position,app_slug,content_id,title)")
     .order("updated_at", { ascending: false }).limit(50),
   hub.sb.rpc("my_app_uses_this_week"),
+  // 즐겨 찾기(교사 계정에 저장). DB 변경 전이라 칸이 없으면 이 기기에 저장한다
+  hub.sb.from("profiles").select("fav_apps").eq("id", hub.user.id).maybeSingle(),
 ]);
 if (appsR.error || actsR.error || flowsR.error) {
   loadFailed();
 } else {
-  start(appsR.data, actsR.data, flowsR.data, usesR.error ? [] : usesR.data);
+  start(appsR.data, actsR.data, flowsR.data, usesR.error ? [] : usesR.data, favR);
 }
 
 function loadFailed() {
@@ -45,7 +49,7 @@ function loadFailed() {
   $("#acts").replaceChildren(h("li", { class: "ss-row" }, h("span", { class: "ss-home__note", text: "불러오지 못했어요." })));
 }
 
-function start(apps, acts, flows, uses) {
+function start(apps, acts, flows, uses, favR) {
   const bySlug = new Map(apps.map((a) => [a.slug, a]));
   const actByKey = new Map(acts.map((a) => [`${a.app_slug}:${a.content_id}`, a]));
   // 앱 목록·최근 앱에는 "보임" 앱만(수업 흐름 자신은 홈 위쪽 칸이 입구라 빼고, 주소가 이상한 앱도 뺀다)
@@ -83,7 +87,10 @@ function start(apps, acts, flows, uses) {
       const card = appCardEl(app, { tag: "button", mod: "flow", step: i + 1, "data-app": app.name, "data-pos": st.position,
         "aria-label": `${i + 1}. ${app.name}` });
       if (f.is_live && st.position === f.current_step) card.classList.add("is-now");
-      return card;
+      // 수업 중이 아니면 카드 오른쪽 위 ×로 이 앱을 수업 흐름에서 뺀다(5초 되돌리기)
+      if (f.is_live) return card;
+      return h("span", { class: "ss-appcard-wrap" }, card,
+        h("button", { class: "ss-appcard__del", type: "button", "data-del-step": st.position, "aria-label": `${i + 1}. ${app.name} 빼기`, text: "×" }));
     });
     if (steps.length < 20) cards.push(h("a", { class: "ss-appcard ss-appcard--flow ss-appcard--add", href: `/flow-edit.html?id=${f.id}` },
       h("span", { class: "ss-appcard__shot", "aria-hidden": "true", text: "+" }), h("span", { class: "ss-appcard__name", text: "앱 넣기" })));
@@ -133,7 +140,8 @@ function start(apps, acts, flows, uses) {
     e.preventDefault();
     selectFlow(list[(i + (e.key === "ArrowRight" ? 1 : list.length - 1)) % list.length].dataset.flowtab, true);
   });
-  window.SSHome = { selectFlow };
+  // 앱 목록 등에서 수업 흐름을 고르면 "수업 앱 묶음" 칸을 열고 그 탭으로
+  window.SSHome = { selectFlow: (id, focus) => { showPick("flows"); selectFlow(id, focus); } };
   /* 수업 흐름이 없으면 탭·틀 대신 반투명 자리만(안내 문구·아래쪽 만들기 버튼 없음. 만들기는 제목 줄 하나) */
   const flowEmpty = $("[data-flow-empty]");
   function renderFlows() {
@@ -144,6 +152,7 @@ function start(apps, acts, flows, uses) {
     box.querySelectorAll("[data-ss-slide]").forEach((row) => SSUI.slideInit?.(row));   // 카드 줄: 마우스를 따라 가로로 미끄러짐
     renderTabs();
     renderState();
+    renderPick();
   }
 
   /* ───── 앱 PICK 제목 옆 상태: 쉬는 중 · 진행 중인 수업이 없어요 / 진행 중 · 수업 흐름 이름(누르면 그 탭) ───── */
@@ -156,7 +165,7 @@ function start(apps, acts, flows, uses) {
     if (f) { flowState.setAttribute("role", "button"); flowState.tabIndex = 0; flowState.setAttribute("aria-label", `진행 중 · ${f.title} · 누르면 이 수업 흐름 탭을 열어요`); }
     else { flowState.removeAttribute("role"); flowState.removeAttribute("tabindex"); flowState.removeAttribute("aria-label"); }
   }
-  const openLive = () => { const f = liveFlow(); if (!f) return; selectFlow(f.id, true); $("#h-flows").scrollIntoView({ block: "start", behavior: "smooth" }); };
+  const openLive = () => { const f = liveFlow(); if (!f) return; showPick("flows"); selectFlow(f.id, true); $("#h-flows").scrollIntoView({ block: "start", behavior: "smooth" }); };
   flowState.addEventListener("click", openLive);
   flowState.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openLive(); } });
 
@@ -176,12 +185,15 @@ function start(apps, acts, flows, uses) {
     if (r.error) { SSUI.toast("학생 화면을 바꾸지 못했어요. 다시 눌러 주세요."); return; }
     if (before && before !== f) { before.is_live = false; notify(before); }   // 앞 수업의 학생 화면은 "수업 시간이 아니에요"
     f.is_live = true; f.current_step = st.position; selId = f.id;
+    pickTab = null;                                              // 수업이 시작되면 수업 앱 묶음이 앞에 와서 열린다
     notify(f);
     renderFlows();
   }
   let pending = null;
   const sw = $("#switch");
   box.addEventListener("click", (e) => {
+    const del = e.target.closest("[data-del-step]");
+    if (del) { const f = flows.find((x) => x.id === del.closest(".ss-flow").dataset.flow); if (f) removeStep(f, Number(del.dataset.delStep)); return; }
     const icon = e.target.closest(".ss-flow__cards .ss-appcard[data-pos]");
     if (!icon) return;
     const f = flows.find((x) => x.id === icon.closest(".ss-flow").dataset.flow);
@@ -201,11 +213,30 @@ function start(apps, acts, flows, uses) {
     if (pending) { const { f, st } = pending; pending = null; go(f, st); }
   });
 
+  /* ───── 수업 흐름에서 앱 빼기: 확인 없이 바로, 5초 되돌리기(수업 중에는 빼지 않는다) ───── */
+  async function removeStep(f, pos) {
+    if (f.is_live) { SSUI.toast("수업 중에는 앱을 뺄 수 없어요. 수업을 종료한 뒤에 빼 주세요."); return; }
+    const st = f.lesson_flow_steps.find((s) => s.position === pos);
+    if (!st) return;
+    const name = appOf(st).name;
+    const d = await hub.sb.from("lesson_flow_steps").delete().eq("flow_id", f.id).eq("position", pos);
+    if (d.error) { SSUI.toast("앱을 빼지 못했어요. 다시 시도해 주세요."); return; }
+    f.lesson_flow_steps = f.lesson_flow_steps.filter((s) => s !== st);
+    renderFlows();
+    SSUI.toast(`'${name}' 앱을 수업 흐름에서 뺐어요`, { action: "되돌리기 (5초)", timeout: 5000, onAction: async () => {
+      const r = await hub.sb.from("lesson_flow_steps").insert({ flow_id: f.id, teacher_id: hub.user.id, position: st.position,
+        app_slug: st.app_slug, content_id: st.content_id, title: st.title });
+      if (r.error) { SSUI.toast("되돌리지 못했어요. 고치기에서 다시 넣어 주세요."); return; }
+      f.lesson_flow_steps.push(st); f.lesson_flow_steps.sort((a, b) => a.position - b.position);
+      renderFlows();
+    } });
+  }
+
   /* ───── 수업 종료: 확인 없이 바로, 5초 되돌리기 ───── */
   async function end(f) {
     const r = await hub.sb.rpc("lesson_flow_set_live", { p_flow_id: f.id, p_live: false });
     if (r.error) { SSUI.toast("수업을 끝내지 못했어요. 다시 시도해 주세요."); return; }
-    f.is_live = false; notify(f); renderFlows();
+    f.is_live = false; pickTab = null; notify(f); renderFlows();
     SSUI.toast("수업을 종료했어요", { action: "되돌리기 (5초)", timeout: 5000, onAction: async () => {
       const other = liveFlow();
       if (other && other !== f) { SSUI.toast("다른 수업이 진행 중이라 되돌릴 수 없어요."); return; }
@@ -306,5 +337,101 @@ function start(apps, acts, flows, uses) {
     fillApps(actApps[0]?.slug); drawActs();
   }
 
+  /* ───── 앱 PICK 전환 단추: [★ 즐겨 찾기 | 수업 앱 묶음] ─────
+     교사가 직접 고르지 않았으면(pickTab = null) 수업 중에는 수업 앱 묶음, 아니면 즐겨 찾기. 수업 중에는 수업 앱 묶음 단추가 앞으로 온다 */
+  const pickTabs = $("[data-picktabs]");
+  let pickTab = null;
+  const curPick = () => pickTab || (liveFlow() ? "flows" : "fav");
+  function renderPick() {
+    const cur = curPick(), live = !!liveFlow();
+    const favBtn = $('[data-pick="fav"]', pickTabs), flowBtn = $('[data-pick="flows"]', pickTabs);
+    pickTabs.prepend(live ? flowBtn : favBtn);
+    flowBtn.classList.toggle("is-live", live);
+    $("[data-fav-count]").textContent = String(favs.length);
+    $("[data-flow-count]").textContent = String(flows.length);
+    for (const b of [favBtn, flowBtn]) { const on = b.dataset.pick === cur; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
+    document.querySelectorAll("[data-pick-panel]").forEach((p) => { p.hidden = p.dataset.pickPanel !== cur; });
+    // 숨겨져 있던 카드 줄은 넓이가 0이라 넘침 표시를 다시 계산한다(data-ss-slide)
+    const row = cur === "fav" ? favBox : box.querySelector(".ss-flow:not([hidden]) [data-ss-slide]");
+    row?.dispatchEvent(new Event("scroll"));
+  }
+  function showPick(which, focus = false) { pickTab = which; renderPick(); if (focus) $(`[data-pick="${which}"]`, pickTabs).focus(); }
+  pickTabs.addEventListener("click", (e) => { const b = e.target.closest("[data-pick]"); if (b) showPick(b.dataset.pick); });
+  pickTabs.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault(); showPick(curPick() === "fav" ? "flows" : "fav", true);
+  });
+
+  /* ───── 즐겨 찾기: 교사가 고른 앱 10개까지(교사 계정에 저장, DB 변경 전에는 이 기기에) · 누르면 새 탭에서 단독 실행 ───── */
+  const FAV_MAX = 10, favLocal = local("portal"), favRemote = !favR?.error;
+  let favs = ((favRemote ? favR?.data?.fav_apps : favLocal.get("fav_apps", [])) || []).filter((s) => visibleSlugs.has(s)).slice(0, FAV_MAX);
+  const favBox = $("[data-fav-cards]");
+  async function saveFavs(list) {
+    if (!favRemote) { favLocal.set("fav_apps", list); return; }
+    const { error } = await hub.sb.from("profiles").update({ fav_apps: list }).eq("id", hub.user.id);
+    if (error) throw error;
+  }
+  function renderFavs() {
+    $("[data-fav-meta]").replaceChildren(h("b", { text: `${favs.length} / ${FAV_MAX}` }), " · 누르면 새 탭에서 바로 열려요");
+    $(".ss-favframe__head [data-fav-edit]").hidden = !favs.length;   // 비었으면 아래 "앱 고르기" 단추 하나만
+    if (!favs.length) {
+      favBox.replaceChildren(h("div", { class: "ss-favframe__empty" },
+        h("span", { text: "자주 쓰는 앱을 10개까지 담아 두면 여기서 바로 열 수 있어요." }),
+        h("button", { class: "ss-btn ss-btn--sm ss-btn--main", type: "button", "data-fav-edit": "", text: "앱 고르기" })));
+    } else {
+      const cards = favs.map((s) => { const app = bySlug.get(s);
+        return appCardEl(app, { mod: "flow", href: appLaunchUrl(app), target: "_blank", rel: "noopener", onclick: () => recordLaunch(hub, s) }); });
+      if (favs.length < FAV_MAX) cards.push(h("button", { class: "ss-appcard ss-appcard--flow ss-appcard--add", type: "button", "data-fav-edit": "" },
+        h("span", { class: "ss-appcard__shot", "aria-hidden": "true", text: "+" }), h("span", { class: "ss-appcard__name", text: "앱 추가" })));
+      favBox.replaceChildren(...cards);
+    }
+    favBox.dispatchEvent(new Event("scroll"));
+  }
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-fav-edit]")) editFavs(); });
+  function editFavs() {
+    let picked = [...favs];
+    const count = h("b"), pickedList = h("ol", { class: "ss-favedit__picked" });
+    const err = h("div", { class: "ss-alert ss-alert--error", role: "alert", hidden: true });
+    const boxes = visible.map((a) => {
+      const cb = h("input", { type: "checkbox", value: a.slug });
+      cb.addEventListener("change", () => {
+        if (cb.checked) { if (picked.length < FAV_MAX) picked.push(a.slug); else cb.checked = false; }
+        else picked = picked.filter((x) => x !== a.slug);
+        draw();
+      });
+      return [a, cb, h("label", { class: "ss-check" }, cb, h("span", { text: a.name }))];
+    });
+    const move = (i, d) => { const j = i + d; [picked[i], picked[j]] = [picked[j], picked[i]]; draw(); };
+    function draw() {
+      count.textContent = `${picked.length} / ${FAV_MAX}`;
+      pickedList.replaceChildren(...(picked.length ? picked.map((s, i) => {
+        const app = bySlug.get(s);
+        return h("li", {}, thumbEl(app), h("b", { text: app.name }),
+          h("button", { class: "ss-btn ss-btn--sm", type: "button", "aria-label": `${app.name} 앞으로`, text: "↑", disabled: i === 0, onclick: () => move(i, -1) }),
+          h("button", { class: "ss-btn ss-btn--sm", type: "button", "aria-label": `${app.name} 뒤로`, text: "↓", disabled: i === picked.length - 1, onclick: () => move(i, 1) }),
+          h("button", { class: "ss-btn ss-btn--sm", type: "button", text: "빼기", onclick: () => { picked.splice(i, 1); draw(); } }));
+      }) : [h("li", { class: "ss-favedit__hint", text: "아래에서 앱을 골라 담아요." })]));
+      for (const [a, cb] of boxes) { cb.checked = picked.includes(a.slug); cb.disabled = !cb.checked && picked.length >= FAV_MAX; }
+    }
+    const save = h("button", { class: "ss-btn ss-btn--main", type: "button", text: "저장" });
+    const m = openModal({ title: "즐겨 찾기 편집",
+      body: [h("div", { class: "ss-favedit" },
+        h("p", { class: "ss-favedit__hint" }, "담은 앱 ", count, " · 이 순서대로 보여요"), pickedList,
+        h("p", { class: "ss-favedit__hint", text: "앱 고르기(10개까지)" }), h("div", { class: "ss-favedit__all" }, boxes.map(([, , l]) => l)), err)],
+      foot: [h("button", { class: "ss-btn", type: "button", text: "취소", onclick: () => m.close() }), save] });
+    save.addEventListener("click", async () => {
+      save.disabled = true; err.hidden = true;
+      try {
+        await saveFavs(picked);
+        favs = picked; renderFavs(); showPick("fav"); m.close();
+        SSUI.toast("즐겨 찾기를 저장했어요");
+      } catch {
+        err.textContent = "저장하지 못했어요. 잠시 뒤에 다시 시도해 주세요."; err.hidden = false; save.disabled = false;
+      }
+    });
+    draw();
+  }
+
+  renderFavs();
   renderFlows();
 }
