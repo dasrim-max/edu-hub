@@ -176,7 +176,7 @@
      - 고정(data-ss-dock-pin): 늘 펼쳐 두기. 이 브라우저에 기억해요.
      - 카드(data-ss-dock-card): ← → Home End 로 옮기고 Enter 로 바꾸기. 누른 앱으로 바로 바뀌어요(순서와 상관없이).
        앱을 실제로 바꾸는 일은 'ss:dock-go' 이벤트를 받은 쪽이 해요. 오래 걸리면 e.preventDefault() 후 다 되면 e.detail.done() 을 부르세요.
-     - 수업 종료(data-ss-dock-end): 확인 창 없이 바로 끝내고 5초 "되돌리기". 'ss:dock-end', 'ss:dock-undo' 이벤트를 보내요.
+     - 수업 종료(data-ss-dock-end): 확인 창 없이 바로 끝내고 5초 "되돌리기". 'ss:dock-end', 'ss:dock-undo' 이벤트를 보내요(시안용. 실제 사이트는 /shared/dock.js 가 먼저 가로채 확인 창 → 종료 → 앱 창 닫기).
      - QR 은 data-ss-open="#invite" 로 학생 초대 창(공통 팝업)을 열어요. */
   function dockInit(dock) {
     var PIN = 'ssaem-dock-pin', leaveTimer = 0, prevNow = null;
