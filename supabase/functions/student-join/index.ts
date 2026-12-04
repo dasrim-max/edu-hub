@@ -6,13 +6,12 @@
 //   action "nicknames" : 그 반에서 아직 안 쓴 별명 6개([다른 별명 보기])
 //   action "setup"     : 처음 정하기(별명 + 필요하면 비밀 그림). 아직 아무도 정하지 않았을 때만 저장되고 입장
 //   action "enter"     : 번호 + 비밀 그림 확인 → 입장. resume=true 면 같은 기기 세션을 이어 쓴다(같은 교사·확인 없음일 때만)
-// 시험 기간(합치기 전)에는 예전 방식(enter + name)도 그대로 받는다. 합칠 때 지운다(docs/학생-가명-설계.md 5-2).
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { adminClient, hmacKey, json, preflight } from "../_shared/common.ts";
 import { safeEqual } from "../_shared/code.ts";
 import { findSession, touchSession } from "../_shared/student-session.ts";
 import {
-  ipHash, isLinkToken, newToken, normJoinCode, normName, parseGradeClass, SESSION_IDLE_MS, SESSION_MAX_MS, tokenHash,
+  ipHash, isLinkToken, newToken, normJoinCode, parseGradeClass, SESSION_IDLE_MS, SESSION_MAX_MS, tokenHash,
 } from "../_shared/student.ts";
 import {
   isListedNickname, MAX_SECRET_FAILS, parseNumber, parseSecret, requiredLevel, secretMac, studentLabel, suggestNicknames,
@@ -143,8 +142,7 @@ Deno.serve(async (req: Request) => {
   const sameTeacher = current && current.teacher_id === link.teacher_id ? current : null;
   // 같은 기기에서 "네, 맞아요"로 이어 들어오기: 확인 없음(none)일 때만. 비밀 그림이면 같은 학생·같은 기기라도 매번 다시 묻는다
   // (1인 1대 태블릿이 교실에 함께 있거나 전담 시간에 기기가 바뀌어도 남의 이름으로 들어가지 못하게).
-  // 시험 기간: 예전 이름 입장 세션(verify_level 없음, 이름 있음)은 예전처럼 이어 쓴다(합칠 때 지운다)
-  const canResume = (s: NonNullable<typeof current>) => level === "none" || (s.verify_level == null && !!s.student.name);
+  const canResume = () => level === "none";
 
   if (b.action === "info") {
     const { data: app } = await admin.from("apps").select("name").eq("slug", link.app_slug).maybeSingle();
@@ -155,18 +153,15 @@ Deno.serve(async (req: Request) => {
       app_name: app?.name ?? null,
       level,                      // 이번 입장의 확인 방식: "picture" | "none"
       // 같은 기기에서 이어 들어오기: 확인 없음이면 바로, 비밀 그림이면 그 번호의 비밀 그림을 다시 묻는다
-      current: sameTeacher ? { ...pub({ ...sameTeacher.student, id: sameTeacher.student_id }), can_resume: canResume(sameTeacher),
-        // 시험 기간: 예전 화면("이름으로 계속하기")용. 합칠 때 지운다
-        ...(sameTeacher.student.name ? { name: sameTeacher.student.name } : {}) } : null,
+      current: sameTeacher ? { ...pub({ ...sameTeacher.student, id: sameTeacher.student_id }), can_resume: canResume() } : null,
     });
   }
 
   // ── 이어 들어오기 ──
-  if (b.action === "enter" && b.resume === true && sameTeacher && canResume(sameTeacher)) {
+  if (b.action === "enter" && b.resume === true && sameTeacher && canResume()) {
     const expires_at = await touchSession(admin, sameTeacher);
-    const out: Record<string, unknown> = pub({ ...sameTeacher.student, id: sameTeacher.student_id });
-    if (sameTeacher.student.name) out.name = sameTeacher.student.name;   // 시험 기간: 예전 화면용
-    return json(req, { ok: true, session_token: b.session_token, expires_at, student: out, redirect: await redirectFor(admin, link) });
+    return json(req, { ok: true, session_token: b.session_token, expires_at, student: pub({ ...sameTeacher.student, id: sameTeacher.student_id }),
+      redirect: await redirectFor(admin, link) });
   }
 
   // ── 반 정하기(자동: 담임 반 / 수동: 학생이 고름) ──
@@ -194,7 +189,7 @@ Deno.serve(async (req: Request) => {
   if ((linkFails ?? 0) >= MAX_FAIL_PER_LINK) return json(req, MSG.rate, 429);
 
   // 세션 발급(같은 기기의 이전 세션은 끝낸다)
-  async function issue(student: { id: string; grade: number; class_no: number; number: number | null; nickname: string | null; name?: string | null }, verified: VerifyLevel | null) {
+  async function issue(student: { id: string; grade: number; class_no: number; number: number | null; nickname: string | null }, verified: VerifyLevel) {
     await log(admin, link!.id, ip, true);
     if (current) await admin.from("student_sessions").delete().eq("id", current.id);
     const token = newToken();
@@ -209,22 +204,7 @@ Deno.serve(async (req: Request) => {
     const dayAgo = new Date(now - 86400_000).toISOString();
     await admin.from("student_sessions").delete().lt("max_expires_at", dayAgo);
     await admin.from("student_join_attempts").delete().lt("created_at", dayAgo);
-    const out: Record<string, unknown> = pub(student);
-    if (student.name) out.name = student.name;   // 시험 기간: 예전 화면용. 합칠 때 지운다
-    return json(req, { ok: true, session_token: token, expires_at, student: out, redirect: await redirectFor(admin, link!) });
-  }
-
-  // ── 예전 방식(이름으로 입장): 지금 사이트가 깨지지 않게 시험 기간에만 ──
-  if (b.action === "enter" && b.number == null && typeof b.name === "string") {
-    const name = normName(b.name);
-    if (name.length < 1 || name.length > 50) return json(req, { error: "bad_name", message: "이름을 입력해 주세요." }, 400);
-    const { data: st } = await admin.from("students").select("id, name, grade, class_no, number, nickname")
-      .eq("teacher_id", link.teacher_id).eq("grade", gc.grade).eq("class_no", gc.class_no).eq("name", name).maybeSingle();
-    if (!st) {
-      await log(admin, link.id, ip, false);
-      return json(req, { error: "not_in_roster", message: "명단에서 찾지 못했어요. 학년·반·이름을 다시 확인해 주세요." }, 403);
-    }
-    return issue(st, null);
+    return json(req, { ok: true, session_token: token, expires_at, student: pub(student), redirect: await redirectFor(admin, link!) });
   }
 
   const number = parseNumber(b.number);
