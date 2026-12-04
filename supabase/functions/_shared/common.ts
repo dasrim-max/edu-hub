@@ -41,12 +41,15 @@ export async function requireUser(req: Request, admin: SupabaseClient): Promise<
 
 const DEFAULT_ORIGINS = ["https://edu-hub-dev.netlify.app", "http://localhost:5173", "http://localhost:8888"];
 
+/** 쌤허브 Cloudflare Pages 프로젝트의 미리보기 주소(브랜치·배포마다 생김: https://<이름>.edu-hub-e3o.pages.dev). 이 프로젝트에 올릴 수 있는 사람만 만든다 */
+export const isPreviewOrigin = (o: string) => /^https:\/\/[a-z0-9-]{1,63}\.edu-hub-e3o\.pages\.dev$/.test(o);
+
 export function corsFor(req: Request): Record<string, string> {
   const configured = (Deno.env.get("ALLOWED_ORIGINS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
   const list = configured.length ? configured : DEFAULT_ORIGINS;
   const origin = req.headers.get("origin") ?? "";
   return {
-    "Access-Control-Allow-Origin": list.includes(origin) ? origin : list[0],
+    "Access-Control-Allow-Origin": list.includes(origin) || isPreviewOrigin(origin) ? origin : list[0],
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
