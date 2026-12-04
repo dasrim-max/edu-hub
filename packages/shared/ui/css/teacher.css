@@ -45,6 +45,7 @@
 .ss-page .ss-w-grade { width: 100px; }
 .ss-page .ss-w-class { width: 90px; }
 .ss-page .ss-col-manage { width: 150px; }
+.ss-page .ss-col-manage--wide { width: 290px; }
 .ss-page .ss-table--apps { min-width: 1640px; }
 .ss-page .ss-table--teachers { min-width: 900px; }
 .ss-page .ss-table--apps .ss-input, .ss-page .ss-table--apps .ss-select { min-width: 0; }
@@ -96,3 +97,5 @@
 .ss-page .ss-usage-list li:last-child { border-bottom: 0; }
 .ss-page .ss-usage-list span:last-child { color: var(--ss-mut); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ss-page [data-f="icon"] { cursor: pointer; }
+.ss-page .ss-cell-acts { white-space: nowrap; }
+@media (max-width: 720px) { .ss-page .ss-cols--list-first > :last-child { order: -1; } }   /* 휴대폰: 명단을 먼저 */

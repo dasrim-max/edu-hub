@@ -6,7 +6,12 @@ import { startIdleLogout, relayActivity } from "./idle.js";
 import { isEmbedded, outerLocation } from "./embed.js";
 import { setAppStyle } from "./design.js";
 import { h, ensureStyle } from "./ui.js";
-import { interpretStudentResponse } from "./util.js";
+import { interpretStudentResponse, studentLabel, labelFor, setNameResolver } from "./util.js";
+import { loadTabletRoster, tabletNameOf } from "./roster.js";
+
+// 학생 이름표: "7번 · 파란고래"(학생 화면), 자기 줄은 labelFor(s, me) → "★ 나". 학생 실명은 서버에 없다.
+// 교사가 이 교실 태블릿에 그 반 실명 표를 넣어 두었으면(QR, /roster-in.html) me.label 과 labelFor 가 실명을 보여 준다
+export { studentLabel, labelFor };
 
 const KEY = "hub:student";
 export function loadStudent() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } }
@@ -50,7 +55,7 @@ function blockPage(msg) {
 }
 
 /**
- * 학생 화면 입구. 세션이 없거나 끝났으면 입장 화면으로 보낸다.
+ * 학생 화면 입구. me = { id, grade, class_no, number, nickname, label("7번 · 파란고래"), token, call, logout, … } (실명 없음). 세션이 없거나 끝났으면 입장 화면으로 보낸다.
  * appSlug·contentId를 주면 그 활동에 같은 교사의 사용 가능한 링크가 있는지도 서버가 확인한다.
  * 돌려주는 me 에는 me.call(fn, body)가 있다: 학생용 서버 함수를 세션 토큰·content_id 와 함께 부르고, 입장 시간이 끝났으면(401) 알아서
  * 입장 화면으로 보내며, 그 밖의 오류는 HubError(message = 한국어 문구)로 던진다(앱은 try/catch 로 문구만 보여 주면 된다).
@@ -67,8 +72,14 @@ export async function initStudent({ appSlug, contentId, idle = {} } = {}) {
   if (!r.data.ok) { blockPage(r.data.message || "지금은 들어갈 수 없어요. 선생님께 확인해 주세요."); return pending(); }
 
   setAppStyle(r.data.app_style);   // 관리자가 정한 앱 스타일 번호(서버가 알려 줄 때)
+  const st = r.data.student || {};
+  // 학생 실명은 서버에 없다(가명 방식): 앱은 학생 id 로 기록하고, 학생 화면에는 me.label("7번 · 파란고래")을 보여 준다.
+  // 이 태블릿에 교사가 넣어 준 실명 표가 있으면 실명으로(친구 이름도 labelFor 로)
+  try { await loadTabletRoster(); } catch { /* 저장소가 막혀 있으면 이름표만 */ }
+  setNameResolver(tabletNameOf);
   const me = {
-    ...r.data.student,             // name, grade, class_no
+    id: st.id, grade: st.grade, class_no: st.class_no, number: st.number ?? null, nickname: st.nickname ?? null,
+    label: tabletNameOf(st) || studentLabel(st),
     token: s.token,
     appSlug: appSlug || null,
     contentId: contentId || null,

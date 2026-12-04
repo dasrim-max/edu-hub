@@ -183,7 +183,7 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | 분류 | 클래스 |
 |---|---|
 | 버튼 | `.ss-btn` + `--main / --yellow / --danger / --kakao / --ghost / --sm / --lg`, `disabled` |
-| 입력 | `.ss-input`, `.ss-select`, `.ss-label`, `.ss-check`, 6칸 코드 `.ss-code` + `.ss-code__box` |
+| 입력 | `.ss-input`, `.ss-select`, 여러 줄 `.ss-textarea`, `.ss-label`, `.ss-check`, 6칸 코드 `.ss-code` + `.ss-code__box` |
 | 사진 넣기 | `.ss-drop` + `__shot`(`.ss-thumb`) / `__body`, 끌어 놓는 중 `.is-over` (관리자 첫 화면 사진: 끌어 놓기 · Ctrl+V · 파일 고르기) |
 | 사용량 막대 | `<meter class="ss-meter" min="0" max="100" low="80" high="90" optimum="0">` (80%↑ 주황, 90%↑ 빨강) |
 | 앱 이름표 | `.ss-appbadge` + `__name`(링크면 `a`) / `__ver`(작은 배지) / `__acts` / `__btn`(배경 없는 글씨 버튼) — 쌤허브가 띄운 앱 창 왼쪽 위에 배경 없이 글씨만(글자 그림자). `initHub({ appHome: "./" })`면 앱 이름이 첫 화면 링크. 글자 크기는 모든 앱이 같은 `--ss-appbadge-size`(tokens.css, 20px, 좁은 화면 16px). 앱 위쪽 메뉴 글자도 같은 값이고, 메뉴 가운데 높이를 이름표에 맞춤. 앱은 `--ss-appbadge-w`·`--ss-appbadge-h` 자리를 비워 둠, 뜬 화면은 `<html data-ss-appbadge>`(쌤허브가 띄운 창이면 `theme.js` 가 처음부터 붙임). 앱 화면에는 앱 이름을 따로 넣지 않음 |
@@ -201,6 +201,7 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | 앱 카드 빼기(×) | `.ss-appcard__del`(앱 카드 오른쪽 위 빨간 ×). 카드가 단추라 카드와 ×를 `.ss-appcard-wrap`(home.css) 안에 나란히 둔다. 마우스를 올리거나 포커스하면 보이고 터치 기기에서는 늘 보임 — 앱 PICK 수업 흐름에서 앱 빼기 |
 | 개인정보 동의 상자 | `.ss-consent`(`__list` 목적·항목·보유 기간, `__note`, `__check` 필수 체크, 빠졌을 때 `.is-missing`) — `/shared/privacy.js` 의 `consentBox()` 로 만든다(문구는 그 파일 한 곳). 교사 로그인 전(첫 화면·로그인)과 동의 화면 |
 | 긴 글 문서 | `.ss-doc`(제목·조항 `h2`·표 `ss-table`·목차 `__toc`·시행일 `__meta`, 작성 필요 표시 `__todo`) — 개인정보처리방침(`/privacy.html`) |
+| 학생 초대 QR | `.ss-invite`(`__main`·`__opts`·`__link`·`__coderow`·`__hint`, QR `__qr` 250px, 끈 상태 `.is-off`, 글이 많은 큰 QR `.ss-invite__qr--big` 440px — 교실 태블릿에 실명 넣기, 가운데 맞춘 QR 상자 `.ss-qrcenter`(+ 굵은 안내 `__note`)) — `/shared/invite.js` 의 `openInvite`·`qrSvg` |
 | 학생 고르기 화면 | `.ss-pick`(제목 `__title`, 안내 `__text`, 목록 `__list`, 항목 `__item`) — `/shared/pick.js` 의 `pickContent` (글자 20px 이상·터치 52px 이상) |
 | 마우스 반응 | 애플 방식: 카드는 살짝 떠오르고 버튼은 살짝 어두워져요(`skin-apple.css` 맨 아래). 흔들림은 쓰지 않아요 |
 

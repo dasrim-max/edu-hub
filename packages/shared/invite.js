@@ -26,11 +26,14 @@ async function getOrCreateLink(hub, appSlug, contentId) {
   return p;
 }
 
-/** 입장 링크로 실제 QR(SVG)을 만든다 */
-async function qrSvg(text) {
+/** 글(주소)로 실제 QR(SVG)을 만든다. 태블릿 실명 넣기 QR 도 같은 것을 쓴다 */
+export async function qrSvg(text, label = "학생 입장 QR") {
   const { default: qrcode } = await import(QR_URL);
   const qr = qrcode(0, "M");
-  qr.addData(text);
+  // # 뒤가 영문 대문자·숫자·기호뿐이면(태블릿 실명 넣기) 그 부분은 QR 영숫자 모드로 담아 QR 을 작게 한다
+  const at = text.indexOf("#"), tail = at >= 0 ? text.slice(at + 1) : "";
+  if (tail.length > 40 && /^[0-9A-Z $%*+\-./:]+$/.test(tail)) { qr.addData(text.slice(0, at + 1), "Byte"); qr.addData(tail, "Alphanumeric"); }
+  else qr.addData(text);
   qr.make();
   const n = qr.getModuleCount(), pad = 2, size = n + pad * 2;
   const NS = "http://www.w3.org/2000/svg";
@@ -38,7 +41,7 @@ async function qrSvg(text) {
   svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
   svg.setAttribute("class", "ss-invite__qr");
   svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", "학생 입장 QR");
+  svg.setAttribute("aria-label", label);
   svg.setAttribute("shape-rendering", "crispEdges");
   let d = "";
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + pad} ${r + pad}h1v1h-1z`;

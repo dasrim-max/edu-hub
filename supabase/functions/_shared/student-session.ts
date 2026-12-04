@@ -4,14 +4,16 @@ import { contentIdsFor, isSessionToken, REFRESH_BELOW_MS, SESSION_IDLE_MS, token
 
 export type StudentSession = {
   id: string; student_id: string; teacher_id: string; expires_at: string; max_expires_at: string;
-  student: { name: string; grade: number; class_no: number };
+  verify_level: "none" | "picture" | null;   // 입장할 때 확인한 수준(예전 이름 입장 세션은 null)
+  // 학생 실명은 없다(쌤허브 학생 개인정보 관리 v1.0, 가명 방식)
+  student: { grade: number; class_no: number; number: number | null; nickname: string | null };
 };
 
 /** 유효한 세션만 돌려준다(만료·없음이면 null). 담임 교사가 정지됐으면 무효 */
 export async function findSession(admin: SupabaseClient, key: string, token: unknown): Promise<StudentSession | null> {
   if (!isSessionToken(token)) return null;
   const { data } = await admin.from("student_sessions")
-    .select("id, student_id, teacher_id, expires_at, max_expires_at, student:students(name, grade, class_no), teacher:profiles(teacher_status)")
+    .select("id, student_id, teacher_id, expires_at, max_expires_at, verify_level, student:students(grade, class_no, number, nickname), teacher:profiles(teacher_status)")
     .eq("token_hash", await tokenHash(key, token)).maybeSingle();
   if (!data) return null;
   const now = Date.now();

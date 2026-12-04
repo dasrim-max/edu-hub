@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쌤허브 · 태블릿 실명 표</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Silkscreen:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/shared/ui/css/tokens.css">
+  <link rel="stylesheet" href="/shared/ui/css/components.css">
+  <link rel="stylesheet" href="/shared/ui/css/app-styles.css">
+  <link rel="stylesheet" href="/shared/ui/css/student.css">
+  <link rel="stylesheet" href="/shared/ui/css/fonts.css">
+  <link rel="stylesheet" href="/shared/ui/css/skin-apple.css">
+</head>
+<!-- 교실 태블릿에 그 반 실명 표를 넣는 화면(교사 학생 명단의 "태블릿에 실명 넣기" QR 로 열림). 로그인 없음.
+     명단은 주소의 # 뒤로만 받아(서버로 가지 않음) 이 태블릿에 저장하고 주소에서 바로 지운다. 설계: docs/학생-가명-설계.md 11-1 -->
+<body class="ss-student">
+  <header class="ss-stu__top"><span class="ss-stu__logo">쌤허브</span></header>
+
+  <section class="ss-stu__view" data-view="loading" aria-live="polite"><div data-loading></div></section>
+
+  <section class="ss-stu__view" data-view="done" hidden aria-labelledby="t-done">
+    <h1 id="t-done" data-done-title></h1>
+    <p class="ss-stu__sub ss-stu__sub--gap">이제 이 태블릿의 학생 화면에 친구 이름이 실명으로 보여요. 학년 말(3월 1일)에 저절로 지워져요.</p>
+    <div class="ss-stu__btns"><button class="ss-btn ss-btn--main ss-btn--lg" type="button" data-close>다 했어요</button></div>
+  </section>
+
+  <section class="ss-stu__view" data-view="status" hidden aria-labelledby="t-status">
+    <h1 id="t-status">이 태블릿의<br>실명 표</h1>
+    <p class="ss-stu__sub ss-stu__sub--gap" data-status-text></p>
+    <div class="ss-alert ss-alert--error" role="alert" data-error hidden></div>
+    <div class="ss-stu__btns"><button class="ss-btn ss-btn--danger ss-btn--lg" type="button" data-clear>이 태블릿의 실명 지우기</button></div>
+  </section>
+
+  <section class="ss-stu__view" data-view="fail" hidden aria-labelledby="t-fail">
+    <h1 id="t-fail" data-fail-title></h1>
+    <p class="ss-stu__sub ss-stu__sub--gap" data-fail-text></p>
+  </section>
+
+  <script src="/shared/ui/js/ui.js"></script>
+  <script type="module" src="/js/roster-in.js"></script>
+</body>
+</html>

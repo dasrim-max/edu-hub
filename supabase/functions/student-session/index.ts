@@ -6,6 +6,7 @@
 import { adminClient, hmacKey, json, preflight } from "../_shared/common.ts";
 import { contentAllowed, findSession, isSlug, isUuid, touchSession } from "../_shared/student-session.ts";
 import { isSessionToken, tokenHash } from "../_shared/student.ts";
+import { studentLabel } from "../_shared/pseudonym.ts";
 
 const NOT_ALLOWED = { error: "not_allowed", message: "이 활동은 지금 참여할 수 없어요. 선생님께 확인해 주세요." };
 
@@ -68,5 +69,8 @@ Deno.serve(async (req: Request) => {
     const { data: app } = await admin.from("apps").select("style_code").eq("slug", b.app_slug).maybeSingle();
     app_style = app?.style_code ?? null;
   }
-  return json(req, { ok: true, student: s.student, expires_at: s.expires_at, app_style });
+  // 학생에게는 학생 id·학년·반·번호·별명·이름표만(실명은 서버에 없음)
+  const st = s.student;
+  const student = { id: s.student_id, grade: st.grade, class_no: st.class_no, number: st.number, nickname: st.nickname, label: studentLabel(st) };
+  return json(req, { ok: true, student, expires_at: s.expires_at, app_style });
 });
