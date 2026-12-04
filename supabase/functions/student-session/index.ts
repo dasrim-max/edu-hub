@@ -69,9 +69,8 @@ Deno.serve(async (req: Request) => {
     const { data: app } = await admin.from("apps").select("style_code").eq("slug", b.app_slug).maybeSingle();
     app_style = app?.style_code ?? null;
   }
-  // 학생에게는 학생 id·학년·반·번호·별명·이름표만(실명 없음). name 은 시험 기간에 예전 화면용으로만 남김(합칠 때 지움)
-  const { name, ...st } = s.student;
-  const student: Record<string, unknown> = { id: s.student_id, ...st, label: studentLabel(st) };
-  if (name) student.name = name;
+  // 학생에게는 학생 id·학년·반·번호·별명·이름표만(실명은 서버에 없음)
+  const st = s.student;
+  const student = { id: s.student_id, grade: st.grade, class_no: st.class_no, number: st.number, nickname: st.nickname, label: studentLabel(st) };
   return json(req, { ok: true, student, expires_at: s.expires_at, app_style });
 });
