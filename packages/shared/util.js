@@ -191,3 +191,44 @@ export function privacyState(row, version) {
 
 /** 개인정보 처리방침 판 형식(시행일 YYYY-MM-DD) */
 export const isPrivacyVersion = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/* ───────── 학생 가명 방식(docs/학생-가명-설계.md) ───────── */
+
+/** 학생 이름표: "7번 · 파란고래", 별명 전이면 "7번". 서버(_shared/pseudonym.ts studentLabel)와 같은 규칙 */
+export function studentLabel(s) {
+  if (!s || !s.number) return "학생";
+  return s.nickname ? `${s.number}번 · ${s.nickname}` : `${s.number}번`;
+}
+/** 학생 화면의 목록·순위에서 자기 줄은 "★ 나", 나머지는 이름표 */
+export function labelFor(s, me) {
+  return me && s && s.id && s.id === me.id ? "★ 나" : studentLabel(s);
+}
+
+/**
+ * "번호, 이름" 명단(엑셀에서 두 열을 복사해 붙여 넣은 글, CSV, 엑셀 행) → [{ number, name }].
+ * 칸은 탭·쉼표로 나뉜다. 첫 줄이 "번호 이름" 머리글이면 건너뛴다. 이름이 없으면 번호만(실명 표는 나중에).
+ * 반환: { rows:[{number,name}], errors:[{line,reason}], duplicates }
+ */
+export function parseNumberRoster(input, { maxRows = 30 } = {}) {
+  const lines = Array.isArray(input) ? input : String(input ?? "").replace(/^﻿/, "").split(/\r\n|\r|\n/).map((l) => l.split(/\t|,/));
+  const out = { rows: [], errors: [], duplicates: 0 };
+  const seen = new Set();
+  lines.forEach((cells, i) => {
+    const line = i + 1;
+    const c = (cells || []).map((v) => normName(v));
+    if (c.every((v) => v === "")) return;
+    if (i === 0 && /번호/.test(c[0] || "") && !/^\d/.test(c[0])) return;      // 머리글
+    const m = /^(\d{1,2})\s*번?$/.exec(c[0] || "");
+    if (!m) { out.errors.push({ line, reason: "첫 칸은 번호(1~30)" }); return; }
+    const number = Number(m[1]);
+    if (number < 1 || number > 30) { out.errors.push({ line, reason: "번호는 1~30" }); return; }
+    const name = c.slice(1).find((v) => v !== "") || "";
+    if (name.length > 50) { out.errors.push({ line, reason: "이름은 50자까지" }); return; }
+    if (seen.has(number)) { out.duplicates++; return; }
+    seen.add(number);
+    if (out.rows.length >= maxRows) { out.errors.push({ line, reason: `한 반은 ${maxRows}명까지` }); return; }
+    out.rows.push({ number, name });
+  });
+  out.rows.sort((a, b) => a.number - b.number);
+  return out;
+}

@@ -51,7 +51,7 @@ export async function initHub({ appName = "", appVersion = "", appHome = "", app
 }
 
 export { requireTeacher, logout, getClient, getAuthState, goToLogin, signInWithKakao, signInWithGoogle, ensurePrivacy, rememberPrivacyAgree, agreePrivacy, goToConsent, rememberNext, takeNext, sendTeacherCode, verifyTeacherCode, deleteAccount };
-export { initStudent, studentLogout, studentCall, loadStudent, saveStudent, clearStudent, HubError } from "./student.js";
+export { initStudent, studentLogout, studentCall, loadStudent, saveStudent, clearStudent, HubError, studentLabel, labelFor } from "./student.js";
 export { initApp } from "./app.js";
 export { ask, openModal, openDrawer, errorBox, emptyBox, loadingBox } from "./dialog.js";
 export { pickContent } from "./pick.js";

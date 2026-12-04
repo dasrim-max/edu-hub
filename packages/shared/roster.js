@@ -1,0 +1,190 @@
+// 학생 실명 표: 이 컴퓨터(교사 컴퓨터·교실 모니터)에만 저장한다. 서버로는 절대 보내지 않는다(이 파일은 네트워크를 쓰지 않음).
+// 서버에는 학년·반·번호·학생이 고른 별명만 있고, 교사 화면은 이 표로 학생 id → 실명을 바꿔 보여 준다. 설계: docs/학생-가명-설계.md
+//
+//   import { loadRoster, nameOf, hasRoster } from "/shared/roster.js";
+//   await loadRoster(hub.user.id);        // 이 컴퓨터의 실명 표를 읽어 둔다(교사별로 따로). 없거나 막혀 있으면 빈 표
+//   nameOf(student)                       // 실명 표에 있으면 "김민준", 없으면 "7번 · 파란고래"(별명 전이면 "7번")
+//   student = { id, grade, class_no, number, nickname } — 앱은 학생을 id 로 기록하고, 보여 줄 때만 nameOf 를 부른다
+//
+// 실명 표를 고치는 것(학생 명단 화면): setNames, removeNames, clearRoster, exportBackup(비밀번호), importBackup(파일, 비밀번호)
+// 실명 표가 바뀌면 window 에 "ss:roster" 이벤트가 난다(같은 컴퓨터의 다른 탭에도 BroadcastChannel 로 알림).
+import { studentLabel } from "./util.js";
+
+export { studentLabel };
+
+const DB_NAME = "ss-roster", STORE = "rosters";
+const enc = new TextEncoder(), dec = new TextDecoder();
+
+let owner = null;                 // 지금 읽어 둔 실명 표의 교사 id
+let byId = new Map();             // 학생 id → { id, grade, class_no, number, name }
+let byNum = new Map();            // "학년-반-번호" → 같은 것(학생을 지웠다 다시 만들어도 같은 번호면 이어짐)
+let persisted = true;             // 이 컴퓨터에 저장되는지(막혔으면 이 화면이 열려 있는 동안만)
+const numKey = (e) => `${e.grade}-${e.class_no}-${e.number}`;
+
+/* ───────── 찾기 ───────── */
+
+/** 교사 화면에 보여 줄 학생 이름: 이 컴퓨터의 실명 표에 있으면 실명, 없으면 "7번 · 파란고래" */
+export function nameOf(s) {
+  if (!s) return "학생";
+  const e = (s.id && byId.get(s.id)) || (s.number && byNum.get(numKey(s)));
+  return e?.name || studentLabel(s);
+}
+/** 실명만(없으면 "") — 명단 화면의 실명 칸용 */
+export function realNameOf(s) {
+  const e = s && ((s.id && byId.get(s.id)) || (s.number && byNum.get(numKey(s))));
+  return e?.name || "";
+}
+export const hasRoster = () => byId.size > 0;
+export const rosterCount = () => byId.size;
+/** 실명 표가 이 컴퓨터에 저장되는지(사생활 보호 창 등에서 막히면 false: 이 화면이 열려 있는 동안만 기억) */
+export const rosterPersisted = () => persisted;
+/** 반 하나의 실명 수(명단 화면 안내용) */
+export const rosterCountIn = (grade, class_no) => [...byId.values()].filter((e) => e.grade === grade && e.class_no === class_no).length;
+
+/* ───────── 저장(IndexedDB) ───────── */
+
+let dbp = null;
+function db() {
+  return (dbp ??= new Promise((ok, fail) => {
+    try {
+      const r = indexedDB.open(DB_NAME, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => fail(r.error);
+      r.onblocked = () => fail(new Error("blocked"));
+    } catch (e) { fail(e); }
+  }).catch(() => null));
+}
+async function idb(mode, fn) {
+  const d = await db();
+  if (!d) return { ok: false };
+  return new Promise((done) => {
+    try {
+      const t = d.transaction(STORE, mode), req = fn(t.objectStore(STORE));
+      t.oncomplete = () => done({ ok: true, value: req?.result });
+      t.onerror = t.onabort = () => done({ ok: false });
+    } catch { done({ ok: false }); }
+  });
+}
+
+function setAll(entries) {
+  byId = new Map(); byNum = new Map();
+  for (const e of entries) {
+    if (!e || typeof e.id !== "string" || typeof e.name !== "string" || !e.name) continue;
+    const v = { id: e.id, grade: Number(e.grade), class_no: Number(e.class_no), number: Number(e.number), name: e.name };
+    byId.set(v.id, v);
+    if (v.number) byNum.set(numKey(v), v);
+  }
+}
+const allEntries = () => [...byId.values()];
+/** 시험용: 저장 없이 실명 표를 채운다 */
+export const _setRosterForTest = (entries) => setAll(entries);
+
+let chan = null;
+function announce(local = true) {
+  try { window.dispatchEvent(new CustomEvent("ss:roster", { detail: { count: byId.size } })); } catch { /* 화면 없음 */ }
+  if (local) try { chan?.postMessage({ owner }); } catch { /* 무시 */ }
+}
+
+/** 교사 id 의 실명 표를 읽어 둔다. 같은 교사면 다시 읽지 않는다(force 로 다시) */
+export async function loadRoster(teacherId, { force = false } = {}) {
+  if (!teacherId) throw new Error("loadRoster: 교사 id 가 필요해요");
+  if (owner === teacherId && !force) return rosterCount();
+  if (owner !== teacherId) { owner = teacherId; setAll([]); }
+  const r = await idb("readonly", (s) => s.get(teacherId));
+  persisted = r.ok;
+  if (r.ok) setAll(r.value?.entries || []);
+  if (!chan && typeof BroadcastChannel === "function") {
+    chan = new BroadcastChannel("ss-roster");
+    chan.onmessage = async (m) => { if (m.data?.owner === owner) { await loadRoster(owner, { force: true }); announce(false); } };
+  }
+  return rosterCount();
+}
+
+async function save() {
+  if (!owner) throw new Error("먼저 loadRoster 를 불러 주세요");
+  const r = await idb("readwrite", (s) => s.put({ v: 1, saved_at: new Date().toISOString(), entries: allEntries() }, owner));
+  persisted = r.ok;
+  announce();
+  return r.ok;
+}
+
+/** 실명 넣기·고치기: [{ id, grade, class_no, number, name }]. 이름이 빈 것은 그 학생의 실명을 지운다. 저장되면 true */
+export async function setNames(list) {
+  const keep = allEntries().filter((e) => !list.some((x) => x.id === e.id));
+  setAll([...keep, ...list.filter((x) => x.name)]);
+  return save();
+}
+/** 학생을 지울 때 그 학생의 실명도 지운다 */
+export async function removeNames(ids) {
+  const drop = new Set(ids);
+  setAll(allEntries().filter((e) => !drop.has(e.id)));
+  return save();
+}
+/** 이 컴퓨터에서 이 교사의 실명 표를 모두 지운다(함께 쓰는 컴퓨터용) */
+export async function clearRoster() {
+  setAll([]);
+  if (owner) await idb("readwrite", (s) => s.delete(owner));
+  announce();
+}
+/** 서버 명단과 맞춰 본다: 서버에 없는 학생 id 인데 같은 학년-반-번호 학생이 있으면 그 id 로 옮겨 적는다(백업을 불러온 뒤 등) */
+export async function relinkRoster(students) {
+  let changed = false;
+  const live = new Set(students.map((s) => s.id));
+  const next = allEntries().map((e) => {
+    if (live.has(e.id)) return e;
+    const s = students.find((x) => x.grade === e.grade && x.class_no === e.class_no && x.number === e.number);
+    if (!s || byId.has(s.id)) return e;
+    changed = true;
+    return { ...e, id: s.id };
+  });
+  if (changed) { setAll(next); await save(); }
+  return changed;
+}
+
+/* ───────── 백업(비밀번호로 암호화) ───────── */
+// PBKDF2-SHA256(31만 번)으로 비밀번호에서 키를 만들고 AES-GCM 256 으로 암호화한다. 비밀번호를 잊으면 아무도 열 수 없다(서버에도 없음).
+
+const ITER = 310_000;
+const b64 = (u8) => { let s = ""; for (const b of u8) s += String.fromCharCode(b); return btoa(s); };
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function keyFrom(password, salt, iter) {
+  const base = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+
+/** 실명 목록을 비밀번호로 암호화한 백업 글(JSON). 비밀번호는 4글자 이상 */
+export async function encryptRoster(entries, password, { iter = ITER } = {}) {
+  if (typeof password !== "string" || password.length < 4) throw new Error("비밀번호는 4글자 이상으로 정해 주세요.");
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const plain = enc.encode(JSON.stringify({ v: 1, entries }));
+  const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await keyFrom(password, salt, iter), plain));
+  return JSON.stringify({ kind: "ssroster", v: 1, kdf: { name: "PBKDF2", hash: "SHA-256", iter, salt: b64(salt) }, iv: b64(iv), data: b64(data) });
+}
+/** 백업 글 → 실명 목록. 비밀번호가 틀리면 "비밀번호가 맞지 않아요", 쌤허브 백업이 아니면 "실명 표 백업 파일이 아니에요" */
+export async function decryptRoster(text, password) {
+  let f;
+  try { f = JSON.parse(text); } catch { f = null; }
+  if (!f || f.kind !== "ssroster" || f.v !== 1 || f.kdf?.name !== "PBKDF2") throw new Error("쌤허브 실명 표 백업 파일이 아니에요.");
+  const iter = Number(f.kdf.iter);
+  if (!Number.isInteger(iter) || iter < 1000 || iter > 5_000_000) throw new Error("쌤허브 실명 표 백업 파일이 아니에요.");
+  let plain;
+  try {
+    plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(f.iv) }, await keyFrom(String(password ?? ""), unb64(f.kdf.salt), iter), unb64(f.data));
+  } catch { throw new Error("비밀번호가 맞지 않아요. 백업 파일을 만들 때 정한 비밀번호를 넣어 주세요."); }
+  const o = JSON.parse(dec.decode(plain));
+  return Array.isArray(o?.entries) ? o.entries : [];
+}
+
+/** 이 교사의 실명 표를 암호화한 백업 파일(Blob, 파일 이름은 화면이 정함) */
+export async function exportBackup(password) {
+  return new Blob([await encryptRoster(allEntries(), password)], { type: "application/json" });
+}
+/** 백업 파일을 불러와 이 컴퓨터의 실명 표에 더한다(같은 학생은 백업 쪽 이름으로). 불러온 수를 돌려준다 */
+export async function importBackup(file, password) {
+  const entries = await decryptRoster(await file.text(), password);
+  const incoming = new Map(entries.map((e) => [e.id, e]));
+  setAll([...allEntries().filter((e) => !incoming.has(e.id)), ...incoming.values()]);
+  await save();
+  return incoming.size;
+}

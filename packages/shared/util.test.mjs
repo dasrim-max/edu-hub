@@ -160,3 +160,23 @@ test("개인정보 동의 상태: 기록 기능 없음·지금 판 동의·다�
   assert.equal(isPrivacyVersion("2026-12-3"), false);
   assert.equal(isPrivacyVersion(null), false);
 });
+
+import { studentLabel, labelFor, parseNumberRoster } from "./util.js";
+
+test("학생 이름표와 ★ 나", () => {
+  assert.equal(studentLabel({ number: 7, nickname: "파란고래" }), "7번 · 파란고래");
+  assert.equal(studentLabel({ number: 7, nickname: null }), "7번");
+  assert.equal(studentLabel(null), "학생");
+  const me = { id: "x" };
+  assert.equal(labelFor({ id: "x", number: 7, nickname: "파란고래" }, me), "★ 나");
+  assert.equal(labelFor({ id: "y", number: 8, nickname: "노란펭귄" }, me), "8번 · 노란펭귄");
+});
+
+test("번호, 이름 붙여 넣기(엑셀 두 열·쉼표·머리글·번호만)", () => {
+  const r = parseNumberRoster("번호\t이름\n1\t김민준\n2\t 이서연 \n\n3\n4번,박지호\n2\t중복\n31\t너무큼\n가\t오류");
+  assert.deepEqual(r.rows, [{ number: 1, name: "김민준" }, { number: 2, name: "이서연" }, { number: 3, name: "" }, { number: 4, name: "박지호" }]);
+  assert.equal(r.duplicates, 1);
+  assert.deepEqual(r.errors.map((e) => e.line), [8, 9]);
+  assert.deepEqual(parseNumberRoster([["번호", "이름"], [7, "최하늘"]]).rows, [{ number: 7, name: "최하늘" }]);   // 엑셀 행
+  assert.equal(parseNumberRoster("").rows.length, 0);
+});
