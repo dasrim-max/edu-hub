@@ -90,10 +90,11 @@
             <label class="ss-field ss-field--full"><span class="ss-label">설명</span><input class="ss-input" data-f="description" maxlength="60" placeholder="한 줄 설명"></label>
             <label class="ss-check"><input type="checkbox" data-f="is_active"> 보임</label>
             <label class="ss-check"><input type="checkbox" data-f="show_activities"> 내가 만든 활동</label>
+            <label class="ss-field"><span class="ss-label">학생 확인 최소 수준</span><select class="ss-select" data-f="min_verify"><option value="none">교사 선택대로</option><option value="picture">비밀 그림 이상(점수·순위 앱)</option></select></label>
           </div>
           <details class="ss-hint">
             <summary>칸 설명</summary>
-            <p>색을 "자동"으로 두면 앱 이름으로 10가지 중 하나가 정해져요. <b>스타일 번호</b>는 앱 창·학생 화면·공통 팝업이 불러올 앱 스타일(20가지)이에요. 비워 두면 쌤허브 기본 스타일이에요. <b>첫 화면 사진</b>은 홈 앱 카드에 보이는 앱 첫 화면(세로 3:4)이에요. 사진을 넣거나, 앱 저장소에 둔 사진 주소를 적어요. 비우면 "화면 준비 중"으로 보여요. <b>내가 만든 활동</b>은 게시판·노트·메모처럼 교사가 만든 것을 여러 차시에 이어 쓰는 앱만 켜요.</p>
+            <p>색을 "자동"으로 두면 앱 이름으로 10가지 중 하나가 정해져요. <b>스타일 번호</b>는 앱 창·학생 화면·공통 팝업이 불러올 앱 스타일(20가지)이에요. 비워 두면 쌤허브 기본 스타일이에요. <b>첫 화면 사진</b>은 홈 앱 카드에 보이는 앱 첫 화면(세로 3:4)이에요. 사진을 넣거나, 앱 저장소에 둔 사진 주소를 적어요. 비우면 "화면 준비 중"으로 보여요. <b>내가 만든 활동</b>은 게시판·노트·메모처럼 교사가 만든 것을 여러 차시에 이어 쓰는 앱만 켜요. <b>학생 확인 최소 수준</b>은 점수·순위로 경쟁하는 앱만 "비밀 그림 이상"으로 둬요(교사가 "확인 없음"을 골라도 이 앱이 든 수업에서는 비밀 그림으로 확인).</p>
           </details>
           <div class="ss-actions">
             <button class="ss-btn" type="button" data-ed-revert>이 앱 되돌리기</button>
@@ -113,6 +114,18 @@
         <label class="ss-check"><input type="checkbox" data-kind="general"> 일반 메일 <span class="ss-hint">(네이버·다음 등 그 밖의 모든 메일)</span></label>
         <div class="ss-alert ss-alert--error" role="alert" hidden data-kinds-error></div>
         <div><button class="ss-btn ss-btn--main" type="button" data-save-kinds>저장</button></div>
+      </div>
+    </section>
+
+    <!-- 학생 확인 방식 쌤허브 기본값(교사가 고르지 않았을 때) -->
+    <section class="ss-panel" aria-labelledby="h-verify">
+      <div class="ss-panel__head"><h2 id="h-verify">학생 확인 방식 기본값</h2><span class="ss-badge" data-verify-badge hidden></span></div>
+      <div class="ss-panel__body ss-stack">
+        <p class="ss-hint">학생은 실명 없이 번호로 입장해요. 교사가 확인 방식을 고르지 않았을 때 쓰는 쌤허브 기본값이에요. 교사는 학생 명단 화면에서 바꿀 수 있고, 앱 등록의 "학생 확인 최소 수준"보다 낮출 수는 없어요.</p>
+        <label class="ss-check"><input type="radio" name="verify-default" value="picture"> 비밀 그림 2개 <span class="ss-hint">(번호 + 나만 아는 그림 2개를 순서대로, 3번 틀리면 잠김)</span></label>
+        <label class="ss-check"><input type="radio" name="verify-default" value="none"> 확인 없음 <span class="ss-hint">(번호만 고르면 입장)</span></label>
+        <div class="ss-alert ss-alert--error" role="alert" hidden data-verify-error></div>
+        <div><button class="ss-btn ss-btn--main" type="button" data-save-verify>저장</button></div>
       </div>
     </section>
 

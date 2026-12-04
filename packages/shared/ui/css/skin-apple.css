@@ -94,6 +94,8 @@
 /* ---- 입력 ---- */
 .ss-input, .ss-select { height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--ap-fill); color: var(--ap-text); font-size: 15px; color-scheme: inherit; }
 .ss-input:focus, .ss-select:focus { outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ap-accent) 40%, transparent); background: var(--ap-card); }
+.ss-textarea { padding: 10px 12px; border: 0; border-radius: 10px; background: var(--ap-fill); color: var(--ap-text); font-size: 15px; color-scheme: inherit; }
+.ss-textarea:focus { outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ap-accent) 40%, transparent); background: var(--ap-card); }
 .ss-input--lg, .ss-select--lg { height: 52px; border-radius: 14px; }
 .ss-label { font-weight: 600; color: var(--ap-text-2); font-size: 13px; }
 .ss-check, .ss-check input { color-scheme: inherit; accent-color: var(--ap-accent); }

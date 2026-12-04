@@ -183,7 +183,7 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | 분류 | 클래스 |
 |---|---|
 | 버튼 | `.ss-btn` + `--main / --yellow / --danger / --kakao / --ghost / --sm / --lg`, `disabled` |
-| 입력 | `.ss-input`, `.ss-select`, `.ss-label`, `.ss-check`, 6칸 코드 `.ss-code` + `.ss-code__box` |
+| 입력 | `.ss-input`, `.ss-select`, 여러 줄 `.ss-textarea`, `.ss-label`, `.ss-check`, 6칸 코드 `.ss-code` + `.ss-code__box` |
 | 사진 넣기 | `.ss-drop` + `__shot`(`.ss-thumb`) / `__body`, 끌어 놓는 중 `.is-over` (관리자 첫 화면 사진: 끌어 놓기 · Ctrl+V · 파일 고르기) |
 | 사용량 막대 | `<meter class="ss-meter" min="0" max="100" low="80" high="90" optimum="0">` (80%↑ 주황, 90%↑ 빨강) |
 | 앱 이름표 | `.ss-appbadge` + `__name`(링크면 `a`) / `__ver`(작은 배지) / `__acts` / `__btn`(배경 없는 글씨 버튼) — 쌤허브가 띄운 앱 창 왼쪽 위에 배경 없이 글씨만(글자 그림자). `initHub({ appHome: "./" })`면 앱 이름이 첫 화면 링크. 글자 크기는 모든 앱이 같은 `--ss-appbadge-size`(tokens.css, 20px, 좁은 화면 16px). 앱 위쪽 메뉴 글자도 같은 값이고, 메뉴 가운데 높이를 이름표에 맞춤. 앱은 `--ss-appbadge-w`·`--ss-appbadge-h` 자리를 비워 둠, 뜬 화면은 `<html data-ss-appbadge>`(쌤허브가 띄운 창이면 `theme.js` 가 처음부터 붙임). 앱 화면에는 앱 이름을 따로 넣지 않음 |

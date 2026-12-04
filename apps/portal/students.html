@@ -44,76 +44,91 @@
   <main class="ss-page__main ss-page__main--wide">
     <div class="ss-page__head">
       <div><h1 class="ss-page__title">학생 명단</h1>
-        <p class="ss-page__desc">번호·아이디·비밀번호 없이 학년·반·이름만 저장해요. 학생은 이 명단과 이름이 맞아야 입장할 수 있어요.</p></div>
+        <p class="ss-page__desc">서버에는 학년·반·번호와 학생이 고른 별명만 저장해요. 학생 실명은 이 컴퓨터에만 있어요(실명 표).</p></div>
     </div>
 
     <div class="ss-cols ss-cols--side">
       <div class="ss-stack">
-        <!-- 일괄 등록 -->
-        <section class="ss-panel" aria-labelledby="h-bulk">
-          <div class="ss-panel__head"><h2 id="h-bulk">일괄 등록</h2></div>
+        <!-- 이 컴퓨터의 실명 표 -->
+        <section class="ss-panel" aria-labelledby="h-roster">
+          <div class="ss-panel__head"><h2 id="h-roster">실명 표 (이 컴퓨터)</h2></div>
           <div class="ss-panel__body ss-stack">
+            <div class="ss-alert ss-alert--ok" data-roster-on hidden></div>
+            <div class="ss-alert ss-alert--warn" data-roster-off hidden>이 컴퓨터에는 실명 표가 없어요. 백업 파일을 불러오거나, 아래에 "번호, 이름"을 붙여 넣어 주세요. 그 전에는 학생이 "7번 · 파란고래"처럼 보여요.</div>
+            <div class="ss-alert ss-alert--warn" data-roster-temp hidden>이 브라우저는 저장이 막혀 있어요(사생활 보호 창 등). 실명 표는 이 화면을 닫으면 사라지니 백업 파일을 만들어 두세요.</div>
             <div class="ss-inline">
-              <a class="ss-btn ss-btn--sm" data-template="csv" download="학생명단_양식.csv" href="#">CSV 양식 내려받기</a>
-              <a class="ss-btn ss-btn--sm" data-template="xlsx" href="#">엑셀 양식 내려받기</a>
+              <button class="ss-btn ss-btn--sm" type="button" data-export>백업 파일 내보내기</button>
+              <button class="ss-btn ss-btn--sm" type="button" data-import>불러오기</button>
+              <button class="ss-btn ss-btn--sm ss-btn--ghost" type="button" data-roster-clear>이 컴퓨터에서 지우기</button>
             </div>
-            <div><label class="ss-label" for="r-file">파일 선택 (학년, 반, 이름)</label>
-              <input class="ss-input ss-file" type="file" id="r-file" accept=".csv,.xlsx,.xls"></div>
-            <div data-bulk-result hidden class="ss-stack">
-              <div class="ss-alert ss-alert--ok" data-bulk-summary></div>
-              <div class="ss-alert ss-alert--error" data-bulk-errors hidden></div>
-              <button class="ss-btn ss-btn--main" type="button" data-bulk-go>등록</button>
-            </div>
-            <p class="ss-hint">엑셀(.xlsx)과 CSV 파일을 읽을 수 있어요. 2MB까지, 이미 있는 학생은 건너뛰어요.</p>
+            <p class="ss-hint">실명은 서버로 보내지 않아요. 다른 컴퓨터(교실 모니터 등)에서도 실명으로 보려면 백업 파일을 옮겨 불러오세요. 백업 파일은 선생님이 정한 비밀번호로 잠겨요.</p>
           </div>
         </section>
 
-        <!-- 한 명 추가 -->
-        <section class="ss-panel" aria-labelledby="h-one">
-          <div class="ss-panel__head"><h2 id="h-one">한 명 추가</h2></div>
-          <form class="ss-panel__body ss-stack" id="add-one" novalidate>
-            <div class="ss-grid3">
-              <div><label class="ss-label" for="a-grade">학년</label><select class="ss-select" id="a-grade"></select></div>
-              <div><label class="ss-label" for="a-class">반</label><select class="ss-select" id="a-class"></select></div>
-              <div><label class="ss-label" for="a-name">이름</label><input class="ss-input" id="a-name" maxlength="50" autocomplete="off"></div>
+        <!-- 번호, 이름 붙여 넣기 -->
+        <section class="ss-panel" aria-labelledby="h-paste">
+          <div class="ss-panel__head"><h2 id="h-paste">번호·이름 붙여 넣기</h2><span class="ss-badge" data-paste-class></span></div>
+          <form class="ss-panel__body ss-stack" id="paste-form" novalidate>
+            <div><label class="ss-label" for="p-text">엑셀에서 "번호, 이름" 두 열을 복사해 붙여 넣어요</label>
+              <textarea class="ss-textarea" id="p-text" rows="6" spellcheck="false" autocomplete="off" placeholder="1	김민준&#10;2	이서연&#10;3	박지호"></textarea></div>
+            <div><label class="ss-label" for="p-file">또는 파일 (CSV·엑셀: 번호, 이름)</label>
+              <input class="ss-input ss-file" type="file" id="p-file" accept=".csv,.xlsx,.xls"></div>
+            <div data-paste-result hidden class="ss-stack">
+              <div class="ss-alert ss-alert--ok" data-paste-summary></div>
+              <div class="ss-alert ss-alert--error" data-paste-errors hidden></div>
             </div>
-            <p class="ss-alert ss-alert--error" role="alert" data-add-error hidden></p>
-            <button class="ss-btn ss-btn--yellow ss-start" type="submit">추가</button>
+            <button class="ss-btn ss-btn--main" type="submit" data-paste-go disabled>등록</button>
+            <p class="ss-hint">번호는 서버에, 이름은 이 컴퓨터에만 저장돼요. 이름 없이 번호만 넣어도 돼요. 이미 있는 번호는 이름만 바꿔요.</p>
           </form>
         </section>
 
-        <div class="ss-alert">동명이인은 이름 뒤에 구분을 붙여요(예: 김민준A, 김민준B). 같은 반에 같은 이름을 한 명씩 추가하면 새 학생 이름 뒤에 자동으로 붙여 줘요(먼저 있던 학생 이름은 그대로예요). 한 교사당 최대 1,000명까지 저장할 수 있어요.</div>
+        <!-- 번호만 만들기 -->
+        <section class="ss-panel" aria-labelledby="h-nums">
+          <div class="ss-panel__head"><h2 id="h-nums">번호만 만들기</h2></div>
+          <form class="ss-panel__body ss-inline" id="nums-form" novalidate>
+            <label class="ss-label" for="n-to">1번부터</label>
+            <select class="ss-select ss-w-class" id="n-to"></select>
+            <span>번까지</span>
+            <button class="ss-btn ss-btn--sm" type="submit">만들기</button>
+          </form>
+        </section>
+
+        <!-- 학생 확인 방식 -->
+        <section class="ss-panel" aria-labelledby="h-verify">
+          <div class="ss-panel__head"><h2 id="h-verify">학생 확인 방식</h2></div>
+          <form class="ss-panel__body ss-stack" id="verify-form" novalidate>
+            <label class="ss-check"><input type="radio" name="verify" value=""> <span>쌤허브 기본값 따르기 <b data-verify-default></b></span></label>
+            <label class="ss-check"><input type="radio" name="verify" value="picture"> <span>비밀 그림 2개(번호 + 나만 아는 그림)</span></label>
+            <label class="ss-check"><input type="radio" name="verify" value="none"> <span>확인 없음(번호만 고르면 입장)</span></label>
+            <p class="ss-hint">점수·순위가 있는 앱은 "확인 없음"이어도 비밀 그림으로 확인해요. 수업 흐름은 입장할 때 한 번만 확인해요.</p>
+          </form>
+        </section>
+
+        <div class="ss-alert">처음에는 선생님이 보는 앞에서 학생이 별명과 비밀 그림을 정하게 해 주세요. 친구가 먼저 정했으면 그 학생의 [다시 정하기]를 누르면 돼요. 비밀 그림을 3번 틀리면 그 번호가 잠기고, [풀기]로 풀 수 있어요.</div>
       </div>
 
       <!-- 명단 -->
       <section class="ss-panel" aria-labelledby="h-list">
         <div class="ss-panel__head"><h2 id="h-list">명단</h2>
           <div class="ss-inline">
-            <select class="ss-select ss-w-grade" id="f-grade" aria-label="학년 거르기"></select>
-            <select class="ss-select ss-w-class" id="f-class" aria-label="반 거르기"></select>
+            <select class="ss-select ss-w-grade" id="f-grade" aria-label="학년 고르기"></select>
+            <select class="ss-select ss-w-class" id="f-class" aria-label="반 고르기"></select>
             <span class="ss-badge" data-shown></span>
             <span class="ss-count" data-total></span>
+            <button class="ss-btn ss-btn--sm" type="button" data-reload>새로 고침</button>
             <button class="ss-btn ss-btn--sm ss-btn--danger" type="button" data-clear-class>이 반 전체 삭제</button>
           </div>
         </div>
         <div class="ss-table-wrap"><table class="ss-table">
-          <thead><tr><th>학년</th><th>반</th><th>이름</th><th class="ss-col-manage">관리</th></tr></thead>
-          <tbody data-rows><tr><td colspan="4"><div class="ss-skeleton"></div></td></tr></tbody>
+          <thead><tr><th>번호</th><th>실명(이 컴퓨터)</th><th>별명</th><th>상태</th><th class="ss-col-manage ss-col-manage--wide">관리</th></tr></thead>
+          <tbody data-rows><tr><td colspan="5"><div class="ss-skeleton"></div></td></tr></tbody>
         </table></div>
-        <div class="ss-panel__body" data-list-empty hidden><div class="ss-empty"><b>이 반에는 학생이 없어요</b><span>왼쪽에서 일괄 등록하거나 한 명씩 추가해 주세요.</span></div></div>
+        <div class="ss-panel__body" data-list-msg hidden></div>
       </section>
     </div>
   </main>
 
-  <!-- 이 반 전체 삭제 확인 -->
-  <div class="ss-scrim" id="clear-confirm" hidden role="dialog" aria-modal="true" aria-labelledby="clear-title">
-    <div class="ss-modal">
-      <div class="ss-modal__head"><h2 id="clear-title">이 반 학생을 모두 지울까요?</h2></div>
-      <div class="ss-modal__body"><p data-clear-text></p><div class="ss-alert ss-alert--error">지운 학생은 그 이름으로 입장할 수 없어요.</div></div>
-      <div class="ss-modal__foot"><button class="ss-btn" type="button" data-ss-close>취소</button><button class="ss-btn ss-btn--danger" type="button" data-clear-go>모두 삭제</button></div>
-    </div>
-  </div>
-
+  <input type="file" id="import-file" accept=".ssroster,.json,application/json" hidden>
   <script src="/shared/ui/js/ui.js"></script>
   <script type="module" src="/js/students.js"></script>
 </body>
