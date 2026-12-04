@@ -45,3 +45,43 @@
 .ss-student.is-class { height: 100dvh; overflow: hidden; }
 .ss-stu__frame { flex: 1; display: flex; min-height: 0; }
 .ss-stu__frame iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+
+/* ---- 학생 입장(가명 방식): 번호 고르기·별명·비밀 그림 (docs/학생-가명-설계.md) ---- */
+.ss-stu__view--wide { max-width: 560px; }
+/* 번호 1~30: 한 줄 5개(좁은 휴대폰도 칸이 52px 이상) */
+.ss-stu__nums { display: grid; grid-template-columns: repeat(5, minmax(52px, 1fr)); gap: 8px; }
+.ss-stu__num { min-height: 56px; border: 0; border-radius: var(--ap-r, 12px); background: var(--ap-card, var(--ss-paper)); color: var(--ap-text, var(--ss-ink));
+  box-shadow: var(--ap-shadow, none); font: 700 24px/1 var(--ss-font-body); cursor: pointer; }
+.ss-stu__num:hover:not(:disabled) { transform: translateY(-2px); }
+.ss-stu__num:active:not(:disabled) { transform: scale(.97); }
+.ss-stu__num:disabled { opacity: .3; box-shadow: none; cursor: default; }
+.ss-stu__num.is-new { background: var(--ap-accent-tint, var(--ss-sky)); }
+/* 별명 보기: 한 줄 2개 */
+.ss-stu__choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ss-stu__choice { min-height: 60px; padding: 0 10px; border: 2px solid transparent; border-radius: var(--ap-r, 12px); background: var(--ap-card, var(--ss-paper));
+  color: var(--ap-text, var(--ss-ink)); box-shadow: var(--ap-shadow, none); font: 700 21px/1.2 var(--ss-font-body); cursor: pointer; word-break: keep-all; }
+.ss-stu__choice[aria-checked="true"] { border-color: var(--ap-accent, var(--ss-ink)); background: var(--ap-accent-tint, var(--ss-yellow)); }
+/* 비밀 그림 12개: 한 줄 4개 */
+.ss-stu__pics { display: grid; grid-template-columns: repeat(4, minmax(60px, 1fr)); gap: 10px; }
+.ss-stu__pic { aspect-ratio: 1; min-height: 60px; display: grid; place-items: center; padding: 12%; border: 0; border-radius: var(--ap-r-lg, 16px);
+  background: var(--ap-card, var(--ss-paper)); box-shadow: var(--ap-shadow, none); cursor: pointer; }
+.ss-stu__pic:active:not(:disabled) { transform: scale(.94); }
+.ss-stu__pic:disabled { opacity: .5; cursor: default; }
+.ss-pic { width: 100%; height: 100%; fill: currentColor; }
+.ss-pic .ss-pic__line { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.ss-pic .ss-pic__hl { fill: var(--ap-card, var(--ss-paper)); }
+.ss-pic--0 { color: var(--ap-red); }      .ss-pic--1 { color: var(--ss-icon-1); }  .ss-pic--2 { color: var(--ap-pink); }
+.ss-pic--3 { color: var(--ss-icon-9); }   .ss-pic--4 { color: var(--ap-orange); }  .ss-pic--5 { color: var(--ss-icon-10); }
+.ss-pic--6 { color: var(--ap-green); }    .ss-pic--7 { color: var(--ap-purple); }  .ss-pic--8 { color: var(--ap-accent); }
+.ss-pic--9 { color: var(--ss-icon-4); }   .ss-pic--10 { color: var(--ss-icon-5); } .ss-pic--11 { color: var(--ss-icon-2); }
+/* 몇 개 눌렀는지: ●○ (어떤 그림인지는 보여 주지 않아요) */
+.ss-stu__dots { display: flex; justify-content: center; gap: 14px; }
+.ss-stu__dots span { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ap-text-2, var(--ss-soft)); }
+.ss-stu__dots span.is-on { background: var(--ap-accent, var(--ss-ink)); border-color: var(--ap-accent, var(--ss-ink)); }
+@media (max-width: 380px) {
+  .ss-stu__view h1 { font-size: 30px; }
+  .ss-stu__nums { gap: 6px; }
+  .ss-stu__pics { gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .ss-stu__num, .ss-stu__pic { transform: none !important; } }
+.ss-stu__nums > :not(button), .ss-stu__choices > :not(button) { grid-column: 1 / -1; }
