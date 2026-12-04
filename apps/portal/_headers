@@ -1,17 +1,7 @@
 # Cloudflare Pages 응답 헤더(Netlify의 netlify.toml [[headers]]와 같은 내용). dist 루트에 복사된다.
+# Cache-Control 은 이 한 규칙에만 둔다(여러 규칙에 걸리면 같은 값이 두 번 붙어 나온다).
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
-
-/*.html
-  Cache-Control: public, max-age=0, must-revalidate
-
-/*.js
-  Cache-Control: public, max-age=0, must-revalidate
-
-/*.css
-  Cache-Control: public, max-age=0, must-revalidate
-
-/shared/*
   Cache-Control: public, max-age=0, must-revalidate
