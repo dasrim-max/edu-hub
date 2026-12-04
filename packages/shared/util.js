@@ -40,40 +40,6 @@ export function parseCsv(text) {
   return rows;
 }
 
-const leadInt = (v) => { const m = /^\s*(\d{1,2})/.exec(String(v ?? "")); return m ? Number(m[1]) : NaN; };
-
-/**
- * 명단 행(배열의 배열)을 학생 목록으로. 처음 5행 안에서 "학년·반·이름" 머리글을 찾는다.
- * 반환: { students:[{grade,class_no,name}], errors:[{line,reason}], duplicates }
- */
-export function rosterFromRows(rows, { maxRows = 1000 } = {}) {
-  const out = { students: [], errors: [], duplicates: 0 };
-  const norm = (v) => String(v ?? "").replace(/\s/g, "");
-  let head = -1, gi = -1, ci = -1, ni = -1;
-  for (let r = 0; r < Math.min(5, rows.length); r++) {
-    const cells = rows[r].map(norm);
-    const g = cells.indexOf("학년"), c = cells.indexOf("반"), n = cells.indexOf("이름");
-    if (g >= 0 && c >= 0 && n >= 0) { head = r; gi = g; ci = c; ni = n; break; }
-  }
-  if (head < 0) { out.errors.push({ line: 1, reason: "첫 줄에 학년·반·이름 머리글이 필요합니다(양식을 내려받아 쓰세요)" }); return out; }
-  const seen = new Set();
-  for (let r = head + 1; r < rows.length; r++) {
-    const row = rows[r] || [];
-    if (row.every((v) => String(v ?? "").trim() === "")) continue;
-    const line = r + 1;
-    if (out.students.length + out.errors.length >= maxRows) { out.errors.push({ line, reason: `한 번에 ${maxRows}행까지 올릴 수 있습니다` }); break; }
-    const grade = leadInt(row[gi]), class_no = leadInt(row[ci]), name = normName(row[ni]);
-    if (!(grade >= 1 && grade <= 6)) { out.errors.push({ line, reason: "학년은 1~6" }); continue; }
-    if (!(class_no >= 1 && class_no <= 30)) { out.errors.push({ line, reason: "반은 1~30" }); continue; }
-    if (name.length < 1 || name.length > 50) { out.errors.push({ line, reason: "이름은 1~50자" }); continue; }
-    const k = `${grade}|${class_no}|${name}`;
-    if (seen.has(k)) { out.duplicates++; continue; }
-    seen.add(k);
-    out.students.push({ grade, class_no, name });
-  }
-  return out;
-}
-
 /** 참여 코드 입력 정리(소문자·공백·하이픈 허용) */
 export function normJoinCode(c) {
   const v = String(c ?? "").toUpperCase().replace(/[\s-]/g, "");

@@ -98,3 +98,4 @@
 .ss-page .ss-usage-list span:last-child { color: var(--ss-mut); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ss-page [data-f="icon"] { cursor: pointer; }
 .ss-page .ss-cell-acts { white-space: nowrap; }
+@media (max-width: 720px) { .ss-page .ss-cols--list-first > :last-child { order: -1; } }   /* 휴대폰: 명단을 먼저 */

@@ -50,8 +50,8 @@ async function load(first = false) {
 /* ───────── 명단 표 ───────── */
 function statusCell(s) {
   if (s.locked_at) return h("span", { class: "ss-badge ss-badge--admin", text: "잠김" });
-  if (!s.nickname) return h("span", { class: "ss-badge ss-badge--off", text: "아직 안 들어옴" });
-  if (!s.has_secret) return h("span", { class: "ss-badge ss-badge--off", text: "비밀 그림 아직" });
+  if (!s.nickname) return h("span", { class: "ss-badge", text: "아직 안 들어옴" });
+  if (!s.has_secret) return h("span", { class: "ss-badge", text: "비밀 그림 아직" });
   return h("span", { class: "ss-badge ss-badge--on", text: "정함" });
 }
 const btn = (text, attrs) => h("button", { class: "ss-btn ss-btn--sm", type: "button", text, ...attrs });
@@ -252,7 +252,7 @@ $("[data-export]").addEventListener("click", () => {
     try {
       const blob = await exportBackup(a);
       const d = new Date(), pad = (n) => String(n).padStart(2, "0");
-      const link = h("a", { href: URL.createObjectURL(blob), download: `쌤허브-실명표-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.ssroster` });
+      const link = h("a", { href: URL.createObjectURL(blob), download: `ssamhub-roster-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.ssroster` });
       document.body.append(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
       m.close();
