@@ -5,7 +5,7 @@
 //   action "start"     : 번호를 고름 → 잠김 / 처음 정하기(need "setup") / 비밀 그림 확인(need "picture") / 확인 없음이면 바로 입장
 //   action "nicknames" : 그 반에서 아직 안 쓴 별명 6개([다른 별명 보기])
 //   action "setup"     : 처음 정하기(별명 + 필요하면 비밀 그림). 아직 아무도 정하지 않았을 때만 저장되고 입장
-//   action "enter"     : 번호 + 비밀 그림 확인 → 입장. resume=true 면 같은 기기 세션을 이어 쓴다(같은 교사·충분한 확인 수준일 때만)
+//   action "enter"     : 번호 + 비밀 그림 확인 → 입장. resume=true 면 같은 기기 세션을 이어 쓴다(같은 교사·확인 없음일 때만)
 // 시험 기간(합치기 전)에는 예전 방식(enter + name)도 그대로 받는다. 합칠 때 지운다(docs/학생-가명-설계.md 5-2).
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { adminClient, hmacKey, json, preflight } from "../_shared/common.ts";
@@ -15,7 +15,7 @@ import {
   ipHash, isLinkToken, newToken, normJoinCode, normName, parseGradeClass, SESSION_IDLE_MS, SESSION_MAX_MS, tokenHash,
 } from "../_shared/student.ts";
 import {
-  isListedNickname, MAX_SECRET_FAILS, parseNumber, parseSecret, requiredLevel, satisfies, secretMac, studentLabel, suggestNicknames,
+  isListedNickname, MAX_SECRET_FAILS, parseNumber, parseSecret, requiredLevel, secretMac, studentLabel, suggestNicknames,
   type VerifyLevel,
 } from "../_shared/pseudonym.ts";
 
@@ -141,8 +141,10 @@ Deno.serve(async (req: Request) => {
   const level = await levelFor(admin, link);
   const current = await findSession(admin, key, b.session_token);
   const sameTeacher = current && current.teacher_id === link.teacher_id ? current : null;
-  // 이 링크의 확인 수준을 이미 채운 세션만 이어 쓴다. 시험 기간: 예전 이름 입장 세션(verify_level 없음, 이름 있음)은 예전처럼 이어 쓴다(합칠 때 지운다)
-  const canResume = (s: NonNullable<typeof current>) => satisfies(s.verify_level, level) || (s.verify_level == null && !!s.student.name);
+  // 같은 기기에서 "네, 맞아요"로 이어 들어오기: 확인 없음(none)일 때만. 비밀 그림이면 같은 학생·같은 기기라도 매번 다시 묻는다
+  // (1인 1대 태블릿이 교실에 함께 있거나 전담 시간에 기기가 바뀌어도 남의 이름으로 들어가지 못하게).
+  // 시험 기간: 예전 이름 입장 세션(verify_level 없음, 이름 있음)은 예전처럼 이어 쓴다(합칠 때 지운다)
+  const canResume = (s: NonNullable<typeof current>) => level === "none" || (s.verify_level == null && !!s.student.name);
 
   if (b.action === "info") {
     const { data: app } = await admin.from("apps").select("name").eq("slug", link.app_slug).maybeSingle();
@@ -152,7 +154,7 @@ Deno.serve(async (req: Request) => {
       fixed,                      // 자동 모드에서 교사의 담임 학년·반 (없으면 null)
       app_name: app?.name ?? null,
       level,                      // 이번 입장의 확인 방식: "picture" | "none"
-      // 같은 기기에서 이어 들어오기: 이 링크의 확인 수준을 이미 채웠으면 바로, 아니면 비밀 그림을 다시 묻는다
+      // 같은 기기에서 이어 들어오기: 확인 없음이면 바로, 비밀 그림이면 그 번호의 비밀 그림을 다시 묻는다
       current: sameTeacher ? { ...pub({ ...sameTeacher.student, id: sameTeacher.student_id }), can_resume: canResume(sameTeacher),
         // 시험 기간: 예전 화면("이름으로 계속하기")용. 합칠 때 지운다
         ...(sameTeacher.student.name ? { name: sameTeacher.student.name } : {}) } : null,

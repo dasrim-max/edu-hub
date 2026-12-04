@@ -213,7 +213,7 @@ function entry() {
     try { sessionStorage.setItem("hub:joinRef", JSON.stringify(ref)); } catch { /* 무시 */ }
     start().catch(() => { go("code"); err("code", MSG.net); });
   });
-  // 같은 기기의 이전 학생: 이 링크의 확인 수준을 이미 채웠으면 바로, 아니면 그 번호로 비밀 그림부터
+  // 같은 기기의 이전 학생: 확인 없음이면 바로, 비밀 그림이면 같은 학생이라도 그 번호의 비밀 그림부터(서버의 can_resume)
   $("[data-yes]").addEventListener("click", async () => {
     const cur = info.current;
     gc = { grade: cur.grade, class_no: cur.class_no };
