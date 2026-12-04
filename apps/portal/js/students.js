@@ -313,7 +313,12 @@ $("[data-tablet-qr]").addEventListener("click", async () => {
   async function make() {
     const until = Date.now() + TABLET_QR_MINUTES * 60_000;
     const url = `${location.origin}/roster-in.html#${encodeTabletPayload({ grade: view.grade, class_no: view.cls, rows })}`;
-    const qr = await qrSvg(url, `${view.grade}학년 ${view.cls}반 실명 넣기 QR`);
+    let qr;
+    try { qr = await qrSvg(url, `${view.grade}학년 ${view.cls}반 실명 넣기 QR`); }
+    catch {   // 아주 긴 이름(외국어 이름 등)이 많아 QR 한 장에 들어가지 않을 때
+      box.replaceChildren(h("div", { class: "ss-alert ss-alert--error", text: "이름이 너무 길어 QR 한 장에 담을 수 없어요. 긴 이름을 줄여(예: 이름만) 다시 해 주세요." }));
+      return;
+    }
     qr.classList.add("ss-invite__qr--big");
     box.replaceChildren(qr, left);
     const tick = () => {
