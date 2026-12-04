@@ -1,4 +1,4 @@
-// 학생 실명 표: 이 컴퓨터(교사 컴퓨터·교실 모니터)에만 저장한다. 서버로는 절대 보내지 않는다(이 파일은 네트워크를 쓰지 않음).
+// 학생 실명 표: 이 컴퓨터(교사 컴퓨터·교실 모니터)와, 교사가 넣어 준 교실 태블릿에만 저장한다. 서버로는 절대 보내지 않는다(이 파일은 네트워크를 쓰지 않음).
 // 서버에는 학년·반·번호·학생이 고른 별명만 있고, 교사 화면은 이 표로 학생 id → 실명을 바꿔 보여 준다. 설계: docs/학생-가명-설계.md
 //
 //   import { loadRoster, nameOf, hasRoster } from "/shared/roster.js";
@@ -169,6 +169,76 @@ export async function relinkRoster(students) {
   });
   if (changed) { setAll(next); await save(); }
   return changed;
+}
+
+/* ───────── 교실 태블릿 실명 표(설계 11-1) ─────────
+ * 교사 화면이 그 반 "번호·이름"을 QR 주소의 # 뒤에 담아 보여 주고, 반 태블릿이 찍으면 /roster-in.html 이 이 태블릿에 저장한다.
+ * # 뒤는 브라우저가 서버로 보내지 않으므로 실명이 서버를 지나가지 않는다. 학생 화면(initStudent)은 이 표로 친구 이름을 실명으로 보여 준다.
+ * 교사 실명 표와 따로(교사 id 가 아니라 이 태블릿 하나에) 학년·반·번호로 저장한다. 학년 말 자동 삭제도 같은 규칙.
+ */
+const TABLET_KEY = "__tablet__";
+export const TABLET_QR_MINUTES = 10;   // 이 시간이 지난 QR 은 받지 않는다(사진으로 찍어 두었다 쓰는 것 막기)
+let tablet = new Map();                // "학년-반-번호" → { grade, class_no, number, name, saved_at }
+
+/** 이 태블릿에 저장된 실명 표를 읽어 둔다(지난 학년 것은 지움). 반별 수 [{ grade, class_no, count }] 를 돌려준다 */
+export async function loadTabletRoster() {
+  const r = await idb("readonly", (st) => st.get(TABLET_KEY));
+  const all = (r.ok && Array.isArray(r.value?.entries)) ? r.value.entries : [];
+  const cut = yearEndCutoff().getTime();
+  const keep = all.filter((e) => e && typeof e.name === "string" && e.name && !(e.saved_at && Date.parse(e.saved_at) < cut));
+  tablet = new Map(keep.map((e) => [numKey(e), e]));
+  if (keep.length !== all.length) await idb("readwrite", (st) => st.put({ v: 1, entries: keep }, TABLET_KEY));
+  return tabletClasses();
+}
+/** 학생 화면용: 이 태블릿 실명 표에 있으면 실명, 없으면 "". 학년·반이 없으면 me 의 학년·반(같은 반) */
+export function tabletNameOf(s, me) {
+  if (!s || !s.number) return "";
+  const e = tablet.get(`${s.grade ?? me?.grade}-${s.class_no ?? me?.class_no}-${s.number}`);
+  return e?.name || "";
+}
+export function tabletClasses() {
+  const m = new Map();
+  for (const e of tablet.values()) { const k = `${e.grade}-${e.class_no}`; m.set(k, { grade: e.grade, class_no: e.class_no, count: (m.get(k)?.count || 0) + 1 }); }
+  return [...m.values()].sort((a, b) => a.grade - b.grade || a.class_no - b.class_no);
+}
+/** 받은 반 명단을 이 태블릿에 넣는다(같은 반은 새것으로 바꾸고, 다른 반은 그대로). 저장되면 true */
+export async function saveTabletClass({ grade, class_no, rows }) {
+  const now = new Date().toISOString();
+  for (const [k, e] of tablet) if (e.grade === grade && e.class_no === class_no) tablet.delete(k);
+  for (const [number, name] of rows) tablet.set(`${grade}-${class_no}-${number}`, { grade, class_no, number, name, saved_at: now });
+  const r = await idb("readwrite", (st) => st.put({ v: 1, entries: [...tablet.values()] }, TABLET_KEY));
+  return r.ok;
+}
+/** 이 태블릿의 실명 표를 모두 지운다 */
+export async function clearTabletRoster() {
+  tablet = new Map();
+  await idb("readwrite", (st) => st.delete(TABLET_KEY));
+}
+
+/**
+ * QR 에 담을 글(짧게: QR 이 덜 빽빽해 교실 TV 에서도 잘 찍히게): "r1,학년,반,마감(36진수 초),1김민준,2이서연,…"
+ * 주소의 # 뒤에 붙인다(QR 은 UTF-8 로 만든다). 이름의 쉼표·# 는 빼고 넣는다
+ */
+export function encodeTabletPayload({ grade, class_no, rows }, now = Date.now()) {
+  const until = (Math.floor(now / 1000) + TABLET_QR_MINUTES * 60).toString(36);
+  const clean = (name) => String(name).replace(/[,#%\s]+/g, " ").trim().slice(0, 30);
+  return ["r1", grade, class_no, until, ...rows.map(([n, name]) => `${n}${clean(name)}`).filter((x) => /\D/.test(x))].join(",");
+}
+/** QR 글 → { grade, class_no, rows }. 시간이 지났으면 "expired", 모양이 이상하면 "bad" 오류. 주소에서 꺼낸 그대로(%인코딩) 줘도 된다 */
+export function decodeTabletPayload(text, now = Date.now()) {
+  let t = String(text || "");
+  try { t = decodeURIComponent(t); } catch { /* 이미 풀린 글 */ }
+  const [tag, g, c, until, ...items] = t.split(",");
+  const grade = Number(g), class_no = Number(c), x = parseInt(until, 36) * 1000;
+  const okInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  if (tag !== "r1" || !okInt(grade, 1, 6) || !okInt(class_no, 1, 30) || !Number.isFinite(x) || items.length > 40) throw new Error("bad");
+  const rows = [];
+  for (const it of items) {
+    const m = /^(\d{1,2})(.{1,30})$/.exec(it);
+    if (m && okInt(Number(m[1]), 1, 30) && m[2].trim()) rows.push([Number(m[1]), m[2].trim()]);
+  }
+  if (x < now) throw new Error("expired");
+  return { grade, class_no, rows };
 }
 
 /* ───────── 백업(비밀번호로 암호화) ───────── */

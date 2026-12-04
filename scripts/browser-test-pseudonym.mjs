@@ -7,6 +7,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join as pathJoin } from "node:path";
 import { PRIVACY_VERSION } from "../packages/shared/config.js";
+import { encodeTabletPayload } from "../packages/shared/roster.js";
 
 const shotsArg = process.argv.indexOf("--shots");
 const SHOTS = shotsArg > 0 ? process.argv[shotsArg + 1] : null;
@@ -88,7 +89,7 @@ function joinFn(route, req) {
   const pub = (s) => ({ id: s.id, grade: 3, class_no: 2, number: s.number, nickname: s.nickname, label: s.nickname ? `${s.number}번 · ${s.nickname}` : `${s.number}번` });
   const session = (s) => r({ ok: true, session_token: "T".repeat(43), expires_at: new Date(Date.now() + 1e6).toISOString(), student: pub(s), redirect: "/sample/?as=student&c=x" });
   switch (b.action) {
-    case "info": return r({ ok: true, class_mode: join.mode, fixed: join.mode === "auto" ? { grade: 3, class_no: 2 } : null, app_name: "샘플", level: join.level, current: null });
+    case "info": return r({ ok: true, class_mode: join.mode, fixed: join.mode === "auto" ? { grade: 3, class_no: 2 } : null, app_name: "샘플", level: join.level, current: join.current ?? null });
     case "numbers":
       if (join.failNumbers) return r({ error: "network", message: "인터넷 연결을 확인해 주세요." }, 500);
       return r({ ok: true, numbers: join.numbers.map((n) => ({ number: n, ready: !!join.students[n]?.nickname })) });
@@ -245,6 +246,14 @@ try {
     const r3 = await rowsText(page);
     ok("학년 말: 지난 학년 실명만 지움", (await page.textContent("[data-purged]")).includes("1명") && r3[1].startsWith("2번 | —") && r3[0].startsWith("1번 | 김민준A"), r3.join(" / "));
     ok("학년 말: 12월에는 2월 안내 숨김", await page.isHidden("[data-year-end]"));
+    // 교실 태블릿에 실명 넣기 QR: 이 반 실명만, 서버로 안 감
+    const before = db.sentToServer.length;
+    await page.click("[data-tablet-qr]");
+    await page.waitForSelector(".ss-modal svg.ss-invite__qr--big");
+    ok("태블릿 QR: 큰 QR·남은 시간", (await page.textContent(".ss-modal")).includes("남은 시간 9분") || (await page.textContent(".ss-modal")).includes("남은 시간 10분"));
+    ok("태블릿 QR: 서버 요청 없음", db.sentToServer.length === before);
+    await shot(page, "04-명단-태블릿QR");
+    await page.click(".ss-modal__foot .ss-btn--main");
     ok("명단: 화면 오류 없음", errors.length === 0, errors.join("\n"));
     await ctx.close();
   }
@@ -361,6 +370,34 @@ try {
     ok("번호: 오류 상태 + 다시 시도", (await p2.page.textContent("[data-numbers]")).includes("다시 시도"));
     await shot(p2.page, "15-학생-번호-오류");
     await p2.ctx.close();
+  }
+  // 6. 교실 태블릿: QR 로 실명 넣기 → 입장 확인 화면에 실명 → 지우기
+  {
+    const { ctx, page, errors } = await newPage(browser, { mobile: true, teacher: false });
+    const text = encodeTabletPayload({ grade: 3, class_no: 2, rows: [[1, "김민준"], [2, "이서연"]] });
+    await page.goto(`${BASE}/roster-in.html#${text}`);
+    await page.waitForSelector('[data-view="done"]:not([hidden])');
+    ok("태블릿: 실명 2명 넣음", (await page.textContent("[data-done-title]")).includes("실명 2명"));
+    ok("태블릿: 주소에서 명단 지움", !page.url().includes("#"));
+    await shot(page, "20-태블릿-넣기");
+    join.level = "picture"; join.mode = "auto"; join.numbers = [1, 2]; join.students = { 1: { id: "s1", number: 1, nickname: "파란고래", secret: "0-1" } };
+    join.current = { id: "s1", grade: 3, class_no: 2, number: 1, nickname: "파란고래", label: "1번 · 파란고래", can_resume: false };
+    await page.goto(`${BASE}/join.html#c=ABCDEF`);
+    await page.waitForSelector('[data-view="confirm"]:not([hidden])');
+    ok("태블릿: 입장 확인 화면에 실명", (await page.textContent("[data-prev-label]")) === "김민준");
+    join.current = null;
+    await page.goto(`${BASE}/roster-in.html#r1,3,2,1,1홍길동`);
+    await page.waitForSelector('[data-view="fail"]:not([hidden])');
+    ok("태블릿: 시간 지난 QR", (await page.textContent("[data-fail-title]")).includes("지났어요"));
+    await page.goto(`${BASE}/roster-in.html`);
+    await page.waitForSelector('[data-view="status"]:not([hidden])');
+    ok("태블릿: 상태 보기", (await page.textContent("[data-status-text]")).includes("3학년 2반 2명"));
+    await page.click("[data-clear]");
+    await page.click(".ss-modal__foot .ss-btn--danger");
+    await page.waitForFunction(() => document.querySelector("[data-status-text]").textContent.includes("실명 표가 없어요"));
+    ok("태블릿: 실명 지우기", true);
+    ok("태블릿: 화면 오류 없음", errors.length === 0, errors.join("\n"));
+    await ctx.close();
   }
 } finally {
   await browser.close();

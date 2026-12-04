@@ -37,7 +37,7 @@ async function main() {
   const app = await initApp({ appSlug: APP_SLUG, appVersion: APP_VERSION, appHome: "./", guest: true });
   let ctx = { role: "standalone" };
   if (app.role === "student") {
-    ctx = { role: "student", studentName: app.me.nickname || app.me.label, keepAlive: () => app.me.idle?.extend?.() };
+    ctx = { role: "student", studentName: app.me.label, keepAlive: () => app.me.idle?.extend?.() };
     $("[data-wc-install]").remove();   // 학생 화면에는 설치 단추를 두지 않는다
   } else if (app.role === "teacher") {
     const hub = app.hub;

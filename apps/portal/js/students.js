@@ -5,11 +5,12 @@
 //  - 학생 확인 방식(교사 한 명에 하나): 쌤허브 기본값 / 비밀 그림 / 확인 없음.
 //  학생 실명·별명은 textContent 로만 넣는다.
 import { initHub, openInvite } from "/shared/index.js";
+import { qrSvg } from "/shared/invite.js";
 import { h } from "/shared/ui.js";
 import { ask, openModal } from "/shared/dialog.js";
 import { parseCsv, parseNumberRoster } from "/shared/util.js";
 import { XLSX_URL } from "/shared/config.js";
-import { loadRoster, nameOf, realNameOf, rosterCount, rosterCountIn, rosterPersisted, rosterPurged, yearEndSoon, setNames, removeNames, clearRoster, relinkRoster, exportBackup, importBackup } from "/shared/roster.js";
+import { loadRoster, nameOf, realNameOf, rosterCount, rosterCountIn, rosterPersisted, rosterPurged, yearEndSoon, setNames, removeNames, clearRoster, relinkRoster, exportBackup, importBackup, encodeTabletPayload, TABLET_QR_MINUTES } from "/shared/roster.js";
 import { fillTopbar, mountLiveStrip } from "/js/lib.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -300,6 +301,46 @@ $("[data-roster-clear]").addEventListener("click", async () => {
   SSUI.toast("이 컴퓨터의 실명 표를 지웠어요");
 });
 
+/* ───────── 교실 태블릿에 실명 넣기(설계 11-1) ─────────
+ * 이 반 "번호·이름"만 QR 주소의 # 뒤에 담는다(서버로 가지 않음). 반 태블릿이 찍으면 /roster-in.html 이 그 태블릿에 저장한다.
+ * QR 은 TABLET_QR_MINUTES 분 동안만 쓸 수 있고, 창을 닫으면 화면에서 사라진다. */
+$("[data-tablet-qr]").addEventListener("click", async () => {
+  const rows = inView().map((s) => [s.number, realNameOf(s)]).filter(([n, name]) => n && name).sort((a, b) => a[0] - b[0]);
+  if (!rows.length) { SSUI.toast(`${view.grade}학년 ${view.cls}반은 이 컴퓨터에 실명이 없어요. 먼저 "번호, 이름"을 넣어 주세요.`); return; }
+  const box = h("div", { class: "ss-stack" });
+  const left = h("p", { class: "ss-hint" });
+  let timer = null;
+  async function make() {
+    const until = Date.now() + TABLET_QR_MINUTES * 60_000;
+    const url = `${location.origin}/roster-in.html#${encodeTabletPayload({ grade: view.grade, class_no: view.cls, rows })}`;
+    const qr = await qrSvg(url, `${view.grade}학년 ${view.cls}반 실명 넣기 QR`);
+    qr.classList.add("ss-invite__qr--big");
+    box.replaceChildren(qr, left);
+    const tick = () => {
+      const ms = until - Date.now();
+      if (ms <= 0) {
+        clearInterval(timer);
+        box.replaceChildren(h("div", { class: "ss-alert ss-alert--warn", text: "QR 시간이 지났어요. 더 넣을 태블릿이 있으면 다시 만들어 주세요." }),
+          h("button", { class: "ss-btn", type: "button", text: "QR 다시 만들기", onclick: make }));
+        return;
+      }
+      left.textContent = `남은 시간 ${Math.floor(ms / 60000)}분 ${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}초 · 다 찍으면 닫아 주세요.`;
+    };
+    clearInterval(timer); tick(); timer = setInterval(tick, 1000);
+  }
+  const m = openModal({
+    title: `${view.grade}학년 ${view.cls}반 실명을 교실 태블릿에 넣기`,
+    body: [
+      h("p", { text: `반 태블릿마다 카메라로 이 QR 을 찍으면 그 태블릿의 학생 화면에 친구 이름이 실명으로 보여요(${rows.length}명). 이 반 명단만 들어가고, 서버로는 보내지 않아요.` }),
+      box,
+      h("p", { class: "ss-hint", text: `QR 은 ${TABLET_QR_MINUTES}분 동안만 쓸 수 있어요. 학생 개인 휴대폰처럼 교실 밖으로 가져가는 기기에는 찍지 마세요. 태블릿의 실명은 학년 말(3월 1일)에 저절로 지워지고, 태블릿에서 직접 지울 수도 있어요.` }),
+    ],
+    foot: [h("button", { class: "ss-btn ss-btn--main", type: "button", text: "닫기", onclick: () => m.close() })],
+    onClose: () => clearInterval(timer),
+    wide: true,
+  });
+  await make();
+});
 /* ───────── 학생 확인 방식 ───────── */
 const LEVEL_TEXT = { picture: "(지금: 비밀 그림)", none: "(지금: 확인 없음)" };
 async function loadVerify() {

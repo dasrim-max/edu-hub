@@ -6,9 +6,11 @@ import { startIdleLogout, relayActivity } from "./idle.js";
 import { isEmbedded, outerLocation } from "./embed.js";
 import { setAppStyle } from "./design.js";
 import { h, ensureStyle } from "./ui.js";
-import { interpretStudentResponse, studentLabel, labelFor } from "./util.js";
+import { interpretStudentResponse, studentLabel, labelFor, setNameResolver } from "./util.js";
+import { loadTabletRoster, tabletNameOf } from "./roster.js";
 
-// 학생 이름표: "7번 · 파란고래"(학생 화면), 자기 줄은 labelFor(s, me) → "★ 나". 학생 실명은 서버에도 이 기기에도 없다
+// 학생 이름표: "7번 · 파란고래"(학생 화면), 자기 줄은 labelFor(s, me) → "★ 나". 학생 실명은 서버에 없다.
+// 교사가 이 교실 태블릿에 그 반 실명 표를 넣어 두었으면(QR, /roster-in.html) me.label 과 labelFor 가 실명을 보여 준다
 export { studentLabel, labelFor };
 
 const KEY = "hub:student";
@@ -71,10 +73,13 @@ export async function initStudent({ appSlug, contentId, idle = {} } = {}) {
 
   setAppStyle(r.data.app_style);   // 관리자가 정한 앱 스타일 번호(서버가 알려 줄 때)
   const st = r.data.student || {};
-  // 학생 실명은 없다(가명 방식): 앱은 학생 id 로 기록하고, 학생 화면에는 me.label("7번 · 파란고래")을 보여 준다
+  // 학생 실명은 서버에 없다(가명 방식): 앱은 학생 id 로 기록하고, 학생 화면에는 me.label("7번 · 파란고래")을 보여 준다.
+  // 이 태블릿에 교사가 넣어 준 실명 표가 있으면 실명으로(친구 이름도 labelFor 로)
+  try { await loadTabletRoster(); } catch { /* 저장소가 막혀 있으면 이름표만 */ }
+  setNameResolver(tabletNameOf);
   const me = {
     id: st.id, grade: st.grade, class_no: st.class_no, number: st.number ?? null, nickname: st.nickname ?? null,
-    label: studentLabel(st),
+    label: tabletNameOf(st) || studentLabel(st),
     token: s.token,
     appSlug: appSlug || null,
     contentId: contentId || null,

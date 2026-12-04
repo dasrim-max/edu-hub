@@ -1,7 +1,8 @@
 // 실행: node --test packages/shared/roster.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { nameOf, realNameOf, hasRoster, encryptRoster, decryptRoster, _setRosterForTest, yearEndCutoff, yearEndSoon } from "./roster.js";
+import { nameOf, realNameOf, hasRoster, encryptRoster, decryptRoster, _setRosterForTest, yearEndCutoff, yearEndSoon, encodeTabletPayload, decodeTabletPayload, tabletNameOf, TABLET_QR_MINUTES } from "./roster.js";
+import { labelFor, setNameResolver } from "./util.js";
 
 const A = { id: "a1", grade: 3, class_no: 2, number: 7, nickname: "파란고래" };
 
@@ -45,4 +46,27 @@ test("학년 말 자동 삭제 기준: 3월 1일부터 그해 2월 1일 전에 �
   assert.equal(iso(yearEndCutoff(d(2028, 2, 29))), "2027-2-1");   // 윤년
   assert.equal(yearEndSoon(d(2027, 2, 10)), true);
   assert.equal(yearEndSoon(d(2027, 3, 1)), false);
+});
+
+test("교실 태블릿 실명 QR: 넣고 풀기, 시간 지남, 엉뚱한 글", () => {
+  const now = Date.UTC(2026, 11, 4, 1, 0, 0);
+  const text = encodeTabletPayload({ grade: 3, class_no: 2, rows: [[1, "김민준"], [7, "이,서#연 %"], [9, ""]] }, now);
+  assert.ok(text.startsWith("r1,3,2,"));
+  assert.ok(!text.includes("#") && !text.includes("%"));
+  const got = decodeTabletPayload(encodeURIComponent(text), now + 60_000);
+  assert.deepEqual(got, { grade: 3, class_no: 2, rows: [[1, "김민준"], [7, "이 서 연"]] });   // 이름 없는 9번은 빠짐
+  assert.throws(() => decodeTabletPayload(text, now + (TABLET_QR_MINUTES * 60 + 5) * 1000), /expired/);
+  assert.throws(() => decodeTabletPayload("hello", now), /bad/);
+  assert.throws(() => decodeTabletPayload("r1,9,2,zz", now), /bad/);   // 학년 범위 밖
+  assert.equal(tabletNameOf(null), "");
+});
+
+test("labelFor: 태블릿 실명이 있으면 실명, 없으면 이름표, 자기 줄은 ★ 나", () => {
+  const me = { id: "me", grade: 3, class_no: 2 };
+  setNameResolver((s) => (s.number === 1 ? "김민준" : ""));
+  assert.equal(labelFor({ id: "a", number: 1, nickname: "파란고래" }, me), "김민준");
+  assert.equal(labelFor({ id: "b", number: 2, nickname: "노란펭귄" }, me), "2번 · 노란펭귄");
+  assert.equal(labelFor({ id: "me", number: 1 }, me), "★ 나");
+  setNameResolver(null);
+  assert.equal(labelFor({ id: "a", number: 1, nickname: "파란고래" }, me), "1번 · 파란고래");
 });

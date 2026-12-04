@@ -9,6 +9,7 @@ import { PATHS } from "/shared/config.js";
 import { h } from "/shared/ui.js";
 import { loadingBox, errorBox, emptyBox } from "/shared/dialog.js";
 import { PICTURES, pictureSvg, pictureName } from "/shared/secret-pics.js";
+import { loadTabletRoster, tabletNameOf } from "/shared/roster.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -91,7 +92,9 @@ function entry() {
     if (!r.data.ok) { forget(); go("code"); err("code", r.data.message || (r.status === 0 ? MSG.net : MSG.code)); return; }
     info = r.data;
     if (info.current) {
-      $("[data-prev-label]").textContent = info.current.label;
+      // 교사가 이 교실 태블릿에 실명 표를 넣어 두었으면 실명으로("김민준 맞나요?")
+      try { await loadTabletRoster(); } catch { /* 저장소가 막혀 있으면 이름표 */ }
+      $("[data-prev-label]").textContent = tabletNameOf(info.current) || info.current.label;
       $("[data-prev-class]").textContent = `${info.current.grade}학년 ${info.current.class_no}반`;
       go("confirm"); return;
     }

@@ -165,10 +165,18 @@ export function studentLabel(s) {
   if (!s || !s.number) return "학생";
   return s.nickname ? `${s.number}번 · ${s.nickname}` : `${s.number}번`;
 }
-/** 학생 화면의 목록·순위에서 자기 줄은 "★ 나", 나머지는 이름표 */
+/**
+ * 학생 화면의 목록·순위에서 자기 줄은 "★ 나", 나머지는 이름표.
+ * 교실 태블릿에 그 반 실명 표가 들어 있으면(roster.js 의 태블릿 실명 표, initStudent 가 연결) 친구 이름도 실명으로 보인다.
+ * 앱 서버가 학년·반 없이 번호·별명만 주면 me 의 학년·반으로 찾는다(같은 반)
+ */
 export function labelFor(s, me) {
-  return me && s && s.id && s.id === me.id ? "★ 나" : studentLabel(s);
+  if (me && s && s.id && s.id === me.id) return "★ 나";
+  return (s && nameResolver?.(s, me)) || studentLabel(s);
 }
+let nameResolver = null;
+/** 학생 화면에서 실명을 찾는 함수를 연결한다(initStudent 가 태블릿 실명 표로). 없으면 이름표만 */
+export function setNameResolver(fn) { nameResolver = typeof fn === "function" ? fn : null; }
 
 /**
  * "번호, 이름" 명단(엑셀에서 두 열을 복사해 붙여 넣은 글, CSV, 엑셀 행) → [{ number, name }].
