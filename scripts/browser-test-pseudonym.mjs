@@ -56,9 +56,12 @@ function rest(route, req) {
     if (db.failStudents && method === "GET") return route.fulfill({ status: 500, contentType: "application/json", body: "{}" });
     if (method === "GET") return reply([...db.students].sort((a, b) => a.grade - b.grade || a.class_no - b.class_no || a.number - b.number));
     if (method === "POST") {
-      const rows = JSON.parse(body), added = [];
-      for (const r of [].concat(rows)) {
-        if (db.students.some((s) => s.grade === r.grade && s.class_no === r.class_no && s.number === r.number)) continue;
+      // 실제 DB 처럼: 번호 겹침 규칙은 부분 인덱스라 on_conflict 를 받지 못하고(42P10), 겹치는 번호는 23505
+      if (url.searchParams.has("on_conflict")) return route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ code: "42P10", message: "there is no unique or exclusion constraint matching the ON CONFLICT specification" }) });
+      const rows = [].concat(JSON.parse(body)), added = [];
+      if (rows.some((r) => db.students.some((s) => s.grade === r.grade && s.class_no === r.class_no && s.number === r.number)))
+        return route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ code: "23505", message: "duplicate key value violates unique constraint \"students_class_number\"" }) });
+      for (const r of rows) {
         const s = { id: uuid(), grade: r.grade, class_no: r.class_no, number: r.number, nickname: null, has_secret: false, secret_fails: 0, locked_at: null };
         db.students.push(s); added.push(s);
       }

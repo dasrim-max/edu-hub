@@ -199,9 +199,17 @@ async function ensureNumbers(numbers) {
   const have = new Set(inView().map((s) => s.number));
   const add = numbers.filter((n) => !have.has(n));
   if ((all.length - pendingDel.size) + add.length > MAX) throw new Error("최대 1,000명을 넘어서 등록할 수 없어요.");
+  // 없는 번호만 넣는다. 번호 겹침 규칙은 부분 인덱스(number 가 있을 때만)라 upsert(on conflict)로는 쓸 수 없다.
+  // 다른 탭에서 방금 같은 번호를 만들었으면(23505) 목록을 다시 읽고 남은 번호만 한 번 더 넣는다
+  const insert = (nums) => hub.sb.from("students").insert(nums.map((number) => ({ teacher_id: hub.user.id, grade: view.grade, class_no: view.cls, number })));
   if (add.length) {
-    const { error } = await hub.sb.from("students")
-      .upsert(add.map((number) => ({ teacher_id: hub.user.id, grade: view.grade, class_no: view.cls, number })), { onConflict: "teacher_id,grade,class_no,number", ignoreDuplicates: true });
+    let { error } = await insert(add);
+    if (error?.code === "23505") {
+      await load();
+      const now = new Set(inView().map((s) => s.number));
+      const rest = add.filter((n) => !now.has(n));
+      error = rest.length ? (await insert(rest)).error : null;
+    }
     if (error) throw new Error(errText(error));
   }
   await load();
