@@ -37,28 +37,58 @@
 
   <!-- ② 같은 기기에 이전 학생이 있을 때 -->
   <section class="ss-stu__view" data-view="confirm" hidden aria-labelledby="t-confirm">
-    <h1 id="t-confirm"><span data-prev-class></span><br><span data-prev-name></span> 학생이<br>맞나요?</h1>
+    <h1 id="t-confirm"><span data-prev-label></span><br>맞나요?</h1>
+    <p class="ss-stu__sub" data-prev-class></p>
+    <div class="ss-alert ss-alert--error" role="alert" data-error hidden></div>
     <div class="ss-stu__btns">
       <button class="ss-btn ss-btn--yellow ss-btn--lg" type="button" data-yes>네, 맞아요</button>
       <button class="ss-btn ss-btn--lg" type="button" data-no>아니요, 다른 학생이에요</button>
     </div>
   </section>
-
-  <!-- ③ 이름 입력: 자동(담임 반 고정) / 학생이 학년·반 선택 -->
-  <section class="ss-stu__view" data-view="name" hidden aria-labelledby="t-name">
-    <h1 id="t-name" data-name-title>이름을<br>입력하세요</h1>
-    <form class="ss-stu__form" id="name-form" novalidate>
-      <div class="ss-stu__chips" data-auto><span class="ss-stu__chip" data-auto-grade></span><span class="ss-stu__chip" data-auto-class></span></div>
-      <div class="ss-stu__grid2" data-manual hidden>
+  <!-- ③ 학년·반 고르기(담임 반이 정해진 링크는 건너뜀) -->
+  <section class="ss-stu__view" data-view="class-pick" hidden aria-labelledby="t-class">
+    <h1 id="t-class">학년과 반을<br>골라요</h1>
+    <form class="ss-stu__form" id="class-form" novalidate>
+      <div class="ss-stu__grid2">
         <div><label class="ss-stu__label" for="s-grade">학년</label><select class="ss-select ss-select--lg" id="s-grade"></select></div>
         <div><label class="ss-stu__label" for="s-class">반</label><select class="ss-select ss-select--lg" id="s-class"></select></div>
       </div>
-      <div><label class="ss-stu__label" for="s-name">이름</label><input class="ss-input ss-input--lg" id="s-name" autocomplete="off" maxlength="50" placeholder="이름"></div>
       <div class="ss-alert ss-alert--error" role="alert" data-error hidden></div>
-      <button class="ss-btn ss-btn--main ss-btn--lg" type="submit">입장</button>
+      <button class="ss-btn ss-btn--main ss-btn--lg" type="submit">다음</button>
     </form>
   </section>
-
+  <!-- ④ 내 번호 고르기(1~30 큰 단추, 명단에 있는 번호만 누를 수 있어요) -->
+  <section class="ss-stu__view ss-stu__view--wide" data-view="number" hidden aria-labelledby="t-number">
+    <div><h1 id="t-number">내 번호를<br>눌러요</h1><p class="ss-stu__sub ss-stu__sub--gap" data-number-class></p></div>
+    <div class="ss-stu__nums" data-numbers aria-live="polite"></div>
+    <div class="ss-alert ss-alert--error" role="alert" data-error hidden></div>
+    <button class="ss-btn ss-btn--lg" type="button" data-back-class hidden>학년·반 다시 고르기</button>
+  </section>
+  <!-- ⑤ 처음: 별명 고르기(서버가 제안한 것 중에서만, 직접 입력 없음) -->
+  <section class="ss-stu__view" data-view="nick" hidden aria-labelledby="t-nick">
+    <div><h1 id="t-nick">별명을<br>골라요</h1><p class="ss-stu__sub ss-stu__sub--gap"><span data-nick-number></span> · 친구들 화면에는 번호와 별명이 보여요.</p></div>
+    <div class="ss-stu__choices" data-nicks role="radiogroup" aria-labelledby="t-nick"></div>
+    <div class="ss-alert ss-alert--error" role="alert" data-error hidden></div>
+    <div class="ss-stu__grid2">
+      <button class="ss-btn ss-btn--lg" type="button" data-more-nicks>다른 별명 보기</button>
+      <button class="ss-btn ss-btn--main ss-btn--lg" type="button" data-nick-next disabled>다음</button>
+    </div>
+  </section>
+  <!-- ⑥ 비밀 그림: 처음에는 2개 정하고 한 번 더 확인, 다음부터는 2개 누르기 -->
+  <section class="ss-stu__view ss-stu__view--wide" data-view="pic" hidden aria-labelledby="t-pic">
+    <div><h1 id="t-pic" data-pic-title>비밀 그림 2개를<br>순서대로 눌러요</h1><p class="ss-stu__sub ss-stu__sub--gap" data-pic-sub></p></div>
+    <div class="ss-stu__dots" data-pic-dots aria-live="polite"><span></span><span></span></div>
+    <div class="ss-stu__pics" data-pics></div>
+    <div class="ss-alert ss-alert--error" role="alert" data-error hidden></div>
+    <button class="ss-btn ss-btn--lg" type="button" data-pic-reset>처음부터 다시</button>
+  </section>
+  <!-- 잠김(비밀 그림 3번 틀림) -->
+  <section class="ss-stu__view ss-stu__center" data-view="locked" hidden aria-labelledby="t-locked">
+    <div class="ss-stu__big" aria-hidden="true">🔒</div>
+    <h1 id="t-locked">번호가<br>잠겼어요</h1>
+    <p class="ss-stu__sub">비밀 그림을 3번 틀렸어요. 선생님께 풀어 달라고 하세요.</p>
+    <button class="ss-btn ss-btn--lg" type="button" data-locked-back>번호 다시 고르기</button>
+  </section>
   <!-- 대기·안내 3종 -->
   <section class="ss-stu__view ss-stu__center" data-view="wait" hidden aria-live="polite">
     <div class="ss-stu__big" data-wait-emoji aria-hidden="true">🌙</div>

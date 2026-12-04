@@ -29,9 +29,12 @@ let cur = null;     // 지금 고치는 row
 
 function rowFor(app) {
   const a = app || { slug: "", name: "", url: "", icon: "", shot: null, color: null, category: "learning", style_code: null,
-    sort_order: Math.max(0, ...rows.map((r) => r.v.sort_order)) + 10, description: "", is_active: true, show_activities: false };
+    sort_order: Math.max(0, ...rows.map((r) => r.v.sort_order)) + 10, description: "", is_active: true, show_activities: false,
+    min_verify: rows.some((r) => r.v.min_verify !== undefined) ? "none" : undefined };
   const v = { slug: a.slug, name: a.name, url: a.url, icon: a.icon || null, shot: a.shot || null, color: a.color ?? null, category: a.category || "learning",
     style_code: a.style_code || null, sort_order: a.sort_order ?? 0, description: a.description || null, is_active: !!a.is_active, show_activities: a.show_activities !== false };
+  // 학생 확인 최소 수준(DB 변경 뒤에 생기는 칸): 칸이 있는 DB 에서만 저장한다
+  if (a.min_verify !== undefined) v.min_verify = a.min_verify === "picture" ? "picture" : "none";
   const r = { app, isNew: !app, v, original: JSON.stringify(v), blob: null, local: null, item: null };
   r.dirty = () => r.isNew || !!r.blob || JSON.stringify(r.v) !== r.original;
   return r;
@@ -79,6 +82,7 @@ function select(r, { scroll = false } = {}) {
   if (v.style_code && !isAppStyle(v.style_code)) F.style_code.append(h("option", { value: v.style_code, "data-gone": "", text: `${v.style_code} (지운 스타일 · 지금은 기본으로 보여요)` }));
   F.color.value = colorNo; F.category.value = v.category; F.style_code.value = v.style_code || ""; F.sort_order.value = v.sort_order;
   F.is_active.checked = v.is_active; F.show_activities.checked = v.show_activities;
+  F.min_verify.value = v.min_verify || "none"; F.min_verify.disabled = v.min_verify === undefined;
   F.slug.readOnly = !r.isNew;
   paintShot(); paintHead(); rows.forEach(paintItem);
   if (scroll && matchMedia("(max-width: 1000px)").matches) editor.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -92,6 +96,7 @@ function readForm() {
     category: F.category.value, style_code: F.style_code.value || null, sort_order: Number(F.sort_order.value) || 0,
     description: F.description.value.trim() || null, is_active: F.is_active.checked, show_activities: F.show_activities.checked,
   });
+  if (v.min_verify !== undefined) v.min_verify = F.min_verify.value === "picture" ? "picture" : "none";
   if (cur.isNew) v.slug = F.slug.value.trim().toLowerCase();
   // 주소 칸을 직접 고치면 넣어 둔 새 사진 대신 그 주소를 쓴다
   const typed = F.shot.value.trim() || null;
@@ -317,4 +322,26 @@ $("[data-save-kinds]").addEventListener("click", async (e) => {
   paintKinds(data); SSUI.toast("메일 종류를 저장했어요. 새로 인증하는 교사부터 적용돼요");
 });
 
-await Promise.all([loadApps(), loadTeachers(), loadKinds()]);
+/* 학생 확인 방식 기본값(portal_settings.student_verify_default, 없으면 비밀 그림) */
+const verifyErr = $("[data-verify-error]"), verifyBadge = $("[data-verify-badge]");
+const verifySay = (t) => { verifyErr.textContent = t; verifyErr.hidden = !t; };
+function paintVerify(v) {
+  document.querySelectorAll('[name="verify-default"]').forEach((r) => { r.checked = r.value === v; });
+  verifyBadge.hidden = false; verifyBadge.textContent = v === "none" ? "확인 없음" : "비밀 그림";
+}
+async function loadVerify() {
+  const { data, error } = await hub.sb.rpc("student_verify_default");
+  if (error) { verifySay("설정을 불러오지 못했어요. 설정 기능이 아직 켜지지 않았을 수 있어요(DB 변경 적용 필요)."); return; }
+  verifySay(""); paintVerify(data);
+}
+$("[data-save-verify]").addEventListener("click", async (e) => {
+  const btn = e.currentTarget, v = document.querySelector('[name="verify-default"]:checked')?.value;
+  if (!v) return;
+  btn.disabled = true; verifySay("");
+  const { data, error } = await hub.sb.rpc("admin_set_student_verify_default", { p_level: v });
+  btn.disabled = false;
+  if (error) { verifySay("저장하지 못했어요. 잠시 뒤에 다시 시도해 주세요."); return; }
+  paintVerify(data); SSUI.toast("학생 확인 방식 기본값을 저장했어요. 다음 입장부터 적용돼요");
+});
+
+await Promise.all([loadApps(), loadTeachers(), loadKinds(), loadVerify()]);

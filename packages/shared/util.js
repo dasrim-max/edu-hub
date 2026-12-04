@@ -40,40 +40,6 @@ export function parseCsv(text) {
   return rows;
 }
 
-const leadInt = (v) => { const m = /^\s*(\d{1,2})/.exec(String(v ?? "")); return m ? Number(m[1]) : NaN; };
-
-/**
- * 명단 행(배열의 배열)을 학생 목록으로. 처음 5행 안에서 "학년·반·이름" 머리글을 찾는다.
- * 반환: { students:[{grade,class_no,name}], errors:[{line,reason}], duplicates }
- */
-export function rosterFromRows(rows, { maxRows = 1000 } = {}) {
-  const out = { students: [], errors: [], duplicates: 0 };
-  const norm = (v) => String(v ?? "").replace(/\s/g, "");
-  let head = -1, gi = -1, ci = -1, ni = -1;
-  for (let r = 0; r < Math.min(5, rows.length); r++) {
-    const cells = rows[r].map(norm);
-    const g = cells.indexOf("학년"), c = cells.indexOf("반"), n = cells.indexOf("이름");
-    if (g >= 0 && c >= 0 && n >= 0) { head = r; gi = g; ci = c; ni = n; break; }
-  }
-  if (head < 0) { out.errors.push({ line: 1, reason: "첫 줄에 학년·반·이름 머리글이 필요합니다(양식을 내려받아 쓰세요)" }); return out; }
-  const seen = new Set();
-  for (let r = head + 1; r < rows.length; r++) {
-    const row = rows[r] || [];
-    if (row.every((v) => String(v ?? "").trim() === "")) continue;
-    const line = r + 1;
-    if (out.students.length + out.errors.length >= maxRows) { out.errors.push({ line, reason: `한 번에 ${maxRows}행까지 올릴 수 있습니다` }); break; }
-    const grade = leadInt(row[gi]), class_no = leadInt(row[ci]), name = normName(row[ni]);
-    if (!(grade >= 1 && grade <= 6)) { out.errors.push({ line, reason: "학년은 1~6" }); continue; }
-    if (!(class_no >= 1 && class_no <= 30)) { out.errors.push({ line, reason: "반은 1~30" }); continue; }
-    if (name.length < 1 || name.length > 50) { out.errors.push({ line, reason: "이름은 1~50자" }); continue; }
-    const k = `${grade}|${class_no}|${name}`;
-    if (seen.has(k)) { out.duplicates++; continue; }
-    seen.add(k);
-    out.students.push({ grade, class_no, name });
-  }
-  return out;
-}
-
 /** 참여 코드 입력 정리(소문자·공백·하이픈 허용) */
 export function normJoinCode(c) {
   const v = String(c ?? "").toUpperCase().replace(/[\s-]/g, "");
@@ -191,3 +157,52 @@ export function privacyState(row, version) {
 
 /** 개인정보 처리방침 판 형식(시행일 YYYY-MM-DD) */
 export const isPrivacyVersion = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/* ───────── 학생 가명 방식(docs/학생-가명-설계.md) ───────── */
+
+/** 학생 이름표: "7번 · 파란고래", 별명 전이면 "7번". 서버(_shared/pseudonym.ts studentLabel)와 같은 규칙 */
+export function studentLabel(s) {
+  if (!s || !s.number) return "학생";
+  return s.nickname ? `${s.number}번 · ${s.nickname}` : `${s.number}번`;
+}
+/**
+ * 학생 화면의 목록·순위에서 자기 줄은 "★ 나", 나머지는 이름표.
+ * 교실 태블릿에 그 반 실명 표가 들어 있으면(roster.js 의 태블릿 실명 표, initStudent 가 연결) 친구 이름도 실명으로 보인다.
+ * 앱 서버가 학년·반 없이 번호·별명만 주면 me 의 학년·반으로 찾는다(같은 반)
+ */
+export function labelFor(s, me) {
+  if (me && s && s.id && s.id === me.id) return "★ 나";
+  return (s && nameResolver?.(s, me)) || studentLabel(s);
+}
+let nameResolver = null;
+/** 학생 화면에서 실명을 찾는 함수를 연결한다(initStudent 가 태블릿 실명 표로). 없으면 이름표만 */
+export function setNameResolver(fn) { nameResolver = typeof fn === "function" ? fn : null; }
+
+/**
+ * "번호, 이름" 명단(엑셀에서 두 열을 복사해 붙여 넣은 글, CSV, 엑셀 행) → [{ number, name }].
+ * 칸은 탭·쉼표로 나뉜다. 첫 줄이 "번호 이름" 머리글이면 건너뛴다. 이름이 없으면 번호만(실명 표는 나중에).
+ * 반환: { rows:[{number,name}], errors:[{line,reason}], duplicates }
+ */
+export function parseNumberRoster(input, { maxRows = 30 } = {}) {
+  const lines = Array.isArray(input) ? input : String(input ?? "").replace(/^﻿/, "").split(/\r\n|\r|\n/).map((l) => l.split(/\t|,/));
+  const out = { rows: [], errors: [], duplicates: 0 };
+  const seen = new Set();
+  lines.forEach((cells, i) => {
+    const line = i + 1;
+    const c = (cells || []).map((v) => normName(v));
+    if (c.every((v) => v === "")) return;
+    if (i === 0 && /번호/.test(c[0] || "") && !/^\d/.test(c[0])) return;      // 머리글
+    const m = /^(\d{1,2})\s*번?$/.exec(c[0] || "");
+    if (!m) { out.errors.push({ line, reason: "첫 칸은 번호(1~30)" }); return; }
+    const number = Number(m[1]);
+    if (number < 1 || number > 30) { out.errors.push({ line, reason: "번호는 1~30" }); return; }
+    const name = c.slice(1).find((v) => v !== "") || "";
+    if (name.length > 50) { out.errors.push({ line, reason: "이름은 50자까지" }); return; }
+    if (seen.has(number)) { out.duplicates++; return; }
+    seen.add(number);
+    if (out.rows.length >= maxRows) { out.errors.push({ line, reason: `한 반은 ${maxRows}명까지` }); return; }
+    out.rows.push({ number, name });
+  });
+  out.rows.sort((a, b) => a.number - b.number);
+  return out;
+}

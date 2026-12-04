@@ -1,7 +1,7 @@
 // 실행: node --test packages/shared/util.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isSafeRelativePath, sanitizeNext, studentLink, normName, parseCsv, rosterFromRows, normJoinCode, isUuid, isSlug, classifyState, idlePhase, validateActivity, versionLabel, appHomeHref } from "./util.js";
+import { isSafeRelativePath, sanitizeNext, studentLink, normName, parseCsv, normJoinCode, isUuid, isSlug, classifyState, idlePhase, validateActivity, versionLabel, appHomeHref } from "./util.js";
 
 test("next/url 은 사이트 안 경로만 허용한다", () => {
   for (const ok of ["/", "/sample/", "/games/weather?x=1#a", "/padlet/board/3"]) assert.equal(isSafeRelativePath(ok), true, ok);
@@ -60,17 +60,6 @@ test("이름 정규화", () => {
 
 test("CSV 파싱", () => {
   assert.deepEqual(parseCsv("\uFEFF학년,반,이름\r\n3,2,\"김, 철수\"\n3,2,\"이\"\"영\"\""), [["학년","반","이름"],["3","2","김, 철수"],["3","2","이\"영\""]]);
-});
-
-test("명단 변환", () => {
-  const rows = [["명단"], ["학년", "반 ", "이름", "비고"], ["3학년", "2반", " 김철수 "], ["3", "2", "김철수"], ["7", "1", "가"], ["3", "31", "나"], ["3", "2", ""], [], ["1", "1", "박영희"]];
-  const r = rosterFromRows(rows);
-  assert.deepEqual(r.students, [{ grade: 3, class_no: 2, name: "김철수" }, { grade: 1, class_no: 1, name: "박영희" }]);
-  assert.equal(r.duplicates, 1);
-  assert.deepEqual(r.errors.map((e) => e.line), [5, 6, 7]);
-  assert.equal(rosterFromRows([["a", "b"]]).errors.length, 1);
-  const many = [["학년", "반", "이름"], ...Array.from({ length: 5 }, (_, i) => ["1", "1", "학생" + i])];
-  assert.equal(rosterFromRows(many, { maxRows: 3 }).students.length, 3);
 });
 
 test("참여 코드 정리", () => {
@@ -159,4 +148,24 @@ test("개인정보 동의 상태: 기록 기능 없음·지금 판 동의·다�
   assert.equal(isPrivacyVersion("2026-12-03"), true);
   assert.equal(isPrivacyVersion("2026-12-3"), false);
   assert.equal(isPrivacyVersion(null), false);
+});
+
+import { studentLabel, labelFor, parseNumberRoster } from "./util.js";
+
+test("학생 이름표와 ★ 나", () => {
+  assert.equal(studentLabel({ number: 7, nickname: "파란고래" }), "7번 · 파란고래");
+  assert.equal(studentLabel({ number: 7, nickname: null }), "7번");
+  assert.equal(studentLabel(null), "학생");
+  const me = { id: "x" };
+  assert.equal(labelFor({ id: "x", number: 7, nickname: "파란고래" }, me), "★ 나");
+  assert.equal(labelFor({ id: "y", number: 8, nickname: "노란펭귄" }, me), "8번 · 노란펭귄");
+});
+
+test("번호, 이름 붙여 넣기(엑셀 두 열·쉼표·머리글·번호만)", () => {
+  const r = parseNumberRoster("번호\t이름\n1\t김민준\n2\t 이서연 \n\n3\n4번,박지호\n2\t중복\n31\t너무큼\n가\t오류");
+  assert.deepEqual(r.rows, [{ number: 1, name: "김민준" }, { number: 2, name: "이서연" }, { number: 3, name: "" }, { number: 4, name: "박지호" }]);
+  assert.equal(r.duplicates, 1);
+  assert.deepEqual(r.errors.map((e) => e.line), [8, 9]);
+  assert.deepEqual(parseNumberRoster([["번호", "이름"], [7, "최하늘"]]).rows, [{ number: 7, name: "최하늘" }]);   // 엑셀 행
+  assert.equal(parseNumberRoster("").rows.length, 0);
 });
