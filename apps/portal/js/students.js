@@ -9,7 +9,7 @@ import { h } from "/shared/ui.js";
 import { ask, openModal } from "/shared/dialog.js";
 import { parseCsv, parseNumberRoster } from "/shared/util.js";
 import { XLSX_URL } from "/shared/config.js";
-import { loadRoster, nameOf, realNameOf, rosterCount, rosterCountIn, rosterPersisted, setNames, removeNames, clearRoster, relinkRoster, exportBackup, importBackup } from "/shared/roster.js";
+import { loadRoster, nameOf, realNameOf, rosterCount, rosterCountIn, rosterPersisted, rosterPurged, yearEndSoon, setNames, removeNames, clearRoster, relinkRoster, exportBackup, importBackup } from "/shared/roster.js";
 import { fillTopbar, mountLiveStrip } from "/js/lib.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -19,6 +19,9 @@ const hub = await initHub({});
 fillTopbar(hub);
 mountLiveStrip(hub, openInvite);
 await loadRoster(hub.user.id);
+// 학년 말 자동 삭제 안내: 2월에는 미리 알리고, 3월에 지웠으면 몇 명을 지웠는지 알린다
+$("[data-year-end]").hidden = !yearEndSoon();
+if (rosterPurged()) { $("[data-purged]").hidden = false; $("[data-purged]").textContent = `학년 말이 지나 이 컴퓨터의 지난 학년 실명 ${rosterPurged()}명을 지웠어요.`; }
 
 const opts = (sel, from, n, unit) => { sel.replaceChildren(); for (let i = from; i <= n; i++) sel.append(new Option(`${i}${unit}`, i)); };
 opts($("#f-grade"), 1, 6, "학년"); opts($("#f-class"), 1, 30, "반"); opts($("#n-to"), 1, 30, "");

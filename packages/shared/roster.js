@@ -8,6 +8,7 @@
 //
 // 실명 표를 고치는 것(학생 명단 화면): setNames, removeNames, clearRoster, exportBackup(비밀번호), importBackup(파일, 비밀번호)
 // 실명 표가 바뀌면 window 에 "ss:roster" 이벤트가 난다(같은 컴퓨터의 다른 탭에도 BroadcastChannel 로 알림).
+// 학년 말 자동 삭제: 3월 1일이 되면 그해 1월 31일까지 넣은 실명을 지운다(2월에 미리 넣은 새 학년 명단은 남김). 서버 명단도 같은 규칙.
 import { studentLabel } from "./util.js";
 
 export { studentLabel };
@@ -19,6 +20,7 @@ let owner = null;                 // 지금 읽어 둔 실명 표의 교사 id
 let byId = new Map();             // 학생 id → { id, grade, class_no, number, name }
 let byNum = new Map();            // "학년-반-번호" → 같은 것(학생을 지웠다 다시 만들어도 같은 번호면 이어짐)
 let persisted = true;             // 이 컴퓨터에 저장되는지(막혔으면 이 화면이 열려 있는 동안만)
+let purged = 0;                   // 이번에 읽을 때 학년 말 자동 삭제로 지운 수(명단 화면 안내용)
 const numKey = (e) => `${e.grade}-${e.class_no}-${e.number}`;
 
 /* ───────── 찾기 ───────── */
@@ -40,6 +42,22 @@ export const rosterCount = () => byId.size;
 export const rosterPersisted = () => persisted;
 /** 반 하나의 실명 수(명단 화면 안내용) */
 export const rosterCountIn = (grade, class_no) => [...byId.values()].filter((e) => e.grade === grade && e.class_no === class_no).length;
+/** 방금 읽을 때 학년 말 자동 삭제로 지운 실명 수 */
+export const rosterPurged = () => purged;
+
+/* ───────── 학년 말 자동 삭제 ───────── */
+
+/**
+ * 이 날짜에 남겨 둘 실명의 기준: 이 시각보다 먼저 넣은 것은 지난 학년 것이라 지운다.
+ * 3월 1일부터 다음 해 2월 말일까지는 "그 학년이 시작된 해의 2월 1일"(2월에 미리 넣은 새 학년 명단은 남김).
+ * 예: 2027-02-20 → 2026-02-01, 2027-03-01 → 2027-02-01. 날짜는 이 컴퓨터의 시간(한국)
+ */
+export function yearEndCutoff(now = new Date()) {
+  const y = now.getMonth() >= 2 ? now.getFullYear() : now.getFullYear() - 1;
+  return new Date(y, 1, 1);
+}
+/** 2월이면 true: 명단 화면에 "3월 1일에 지난 학년 명단이 지워져요"를 보여 준다 */
+export const yearEndSoon = (now = new Date()) => now.getMonth() === 1;
 
 /* ───────── 저장(IndexedDB) ───────── */
 
@@ -71,7 +89,7 @@ function setAll(entries) {
   byId = new Map(); byNum = new Map();
   for (const e of entries) {
     if (!e || typeof e.id !== "string" || typeof e.name !== "string" || !e.name) continue;
-    const v = { id: e.id, grade: Number(e.grade), class_no: Number(e.class_no), number: Number(e.number), name: e.name };
+    const v = { id: e.id, grade: Number(e.grade), class_no: Number(e.class_no), number: Number(e.number), name: e.name, saved_at: typeof e.saved_at === "string" ? e.saved_at : new Date().toISOString() };
     byId.set(v.id, v);
     if (v.number) byNum.set(numKey(v), v);
   }
@@ -93,7 +111,17 @@ export async function loadRoster(teacherId, { force = false } = {}) {
   if (owner !== teacherId) { owner = teacherId; setAll([]); }
   const r = await idb("readonly", (s) => s.get(teacherId));
   persisted = r.ok;
-  if (r.ok) setAll(r.value?.entries || []);
+  purged = 0;
+  if (r.ok) {
+    // 예전에 저장한 것(넣은 날이 없으면 표 전체를 저장한 날)도 같은 규칙으로 본다
+    const at = r.value?.saved_at;
+    const all = (r.value?.entries || []).map((e) => (e && !e.saved_at && at ? { ...e, saved_at: at } : e));
+    const cut = yearEndCutoff().getTime();
+    const keep = all.filter((e) => !(e?.saved_at && Date.parse(e.saved_at) < cut));
+    purged = all.length - keep.length;
+    setAll(keep);
+    if (purged) await save(false);
+  }
   if (!chan && typeof BroadcastChannel === "function") {
     chan = new BroadcastChannel("ss-roster");
     chan.onmessage = async (m) => { if (m.data?.owner === owner) { await loadRoster(owner, { force: true }); announce(false); } };
@@ -101,18 +129,19 @@ export async function loadRoster(teacherId, { force = false } = {}) {
   return rosterCount();
 }
 
-async function save() {
+async function save(tell = true) {
   if (!owner) throw new Error("먼저 loadRoster 를 불러 주세요");
   const r = await idb("readwrite", (s) => s.put({ v: 1, saved_at: new Date().toISOString(), entries: allEntries() }, owner));
   persisted = r.ok;
-  announce();
+  if (tell) announce();
   return r.ok;
 }
 
 /** 실명 넣기·고치기: [{ id, grade, class_no, number, name }]. 이름이 빈 것은 그 학생의 실명을 지운다. 저장되면 true */
 export async function setNames(list) {
   const keep = allEntries().filter((e) => !list.some((x) => x.id === e.id));
-  setAll([...keep, ...list.filter((x) => x.name)]);
+  const now = new Date().toISOString();
+  setAll([...keep, ...list.filter((x) => x.name).map((x) => ({ ...x, saved_at: now }))]);
   return save();
 }
 /** 학생을 지울 때 그 학생의 실명도 지운다 */
@@ -184,7 +213,10 @@ export async function exportBackup(password) {
 export async function importBackup(file, password) {
   const entries = await decryptRoster(await file.text(), password);
   const incoming = new Map(entries.map((e) => [e.id, e]));
-  setAll([...allEntries().filter((e) => !incoming.has(e.id)), ...incoming.values()]);
+  // 넣은 날은 백업에 적힌 그대로(지난 학년 백업을 불러와도 학년 말 규칙으로 지워진다)
+  const cut = yearEndCutoff().getTime();
+  const fresh = [...incoming.values()].filter((e) => !(e?.saved_at && Date.parse(e.saved_at) < cut));
+  setAll([...allEntries().filter((e) => !incoming.has(e.id)), ...fresh]);
   await save();
-  return incoming.size;
+  return fresh.length;
 }

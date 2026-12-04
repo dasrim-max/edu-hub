@@ -230,6 +230,21 @@ try {
     await page.waitForFunction(() => true);
     await new Promise((r) => setTimeout(r, 300));
     ok("확인 방식: 교사 선택 저장", db.profile.student_verify === "none");
+
+    // 학년 말 자동 삭제: 지난 학년(2026년 1월)에 넣은 실명은 다시 열 때 지워지고 안내가 뜬다
+    await page.evaluate(([tid, oldId]) => new Promise((done) => {
+      const r = indexedDB.open("ss-roster", 1);
+      r.onsuccess = () => {
+        const t = r.result.transaction("rosters", "readwrite"), st = t.objectStore("rosters"), g = st.get(tid);
+        g.onsuccess = () => { const v = g.result; for (const e of v.entries) if (e.id === oldId) e.saved_at = "2026-01-20T09:00:00+09:00"; st.put(v, tid); };
+        t.oncomplete = () => { r.result.close(); done(); };
+      };
+    }), [TEACHER, db.students[1].id]);
+    await page.reload();
+    await page.waitForSelector("[data-purged]:not([hidden])");
+    const r3 = await rowsText(page);
+    ok("학년 말: 지난 학년 실명만 지움", (await page.textContent("[data-purged]")).includes("1명") && r3[1].startsWith("2번 | —") && r3[0].startsWith("1번 | 김민준A"), r3.join(" / "));
+    ok("학년 말: 12월에는 2월 안내 숨김", await page.isHidden("[data-year-end]"));
     ok("명단: 화면 오류 없음", errors.length === 0, errors.join("\n"));
     await ctx.close();
   }
