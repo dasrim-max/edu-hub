@@ -386,7 +386,7 @@ try {
     await page.waitForSelector('[data-view="confirm"]:not([hidden])');
     ok("태블릿: 입장 확인 화면에 실명", (await page.textContent("[data-prev-label]")) === "김민준");
     join.current = null;
-    await page.goto(`${BASE}/roster-in.html#r1,3,2,1,1홍길동`);
+    await page.goto(`${BASE}/roster-in.html#R2*3*2*1*1:0G035O5Q8`);
     await page.waitForSelector('[data-view="fail"]:not([hidden])');
     ok("태블릿: 시간 지난 QR", (await page.textContent("[data-fail-title]")).includes("지났어요"));
     await page.goto(`${BASE}/roster-in.html`);

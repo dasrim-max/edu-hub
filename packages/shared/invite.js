@@ -29,10 +29,11 @@ async function getOrCreateLink(hub, appSlug, contentId) {
 /** 글(주소)로 실제 QR(SVG)을 만든다. 태블릿 실명 넣기 QR 도 같은 것을 쓴다 */
 export async function qrSvg(text, label = "학생 입장 QR") {
   const { default: qrcode } = await import(QR_URL);
-  // 한글이 든 글(태블릿 실명 넣기)도 그대로 담는다(UTF-8). 영문 주소는 그대로 같다
-  if (qrcode.stringToBytesFuncs?.["UTF-8"]) qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
   const qr = qrcode(0, "M");
-  qr.addData(text);
+  // # 뒤가 영문 대문자·숫자·기호뿐이면(태블릿 실명 넣기) 그 부분은 QR 영숫자 모드로 담아 QR 을 작게 한다
+  const at = text.indexOf("#"), tail = at >= 0 ? text.slice(at + 1) : "";
+  if (tail.length > 40 && /^[0-9A-Z $%*+\-./:]+$/.test(tail)) { qr.addData(text.slice(0, at + 1), "Byte"); qr.addData(tail, "Alphanumeric"); }
+  else qr.addData(text);
   qr.make();
   const n = qr.getModuleCount(), pad = 2, size = n + pad * 2;
   const NS = "http://www.w3.org/2000/svg";

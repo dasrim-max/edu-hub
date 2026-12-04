@@ -48,16 +48,19 @@ test("학년 말 자동 삭제 기준: 3월 1일부터 그해 2월 1일 전에 �
   assert.equal(yearEndSoon(d(2027, 3, 1)), false);
 });
 
-test("교실 태블릿 실명 QR: 넣고 풀기, 시간 지남, 엉뚱한 글", () => {
+test("교실 태블릿 실명 QR: 영문 대문자·숫자만, 넣고 풀기, 시간 지남, 엉뚱한 글", () => {
   const now = Date.UTC(2026, 11, 4, 1, 0, 0);
-  const text = encodeTabletPayload({ grade: 3, class_no: 2, rows: [[1, "김민준"], [7, "이,서#연 %"], [9, ""]] }, now);
-  assert.ok(text.startsWith("r1,3,2,"));
-  assert.ok(!text.includes("#") && !text.includes("%"));
+  const text = encodeTabletPayload({ grade: 3, class_no: 2, rows: [[1, "김민준"], [7, " 이,서#연*$ "], [9, ""], [12, "Kim Anna"], [13, "남궁민지😀"]] }, now);
+  assert.ok(text.startsWith("R2*3*2*"));
+  assert.match(text, /^[0-9A-Z $%*+\-./:]+$/);                    // QR 영숫자 모드에 들어가는 글자만(한글이 깨지지 않게)
   const got = decodeTabletPayload(encodeURIComponent(text), now + 60_000);
-  assert.deepEqual(got, { grade: 3, class_no: 2, rows: [[1, "김민준"], [7, "이 서 연"]] });   // 이름 없는 9번은 빠짐
+  assert.deepEqual(got, { grade: 3, class_no: 2, rows: [[1, "김민준"], [7, "이,서#연*$"], [12, "Kim Anna"], [13, "남궁민지"]] });   // 이름 없는 9번은 빠짐
+  assert.deepEqual(decodeTabletPayload(text.toLowerCase(), now).rows[0], [1, "김민준"]);   // 카메라가 소문자로 바꿔도
   assert.throws(() => decodeTabletPayload(text, now + (TABLET_QR_MINUTES * 60 + 5) * 1000), /expired/);
   assert.throws(() => decodeTabletPayload("hello", now), /bad/);
-  assert.throws(() => decodeTabletPayload("r1,9,2,zz", now), /bad/);   // 학년 범위 밖
+  assert.throws(() => decodeTabletPayload("R2*9*2*ZZ", now), /bad/);   // 학년 범위 밖
+  assert.throws(() => decodeTabletPayload("r1,3,2,zz,1김민준", now), /bad/);   // 예전 형식
+  assert.equal(decodeTabletPayload("R2*3*2*ZZZZZZ*1:@@@", now).rows.length, 0);   // 깨진 이름은 넣지 않음
   assert.equal(tabletNameOf(null), "");
 });
 

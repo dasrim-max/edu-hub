@@ -216,26 +216,47 @@ export async function clearTabletRoster() {
 }
 
 /**
- * QR 에 담을 글(짧게: QR 이 덜 빽빽해 교실 TV 에서도 잘 찍히게): "r1,학년,반,마감(36진수 초),1김민준,2이서연,…"
- * 주소의 # 뒤에 붙인다(QR 은 UTF-8 로 만든다). 이름의 쉼표·# 는 빼고 넣는다
+ * QR 에 담을 글: "R2*학년*반*마감(36진수 초)*1:이름*2:이름*…" — **영문 대문자·숫자·기호만**(QR 영숫자 모드).
+ * 한글을 그대로(UTF-8) 넣으면 일부 태블릿 카메라가 다른 글자 방식으로 읽어 이름이 깨진다(2026-12-04 시험에서 확인).
+ * 그래서 이름의 한글 한 글자는 36진수 3자(가=000 … 힣), 그 밖의 글자(영문·공백 등)는 "$"+16진수 4자로 바꾼다.
+ * 30명이면 QR 약 85칸(교실 TV 에서 찍힘). 주소의 # 뒤에 붙인다(# 뒤는 서버로 가지 않음)
  */
+const HANGUL0 = 0xac00, HANGUL1 = 0xd7a3;
+export function packName(name) {
+  let out = "";
+  for (const ch of String(name).normalize("NFC").trim().replace(/\s+/g, " ").slice(0, 30)) {
+    const c = ch.codePointAt(0);
+    if (c >= HANGUL0 && c <= HANGUL1) out += (c - HANGUL0).toString(36).toUpperCase().padStart(3, "0");
+    else if (c <= 0xffff) out += "$" + c.toString(16).toUpperCase().padStart(4, "0");   // 이모지 등(4자 넘는 글자)은 뺀다
+  }
+  return out;
+}
+export function unpackName(code) {
+  let out = "", i = 0;
+  while (i < code.length) {
+    if (code[i] === "$") { const c = parseInt(code.slice(i + 1, i + 5), 16); if (!/^[0-9A-F]{4}$/.test(code.slice(i + 1, i + 5))) return ""; out += String.fromCharCode(c); i += 5; }
+    else { const t = code.slice(i, i + 3), c = parseInt(t, 36); if (!/^[0-9A-Z]{3}$/.test(t) || c > HANGUL1 - HANGUL0) return ""; out += String.fromCharCode(HANGUL0 + c); i += 3; }
+  }
+  return out.trim().slice(0, 30);
+}
 export function encodeTabletPayload({ grade, class_no, rows }, now = Date.now()) {
-  const until = (Math.floor(now / 1000) + TABLET_QR_MINUTES * 60).toString(36);
-  const clean = (name) => String(name).replace(/[,#%\s]+/g, " ").trim().slice(0, 30);
-  return ["r1", grade, class_no, until, ...rows.map(([n, name]) => `${n}${clean(name)}`).filter((x) => /\D/.test(x))].join(",");
+  const until = (Math.floor(now / 1000) + TABLET_QR_MINUTES * 60).toString(36).toUpperCase();
+  const items = rows.map(([n, name]) => [n, packName(name)]).filter(([, p]) => p).map(([n, p]) => `${n}:${p}`);
+  return ["R2", grade, class_no, until, ...items].join("*");
 }
 /** QR 글 → { grade, class_no, rows }. 시간이 지났으면 "expired", 모양이 이상하면 "bad" 오류. 주소에서 꺼낸 그대로(%인코딩) 줘도 된다 */
 export function decodeTabletPayload(text, now = Date.now()) {
   let t = String(text || "");
   try { t = decodeURIComponent(t); } catch { /* 이미 풀린 글 */ }
-  const [tag, g, c, until, ...items] = t.split(",");
+  const [tag, g, c, until, ...items] = t.trim().toUpperCase().split("*");
   const grade = Number(g), class_no = Number(c), x = parseInt(until, 36) * 1000;
   const okInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
-  if (tag !== "r1" || !okInt(grade, 1, 6) || !okInt(class_no, 1, 30) || !Number.isFinite(x) || items.length > 40) throw new Error("bad");
+  if (tag !== "R2" || !okInt(grade, 1, 6) || !okInt(class_no, 1, 30) || !/^[0-9A-Z]{1,8}$/.test(until || "") || items.length > 40) throw new Error("bad");
   const rows = [];
   for (const it of items) {
-    const m = /^(\d{1,2})(.{1,30})$/.exec(it);
-    if (m && okInt(Number(m[1]), 1, 30) && m[2].trim()) rows.push([Number(m[1]), m[2].trim()]);
+    const m = /^(\d{1,2}):([0-9A-Z$]{1,150})$/.exec(it);
+    const name = m ? unpackName(m[2]) : "";
+    if (m && okInt(Number(m[1]), 1, 30) && name) rows.push([Number(m[1]), name]);
   }
   if (x < now) throw new Error("expired");
   return { grade, class_no, rows };
