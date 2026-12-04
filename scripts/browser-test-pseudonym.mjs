@@ -250,7 +250,7 @@ try {
     const before = db.sentToServer.length;
     await page.click("[data-tablet-qr]");
     await page.waitForSelector(".ss-modal svg.ss-invite__qr--big");
-    ok("태블릿 QR: 큰 QR·남은 시간", (await page.textContent(".ss-modal")).includes("남은 시간 9분") || (await page.textContent(".ss-modal")).includes("남은 시간 10분"));
+    ok("태블릿 QR: 큰 QR·남은 시간·학교 태블릿 안내", (await page.textContent(".ss-modal")).includes("학교 태블릿으로만 촬영할 수 있습니다") && (await page.textContent(".ss-modal")).includes("남은 시간 9분") || (await page.textContent(".ss-modal")).includes("남은 시간 10분"));
     ok("태블릿 QR: 서버 요청 없음", db.sentToServer.length === before);
     await shot(page, "04-명단-태블릿QR");
     await page.click(".ss-modal__foot .ss-btn--main");

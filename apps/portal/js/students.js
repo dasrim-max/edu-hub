@@ -307,7 +307,7 @@ $("[data-roster-clear]").addEventListener("click", async () => {
 $("[data-tablet-qr]").addEventListener("click", async () => {
   const rows = inView().map((s) => [s.number, realNameOf(s)]).filter(([n, name]) => n && name).sort((a, b) => a[0] - b[0]);
   if (!rows.length) { SSUI.toast(`${view.grade}학년 ${view.cls}반은 이 컴퓨터에 실명이 없어요. 먼저 "번호, 이름"을 넣어 주세요.`); return; }
-  const box = h("div", { class: "ss-stack" });
+  const box = h("div", { class: "ss-qrcenter" });
   const left = h("p", { class: "ss-hint" });
   let timer = null;
   async function make() {
@@ -320,7 +320,7 @@ $("[data-tablet-qr]").addEventListener("click", async () => {
       return;
     }
     qr.classList.add("ss-invite__qr--big");
-    box.replaceChildren(qr, left);
+    box.replaceChildren(qr, h("p", { class: "ss-qrcenter__note", text: "학교 태블릿으로만 촬영할 수 있습니다." }), left);
     const tick = () => {
       const ms = until - Date.now();
       if (ms <= 0) {
@@ -329,20 +329,15 @@ $("[data-tablet-qr]").addEventListener("click", async () => {
           h("button", { class: "ss-btn", type: "button", text: "QR 다시 만들기", onclick: make }));
         return;
       }
-      left.textContent = `남은 시간 ${Math.floor(ms / 60000)}분 ${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}초 · 다 찍으면 닫아 주세요.`;
+      left.textContent = `${rows.length}명 · 남은 시간 ${Math.floor(ms / 60000)}분 ${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}초`;
     };
     clearInterval(timer); tick(); timer = setInterval(tick, 1000);
   }
   const m = openModal({
     title: `${view.grade}학년 ${view.cls}반 실명을 교실 태블릿에 넣기`,
-    body: [
-      h("p", { text: `반 태블릿마다 카메라로 이 QR 을 찍으면 그 태블릿의 학생 화면에 친구 이름이 실명으로 보여요(${rows.length}명). 이 반 명단만 들어가고, 서버로는 보내지 않아요.` }),
-      box,
-      h("p", { class: "ss-hint", text: `QR 은 ${TABLET_QR_MINUTES}분 동안만 쓸 수 있어요. 학생 개인 휴대폰처럼 교실 밖으로 가져가는 기기에는 찍지 마세요. 태블릿의 실명은 학년 말(3월 1일)에 저절로 지워지고, 태블릿에서 직접 지울 수도 있어요.` }),
-    ],
+    body: [box],
     foot: [h("button", { class: "ss-btn ss-btn--main", type: "button", text: "닫기", onclick: () => m.close() })],
     onClose: () => clearInterval(timer),
-    wide: true,
   });
   await make();
 });

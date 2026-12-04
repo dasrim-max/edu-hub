@@ -219,7 +219,9 @@
 :where(.ss-invite__hint) { font-size: 13px; color: var(--ss-mut); }
 :where(.ss-invite__qr) { display: block; width: 250px; max-width: 100%; height: auto; aspect-ratio: 1; padding: 10px; background: #fff; border: var(--ss-bw) solid var(--ss-ink); }
 :where(.ss-invite__qr.is-off) { opacity: .25; }
-:where(.ss-invite__qr--big) { width: 440px; }   /* 글이 많은 QR(태블릿 실명 넣기): 교실 TV 에서 멀리서도 찍히게 */
+:where(.ss-invite__qr--big) { width: 440px; }
+:where(.ss-qrcenter) { display: grid; justify-items: center; gap: 8px; text-align: center; }
+:where(.ss-qrcenter__note) { margin: 4px 0 0; font-weight: 700; color: var(--ss-ink); }   /* 글이 많은 QR(태블릿 실명 넣기): 교실 TV 에서 멀리서도 찍히게 */
 :where(.ss-invite__qrnote) { margin-top: 6px; font-size: 12px; color: var(--ss-mut); text-align: center; }
 @media (max-width: 720px) {
   :where(.ss-invite) { grid-template-columns: 1fr; }

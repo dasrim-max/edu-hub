@@ -201,7 +201,7 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | 앱 카드 빼기(×) | `.ss-appcard__del`(앱 카드 오른쪽 위 빨간 ×). 카드가 단추라 카드와 ×를 `.ss-appcard-wrap`(home.css) 안에 나란히 둔다. 마우스를 올리거나 포커스하면 보이고 터치 기기에서는 늘 보임 — 앱 PICK 수업 흐름에서 앱 빼기 |
 | 개인정보 동의 상자 | `.ss-consent`(`__list` 목적·항목·보유 기간, `__note`, `__check` 필수 체크, 빠졌을 때 `.is-missing`) — `/shared/privacy.js` 의 `consentBox()` 로 만든다(문구는 그 파일 한 곳). 교사 로그인 전(첫 화면·로그인)과 동의 화면 |
 | 긴 글 문서 | `.ss-doc`(제목·조항 `h2`·표 `ss-table`·목차 `__toc`·시행일 `__meta`, 작성 필요 표시 `__todo`) — 개인정보처리방침(`/privacy.html`) |
-| 학생 초대 QR | `.ss-invite`(`__main`·`__opts`·`__link`·`__coderow`·`__hint`, QR `__qr` 250px, 끈 상태 `.is-off`, 글이 많은 큰 QR `.ss-invite__qr--big` 440px — 교실 태블릿에 실명 넣기) — `/shared/invite.js` 의 `openInvite`·`qrSvg` |
+| 학생 초대 QR | `.ss-invite`(`__main`·`__opts`·`__link`·`__coderow`·`__hint`, QR `__qr` 250px, 끈 상태 `.is-off`, 글이 많은 큰 QR `.ss-invite__qr--big` 440px — 교실 태블릿에 실명 넣기, 가운데 맞춘 QR 상자 `.ss-qrcenter`(+ 굵은 안내 `__note`)) — `/shared/invite.js` 의 `openInvite`·`qrSvg` |
 | 학생 고르기 화면 | `.ss-pick`(제목 `__title`, 안내 `__text`, 목록 `__list`, 항목 `__item`) — `/shared/pick.js` 의 `pickContent` (글자 20px 이상·터치 52px 이상) |
 | 마우스 반응 | 애플 방식: 카드는 살짝 떠오르고 버튼은 살짝 어두워져요(`skin-apple.css` 맨 아래). 흔들림은 쓰지 않아요 |
 
