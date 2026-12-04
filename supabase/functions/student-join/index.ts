@@ -141,6 +141,8 @@ Deno.serve(async (req: Request) => {
   const level = await levelFor(admin, link);
   const current = await findSession(admin, key, b.session_token);
   const sameTeacher = current && current.teacher_id === link.teacher_id ? current : null;
+  // 이 링크의 확인 수준을 이미 채운 세션만 이어 쓴다. 시험 기간: 예전 이름 입장 세션(verify_level 없음, 이름 있음)은 예전처럼 이어 쓴다(합칠 때 지운다)
+  const canResume = (s: NonNullable<typeof current>) => satisfies(s.verify_level, level) || (s.verify_level == null && !!s.student.name);
 
   if (b.action === "info") {
     const { data: app } = await admin.from("apps").select("name").eq("slug", link.app_slug).maybeSingle();
@@ -151,14 +153,18 @@ Deno.serve(async (req: Request) => {
       app_name: app?.name ?? null,
       level,                      // 이번 입장의 확인 방식: "picture" | "none"
       // 같은 기기에서 이어 들어오기: 이 링크의 확인 수준을 이미 채웠으면 바로, 아니면 비밀 그림을 다시 묻는다
-      current: sameTeacher ? { ...pub({ ...sameTeacher.student, id: sameTeacher.student_id }), can_resume: satisfies(sameTeacher.verify_level, level) } : null,
+      current: sameTeacher ? { ...pub({ ...sameTeacher.student, id: sameTeacher.student_id }), can_resume: canResume(sameTeacher),
+        // 시험 기간: 예전 화면("이름으로 계속하기")용. 합칠 때 지운다
+        ...(sameTeacher.student.name ? { name: sameTeacher.student.name } : {}) } : null,
     });
   }
 
   // ── 이어 들어오기 ──
-  if (b.action === "enter" && b.resume === true && sameTeacher && satisfies(sameTeacher.verify_level, level)) {
+  if (b.action === "enter" && b.resume === true && sameTeacher && canResume(sameTeacher)) {
     const expires_at = await touchSession(admin, sameTeacher);
-    return json(req, { ok: true, session_token: b.session_token, expires_at, student: pub({ ...sameTeacher.student, id: sameTeacher.student_id }), redirect: await redirectFor(admin, link) });
+    const out: Record<string, unknown> = pub({ ...sameTeacher.student, id: sameTeacher.student_id });
+    if (sameTeacher.student.name) out.name = sameTeacher.student.name;   // 시험 기간: 예전 화면용
+    return json(req, { ok: true, session_token: b.session_token, expires_at, student: out, redirect: await redirectFor(admin, link) });
   }
 
   // ── 반 정하기(자동: 담임 반 / 수동: 학생이 고름) ──

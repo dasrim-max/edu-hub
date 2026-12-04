@@ -55,7 +55,7 @@ test("이름표", () => {
 
 test("미리보기 주소만 허용(쌤허브 Cloudflare 프로젝트)", async () => {
   const src = await import("node:fs").then((fs) => fs.readFileSync(new URL("./common.ts", import.meta.url), "utf8"));
-  const re = new RegExp(/isPreviewOrigin = \(o: string\) => (\/.*\/)\.test/.exec(src)[1].slice(1, -1));
+  const re = new RegExp(/isPreviewOrigin = \(o: string\) => (\/.*\/)\.test/.exec(src)![1].slice(1, -1));
   assert.equal(re.test("https://claude-confident-cannon-wv7v.edu-hub-e3o.pages.dev"), true);
   assert.equal(re.test("https://ef74a07c.edu-hub-e3o.pages.dev"), true);
   for (const bad of ["https://edu-hub-e3o.pages.dev.evil.com", "http://a.edu-hub-e3o.pages.dev", "https://a.b.edu-hub-e3o.pages.dev", "https://evil.pages.dev", "https://xedu-hub-e3o.pages.dev"]) assert.equal(re.test(bad), false, bad);
