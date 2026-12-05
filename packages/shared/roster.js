@@ -8,8 +8,11 @@
 //
 // 실명 표를 고치는 것(학생 명단 화면): setNames, removeNames, clearRoster, exportBackup(비밀번호), importBackup(파일, 비밀번호)
 // 실명 표가 바뀌면 window 에 "ss:roster" 이벤트가 난다(같은 컴퓨터의 다른 탭에도 BroadcastChannel 로 알림).
+// 실명 표가 없을 때 안내: loadRoster 를 부른 교사 화면에서 nameOf 가 실명 표 없이 "7번 · 파란고래"를 돌려주면,
+//   "이 컴퓨터에는 학생 실명 표가 없어요" 알림(학생 명단 열기 단추)을 아래에 한 번 띄운다(이 탭에서 한 번, 학생 명단 화면 제외). 앱이 할 일은 없다.
 // 학년 말 자동 삭제: 3월 1일이 되면 그해 1월 31일까지 넣은 실명을 지운다(2월에 미리 넣은 새 학년 명단은 남김). 서버 명단도 같은 규칙.
 import { studentLabel } from "./util.js";
+import { PATHS } from "./config.js";
 
 export { studentLabel };
 
@@ -29,7 +32,50 @@ const numKey = (e) => `${e.grade}-${e.class_no}-${e.number}`;
 export function nameOf(s) {
   if (!s) return "학생";
   const e = (s.id && byId.get(s.id)) || (s.number && byNum.get(numKey(s)));
+  if (!e && owner && byId.size === 0) noRosterNotice();
   return e?.name || studentLabel(s);
+}
+
+/* ───────── 실명 표가 없을 때 안내(교사 화면, 탭마다 한 번) ───────── */
+
+const NOTICE_KEY = "ss-roster-notice";
+let noticed = false;
+function noRosterNotice() {
+  if (noticed) return;
+  noticed = true;
+  if (typeof document === "undefined" || location.pathname === PATHS.students) return;
+  try { if (sessionStorage.getItem(NOTICE_KEY)) return; sessionStorage.setItem(NOTICE_KEY, "1"); } catch { /* 저장이 막혀도 이 화면에서 한 번만 */ }
+  setTimeout(() => {
+    if (byId.size) return;   // 그사이 실명 표가 들어왔으면 띄우지 않음
+    let host = document.querySelector(".ss-toast-host");
+    if (!host) {
+      host = document.createElement("div");
+      host.className = "ss-toast-host";
+      host.setAttribute("role", "status");
+      document.body.append(host);
+    }
+    const t = document.createElement("div");
+    t.className = "ss-toast";
+    t.append("이 컴퓨터에는 학생 실명 표가 없어 번호·별명으로 보여요.");
+    const open = document.createElement("a");
+    open.className = "ss-btn ss-btn--sm ss-btn--yellow";
+    open.href = PATHS.students;
+    open.target = "_blank";
+    open.rel = "noopener";
+    open.textContent = "학생 명단 열기";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "ss-btn ss-btn--sm";
+    close.textContent = "닫기";
+    const dismiss = () => { clearTimeout(timer); t.remove(); removeEventListener("ss:roster", onRoster); };
+    const onRoster = () => { if (byId.size) dismiss(); };
+    open.addEventListener("click", () => setTimeout(dismiss, 0));
+    close.addEventListener("click", dismiss);
+    addEventListener("ss:roster", onRoster);
+    t.append(open, close);
+    host.append(t);
+    const timer = setTimeout(dismiss, 15000);
+  }, 0);
 }
 /** 실명만(없으면 "") — 명단 화면의 실명 칸용 */
 export function realNameOf(s) {

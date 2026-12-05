@@ -140,8 +140,9 @@
 :where(.ss-modal__head h2) { margin: 0; font: 400 24px var(--pop-font-head); }
 :where(.ss-modal__body) { display: grid; gap: 12px; padding: 16px; }
 :where(.ss-modal__foot) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 16px; background: var(--pop-foot-bg); border-top: var(--pop-bw) solid var(--pop-border); }
-:where(.ss-toast-host) { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 120; display: grid; gap: 8px; }
+:where(.ss-toast-host) { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 120; display: grid; gap: 8px; width: max-content; max-width: calc(100vw - 24px); }
 :where(.ss-toast) { display: inline-flex; align-items: center; gap: 14px; padding: 8px 14px; background: var(--ss-ink); color: #fff; border: var(--ss-bw) solid #fff; font-weight: 600; }
+:where(.ss-toast .ss-btn) { flex: none; white-space: nowrap; }   /* 좁은 화면에서 글은 줄바꿈, 단추는 한 줄 */
 
 /* ---- 공통 팝업 도구(/shared/dialog.js)의 모양: 확인 창 글·옆 창·불러오는 중·오류 상자·학생용 큰 글자 ---- */
 :where(.ss-modal__text) { margin: 0; font-size: 16px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
