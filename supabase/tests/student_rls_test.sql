@@ -8,9 +8,9 @@ values ('11111111-1111-4111-8111-111111111111','00000000-0000-0000-0000-00000000
        ('33333333-3333-4333-8333-333333333333','00000000-0000-0000-0000-000000000000','authenticated','authenticated','t3@test.invalid','{"provider":"kakao"}','{"name":"미인증"}',now(),now());
 update profiles set teacher_status='verified', homeroom_grade=3, homeroom_class=2 where id='11111111-1111-4111-8111-111111111111';
 update profiles set teacher_status='verified' where id='22222222-2222-4222-8222-222222222222';
-insert into students (teacher_id, grade, class_no, name) values
-  ('11111111-1111-4111-8111-111111111111',3,2,'가짜학생1'),('11111111-1111-4111-8111-111111111111',3,2,'가짜학생2'),
-  ('22222222-2222-4222-8222-222222222222',5,1,'가짜학생3');
+insert into students (teacher_id, grade, class_no, number) values
+  ('11111111-1111-4111-8111-111111111111',3,2,1),('11111111-1111-4111-8111-111111111111',3,2,2),
+  ('22222222-2222-4222-8222-222222222222',5,1,3);
 insert into share_links (teacher_id, app_slug, content_id, class_mode) values
   ('11111111-1111-4111-8111-111111111111','sample','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','auto'),
   ('22222222-2222-4222-8222-222222222222','sample','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','manual');
@@ -22,11 +22,11 @@ grant all on r to authenticated, anon; grant usage, select on sequence r_n_seq t
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
 insert into r(name,pass) select '교사A: 자기 학생만 보임(2명)', (select count(*) from students)=2;
-insert into r(name,pass) select '교사A: 다른 교사 학생 이름 검색 안 됨', not exists(select 1 from students where name='가짜학생3');
+insert into r(name,pass) select '교사A: 다른 교사 학생 검색 안 됨', not exists(select 1 from students where grade=5 and class_no=1 and number=3);
 do $$ declare c int; begin
-  update students set name='x' where name='가짜학생3'; get diagnostics c = row_count;
+  update students set number=30 where grade=5 and class_no=1 and number=3; get diagnostics c = row_count;
   insert into r(name,pass) values('교사A: 다른 교사 학생 수정 0건', c=0);
-  delete from students where name='가짜학생3'; get diagnostics c = row_count;
+  delete from students where grade=5 and class_no=1 and number=3; get diagnostics c = row_count;
   insert into r(name,pass) values('교사A: 다른 교사 학생 삭제 0건', c=0);
 end $$;
 insert into r(name,pass) select '교사A: 다른 교사 링크 안 보임', (select count(*) from share_links)=1;
@@ -38,14 +38,14 @@ do $$ begin
   exception when others then insert into r(name,pass) values('교사A: 남의 링크 참여 코드 발급 거부', true); end;
 end $$;
 do $$ begin
-  begin insert into students(teacher_id,grade,class_no,name) values('22222222-2222-4222-8222-222222222222',1,1,'침입');
+  begin insert into students(teacher_id,grade,class_no,number) values('22222222-2222-4222-8222-222222222222',1,1,1);
         insert into r(name,pass) values('교사A: 다른 교사 명단에 추가 거부', false);
   exception when others then insert into r(name,pass) values('교사A: 다른 교사 명단에 추가 거부', true); end;
 end $$;
 do $$ begin
-  begin insert into students(teacher_id,grade,class_no,name) values('11111111-1111-4111-8111-111111111111',1,1,' 공백 이름 ');
-        insert into r(name,pass) values('교사A: 공백 안 다듬은 이름 거부', false);
-  exception when others then insert into r(name,pass) values('교사A: 공백 안 다듬은 이름 거부', true); end;
+  begin insert into students(teacher_id,grade,class_no,number) values('11111111-1111-4111-8111-111111111111',1,1,31);
+        insert into r(name,pass) values('교사A: 번호 31 거부', false);
+  exception when others then insert into r(name,pass) values('교사A: 번호 31 거부', true); end;
 end $$;
 
 -- 로그인하지 않은 사용자(학생 브라우저가 쓰는 역할)
@@ -61,7 +61,7 @@ insert into r(name,pass) select 'anon: student_sessions 접근 불가', not has_
 reset role; set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"33333333-3333-4333-8333-333333333333","role":"authenticated"}', true);
 do $$ begin
-  begin insert into students(teacher_id,grade,class_no,name) values('33333333-3333-4333-8333-333333333333',1,1,'미인증학생');
+  begin insert into students(teacher_id,grade,class_no,number) values('33333333-3333-4333-8333-333333333333',1,1,1);
         insert into r(name,pass) values('미인증 교사: 학생 등록 거부', false);
   exception when others then insert into r(name,pass) values('미인증 교사: 학생 등록 거부', true); end;
 end $$;
@@ -74,9 +74,9 @@ insert into r(name,pass) select '미인증 교사: 명단 0명', (select count(*
 
 -- 상한·연쇄 삭제
 reset role;
-insert into students(teacher_id,grade,class_no,name) select '22222222-2222-4222-8222-222222222222',1,1,'대량'||g from generate_series(1,999) g;
+insert into students(teacher_id,grade,class_no,number) select '22222222-2222-4222-8222-222222222222',1+g/900,1+(g/30)%30,1+g%30 from generate_series(0,998) g;
 do $$ begin
-  begin insert into students(teacher_id,grade,class_no,name) values('22222222-2222-4222-8222-222222222222',1,2,'1001번째');
+  begin insert into students(teacher_id,grade,class_no,number) values('22222222-2222-4222-8222-222222222222',6,30,30);
         insert into r(name,pass) values('학생 1000명 상한 작동', false);
   exception when others then insert into r(name,pass) values('학생 1000명 상한 작동', sqlerrm like '%student_limit%'); end;
 end $$;

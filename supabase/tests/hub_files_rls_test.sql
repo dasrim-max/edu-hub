@@ -8,7 +8,7 @@ values ('11111111-1111-4111-8111-111111111111','00000000-0000-0000-0000-00000000
        ('33333333-3333-4333-8333-333333333333','00000000-0000-0000-0000-000000000000','authenticated','authenticated','t3@test.invalid','{"provider":"kakao"}','{"name":"관리자"}',now(),now());
 update profiles set teacher_status='verified' where id in ('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333');
 update profiles set role='admin' where id='33333333-3333-4333-8333-333333333333';
-insert into students (id, teacher_id, grade, class_no, name) values ('55555555-5555-4555-8555-555555555555','11111111-1111-4111-8111-111111111111',3,2,'학생');
+insert into students (id, teacher_id, grade, class_no, number) values ('55555555-5555-4555-8555-555555555555','11111111-1111-4111-8111-111111111111',3,2,1);
 -- 서버 함수가 쓰는 것처럼(서버 키 = RLS 우회) 파일 기록을 넣는다
 insert into hub_files (teacher_id, app_slug, content_id, owner_kind, student_id, path, kind, mime, size) values
   ('11111111-1111-4111-8111-111111111111','quiz','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','teacher',null,'quiz/11111111-1111-4111-8111-111111111111/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/t/e1eeeeee-eeee-4eee-8eee-eeeeeeeeeeee.jpg','image','image/jpeg',300),
