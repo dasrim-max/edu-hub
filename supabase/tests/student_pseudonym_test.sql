@@ -26,13 +26,13 @@ do $$ begin
         insert into r(name,pass) values('번호 31 거부', false);
   exception when check_violation then insert into r(name,pass) values('번호 31 거부', true); end;
   begin insert into students(teacher_id,grade,class_no) values('11111111-1111-4111-8111-111111111111',3,2);
-        insert into r(name,pass) values('이름도 번호도 없는 학생 거부', false);
-  exception when check_violation then insert into r(name,pass) values('이름도 번호도 없는 학생 거부', true); end;
+        insert into r(name,pass) values('번호 없는 학생 거부', false);
+  exception when not_null_violation then insert into r(name,pass) values('번호 없는 학생 거부', true); end;
   begin update students set nickname='파란고래' where id='a0000000-0000-4000-8000-000000000002';
         insert into r(name,pass) values('같은 반 별명 겹침 거부', false);
   exception when unique_violation then insert into r(name,pass) values('같은 반 별명 겹침 거부', true); end;
 end $$;
-insert into r(name,pass) select '다른 반은 같은 번호 가능', (select count(*) from students where number=1)=1;
+insert into r(name,pass) select '다른 반은 같은 번호 가능', (select count(*) from students where number=1 and teacher_id in ('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'))=1;
 insert into r(name,pass) select '별명 단어 1,600가지', (select count(*) filter (where part='adj') * count(*) filter (where part='noun') from nickname_words)=1600;
 insert into r(name,pass) select '확인 방식 기본값 picture', student_verify_default()='picture';
 
@@ -52,7 +52,7 @@ do $$ declare c int; begin
   exception when insufficient_privilege then insert into r(name,pass) values('교사A: 비밀 그림 직접 고치기 거부', true); end;
 end $$;
 insert into students(teacher_id,grade,class_no,number) values('11111111-1111-4111-8111-111111111111',3,2,9);
-insert into r(name,pass) select '교사A: 이름 없이 번호로 추가', exists(select 1 from students where number=9 and name is null);
+insert into r(name,pass) select '교사A: 번호로 추가', exists(select 1 from students where number=9);
 update students set number=10 where number=9;
 insert into r(name,pass) select '교사A: 번호 고치기', exists(select 1 from students where number=10);
 select unlock_student('a0000000-0000-4000-8000-000000000001');

@@ -1,4 +1,4 @@
--- students.name 칸 삭제 시험(supabase/pending/student_drop_name.sql). 한 트랜잭션 안에서 삭제를 적용해 보고
+-- students.name 칸 삭제 시험(supabase/migrations/20261205020949_student_drop_name.sql, 2026-12-05 실제 적용 전에 돌림). 한 트랜잭션 안에서 삭제를 적용해 보고
 -- 마지막 raise exception 으로 모두 되돌린다 → 칸 삭제도 가짜 데이터도 남지 않는다.
 -- 결과는 오류 문구 'TEST_RESULT …' 로 나온다(FAIL 이 0 이어야 한다).
 -- 실행: Supabase SQL Editor 또는 MCP execute_sql 에 그대로 붙여 넣는다.

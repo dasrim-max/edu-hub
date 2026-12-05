@@ -41,17 +41,17 @@ begin
   insert into public.teacher_emails(user_id,email,verified_at) values (a,'t-a@test.invalid',now());
 
   -- 학생
-  perform pg_temp.chk('A 자기 학생 추가', pg_temp.run(a,'authenticated', format('insert into public.students(teacher_id,grade,class_no,name) values (%L,3,2,%L)',a,'가짜학생')), 'rows=1');
+  perform pg_temp.chk('A 자기 학생 추가', pg_temp.run(a,'authenticated', format('insert into public.students(teacher_id,grade,class_no,number) values (%L,3,2,1)',a)), 'rows=1');
   perform pg_temp.chk('A 자기 학생 조회', pg_temp.run(a,'authenticated','select 1 from public.students'), 'rows=1');
   perform pg_temp.chk('B는 A의 학생이 안 보임', pg_temp.run(b,'authenticated','select 1 from public.students'), 'rows=0');
-  perform pg_temp.chk('B가 A의 학생 수정', pg_temp.run(b,'authenticated',$q$update public.students set name='해킹'$q$), 'rows=0');
+  perform pg_temp.chk('B가 A의 학생 수정', pg_temp.run(b,'authenticated',$q$update public.students set number=30$q$), 'rows=0');
   perform pg_temp.chk('B가 A의 학생 삭제', pg_temp.run(b,'authenticated','delete from public.students'), 'rows=0');
-  perform pg_temp.chk('B가 A 명의로 학생 추가', pg_temp.run(b,'authenticated', format('insert into public.students(teacher_id,grade,class_no,name) values (%L,1,1,%L)',a,'침입')), 'ERR%');
+  perform pg_temp.chk('B가 A 명의로 학생 추가', pg_temp.run(b,'authenticated', format('insert into public.students(teacher_id,grade,class_no,number) values (%L,1,1,1)',a)), 'ERR%');
   perform pg_temp.chk('A가 학생을 B에게 넘기기(teacher_id 수정)', pg_temp.run(a,'authenticated', format('update public.students set teacher_id=%L',b)), 'ERR%');
-  perform pg_temp.chk('미인증 교사 학생 추가', pg_temp.run(u,'authenticated', format('insert into public.students(teacher_id,grade,class_no,name) values (%L,1,1,%L)',u,'x')), 'ERR%');
-  perform pg_temp.chk('정지 교사 학생 추가', pg_temp.run(s,'authenticated', format('insert into public.students(teacher_id,grade,class_no,name) values (%L,1,1,%L)',s,'x')), 'ERR%');
+  perform pg_temp.chk('미인증 교사 학생 추가', pg_temp.run(u,'authenticated', format('insert into public.students(teacher_id,grade,class_no,number) values (%L,1,1,1)',u)), 'ERR%');
+  perform pg_temp.chk('정지 교사 학생 추가', pg_temp.run(s,'authenticated', format('insert into public.students(teacher_id,grade,class_no,number) values (%L,1,1,1)',s)), 'ERR%');
   perform pg_temp.chk('비로그인 학생 조회', pg_temp.run(null,'anon','select 1 from public.students'), 'ERR%');
-  perform pg_temp.chk('비로그인 학생 추가', pg_temp.run(null,'anon', format('insert into public.students(teacher_id,grade,class_no,name) values (%L,1,1,%L)',a,'x')), 'ERR%');
+  perform pg_temp.chk('비로그인 학생 추가', pg_temp.run(null,'anon', format('insert into public.students(teacher_id,grade,class_no,number) values (%L,1,1,2)',a)), 'ERR%');
 
   -- 프로필
   perform pg_temp.chk('미인증 교사가 teacher_status 변경', pg_temp.run(u,'authenticated', format('update public.profiles set teacher_status=%L where id=%L','verified',u)), 'ERR%');
