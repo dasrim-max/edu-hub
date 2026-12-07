@@ -58,7 +58,7 @@
       if (f.getAttribute('data-flow') === state.live) return;
       wrap.remove(); renumber(f);
       /* 개발 시: 여기서 그 앱을 수업 흐름에서 빼는 요청을 서버에 보내세요. 되돌리기는 다시 넣는 요청이에요. */
-      SSUI.toast("'" + card.getAttribute('data-app') + "' 앱을 수업 흐름에서 뺐어요", { action: '되돌리기 (5초)', timeout: 5000, onAction: function () {
+      SSUI.toast("'" + card.getAttribute('data-app') + "' 앱을 앱 묶음에서 뺐어요", { action: '되돌리기 (5초)', timeout: 5000, onAction: function () {
         parent.insertBefore(wrap, next); renumber(f);
       } });
     });

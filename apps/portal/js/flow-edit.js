@@ -17,8 +17,8 @@ fillTopbar(hub);
 
 const id = new URLSearchParams(location.search).get("id");
 const editing = isUuid(id);
-if (editing) $$("[data-page-title]").forEach((el) => { el.textContent = "수업 흐름 고치기"; });
-document.title = `쌤허브 · ${editing ? "수업 흐름 고치기" : "수업 흐름 만들기"}`;
+if (editing) $$("[data-page-title]").forEach((el) => { el.textContent = "앱 묶음 고치기"; });
+document.title = `쌤허브 · ${editing ? "앱 묶음 고치기" : "앱 묶음 만들기"}`;
 
 const titleIn = $("#f-title"), order = $("[data-order]"), poolEl = $("[data-pool]");
 const state = { title: "", items: [] };   // items: { app_slug, content_id, title }
@@ -32,7 +32,7 @@ const [appsR, flowR, stepsR] = await Promise.all([
 $("[data-pool-loading]").hidden = true;
 if (appsR.error || flowR.error || stepsR.error || (editing && !flowR.data)) {
   $("[data-load-error]").hidden = false;
-  if (editing && !flowR.error && !flowR.data) $("[data-load-error] .ss-alert").textContent = "수업 흐름을 찾지 못했어요. 홈에서 다시 골라 주세요.";
+  if (editing && !flowR.error && !flowR.data) $("[data-load-error] .ss-alert").textContent = "앱 묶음을 찾지 못했어요. 홈에서 다시 골라 주세요.";
   $("[data-save]").disabled = true;
   throw new Error("load failed");
 }
@@ -76,7 +76,7 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("button"); if (!t) return;
   let i;
   if (t.hasAttribute("data-add")) {
-    if (state.items.length >= MAX) { SSUI.toast("한 수업 흐름에는 앱을 20개까지 넣을 수 있어요"); return; }
+    if (state.items.length >= MAX) { SSUI.toast("한 앱 묶음에는 앱을 20개까지 넣을 수 있어요"); return; }
     const app = bySlug.get(t.dataset.add);
     state.items.push({ app_slug: app.slug, content_id: APP_ENTRY_ID, title: app.name }); render();
     $(`[data-add="${app.slug}"]`)?.focus();
@@ -120,7 +120,7 @@ saveBtn.addEventListener("click", async () => {
   } catch (e) {
     console.error("flow save:", e?.message || e);
     const limit = /lesson_flow_limit/.test(e?.message || "");
-    SSUI.toast(limit ? "수업 흐름은 200개까지 만들 수 있어요." : "저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    SSUI.toast(limit ? "앱 묶음은 200개까지 만들 수 있어요." : "저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
     saveBtn.disabled = false; saveBtn.textContent = "저장";
   }
 });
