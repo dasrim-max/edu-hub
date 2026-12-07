@@ -1,11 +1,13 @@
 /* applist.js — 교사 홈 "앱 목록". 교사가 내 정보에서 고른 방식으로 그려요(SSTheme.getHome()).
-     quick (기본) : 새로 등록된 앱(등록한 지 30일 안, 5개까지)을 카드로(수업 흐름 카드와 같은 크기) + 전체 앱 순위 목록
+     quick (기본) : 인기 앱(쌤허브 교사 전체, 지금 사용 중 먼저, 5개까지) + 새로 등록된 앱(등록한 지 30일 안, 5개까지)을 카드로(수업 흐름 카드와 같은 크기) + 전체 앱 순위 목록
      tiles        : 위쪽 분류 탭 + 설명이 있는 앱 카드 격자 (정렬·검색)
      shelf        : 분류별 선반 + 가로 넘기기 (마우스를 좌우로 움직이면 줄이 따라 움직여요)
      catalog      : 왼쪽 분류 목록 + 오른쪽 앱 진열(사진 + 이름만, 교과서 자료실처럼)
    실제 화면(apps/portal/home.html)은 SSAppList.set(apps) 로 앱 목록(관리자 앱 등록 표의 "보임" 앱 + 이번 주 사용 횟수)을 넣어요.
      앱 하나: { n: 이름, e: 이모지, c: 색 번호 1~10, k: 'app'|'game'|'class'|'work', d: 설명, uses: 이번 주 사용 횟수, url: 여는 주소, slug, shot: 첫 화면 사진 주소(없으면 "화면 준비 중"),
-           added: 등록 날짜(ISO 문자열, 관리자 앱 등록 표 created_at) — 30일 안이면 isNew(카드에 NEW) }
+           added: 등록 날짜(ISO 문자열, 관리자 앱 등록 표 created_at) — 30일 안이면 isNew(카드에 NEW),
+           now: 지금 사용 중인 교사 수, pop: 최근 7일 사용한 교사 수(쌤허브 전체, 서버 popular_apps) }
+   SSAppList.setPopular(map) 은 인기 앱 숫자만 다시 넣어요(map: slug → { now, pop }, 몇 분마다 다시 읽을 때).
    SSAppList.onLaunch = function (app) {…} 는 앱을 단독으로 열 때(새 탭) 불러요(사용 기록 남기기). */
 (function () {
   'use strict';
@@ -31,10 +33,15 @@
       : '<span class="ss-appcard__shot ss-appcard__shot--empty"><i aria-hidden="true">' + a.e + '</i><small>화면 준비 중</small>' + (a.isNew ? '<span class="ss-appcard__tag">NEW</span>' : '') + '</span>';
   }
   function thumb(a) { return a.shot ? '<span class="ss-thumb"><img src="' + esc(a.shot) + '" alt=""></span>' : '<span class="ss-thumb ss-thumb--empty" aria-hidden="true">' + a.e + '</span>'; }
-  function card(a, mod, sub) { return link(a, 'ss-appcard' + (mod ? ' ss-appcard--' + mod : ''), shot(a) + '<span class="ss-appcard__name">' + name(a) + '</span>' + (sub ? '<span class="ss-appcard__sub">' + sub + '</span>' : '')); }
+  function card(a, mod, sub, rank) {
+    var s = shot(a);
+    if (rank) s = s.replace(/<\/span>$/, '<span class="ss-appcard__step">' + rank + '</span></span>');   /* 인기 앱 순위 */
+    return link(a, 'ss-appcard' + (mod ? ' ss-appcard--' + mod : ''), s + '<span class="ss-appcard__name">' + name(a) + '</span>' + (sub || ''));
+  }
+  function subEl(text, live) { return '<span class="ss-appcard__sub' + (live ? ' ss-appcard__sub--live' : '') + '">' + esc(text) + '</span>'; }
   function hit(a) { return !st.q || a.n.indexOf(st.q) > -1 || a.d.indexOf(st.q) > -1; }
   function byUse(x, y) { return y.uses - x.uses; }
-  var NEW_DAYS = 30, NEW_MAX = 5;
+  var NEW_DAYS = 30, NEW_MAX = 5, POP_MAX = 5;
   function addedTime(a) { var t = a.added ? Date.parse(a.added) : NaN; return isNaN(t) ? 0 : t; }
   function addedText(a) { var d = new Date(addedTime(a)); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 등록'; }
   /* 앱 열기: 새 탭. 개발 시 a.url 을 실제 주소로 */
@@ -51,14 +58,21 @@
     if (!APPS.length) { box.innerHTML = NONE; return; }
     /* 새로 등록된 앱: 등록한 지 30일 안, 늦게 등록한 순(같은 날이면 관리자 표 순서), 5개까지. 없으면 칸을 숨겨요 */
     var top = APPS.filter(function (a) { return a.isNew; }).sort(function (x, y) { return addedTime(y) - addedTime(x); }).slice(0, NEW_MAX);
+    /* 인기 앱: 쌤허브 선생님들이 지금 쓰는 교사 수 → 최근 7일 교사 수 순(같으면 관리자 표 순서), 5개까지. 기록이 없으면 칸을 숨겨요 */
+    var hot = APPS.filter(function (a) { return (a.now || 0) + (a.pop || 0) > 0; })
+      .sort(function (x, y) { return ((y.now || 0) - (x.now || 0)) || ((y.pop || 0) - (x.pop || 0)); }).slice(0, POP_MAX);
     var pills = [{ k: 'all', n: '전체' }].concat(usedCats()).map(function (c) {
       return '<button class="ss-pill" type="button" data-al-cat="' + c.k + '" aria-pressed="' + (st.cat === c.k) + '">' + c.n + '</button>';
     }).join('');
     var list = APPS.filter(function (a) { return (st.cat === 'all' || a.k === st.cat) && hit(a); }).sort(byUse);
     box.innerHTML =
+      (hot.length ? '<div class="ss-al__head"><h3>인기 앱</h3><span class="ss-al__note">쌤허브 선생님들이 지금 많이 쓰는 순 · 최근 7일</span></div>' +
+      '<div class="ss-al-favs">' + hot.map(function (a, i) {
+        return card(a, 'flow', a.now ? subEl('지금 ' + a.now + '명', true) : subEl('7일 ' + a.pop + '명'), i + 1);
+      }).join('') + '</div>' : '') +
       (top.length ? '<div class="ss-al__head"><h3>새로 등록된 앱</h3><span class="ss-al__note">등록한 지 ' + NEW_DAYS + '일 안의 앱 · ' + NEW_MAX + '개까지</span></div>' +
       '<div class="ss-al-favs">' + top.map(function (a) {
-        return card(a, 'flow', addedText(a));   /* 수업 흐름 카드와 같은 크기, 누르면 바로 실행 */
+        return card(a, 'flow', subEl(addedText(a)));   /* 수업 흐름 카드와 같은 크기, 누르면 바로 실행 */
       }).join('') + '</div>' : '') +
       '<div class="ss-al__head"><h3>전체 앱</h3><div class="ss-al__tools"><div class="ss-pills" role="group" aria-label="분류">' + pills + '</div>' +
       '<input class="ss-input" type="search" placeholder="앱 검색" aria-label="앱 검색" data-al-q value="' + esc(st.q) + '"></div></div>' +
@@ -82,7 +96,7 @@
       '<input class="ss-input" type="search" placeholder="앱 검색" aria-label="앱 검색" data-al-q value="' + esc(st.q) + '">' +
       '<select class="ss-select" aria-label="정렬" data-al-sort><option value="use"' + (st.sort === 'use' ? ' selected' : '') + '>자주 쓴 순</option><option value="name"' + (st.sort === 'name' ? ' selected' : '') + '>이름순</option><option value="new"' + (st.sort === 'new' ? ' selected' : '') + '>새로 들어온 순</option></select></div></div>' +
       '<div class="ss-al-grid">' + (list.length ? list.map(function (a) {
-        return '<div class="ss-al-gi">' + card(a, '', catOf(a.k).n) + '<p>' + esc(a.d) + '</p></div>';
+        return '<div class="ss-al-gi">' + card(a, '', subEl(catOf(a.k).n)) + '<p>' + esc(a.d) + '</p></div>';
       }).join('') : EMPTY) + '</div>';
   }
 
@@ -189,6 +203,10 @@
       var since = Date.now() - NEW_DAYS * 864e5;
       APPS = (apps || []).map(function (a) { if (a.added) a.isNew = addedTime(a) >= since; return a; });
       render();
+    },
+    setPopular: function (map) {
+      APPS.forEach(function (a) { var p = map && map[a.slug]; a.now = p ? p.now : 0; a.pop = p ? p.pop : 0; });
+      if ((window.SSTheme ? SSTheme.getHome() : 'quick') === 'quick') render();
     },
     render: render,
     onLaunch: null

@@ -25,7 +25,7 @@ document.addEventListener("ss:palette", syncPal);
 syncPal();
 
 /* ───────── 데이터 ───────── */
-const [appsR, actsR, flowsR, usesR, favR] = await Promise.all([
+const [appsR, actsR, flowsR, usesR, favR, popR] = await Promise.all([
   hub.sb.from("apps").select("slug,name,url,icon,color,shot,description,category,sort_order,is_active,show_activities,created_at").order("sort_order").order("name"),
   hub.sb.from("activity_index").select("app_slug,content_id,title,url,last_used_at").order("last_used_at", { ascending: false }).limit(300),
   hub.sb.from("lesson_flows").select("id,title,updated_at,is_live,current_step,channel_key,lesson_flow_steps(position,app_slug,content_id,title)")
@@ -33,11 +33,13 @@ const [appsR, actsR, flowsR, usesR, favR] = await Promise.all([
   hub.sb.rpc("my_app_uses_this_week"),
   // 즐겨 찾기(교사 계정 profiles.fav_apps 에 저장). 읽지 못하면 이 기기에 저장한다
   hub.sb.from("profiles").select("fav_apps").eq("id", hub.user.id).maybeSingle(),
+  // 인기 앱: 쌤허브 교사 전체의 앱별 교사 수(지금 사용 중 · 최근 7일). 읽지 못하면 인기 앱 칸만 숨긴다
+  hub.sb.rpc("popular_apps"),
 ]);
 if (appsR.error || actsR.error || flowsR.error) {
   loadFailed();
 } else {
-  start(appsR.data, actsR.data, flowsR.data, usesR.error ? [] : usesR.data, favR);
+  start(appsR.data, actsR.data, flowsR.data, usesR.error ? [] : usesR.data, favR, popR.error ? [] : popR.data);
 }
 
 function loadFailed() {
@@ -49,7 +51,7 @@ function loadFailed() {
   $("#acts").replaceChildren(h("li", { class: "ss-row" }, h("span", { class: "ss-home__note", text: "불러오지 못했어요." })));
 }
 
-function start(apps, acts, flows, uses, favR) {
+function start(apps, acts, flows, uses, favR, pop) {
   const bySlug = new Map(apps.map((a) => [a.slug, a]));
   const actByKey = new Map(acts.map((a) => [`${a.app_slug}:${a.content_id}`, a]));
   // 앱 목록·최근 앱에는 "보임" 앱만(수업 흐름 자신은 홈 위쪽 칸이 입구라 빼고, 주소가 이상한 앱도 뺀다)
@@ -326,12 +328,21 @@ function start(apps, acts, flows, uses, favR) {
   }
 
   /* ───── ③ 앱 목록 (교사가 고른 방식으로 applist.js 가 그린다) ───── */
+  const toPopMap = (rows) => Object.fromEntries((rows || []).map((r) => [r.app_slug, { now: Number(r.now_teachers) || 0, pop: Number(r.week_teachers) || 0 }]));
+  const popMap = toPopMap(pop);
   SSAppList.onLaunch = (a) => recordLaunch(hub, a.slug);
   SSAppList.set(visible.map((a) => ({
     slug: a.slug, n: a.name, e: iconText(a), c: iconColor(a), k: CAT_KEY[a.category] || "app",
     d: a.description || "", uses: useMap.get(a.slug) || 0, url: appLaunchUrl(a), shot: shotUrl(a) || undefined,
     added: a.created_at || undefined,   // 등록 날짜: 30일 안이면 "새로 등록된 앱" + NEW
+    now: popMap[a.slug]?.now || 0, pop: popMap[a.slug]?.pop || 0,   // 인기 앱(쌤허브 교사 전체)
   })));
+  // 인기 앱의 "지금 사용 중"은 5분마다 다시 읽는다(이 탭이 보일 때만, 실패하면 그대로 둔다)
+  setInterval(async () => {
+    if (document.hidden) return;
+    const { data, error } = await hub.sb.rpc("popular_apps");
+    if (!error) SSAppList.setPopular(toPopMap(data));
+  }, 5 * 60 * 1000);
 
   /* ───── ④ 내가 만든 활동: 분류 → 앱 두 단계, 기본은 가장 최근 활동이 있는 앱 ───── */
   // "앱 전체" 입장 기록(공통 번호)과 "활동 따로 보이기"가 꺼진 앱(예: 날씨 게임)의 기록은 활동 목록에서 뺀다

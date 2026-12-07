@@ -96,13 +96,13 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 </a>
 ```
 
-크기 `--flow`(78) · 기본(108) · `--lg`(120) · `--plain`(92, 진열형). 사진이 없으면 `ss-appcard__shot--empty`, 새 앱은 `ss-appcard__tag`(NEW), 순서 번호는 `ss-appcard__step`. 작은 사진은 `ss-thumb`(`--xs`).
+크기 `--flow`(78) · 기본(108) · `--lg`(120) · `--plain`(92, 진열형). 사진이 없으면 `ss-appcard__shot--empty`, 새 앱은 `ss-appcard__tag`(NEW), 순서·순위 번호는 `ss-appcard__step`, "● 지금 n명"처럼 강조할 아래 글은 `ss-appcard__sub--live`(분홍 점). 작은 사진은 `ss-thumb`(`--xs`).
 
 **앱 목록 4가지** (`SSTheme.setHome()`, `<html data-ss-home>`, `js/applist.js`):
 
 | 값 | 이름 | 모습 |
 |---|---|---|
-| `quick` (지금 기본) | 빠른 시작 + 순위 목록 | 새로 등록된 앱 카드(등록한 지 30일 안, 5개까지, NEW — `SSAppList.set` 의 `added`), 전체 앱 순위 목록. "최근 사용한 앱" 칸은 숨겨요 |
+| `quick` (지금 기본) | 빠른 시작 + 순위 목록 | 인기 앱 카드(쌤허브 교사 전체, 지금 사용 중인 교사 수 → 최근 7일 교사 수 순, 5개까지, 순위 번호 — `SSAppList.set` 의 `now`·`pop`), 새로 등록된 앱 카드(등록한 지 30일 안, 5개까지, NEW — `added`), 전체 앱 순위 목록. "최근 사용한 앱" 칸은 숨겨요 |
 | `tiles` | 분류 탭 + 카드 격자 | 위쪽 분류 칩, 카드 옆 앱 설명, 검색·정렬 |
 | `shelf` | 분류별 선반 | 분류마다 카드 한 줄. 마우스를 좌우로 움직이면 줄이 따라 움직여요 |
 | `catalog` | 분류 목록 + 앱 진열 | 왼쪽 분류 목록 + 오른쪽 사진·이름만("수업 흐름에 있는 앱" / "단독 실행 앱") |
