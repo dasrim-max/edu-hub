@@ -25,7 +25,7 @@
       <h1 id="login-title">교사로 시작하기</h1>
       <!-- 안내 메시지 자리: 로그인 실패, 연결 문제 등 (필요할 때만 hidden 을 지워요) -->
       <div class="ss-alert ss-alert--error" role="alert" hidden data-login-error>로그인에 실패했어요. 잠시 뒤에 다시 시도해 주세요.</div>
-      <p class="ss-auth__help">카카오나 구글로 로그인한 뒤 공무원·학교 메일로 교사 인증을 한 번 하면 모든 앱을 쓸 수 있습니다.</p>
+      <p class="ss-auth__help"><span data-login-names>카카오로</span> 로그인한 뒤 공무원·학교 메일로 교사 인증을 한 번 하면 모든 앱을 쓸 수 있습니다.</p>
       <!-- 개인정보 수집·이용 동의(필수). 체크해야 로그인 버튼이 시작돼요(/shared/privacy.js) -->
       <div data-privacy-consent></div>
       <!-- 카카오 로그인 → 돌아오면 원래 가려던 곳(기본: 교사 홈). 인증 전 교사는 홈이 교사 인증 화면으로 보내요. -->
@@ -33,8 +33,8 @@
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.8 5.3 4.6 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1.1.1 1.6.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>
         카카오로 로그인
       </button>
-      <!-- 구글 로그인(Supabase 에서 Google 제공자를 켜야 해요: docs/교사-로그인-인증.md) -->
-      <button class="ss-btn ss-btn--lg" type="button" data-google>구글로 로그인</button>
+      <!-- 구글 로그인: config.js 의 GOOGLE_LOGIN 이 true 일 때만 보여요(Supabase 에서 Google 제공자를 켠 뒤. docs/교사-로그인-인증.md) -->
+      <button class="ss-btn ss-btn--lg" type="button" data-google hidden>구글로 로그인</button>
       <p class="ss-auth__small">학생은 첫 화면에서 참여 코드로 입장해요. <a href="/">첫 화면으로</a></p>
     </section>
   </main>

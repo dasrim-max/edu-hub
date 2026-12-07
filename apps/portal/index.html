@@ -71,14 +71,15 @@
 
       <div id="panel-teacher" role="tabpanel" aria-labelledby="tab-teacher" hidden>
         <h2>교사로 시작하기</h2>
-        <p class="ss-help">카카오나 구글로 로그인한 뒤 메일로 한 번만 인증하면 모든 앱을 쓸 수 있어요.</p>
+        <p class="ss-help"><span data-login-names>카카오로</span> 로그인한 뒤 메일로 한 번만 인증하면 모든 앱을 쓸 수 있어요.</p>
         <!-- 개인정보 수집·이용 동의(필수). 체크해야 로그인 버튼이 시작돼요(/shared/privacy.js) -->
         <div data-privacy-consent></div>
         <a class="ss-btn ss-btn--kakao ss-btn--lg" href="/login.html" data-kakao>
           <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.8 5.3 4.6 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1.1.1 1.6.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>
           카카오로 로그인
         </a>
-        <button class="ss-btn ss-btn--lg" type="button" data-google>구글로 로그인</button>
+        <!-- 구글 로그인: config.js 의 GOOGLE_LOGIN 이 true 일 때만 보여요 -->
+        <button class="ss-btn ss-btn--lg" type="button" data-google hidden>구글로 로그인</button>
         <p class="ss-help ss-help--small">학교·공무원 메일로 인증해요 (*@korea.kr, *@goedu.kr, *@*.go.kr). 인증 코드는 10분 동안 유효해요.</p>
       </div>
     </section>

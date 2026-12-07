@@ -2,7 +2,7 @@
 // 이미 로그인한 교사가 오면 교사 홈으로 보낸다(인증 전이면 홈이 교사 인증 화면으로 보낸다).
 import { getAuthState, signInWithKakao, signInWithGoogle, studentCall, rememberPrivacyAgree } from "/shared/index.js";
 import { consentBox } from "/shared/privacy.js";
-import { PATHS } from "/shared/config.js";
+import { PATHS, GOOGLE_LOGIN } from "/shared/config.js";
 import { normJoinCode } from "/shared/util.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -42,7 +42,9 @@ form.addEventListener("ss:code", async (e) => {
 const consent = consentBox({ id: "landing-privacy-agree" });
 $("[data-privacy-consent]").replaceChildren(consent.el);
 consent.checkbox.addEventListener("change", () => consent.el.classList.remove("is-missing"));
-const logins = [[$("[data-kakao]"), signInWithKakao, "카카오"], [$("[data-google]"), signInWithGoogle, "구글"]];
+// 구글 로그인은 config.js 의 GOOGLE_LOGIN 이 켜졌을 때만(단추는 처음에 숨겨 둠)
+if (GOOGLE_LOGIN) { $("[data-google]").hidden = false; document.querySelectorAll("[data-login-names]").forEach((el) => { el.textContent = "카카오나 구글로"; }); }
+const logins = [[$("[data-kakao]"), signInWithKakao, "카카오"], ...(GOOGLE_LOGIN ? [[$("[data-google]"), signInWithGoogle, "구글"]] : [])];
 for (const [btn, start, name] of logins) {
   btn.addEventListener("click", async (e) => {
     e.preventDefault();
