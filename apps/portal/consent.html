@@ -20,11 +20,12 @@
   <header class="ss-auth__top"><a class="ss-auth__logo" href="/">쌤허브</a><span class="ss-auth__tag">TEACHER ONLY</span></header>
 
   <!-- 로그인한 교사가 지금 판의 개인정보 수집·이용에 동의하지 않았을 때(처음 가입했거나 처리방침이 바뀜) 보는 화면.
-       동의하면 원래 가려던 곳(next)으로, 동의하지 않으면 로그아웃. 동의 상자 문구는 /shared/privacy.js -->
+       처음 가입: 동의하면 가입을 마치고 원래 가려던 곳(next)으로, 동의하지 않으면 방금 만든 계정을 지우고 첫 화면으로(가입 취소).
+       처리방침이 바뀜: 동의하면 계속, 동의하지 않으면 로그아웃. 동의 상자 문구는 /shared/privacy.js -->
   <main class="ss-auth__main">
     <section class="ss-auth__card" aria-labelledby="consent-title">
-      <span class="ss-badge ss-auth__step">개인정보 동의</span>
-      <h1 id="consent-title">개인정보 수집·이용 동의</h1>
+      <span class="ss-badge ss-auth__step" data-consent-step>개인정보 동의</span>
+      <h1 id="consent-title" data-consent-title>개인정보 수집·이용 동의</h1>
       <p class="ss-auth__help" data-consent-help>쌤허브를 쓰려면 아래 내용에 동의해 주세요.</p>
       <div class="ss-alert ss-alert--error" role="alert" data-consent-error hidden></div>
       <div data-consent-box></div>

@@ -1,7 +1,6 @@
 // 첫 화면(로그아웃 상태): 학생은 참여 코드로 입장하고, 교사는 카카오로 로그인한다.
 // 이미 로그인한 교사가 오면 교사 홈으로 보낸다(인증 전이면 홈이 교사 인증 화면으로 보낸다).
-import { getAuthState, signInWithKakao, signInWithGoogle, studentCall, rememberPrivacyAgree } from "/shared/index.js";
-import { consentBox } from "/shared/privacy.js";
+import { getAuthState, signInWithKakao, signInWithGoogle, studentCall } from "/shared/index.js";
 import { PATHS, GOOGLE_LOGIN } from "/shared/config.js";
 import { normJoinCode } from "/shared/util.js";
 
@@ -38,10 +37,7 @@ form.addEventListener("ss:code", async (e) => {
 });
 
 /* 교사: 카카오 또는 구글 로그인 → 돌아오면 교사 홈(인증 전이면 교사 인증) */
-// 개인정보 수집·이용 동의(필수): 체크해야 로그인을 시작하고, 체크한 것을 기억했다가 로그인에서 돌아오면 계정에 기록한다
-const consent = consentBox({ id: "landing-privacy-agree" });
-$("[data-privacy-consent]").replaceChildren(consent.el);
-consent.checkbox.addEventListener("change", () => consent.el.classList.remove("is-missing"));
+// 개인정보 수집·이용 동의는 여기서 묻지 않는다: 처음 가입한 교사(또는 처리방침이 바뀐 뒤)만 로그인 뒤 동의 화면에서 한 번
 // 구글 로그인은 config.js 의 GOOGLE_LOGIN 이 켜졌을 때만(단추는 처음에 숨겨 둠)
 if (GOOGLE_LOGIN) { $("[data-google]").hidden = false; document.querySelectorAll("[data-login-names]").forEach((el) => { el.textContent = "카카오나 구글로"; }); }
 const logins = [[$("[data-kakao]"), signInWithKakao, "카카오"], ...(GOOGLE_LOGIN ? [[$("[data-google]"), signInWithGoogle, "구글"]] : [])];
@@ -49,11 +45,6 @@ for (const [btn, start, name] of logins) {
   btn.addEventListener("click", async (e) => {
     e.preventDefault();
     if (logins.some(([b]) => b.getAttribute("aria-disabled") === "true")) return;
-    if (!consent.checkbox.checked) {
-      consent.el.classList.add("is-missing"); consent.checkbox.focus();
-      notice("개인정보 수집·이용에 동의해야 로그인할 수 있어요."); return;
-    }
-    rememberPrivacyAgree();
     logins.forEach(([b]) => b.setAttribute("aria-disabled", "true"));
     try { await start(PATHS.home); }
     catch { logins.forEach(([b]) => b.removeAttribute("aria-disabled")); notice(`${name} 로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.`); }

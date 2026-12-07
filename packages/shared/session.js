@@ -52,10 +52,10 @@ export function goToConsent(next = hereNow()) {
   outerLocation().replace(`${PATHS.consent}?${new URLSearchParams({ next: sanitizeNext(next) })}`);
 }
 
-// 개인정보 수집·이용 동의. 로그인 버튼을 누르기 전 동의 체크를 이 탭에 기억했다가, 로그인에서 돌아오면 계정에 기록한다.
+// 개인정보 수집·이용 동의. 로그인 화면에서는 묻지 않고(2026-12-07), 처음 가입한 교사만 로그인 뒤 동의 화면(/consent.html)에서 한 번 동의한다.
 // 처리방침 판(PRIVACY_VERSION)이 바뀌면 기록된 판과 달라져 다시 동의 화면이 뜬다.
 const PRIVACY_KEY = "hub:privacy-agree";
-/** 로그인 화면에서 "동의" 체크 후 로그인 버튼을 누를 때 */
+/** (지금은 쓰지 않음. 예전 화면 호환용) 로그인 전에 받은 동의를 이 탭에 기억했다가 로그인 뒤 기록 */
 export function rememberPrivacyAgree() {
   try { sessionStorage.setItem(PRIVACY_KEY, PRIVACY_VERSION); } catch { /* 저장 불가면 로그인 뒤 동의 화면에서 다시 묻는다 */ }
 }
