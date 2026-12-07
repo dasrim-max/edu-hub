@@ -164,7 +164,7 @@ function start(apps, acts, flows, uses, favR, pop) {
     flowState.replaceChildren(
       h("span", { class: f ? "ss-badge ss-badge--live" : "ss-badge", text: f ? "진행 중" : "쉬는 중" }),
       h("b", { text: f ? f.title : "진행 중인 수업이 없어요" }));
-    if (f) { flowState.setAttribute("role", "button"); flowState.tabIndex = 0; flowState.setAttribute("aria-label", `진행 중 · ${f.title} · 누르면 이 수업 흐름 탭을 열어요`); }
+    if (f) { flowState.setAttribute("role", "button"); flowState.tabIndex = 0; flowState.setAttribute("aria-label", `진행 중 · ${f.title} · 누르면 이 앱 묶음 탭을 열어요`); }
     else { flowState.removeAttribute("role"); flowState.removeAttribute("tabindex"); flowState.removeAttribute("aria-label"); }
   }
   const openLive = () => { const f = liveFlow(); if (!f) return; showPick("flows"); selectFlow(f.id, true); $("#h-flows").scrollIntoView({ block: "start", behavior: "smooth" }); };
@@ -225,7 +225,7 @@ function start(apps, acts, flows, uses, favR, pop) {
     if (d.error) { SSUI.toast("앱을 빼지 못했어요. 다시 시도해 주세요."); return; }
     f.lesson_flow_steps = f.lesson_flow_steps.filter((s) => s !== st);
     renderFlows();
-    SSUI.toast(`'${name}' 앱을 수업 흐름에서 뺐어요`, { action: "되돌리기 (5초)", timeout: 5000, onAction: async () => {
+    SSUI.toast(`'${name}' 앱을 앱 묶음에서 뺐어요`, { action: "되돌리기 (5초)", timeout: 5000, onAction: async () => {
       const r = await hub.sb.from("lesson_flow_steps").insert({ flow_id: f.id, teacher_id: hub.user.id, position: st.position,
         app_slug: st.app_slug, content_id: st.content_id, title: st.title });
       if (r.error) { SSUI.toast("되돌리지 못했어요. 고치기에서 다시 넣어 주세요."); return; }
@@ -312,7 +312,7 @@ function start(apps, acts, flows, uses, favR, pop) {
     await hub.sb.from("activity_index").delete().eq("app_slug", "flow").eq("content_id", f.id);
     flows.splice(flows.indexOf(f), 1); toDelete = null;
     SSUI.closeModal(del); renderFlows();
-    SSUI.toast("수업 흐름을 삭제했어요");
+    SSUI.toast("앱 묶음을 삭제했어요");
   });
 
   /* ───── ② 최근 사용한 앱(활동 기록에서 앱별 최신 1건 → 최대 8개) ───── */

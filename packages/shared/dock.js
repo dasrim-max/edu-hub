@@ -30,9 +30,9 @@ const SVG = {
 // 위젯 틀(고정 글자와 아이콘만). 접히면 아래 가운데 막대만, 펼치면 제목 없이 앱 카드 한 줄 + 오른쪽 버튼
 const TEMPLATE = `
   <div class="ss-dock__edge" data-ss-dock-edge aria-hidden="true"></div>
-  <button class="ss-dock__handle" type="button" data-ss-dock-toggle aria-expanded="false" aria-controls="ss-dock-panel" aria-label="수업 흐름 위젯 펼치기"><span class="ss-dock__grip" aria-hidden="true"></span></button>
+  <button class="ss-dock__handle" type="button" data-ss-dock-toggle aria-expanded="false" aria-controls="ss-dock-panel" aria-label="앱 묶음 위젯 펼치기"><span class="ss-dock__grip" aria-hidden="true"></span></button>
   <div class="ss-dock__panel" id="ss-dock-panel">
-    <div class="ss-dock__cards" role="toolbar" aria-label="수업 흐름 앱 · 왼쪽 오른쪽 화살표로 고르고 Enter 로 바꿔요" data-ss-dock-cards></div>
+    <div class="ss-dock__cards" role="toolbar" aria-label="앱 묶음의 앱 · 왼쪽 오른쪽 화살표로 고르고 Enter 로 바꿔요" data-ss-dock-cards></div>
     <div class="ss-dock__acts">
       <span class="ss-dock__status" data-ss-dock-status></span>
       <button class="ss-dock__btn ss-dock__btn--icon" type="button" data-ss-dock-pin aria-pressed="false" aria-label="늘 펼쳐 두기(고정)" title="고정">${SVG.pin}</button>
@@ -87,9 +87,9 @@ export async function mountFlowDock(hub) {
 
   await ensureDesignCss();
   const dock = el("aside", "ss-dock ss-dock--float");
-  dock.setAttribute("data-ss-dock", ""); dock.setAttribute("data-state", "closed"); dock.setAttribute("aria-label", "수업 흐름 위젯");
+  dock.setAttribute("data-ss-dock", ""); dock.setAttribute("data-state", "closed"); dock.setAttribute("aria-label", "앱 묶음 위젯");
   dock.innerHTML = TEMPLATE;   // 고정된 틀만(교사 입력 글 없음)
-  dock.setAttribute("aria-label", `수업 흐름 위젯 · ${flow.title}`);
+  dock.setAttribute("aria-label", `앱 묶음 위젯 · ${flow.title}`);
   const box = dock.querySelector("[data-ss-dock-cards]");
   steps.forEach((st, i) => {
     const app = appOf(st), shot = shotOf(app);

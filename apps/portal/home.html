@@ -66,8 +66,8 @@
         <!-- 앱 묶음(수업 흐름): 탭으로 하나를 고르면 아래 틀 하나에서 그 흐름만 보여요 -->
         <div id="pick-flows" role="tabpanel" aria-labelledby="picktab-flows" data-pick-panel="flows" hidden>
         <!-- 수업 흐름이 하나도 없을 때: 문구 없이 앱 카드가 들어갈 자리만 반투명으로(만들기는 위 "+ 새 앱 묶음" 하나) -->
-        <div class="ss-flowframe ss-flowempty" data-flow-empty hidden role="img" aria-label="아직 수업 흐름이 없어요. 위의 새 앱 묶음 버튼으로 만들어요."><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span></div>
-        <div class="ss-flowtabs" role="tablist" aria-label="수업 흐름 고르기" data-flowtabs hidden></div>
+        <div class="ss-flowframe ss-flowempty" data-flow-empty hidden role="img" aria-label="아직 앱 묶음이 없어요. 위의 새 앱 묶음 버튼으로 만들어요."><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span></div>
+        <div class="ss-flowtabs" role="tablist" aria-label="앱 묶음 고르기" data-flowtabs hidden></div>
         <div id="flows" class="ss-flowframe" aria-busy="true">
           <div class="ss-home__retry"><div class="ss-skeleton"></div><div class="ss-skeleton"></div></div>
         </div>
@@ -115,10 +115,10 @@
   <!-- ===== 수업 흐름 삭제 확인 ===== -->
   <div class="ss-scrim" id="del-flow" hidden role="dialog" aria-modal="true" aria-labelledby="del-title">
     <div class="ss-modal">
-      <div class="ss-modal__head"><h2 id="del-title">수업 흐름을 삭제할까요?</h2></div>
+      <div class="ss-modal__head"><h2 id="del-title">앱 묶음을 삭제할까요?</h2></div>
       <div class="ss-modal__body">
-        <p><b data-del-name></b> 수업 흐름을 삭제해요.</p>
-        <div class="ss-alert">설문·보드 같은 활동은 지워지지 않아요. 이 수업 흐름의 QR과 참여 코드는 더 쓸 수 없어요.</div>
+        <p><b data-del-name></b> 앱 묶음을 삭제해요.</p>
+        <div class="ss-alert">설문·보드 같은 활동은 지워지지 않아요. 이 앱 묶음의 QR과 참여 코드는 더 쓸 수 없어요.</div>
         <div class="ss-alert ss-alert--error" role="alert" data-del-error hidden></div>
       </div>
       <div class="ss-modal__foot"><button class="ss-btn" type="button" data-ss-close>취소</button><button class="ss-btn ss-btn--danger" type="button" id="del-go">삭제</button></div>
@@ -139,6 +139,6 @@
 
   <script src="/shared/ui/js/ui.js?v=20261125b"></script>
   <script src="/shared/ui/js/applist.js?v=20261207"></script>
-  <script type="module" src="/js/home.js?v=20261207"></script>
+  <script type="module" src="/js/home.js?v=20261207b"></script>
 </body>
 </html>
