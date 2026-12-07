@@ -8,6 +8,7 @@ import { Stage, drawScene, OUT_W, OUT_H } from "./stage.js";
 import { ClipRecorder, mergeClips, canRecord, extOf, codecText, canShareFile, shareFile, downloadFile, sizeText, timeText } from "./record.js";
 import { loadDraft, saveDraft, clearDraft, putFile, getFile, clearFiles } from "./store.js";
 import { begin, end, leftovers, avoid, addAvoid, clearAvoid, clearAvoidCutout } from "./guard.js";
+import { ask, openModal } from "/shared/dialog.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -93,7 +94,7 @@ export async function startApp(ctx = {}) {
   if (ctx.role !== "student") {
     const b = $("[data-wc-qr]"); b.hidden = false;
     // 쌤허브 교사 창: 공통 학생 초대 창(QR·참여 코드). 단독 실행: 이 앱 주소 QR
-    b.addEventListener("click", () => { if (ctx.invite) ctx.invite(); else { window.SSUI?.openModal($("#wc-qr")); showQr(); } });
+    b.addEventListener("click", () => { if (ctx.invite) ctx.invite(); else openQr(); });
   }
   $("[data-wc-resume]").hidden = !(draft || Object.values(clips).some(Boolean));
 
@@ -441,9 +442,22 @@ export async function startApp(ctx = {}) {
     paintShoot();
   }
 
+  // 팝업은 공통 창(/shared/dialog.js). 학생 화면이면 글자·단추를 크게
+  const large = ctx.role === "student";
+  // 팝업 부품은 처음에 한 번 잡아 둔다(팝업을 닫으면 문서에서 빠지므로 다시 찾을 수 없다)
+  const part = Object.fromEntries(["qrbox", "qr-copy", "retake", "modal-save", "savebox", "save-ok"].map((k) => [k, $(`[data-wc-${k}]`)]));
+  /** 공통 팝업 단추 줄에 넣는 취소 단추 */
+  const closeBtn = (text) => { const b = el("button", "ss-btn", text); b.type = "button"; return b; };
+
+  // 학생 초대(단독 실행): 이 앱 주소 QR 창
+  function openQr() {
+    openModal({ title: "학생 초대", body: part["qrbox"], foot: [part["qr-copy"]], large });   // 닫기는 공통 창 위쪽 단추
+    showQr();
+  }
+
   // 찍은 장면 보기
-  const clipModal = $("#wc-clip"), clipVideo = $("[data-wc-clipvideo]");
-  let clipUrl = null, clipId = "studio";
+  const clipVideo = $("[data-wc-clipvideo]");
+  let clipUrl = null, clipId = "studio", clipModal = null;
   /** 장면 하나의 녹화 영상을 보기 창에서 튼다(촬영·완성 화면 어디서든) */
   function openClip(id) {
     const c = clips[id];
@@ -453,40 +467,41 @@ export async function startApp(ctx = {}) {
     clipUrl = URL.createObjectURL(c.blob);
     clipVideo.src = clipUrl;
     const s = SCENES.find((x) => x.id === id);
-    $("#wc-clip-title").textContent = `장면 ${s.no} ${s.label}${c.loaded ? " (불러온 영상)" : ""}`;
-    window.SSUI?.openModal(clipModal);
+    clipModal = openModal({ title: `장면 ${s.no} ${s.label}${c.loaded ? " (불러온 영상)" : ""}`, body: clipVideo,
+      foot: [part["retake"], part["modal-save"]], wide: true, large, onClose: () => { clipVideo.pause(); clipModal = null; } });
     clipVideo.play?.().catch(() => {});
   }
   $("[data-wc-play]").addEventListener("click", () => openClip(scene));
   // 다시 찍기: 그 장면의 촬영으로 가서 바로 3초 세기
-  $("[data-wc-retake]").addEventListener("click", () => {
-    clipVideo.pause(); window.SSUI?.closeModal(clipModal);
+  part["retake"].addEventListener("click", () => {
+    clipModal?.close();
     scene = clipId;
     if (view !== "shoot") { go("shoot"); return; }
     paintShoot(); countdown();
   });
-  new MutationObserver(() => { if (clipModal.hidden) clipVideo.pause(); }).observe(clipModal, { attributes: true, attributeFilter: ["hidden"] });
 
   /* ───── 저장: 파일 이름 정하기 창 ───── */
-  const saveModal = $("#wc-save"), saveName = $("[data-wc-save-name]");
-  let pendingSave = null;
+  const saveName = $("[data-wc-save-name]");
+  let pendingSave = null, saveModal = null;
   /** 저장 전에 파일 이름을 묻는다. base = 기본 이름(확장자 없이) */
   function askSave(blob, base) {
     pendingSave = { blob, base };
     saveName.value = base;
-    $("[data-wc-save-ext]").textContent = `.${extOf(blob.type)}`;
-    window.SSUI?.openModal(saveModal);
+    part.savebox.querySelector("[data-wc-save-ext]").textContent = `.${extOf(blob.type)}`;
+    const cancel = closeBtn("취소");
+    saveModal = openModal({ title: "파일 이름 정하기", body: part["savebox"], foot: [cancel, part["save-ok"]], large,
+      onClose: () => { pendingSave = null; saveModal = null; } });
+    cancel.addEventListener("click", () => saveModal?.close());
     setTimeout(() => { try { saveName.focus(); saveName.select(); } catch { /* 무시 */ } }, 60);
   }
   const doSave = () => {
     if (!pendingSave) return;
     const name = cleanFileName(saveName.value) || pendingSave.base;
     downloadFile(pendingSave.blob, `${name}.${extOf(pendingSave.blob.type)}`);
-    pendingSave = null;
-    window.SSUI?.closeModal(saveModal);
+    saveModal?.close();
     toast("저장했어요. 갤러리나 '내 파일' 앱 > 다운로드에서 볼 수 있어요.");
   };
-  $("[data-wc-save-ok]").addEventListener("click", doSave);
+  part["save-ok"].addEventListener("click", doSave);
   saveName.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doSave(); } });
   /** 장면 하나 저장 */
   const saveClip = (id) => {
@@ -494,7 +509,7 @@ export async function startApp(ctx = {}) {
     if (c) askSave(c.blob, baseName(st.setup.news, `장면${s.no}_${s.label.replace(/\s+/g, "")}`));
   };
   $("[data-wc-save-clip]").addEventListener("click", () => saveClip(scene));
-  $("[data-wc-modal-save]").addEventListener("click", () => { clipVideo.pause(); window.SSUI?.closeModal(clipModal); saveClip(clipId); });
+  part["modal-save"].addEventListener("click", () => { clipModal?.close(); saveClip(clipId); });
 
   /** 저장해 둔 장면 영상을 그 장면 자리에 불러온다 */
   async function loadClip(id, file) {
@@ -623,10 +638,10 @@ export async function startApp(ctx = {}) {
   });
 
   /* ───── 새 방송 ───── */
-  const resetModal = $("#wc-reset");
-  $$("[data-wc-new]").forEach((b) => b.addEventListener("click", () => window.SSUI?.openModal(resetModal)));
-  $("[data-wc-reset-ok]").addEventListener("click", async () => {
-    window.SSUI?.closeModal(resetModal);
+  $$("[data-wc-new]").forEach((b) => b.addEventListener("click", async () => {
+    const yes = await ask({ title: "새 방송을 만들까요?", text: "적은 날씨 자료와 찍은 장면이 이 태블릿에서 모두 지워져요. 저장한 완성 영상은 그대로 있어요.",
+      ok: "지우고 새로 만들기", danger: true, large });
+    if (!yes) return;
     clearDraft(); await clearFiles();
     // 화질·카메라 선택은 기기 설정이라 새 방송에도 그대로 둔다
     const keep = { quality: st.quality, facing: st.facing };
@@ -638,7 +653,7 @@ export async function startApp(ctx = {}) {
     $("[data-wc-resume]").hidden = true;
     fillInputs(); go("setup");
     toast("새 방송을 시작해요.");
-  });
+  }));
 
   // 기기를 돌리면(세로↔가로) 카메라를 그 방향에 맞는 비율로 다시 켠다. 녹화 중에는 그대로 둔다
   let turnTimer = 0;
