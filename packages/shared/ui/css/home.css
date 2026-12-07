@@ -178,7 +178,7 @@
 .ss-al__label { justify-self: start; padding: 3px 11px; border-radius: 999px; background: var(--ss-ink); color: var(--ss-paper); font-size: 12px; font-weight: 600; }
 .ss-al-cards { display: flex; flex-wrap: wrap; gap: 20px 16px; }
 
-/* quick: 자주 쓰는 앱 카드 + 새 활동 */
+/* quick: 새로 등록된 앱 카드 + 전체 앱 순위 */
 .ss-al-favs { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0 22px; }
 .ss-al-r { grid-template-columns: 22px auto minmax(0, 1fr) auto; }
 .ss-al-r .ss-thumb { width: 30px; }
@@ -315,3 +315,5 @@
 .ss-favedit__all { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; max-height: 260px; overflow: auto; padding: 2px; }
 .ss-favedit__hint { margin: 0; font-size: 13px; color: var(--ap-text-2); }
 @media (max-width: 720px) { .ss-picktabs [role="tab"] { padding: 0 10px; font-size: 13px; } }
+/* 휴대폰: 전환 단추가 한 줄을 다 쓰므로 "+ 새 수업 앱 묶음" 단추는 "앱 PICK" 제목 줄 오른쪽 위로(겹치지 않게) */
+@media (max-width: 720px) { .ss-panel--rel > .ss-panel__head:has(.ss-picktabs) > .ss-btn { position: absolute; top: 12px; right: 14px; } }

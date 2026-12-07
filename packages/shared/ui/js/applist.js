@@ -1,10 +1,11 @@
 /* applist.js — 교사 홈 "앱 목록". 교사가 내 정보에서 고른 방식으로 그려요(SSTheme.getHome()).
-     quick (기본) : 자주 쓰는 앱 5개를 카드로(수업 흐름 카드와 같은 크기) + 전체 앱 순위 목록
+     quick (기본) : 새로 등록된 앱(등록한 지 30일 안, 5개까지)을 카드로(수업 흐름 카드와 같은 크기) + 전체 앱 순위 목록
      tiles        : 위쪽 분류 탭 + 설명이 있는 앱 카드 격자 (정렬·검색)
      shelf        : 분류별 선반 + 가로 넘기기 (마우스를 좌우로 움직이면 줄이 따라 움직여요)
      catalog      : 왼쪽 분류 목록 + 오른쪽 앱 진열(사진 + 이름만, 교과서 자료실처럼)
    실제 화면(apps/portal/home.html)은 SSAppList.set(apps) 로 앱 목록(관리자 앱 등록 표의 "보임" 앱 + 이번 주 사용 횟수)을 넣어요.
-     앱 하나: { n: 이름, e: 이모지, c: 색 번호 1~10, k: 'app'|'game'|'class'|'work', d: 설명, uses: 이번 주 사용 횟수, url: 여는 주소, slug, shot: 첫 화면 사진 주소(없으면 "화면 준비 중") }
+     앱 하나: { n: 이름, e: 이모지, c: 색 번호 1~10, k: 'app'|'game'|'class'|'work', d: 설명, uses: 이번 주 사용 횟수, url: 여는 주소, slug, shot: 첫 화면 사진 주소(없으면 "화면 준비 중"),
+           added: 등록 날짜(ISO 문자열, 관리자 앱 등록 표 created_at) — 30일 안이면 isNew(카드에 NEW) }
    SSAppList.onLaunch = function (app) {…} 는 앱을 단독으로 열 때(새 탭) 불러요(사용 기록 남기기). */
 (function () {
   'use strict';
@@ -33,6 +34,9 @@
   function card(a, mod, sub) { return link(a, 'ss-appcard' + (mod ? ' ss-appcard--' + mod : ''), shot(a) + '<span class="ss-appcard__name">' + name(a) + '</span>' + (sub ? '<span class="ss-appcard__sub">' + sub + '</span>' : '')); }
   function hit(a) { return !st.q || a.n.indexOf(st.q) > -1 || a.d.indexOf(st.q) > -1; }
   function byUse(x, y) { return y.uses - x.uses; }
+  var NEW_DAYS = 30, NEW_MAX = 5;
+  function addedTime(a) { var t = a.added ? Date.parse(a.added) : NaN; return isNaN(t) ? 0 : t; }
+  function addedText(a) { var d = new Date(addedTime(a)); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 등록'; }
   /* 앱 열기: 새 탭. 개발 시 a.url 을 실제 주소로 */
   /* 앱 링크: 누르면 그 앱이 새 탭에서 바로 단독 실행돼요(수업 흐름과 상관없이, 묻지 않음).
      수업 흐름으로 수업할 때는 교사 홈 앱 PICK 의 앱 카드를 눌러요. */
@@ -45,15 +49,16 @@
   /* ---------- quick (기본) ---------- */
   function quick() {
     if (!APPS.length) { box.innerHTML = NONE; return; }
-    var top = APPS.filter(function (a) { return a.uses > 0; }).sort(byUse).slice(0, 5);
+    /* 새로 등록된 앱: 등록한 지 30일 안, 늦게 등록한 순(같은 날이면 관리자 표 순서), 5개까지. 없으면 칸을 숨겨요 */
+    var top = APPS.filter(function (a) { return a.isNew; }).sort(function (x, y) { return addedTime(y) - addedTime(x); }).slice(0, NEW_MAX);
     var pills = [{ k: 'all', n: '전체' }].concat(usedCats()).map(function (c) {
       return '<button class="ss-pill" type="button" data-al-cat="' + c.k + '" aria-pressed="' + (st.cat === c.k) + '">' + c.n + '</button>';
     }).join('');
     var list = APPS.filter(function (a) { return (st.cat === 'all' || a.k === st.cat) && hit(a); }).sort(byUse);
     box.innerHTML =
-      (top.length ? '<div class="ss-al__head"><h3>자주 쓰는 앱</h3><span class="ss-al__note">이번 주 사용 기록으로 5개까지</span></div>' +
+      (top.length ? '<div class="ss-al__head"><h3>새로 등록된 앱</h3><span class="ss-al__note">등록한 지 ' + NEW_DAYS + '일 안의 앱 · ' + NEW_MAX + '개까지</span></div>' +
       '<div class="ss-al-favs">' + top.map(function (a) {
-        return card(a, 'flow', '이번 주 ' + a.uses + '회');   /* 수업 흐름 카드와 같은 크기, 누르면 바로 실행 */
+        return card(a, 'flow', addedText(a));   /* 수업 흐름 카드와 같은 크기, 누르면 바로 실행 */
       }).join('') + '</div>' : '') +
       '<div class="ss-al__head"><h3>전체 앱</h3><div class="ss-al__tools"><div class="ss-pills" role="group" aria-label="분류">' + pills + '</div>' +
       '<input class="ss-input" type="search" placeholder="앱 검색" aria-label="앱 검색" data-al-q value="' + esc(st.q) + '"></div></div>' +
@@ -180,7 +185,11 @@
 
   /* 실제 화면: 앱 목록을 넣으면 그려요. 앱을 누르면 그 앱이 새 탭에서 바로 단독 실행돼요. */
   window.SSAppList = {
-    set: function (apps) { APPS = apps || []; render(); },
+    set: function (apps) {
+      var since = Date.now() - NEW_DAYS * 864e5;
+      APPS = (apps || []).map(function (a) { if (a.added) a.isNew = addedTime(a) >= since; return a; });
+      render();
+    },
     render: render,
     onLaunch: null
   };

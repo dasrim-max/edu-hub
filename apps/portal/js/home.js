@@ -1,4 +1,4 @@
-// 교사 홈: 앱 PICK([★ 즐겨 찾기 | 수업 앱 묶음]), 내 수업 흐름(시작·전환·종료·되돌리기, QR, 고치기, 삭제, 앱 빼기), 최근 사용한 앱, 앱 목록, 내가 만든 활동.
+// 교사 홈: 앱 PICK([★ 자주 쓰는 앱 | 수업 앱 묶음]), 내 수업 흐름(시작·전환·종료·되돌리기, QR, 고치기, 삭제, 앱 빼기), 최근 사용한 앱, 앱 목록, 내가 만든 활동.
 //  - 한 번에 하나의 수업 흐름만 진행한다(DB 가 보장). 앱 카드를 누르면 수업 시작, "수업 종료"는 "전체 앱을 종료합니다" 확인 → 종료 + 열린 앱 창 닫기.
 //  - 앱은 별도 창(같은 이름의 창 하나)에서 열고, 학생 화면 전환은 서버(lesson_flow_switch) + 실시간 신호로 알린다.
 //  - 교사가 입력한 글(수업 흐름·활동 제목)은 textContent 로만 넣는다.
@@ -26,7 +26,7 @@ syncPal();
 
 /* ───────── 데이터 ───────── */
 const [appsR, actsR, flowsR, usesR, favR] = await Promise.all([
-  hub.sb.from("apps").select("slug,name,url,icon,color,shot,description,category,sort_order,is_active,show_activities").order("sort_order").order("name"),
+  hub.sb.from("apps").select("slug,name,url,icon,color,shot,description,category,sort_order,is_active,show_activities,created_at").order("sort_order").order("name"),
   hub.sb.from("activity_index").select("app_slug,content_id,title,url,last_used_at").order("last_used_at", { ascending: false }).limit(300),
   hub.sb.from("lesson_flows").select("id,title,updated_at,is_live,current_step,channel_key,lesson_flow_steps(position,app_slug,content_id,title)")
     .order("updated_at", { ascending: false }).limit(50),
@@ -330,6 +330,7 @@ function start(apps, acts, flows, uses, favR) {
   SSAppList.set(visible.map((a) => ({
     slug: a.slug, n: a.name, e: iconText(a), c: iconColor(a), k: CAT_KEY[a.category] || "app",
     d: a.description || "", uses: useMap.get(a.slug) || 0, url: appLaunchUrl(a), shot: shotUrl(a) || undefined,
+    added: a.created_at || undefined,   // 등록 날짜: 30일 안이면 "새로 등록된 앱" + NEW
   })));
 
   /* ───── ④ 내가 만든 활동: 분류 → 앱 두 단계, 기본은 가장 최근 활동이 있는 앱 ───── */
@@ -368,7 +369,7 @@ function start(apps, acts, flows, uses, favR) {
     fillApps(actApps[0]?.slug); drawActs();
   }
 
-  /* ───── 앱 PICK 전환 단추: [★ 즐겨 찾기 | 수업 앱 묶음] ─────
+  /* ───── 앱 PICK 전환 단추: [★ 자주 쓰는 앱 | 수업 앱 묶음] ─────
      교사가 직접 고르지 않았으면(pickTab = null) 수업 중에는 수업 앱 묶음, 아니면 즐겨 찾기. 수업 중에는 수업 앱 묶음 단추가 앞으로 온다 */
   const pickTabs = $("[data-picktabs]");
   let pickTab = null;
@@ -445,7 +446,7 @@ function start(apps, acts, flows, uses, favR) {
       for (const [a, cb] of boxes) { cb.checked = picked.includes(a.slug); cb.disabled = !cb.checked && picked.length >= FAV_MAX; }
     }
     const save = h("button", { class: "ss-btn ss-btn--main", type: "button", text: "저장" });
-    const m = openModal({ title: "즐겨 찾기 편집",
+    const m = openModal({ title: "자주 쓰는 앱 편집",
       body: [h("div", { class: "ss-favedit" },
         h("p", { class: "ss-favedit__hint" }, "담은 앱 ", count, " · 이 순서대로 보여요"), pickedList,
         h("p", { class: "ss-favedit__hint", text: "앱 고르기(10개까지)" }), h("div", { class: "ss-favedit__all" }, boxes.map(([, , l]) => l)), err)],
@@ -455,7 +456,7 @@ function start(apps, acts, flows, uses, favR) {
       try {
         await saveFavs(picked);
         favs = picked; renderFavs(); showPick("fav"); m.close();
-        SSUI.toast("즐겨 찾기를 저장했어요");
+        SSUI.toast("자주 쓰는 앱을 저장했어요");
       } catch {
         err.textContent = "저장하지 못했어요. 잠시 뒤에 다시 시도해 주세요."; err.hidden = false; save.disabled = false;
       }

@@ -12,7 +12,7 @@
   <script src="/shared/ui/js/theme.js"></script>
   <link rel="stylesheet" href="/shared/ui/css/tokens.css">
   <link rel="stylesheet" href="/shared/ui/css/components.css">
-  <link rel="stylesheet" href="/shared/ui/css/home.css?v=20261203">
+  <link rel="stylesheet" href="/shared/ui/css/home.css?v=20261207">
   <link rel="stylesheet" href="/shared/ui/css/fonts.css">
   <link rel="stylesheet" href="/shared/ui/css/skin-apple.css">
 </head>
@@ -45,28 +45,28 @@
   <div class="ss-home__grid">
     <div class="ss-home__col">
 
-      <!-- ① 앱 PICK: 제목 옆 전환 단추로 [★ 즐겨 찾기 | 수업 앱 묶음] 중 하나를 보여요(/js/home.js).
-           기본은 즐겨 찾기가 앞, 수업이 진행 중이면 수업 앱 묶음이 앞에 와서 열려요. 상태(쉬는 중/진행 중)는 그 옆에 짧게 -->
+      <!-- ① 앱 PICK: 제목 옆 전환 단추로 [★ 자주 쓰는 앱 | 수업 앱 묶음] 중 하나를 보여요(/js/home.js).
+           기본은 자주 쓰는 앱이 앞, 수업이 진행 중이면 수업 앱 묶음이 앞에 와서 열려요. 상태(쉬는 중/진행 중)는 그 옆에 짧게 -->
       <section class="ss-panel ss-panel--rel" aria-labelledby="h-flows">
         <div class="ss-panel__head"><div class="ss-panel__title"><h2 id="h-flows">앱 PICK</h2>
           <div class="ss-picktabs" role="tablist" aria-label="앱 PICK 보기" data-picktabs>
-            <button type="button" role="tab" id="picktab-fav" aria-controls="pick-fav" aria-selected="true" data-pick="fav">★ 즐겨 찾기 <small data-fav-count>0</small></button>
+            <button type="button" role="tab" id="picktab-fav" aria-controls="pick-fav" aria-selected="true" data-pick="fav">★ 자주 쓰는 앱 <small data-fav-count>0</small></button>
             <button type="button" role="tab" id="picktab-flows" aria-controls="pick-flows" aria-selected="false" tabindex="-1" data-pick="flows"><span class="ss-picktabs__live" aria-hidden="true"></span>수업 앱 묶음 <small data-flow-count>0</small></button>
           </div>
-          <span class="ss-flowstate" data-flow-state aria-live="polite"></span></div><a class="ss-btn ss-btn--sm ss-btn--yellow" href="/flow-edit.html">+ 새 수업 흐름</a></div>
+          <span class="ss-flowstate" data-flow-state aria-live="polite"></span></div><a class="ss-btn ss-btn--sm ss-btn--yellow" href="/flow-edit.html">+ 새 수업 앱 묶음</a></div>
 
-        <!-- 즐겨 찾기: 교사가 고른 앱 10개까지(수업 흐름 앱 카드와 같은 크기). 누르면 새 탭에서 단독 실행 -->
+        <!-- 자주 쓰는 앱(즐겨 찾기): 교사가 고른 앱 10개까지(수업 흐름 앱 카드와 같은 크기). 누르면 새 탭에서 단독 실행 -->
         <div id="pick-fav" role="tabpanel" aria-labelledby="picktab-fav" data-pick-panel="fav">
           <div class="ss-flowframe ss-favframe">
             <div class="ss-favframe__head"><span class="ss-favframe__meta" data-fav-meta></span><button class="ss-btn ss-btn--sm" type="button" data-fav-edit>편집</button></div>
-            <div class="ss-flow__cards ss-favframe__cards" data-fav-cards data-ss-slide role="group" aria-label="즐겨 찾기 앱 · 누르면 새 탭에서 열려요"></div>
+            <div class="ss-flow__cards ss-favframe__cards" data-fav-cards data-ss-slide role="group" aria-label="자주 쓰는 앱 · 누르면 새 탭에서 열려요"></div>
           </div>
         </div>
 
         <!-- 수업 앱 묶음(수업 흐름): 탭으로 하나를 고르면 아래 틀 하나에서 그 흐름만 보여요 -->
         <div id="pick-flows" role="tabpanel" aria-labelledby="picktab-flows" data-pick-panel="flows" hidden>
-        <!-- 수업 흐름이 하나도 없을 때: 문구 없이 앱 카드가 들어갈 자리만 반투명으로(만들기는 위 "+ 새 수업 흐름" 하나) -->
-        <div class="ss-flowframe ss-flowempty" data-flow-empty hidden role="img" aria-label="아직 수업 흐름이 없어요. 위의 새 수업 흐름 버튼으로 만들어요."><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span></div>
+        <!-- 수업 흐름이 하나도 없을 때: 문구 없이 앱 카드가 들어갈 자리만 반투명으로(만들기는 위 "+ 새 수업 앱 묶음" 하나) -->
+        <div class="ss-flowframe ss-flowempty" data-flow-empty hidden role="img" aria-label="아직 수업 흐름이 없어요. 위의 새 수업 앱 묶음 버튼으로 만들어요."><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span><span class="ss-ghost"><i></i><b></b></span></div>
         <div class="ss-flowtabs" role="tablist" aria-label="수업 흐름 고르기" data-flowtabs hidden></div>
         <div id="flows" class="ss-flowframe" aria-busy="true">
           <div class="ss-home__retry"><div class="ss-skeleton"></div><div class="ss-skeleton"></div></div>
@@ -138,7 +138,7 @@
   </div>
 
   <script src="/shared/ui/js/ui.js?v=20261125b"></script>
-  <script src="/shared/ui/js/applist.js?v=20261125c"></script>
-  <script type="module" src="/js/home.js?v=20261203"></script>
+  <script src="/shared/ui/js/applist.js?v=20261207"></script>
+  <script type="module" src="/js/home.js?v=20261207"></script>
 </body>
 </html>
