@@ -10,7 +10,7 @@ export const PATHS = { landing: "/", home: "/home.html", login: "/login.html", v
 
 // 개인정보 처리방침 판(시행일). 처리방침 내용(수집 항목·목적·위탁 등)을 바꾸면 이 값을 새 시행일로 올린다 →
 // 모든 교사가 다음 접속 때 바뀐 내용을 보고 다시 동의한다(apps/portal/privacy.html, docs/개인정보-처리방침.md).
-export const PRIVACY_VERSION = "2026-12-15";
+export const PRIVACY_VERSION = "2026-12-16";
 
 // 앱 분류(apps.category). 포털의 분류 탭 순서도 이 순서다
 export const CATEGORIES = [
