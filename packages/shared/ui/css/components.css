@@ -349,6 +349,8 @@
 :where(.ss-appcard__name) { display: -webkit-box; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.3; word-break: keep-all; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 :where(.ss-appcard--flow .ss-appcard__name) { font-size: 12px; font-weight: 500; }
 :where(.ss-appcard__sub) { margin-top: -4px; overflow: hidden; font-size: 11px; color: var(--ss-mut); white-space: nowrap; text-overflow: ellipsis; }
+:where(.ss-appcard__sub--live) { font-weight: 700; color: var(--ap-pink, var(--ss-pink)); }   /* 인기 앱 "● 지금 n명"(지금 사용 중) */
+:where(.ss-appcard__sub--live)::before { content: "● "; }
 :where(.ss-appcard__step) { position: absolute; left: 5px; top: 5px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px;
   background: rgba(29, 29, 31, .78); color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
 :where(.ss-appcard__tag) { position: absolute; right: 5px; top: 5px; padding: 1px 6px; border-radius: 999px; background: var(--ss-pink); color: #fff; font-size: 10px; font-weight: 700; }

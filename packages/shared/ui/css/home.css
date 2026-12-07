@@ -178,7 +178,7 @@
 .ss-al__label { justify-self: start; padding: 3px 11px; border-radius: 999px; background: var(--ss-ink); color: var(--ss-paper); font-size: 12px; font-weight: 600; }
 .ss-al-cards { display: flex; flex-wrap: wrap; gap: 20px 16px; }
 
-/* quick: 자주 쓰는 앱 카드 + 새 활동 */
+/* quick: 새로 등록된 앱 카드 + 전체 앱 순위 */
 .ss-al-favs { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0 22px; }
 .ss-al-r { grid-template-columns: 22px auto minmax(0, 1fr) auto; }
 .ss-al-r .ss-thumb { width: 30px; }
@@ -285,7 +285,7 @@
 .ss-flowstate:has(.ss-badge--live) { cursor: pointer; }
 
 /* ==========================================================================
-   앱 PICK 전환 단추 [★ 즐겨 찾기 | 수업 앱 묶음] · 즐겨 찾기 칸(10개, 수업 흐름 카드 크기) · 수업 흐름 카드 빼기(×)
+   앱 PICK 전환 단추 [★ 자주 쓰는 앱 | 앱 묶음] · 자주 쓰는 앱 칸(10개, 수업 흐름 카드 크기) · 수업 흐름 카드 빼기(×)
    ========================================================================== */
 .ss-picktabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--ap-fill); }
 .ss-picktabs [role="tab"] { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border: 0; border-radius: 999px; background: transparent;
@@ -315,3 +315,11 @@
 .ss-favedit__all { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; max-height: 260px; overflow: auto; padding: 2px; }
 .ss-favedit__hint { margin: 0; font-size: 13px; color: var(--ap-text-2); }
 @media (max-width: 720px) { .ss-picktabs [role="tab"] { padding: 0 10px; font-size: 13px; } }
+/* "앱 PICK" 제목 · 전환 단추 · "+ 새 앱 묶음" 단추를 한 줄에(상태 문구만 넘치면 다음 줄). 휴대폰은 간격·단추를 조금 줄인다 */
+.ss-panel__head:has(.ss-picktabs) > .ss-btn { flex: none; white-space: nowrap; }
+.ss-picktabs [role="tab"] { white-space: nowrap; }
+@media (max-width: 720px) {
+  .ss-panel__head:has(.ss-picktabs) { gap: 8px; padding-inline: 12px; }
+  .ss-panel__head:has(.ss-picktabs) .ss-panel__title { gap: 8px; }
+  .ss-panel__head:has(.ss-picktabs) > .ss-btn { padding-inline: 10px; }
+}

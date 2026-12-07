@@ -16,7 +16,7 @@ CLAUDE.snippet.md       기능 레포의 CLAUDE.md 에 붙여 넣을 UI 규칙
 index.html              첫 화면(로그아웃): 학생 입장 + 교사 로그인
 login.html              교사 로그인 (카카오)
 verify.html             교사 인증 (학교 메일 → 6자리 코드, 상태 5가지)
-home.html               교사 홈: 앱 PICK([★ 즐겨 찾기 | 수업 앱 묶음]), 최근 앱, 앱 목록, 내가 만든 활동, 학생 초대 창, 수업 종료 확인 창, 즐겨 찾기 편집 창
+home.html               교사 홈: 앱 PICK([★ 자주 쓰는 앱 | 앱 묶음]), 최근 앱, 앱 목록, 내가 만든 활동, 학생 초대 창, 수업 종료 확인 창, 자주 쓰는 앱 편집 창
 flow-edit.html          수업 흐름 만들기·고치기 (flow-edit.html?id=f2 는 고치기 예시)
 roster.html             학생 명단: 일괄 등록(CSV 미리보기), 한 명 추가, 수정·삭제, 반 전체 삭제
 profile.html            내 정보: 표시 이름, 담임 학년·반, 화면 색상 6가지, 홈 앱 목록 방식 3가지, 탈퇴
@@ -80,7 +80,7 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 
 ## 1-2. 교사 홈: 수업 흐름 탭 + 앱 카드 + 앱 목록 4가지
 
-**앱 PICK 전환 단추**: 제목 옆 `[data-picktabs]`(`.ss-picktabs`)의 `[data-pick="fav|flows"]` 로 `[data-pick-panel]` 하나만 보여요. 교사가 고르지 않았으면 수업 중에는 수업 앱 묶음, 아니면 즐겨 찾기(`.ss-favframe`, `[data-fav-cards]`, 편집은 `[data-fav-edit]` → `#fav-edit`)가 앞. 수업 종료는 `#end-confirm`("전체 앱을 종료합니다") 확인 창을 거쳐요.
+**앱 PICK 전환 단추**: 제목 옆 `[data-picktabs]`(`.ss-picktabs`)의 `[data-pick="fav|flows"]` 로 `[data-pick-panel]` 하나만 보여요. 교사가 고르지 않았으면 수업 중에는 앱 묶음, 아니면 자주 쓰는 앱(`.ss-favframe`, `[data-fav-cards]`, 편집은 `[data-fav-edit]` → `#fav-edit`)가 앞. 수업 종료는 `#end-confirm`("전체 앱을 종료합니다") 확인 창을 거쳐요.
 **수업 흐름 탭(화면 이름 "앱 PICK")**: 제목 옆 `[data-flow-state]` 에 쉬는 중/진행 중을 `home.js` 가 써 넣어요. `.ss-flow` 가 하나도 없으면 탭과 틀 대신 반투명 자리(`.ss-flowempty`, `[data-flow-empty]`)가 보여요.
 `home.html` 의 `.ss-flow`(수업 흐름 하나) 들을 `home.js` 가 읽어 위쪽 탭(`[data-flowtabs]`)을 만들고, 고른 것 하나만 틀(`.ss-flowframe`)에 보여 줘요.
 진행 중인 탭에는 분홍 점(`.is-live`). 다른 스크립트에서 탭을 열 때는 `SSHome.selectFlow('f2')`.
@@ -96,13 +96,13 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 </a>
 ```
 
-크기 `--flow`(78) · 기본(108) · `--lg`(120) · `--plain`(92, 진열형). 사진이 없으면 `ss-appcard__shot--empty`, 새 앱은 `ss-appcard__tag`(NEW), 순서 번호는 `ss-appcard__step`. 작은 사진은 `ss-thumb`(`--xs`).
+크기 `--flow`(78) · 기본(108) · `--lg`(120) · `--plain`(92, 진열형). 사진이 없으면 `ss-appcard__shot--empty`, 새 앱은 `ss-appcard__tag`(NEW), 순서·순위 번호는 `ss-appcard__step`, "● 지금 n명"처럼 강조할 아래 글은 `ss-appcard__sub--live`(분홍 점). 작은 사진은 `ss-thumb`(`--xs`).
 
 **앱 목록 4가지** (`SSTheme.setHome()`, `<html data-ss-home>`, `js/applist.js`):
 
 | 값 | 이름 | 모습 |
 |---|---|---|
-| `quick` (지금 기본) | 빠른 시작 + 순위 목록 | 자주 쓰는 앱 5개 카드, 전체 앱 순위 목록. "최근 사용한 앱" 칸은 숨겨요 |
+| `quick` (지금 기본) | 빠른 시작 + 순위 목록 | 인기 앱 카드(쌤허브 교사 전체, 지금 사용 중인 교사 수 → 최근 7일 교사 수 순, 5개까지, 순위 번호 — `SSAppList.set` 의 `now`·`pop`), 새로 등록된 앱 카드(등록한 지 30일 안, 5개까지, NEW — `added`), 전체 앱 순위 목록. "최근 사용한 앱" 칸은 숨겨요 |
 | `tiles` | 분류 탭 + 카드 격자 | 위쪽 분류 칩, 카드 옆 앱 설명, 검색·정렬 |
 | `shelf` | 분류별 선반 | 분류마다 카드 한 줄. 마우스를 좌우로 움직이면 줄이 따라 움직여요 |
 | `catalog` | 분류 목록 + 앱 진열 | 왼쪽 분류 목록 + 오른쪽 사진·이름만("수업 흐름에 있는 앱" / "단독 실행 앱") |
