@@ -345,62 +345,27 @@
     </section>
   </main>
 
-  <!-- 찍은 장면 보기 -->
-  <div class="ss-scrim" id="wc-clip" hidden role="dialog" aria-modal="true" aria-labelledby="wc-clip-title">
-    <div class="ss-modal ss-modal--wide">
-      <div class="ss-modal__head"><h2 id="wc-clip-title">찍은 장면</h2></div>
-      <div class="ss-modal__body"><video class="wc-video" controls playsinline data-wc-clipvideo></video></div>
-      <div class="ss-modal__foot">
-        <button class="ss-btn ss-btn--danger" type="button" data-wc-retake>다시 찍기</button>
-        <button class="ss-btn" type="button" data-wc-modal-save>이 장면 저장</button>
-        <button class="ss-btn ss-btn--main" type="button" data-ss-close>닫기</button>
-      </div>
+  <!-- 팝업 안에 넣을 부품: 공통 팝업(/shared/dialog.js)이 열 때 이 안의 것을 가져다 쓴다. 이 상자 자체는 보이지 않는다 -->
+  <div hidden data-wc-parts>
+    <!-- 찍은 장면 보기 -->
+    <video class="wc-video" controls playsinline data-wc-clipvideo></video>
+    <button class="ss-btn ss-btn--danger" type="button" data-wc-retake>다시 찍기</button>
+    <button class="ss-btn" type="button" data-wc-modal-save>이 장면 저장</button>
+    <!-- 저장할 파일 이름 정하기 -->
+    <div class="wc-savebox" data-wc-savebox>
+      <label class="wc-field"><span class="ss-label">파일 이름</span>
+        <span class="wc-savename"><input class="ss-input ss-input--lg" maxlength="60" autocomplete="off" data-wc-save-name><b data-wc-save-ext>.mp4</b></span></label>
+      <p class="wc-note wc-note--sm">그대로 저장해도 돼요. 모둠 이름이나 장면을 넣으면 나중에 찾기 쉬워요. 갤러리(또는 내 파일 › 다운로드)에 저장돼요.</p>
     </div>
-  </div>
-
-  <!-- 저장할 파일 이름 정하기 -->
-  <div class="ss-scrim" id="wc-save" hidden role="dialog" aria-modal="true" aria-labelledby="wc-save-title">
-    <div class="ss-modal">
-      <div class="ss-modal__head"><h2 id="wc-save-title">파일 이름 정하기</h2></div>
-      <div class="ss-modal__body">
-        <label class="wc-field"><span class="ss-label">파일 이름</span>
-          <span class="wc-savename"><input class="ss-input ss-input--lg" maxlength="60" autocomplete="off" data-wc-save-name><b data-wc-save-ext>.mp4</b></span></label>
-        <p class="wc-note wc-note--sm">그대로 저장해도 돼요. 모둠 이름이나 장면을 넣으면 나중에 찾기 쉬워요. 갤러리(또는 내 파일 › 다운로드)에 저장돼요.</p>
-      </div>
-      <div class="ss-modal__foot">
-        <button class="ss-btn" type="button" data-ss-close>취소</button>
-        <button class="ss-btn ss-btn--main" type="button" data-wc-save-ok>저장</button>
-      </div>
+    <button class="ss-btn ss-btn--main" type="button" data-wc-save-ok>저장</button>
+    <!-- 학생 초대(단독 실행): 이 앱 주소의 QR -->
+    <div class="wc-qr" data-wc-qrbox>
+      <p>태블릿 카메라로 QR을 비추고, 뜨는 주소를 눌러 크롬으로 열어요.</p>
+      <div class="wc-qr__box" data-wc-qr-box><p class="wc-note">QR 만드는 중…</p></div>
+      <label class="wc-field"><span class="ss-label">주소</span>
+        <input class="ss-input ss-input--lg" id="wc-qr-url" readonly data-wc-qr-url></label>
     </div>
-  </div>
-
-  <!-- 태블릿으로 열기: 이 앱 주소의 QR -->
-  <div class="ss-scrim" id="wc-qr" hidden role="dialog" aria-modal="true" aria-labelledby="wc-qr-title">
-    <div class="ss-modal">
-      <div class="ss-modal__head"><h2 id="wc-qr-title">학생 초대</h2></div>
-      <div class="ss-modal__body wc-qr">
-        <p>태블릿 카메라로 QR을 비추고, 뜨는 주소를 눌러 크롬으로 열어요.</p>
-        <div class="wc-qr__box" data-wc-qr-box><p class="wc-note">QR 만드는 중…</p></div>
-        <label class="wc-field"><span class="ss-label">주소</span>
-          <input class="ss-input ss-input--lg" id="wc-qr-url" readonly data-wc-qr-url></label>
-      </div>
-      <div class="ss-modal__foot">
-        <button class="ss-btn" type="button" data-ss-copy="#wc-qr-url" data-ss-label="주소 복사">주소 복사</button>
-        <button class="ss-btn ss-btn--main" type="button" data-ss-close>닫기</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 새 방송 확인 -->
-  <div class="ss-scrim" id="wc-reset" hidden role="dialog" aria-modal="true" aria-labelledby="wc-reset-title">
-    <div class="ss-modal">
-      <div class="ss-modal__head"><h2 id="wc-reset-title">새 방송을 만들까요?</h2></div>
-      <div class="ss-modal__body"><p>적은 날씨 자료와 찍은 장면이 이 태블릿에서 모두 지워져요. 저장한 완성 영상은 그대로 있어요.</p></div>
-      <div class="ss-modal__foot">
-        <button class="ss-btn" type="button" data-ss-close>취소</button>
-        <button class="ss-btn ss-btn--danger" type="button" data-wc-reset-ok>지우고 새로 만들기</button>
-      </div>
-    </div>
+    <button class="ss-btn" type="button" data-ss-copy="#wc-qr-url" data-ss-label="주소 복사" data-wc-qr-copy>주소 복사</button>
   </div>
 </body>
 </html>

@@ -10,7 +10,7 @@ const SHELL = [
   "/weathercast/img/icon-192.png", "/weathercast/img/icon-512.png",
   "/shared/ui/js/theme.js", "/shared/ui/js/ui.js",
   // 공통 앱 입구·이 기기 저장(단독 실행에 필요한 것만. 로그인·Supabase 쪽 index.js 는 교사·학생일 때만 불러오므로 넣지 않는다)
-  ...["app", "config", "embed", "util", "local"].map((f) => `/shared/${f}.js`),
+  ...["app", "config", "embed", "util", "local", "dialog", "ui", "design", "app-styles"].map((f) => `/shared/${f}.js`),
   ...["tokens", "components", "app-window", "fonts", "skin-apple"].map((f) => `/shared/ui/css/${f}.css`),
   ...["Regular", "Bold", "Black"].map((w) => `/shared/ui/fonts/CookieRun-${w}.woff2`),
 ];
