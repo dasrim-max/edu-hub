@@ -1,4 +1,4 @@
--- 인기 앱(popular_apps) 시험. 마이그레이션 *_popular_apps.sql 적용 뒤 실행(적용 전 시험은 그 SQL 을 begin 다음에 붙여 넣는다. 2026-12-07 적용 전 시험 6가지 통과).
+-- 인기 앱(popular_apps) 시험. 마이그레이션 *_popular_apps.sql 적용 뒤 실행(적용 전 시험은 그 SQL 을 begin 다음에 붙여 넣는다. 2026-12-07 적용 전 6가지·적용 뒤 5가지 통과).
 -- 한 트랜잭션 안에서 실행하고 마지막에 오류를 내어 되돌린다 → 가짜 데이터는 남지 않음. 결과는 오류 문구 TEST_RESULT 에.
 begin;
 insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
