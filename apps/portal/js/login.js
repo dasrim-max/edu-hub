@@ -3,6 +3,7 @@
 import { getAuthState, signInWithKakao, signInWithGoogle, takeNext, rememberNext, rememberPrivacyAgree } from "/shared/index.js";
 import { consentBox } from "/shared/privacy.js";
 import { sanitizeNext } from "/shared/util.js";
+import { GOOGLE_LOGIN } from "/shared/config.js";
 
 const $ = (s) => document.querySelector(s);
 const q = new URLSearchParams(location.search);
@@ -18,7 +19,9 @@ if (q.get("error") || h.get("error")) say("로그인에 실패했어요. 잠시 
 const consent = consentBox({ id: "login-privacy-agree" });
 $("[data-privacy-consent]").replaceChildren(consent.el);
 consent.checkbox.addEventListener("change", () => { consent.el.classList.remove("is-missing"); say(""); });
-const btns = [["[data-kakao]", signInWithKakao, "카카오"], ["[data-google]", signInWithGoogle, "구글"]];
+// 구글 로그인은 config.js 의 GOOGLE_LOGIN 이 켜졌을 때만(단추는 처음에 숨겨 둠)
+if (GOOGLE_LOGIN) { $("[data-google]").hidden = false; document.querySelectorAll("[data-login-names]").forEach((el) => { el.textContent = "카카오나 구글로"; }); }
+const btns = [["[data-kakao]", signInWithKakao, "카카오"], ...(GOOGLE_LOGIN ? [["[data-google]", signInWithGoogle, "구글"]] : [])];
 for (const [sel, start, name] of btns) {
   const btn = $(sel);
   btn.addEventListener("click", async () => {
