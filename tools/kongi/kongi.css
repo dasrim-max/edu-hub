@@ -106,19 +106,31 @@ ul{list-style:none;margin:0;padding:0}
 .dd.later{background:var(--fill);color:var(--sub)}
 .dd.none{display:none}
 .dacts{display:flex;justify-content:flex-end;padding-top:4px}
+.detin > :not(.dline){margin-left:32px}
+.dline{height:1px;background:var(--line);margin:4px 4px 8px}
+.dnote{margin:0 0 6px;white-space:pre-line;overflow-wrap:anywhere;line-height:1.5}
+.drow.src{margin-top:2px;color:var(--sub)}
+.src .lab{margin:0 0 2px;font-size:1em}
+/* 세부 보기 글자는 한 크기로(수정 28) */
+.detin{font-size:0.93rem}.detin :is(.drow,.dnote,.src,.src pre,.srcmore,a.btn.link,.delb){font-size:1em}.detin a.btn.link small{font-size:0.85em}
+.drow.when .dv{font-weight:700}
+.src pre{white-space:pre-wrap;font:inherit;margin:0;padding:8px 10px;border-radius:8px;background:light-dark(#f2f4f7,#151b25);color:var(--ink);max-height:20em;overflow:auto}
+.src pre{line-height:1.5}.src pre.clip{max-height:calc(6em + 16px);overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent)}
+.srcmore{border:0;background:none;color:var(--blue);font-size:0.8rem;padding:4px 2px}
 .delb:hover{background:var(--red);color:#fff}
 .ph b{white-space:nowrap}
 .det{flex-basis:100%;display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease}
 .it.open .det{grid-template-rows:1fr}
-.detin{overflow:hidden;min-height:0;margin-left:32px;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .25s}
+.detin{overflow:hidden;min-height:0;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .25s}
 .it.open .detin{opacity:1;transform:none;padding:6px 0 2px}
-.drow{display:flex;gap:8px;font-size:0.93rem;line-height:1.45;padding:2px 0}
+.drow{display:flex;gap:8px;line-height:1.5;padding:2px 0}
 .drow .di{flex:none;width:1.3em;text-align:center}
 .drow .dv{flex:1;overflow-wrap:anywhere}
 .drow.memo .dv{white-space:pre-line}
 .drow.where .dv{font-weight:700}
-.drow.from{color:var(--sub);font-size:0.85rem}
-.dlinks{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 4px}
+.drow.from{color:var(--sub)}
+.dlinks{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0}
+.drow:has(.dlinks){align-items:center}
 a.btn.link{text-decoration:none;display:inline-flex;align-items:baseline;gap:6px;max-width:100%;overflow:hidden}
 a.btn.link small{min-width:0;overflow:hidden;text-overflow:ellipsis}
 a.btn.link small{font-size:0.75rem;opacity:.8;font-weight:400}
