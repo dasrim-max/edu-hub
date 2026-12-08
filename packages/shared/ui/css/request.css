@@ -81,3 +81,25 @@
   .ss-req__tools .ss-pills { flex: 1 1 100%; }
   .ss-req__tools .ss-select { flex: 1; }
 }
+
+/* ---- 시안 B2: 요청 종류 3가지(새 앱 · 기존 앱 고치기 · 오류 신고) ---- */
+.ss-req__app { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ss-ink); }
+.ss-req__appfilter { display: flex; flex-wrap: wrap; gap: 10px; }
+.ss-req__appfilter .ss-appcard { cursor: pointer; border: 0; background: none; font: inherit; color: inherit; }
+.ss-req__appfilter .ss-appcard[aria-pressed="true"] .ss-appcard__shot { box-shadow: 0 0 0 3px var(--ap-accent); }
+.ss-req__note { color: var(--ss-mut); font-size: 13px; }
+/* 요청하기 1단계: 종류 고르기 */
+.ss-req__choose { display: grid; gap: 10px; }
+.ss-req__choice { display: grid; gap: 2px; padding: 14px 16px; border: 0; border-radius: var(--ap-r); background: var(--ap-fill); color: var(--ss-ink); text-align: left; font: inherit; cursor: pointer; }
+.ss-req__choice b { font-size: 16px; }
+.ss-req__choice small { color: var(--ss-mut); font-size: 13px; }
+.ss-req__step { color: var(--ss-mut); font-size: 13px; }
+.ss-req__picked { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--ap-r); background: var(--ap-fill); }
+.ss-req__picked b { flex: 1; }
+/* 오류 신고 목록(추천 없음, 나와 관리자만) */
+.ss-req__bugs { display: grid; }
+.ss-req__bug { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--ss-line); }
+.ss-req__bug:last-child { border-bottom: 0; }
+.ss-req__bug .ss-req__body { display: grid; gap: 4px; }
+.ss-req__bug p { color: var(--ss-mut); font-size: 13px; }
+:where(.ss-req__boards) { display: grid; gap: 28px; }
