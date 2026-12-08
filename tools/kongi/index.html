@@ -1,19 +1,19 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="12/08-6">
+<html lang="ko" data-ver="12/08-9">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>할 일 콩이</title>
 <meta name="claude:search" content="교사용 데스크톱 할 일 펫 앱. 작은 하늘색 캐릭터가 화면 아래를 걸어 다니고, 업무 메신저 쪽지를 붙여 넣으면 마감일과 요청을 찾아 할 일로 넣어 주며, 마감이 가까워지면 말풍선으로 알려 준다. 데스크톱 펫, 투두 위젯, 마감 알리미.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "shortcuts", "menu-bar"]}</script>
-<link rel="stylesheet" href="kongi.css?v=6">
+<link rel="stylesheet" href="kongi.css?v=9">
 </head>
 <body>
 <header class="intro">
   <h1>할 일 콩이</h1>
-  <p>화면 아래를 걸어 다니는 작은 조교예요. 메신저 쪽지를 복사한 뒤 콩이를 누르고 Ctrl+V 하면 마감일과 요청을 찾아 할 일로 넣고, 마감이 다가오면 말풍선으로 알려 줘요. 쪽지 글은 이 화면 안에서만 읽고 어디에도 보내지 않아요.</p>
+  <p>업무 쪽지를 붙여 넣으면 할 일로 정리하고, 마감이 다가오면 말풍선으로 알려 주는 조교예요. 쪽지 글은 이 화면 안에서만 읽어요.</p>
   <div class="install" id="install" hidden><button class="btn" id="installBtn" hidden>데스크톱 앱으로 설치</button><small id="installNote">설치하면 다른 창들 위, 화면 아래쪽을 걸어 다녀요. 지금은 이 페이지 아래를 걸어요.</small></div>
-  <div class="outbox" id="outBox" hidden><button class="btn big" id="outBtn">🖥 콩이를 바탕화면에 꺼내기</button><small id="outNote">누르면 '화면 위에 띄우기' 허락을 물어요. 허락하면 이 창이 사라지고 콩이가 바탕화면 아래쪽을 걸어 다녀요. 다른 앱을 고르면 그 앱이 콩이 위로 오고, 할 일 알림 때는 콩이가 앞으로 나와요. 콩이를 누르면 할 일 목록이 열려요. 끄거나 새로고침·창으로 돌아가기는 <b>콩이를 오른쪽 클릭</b>하거나 작업 표시줄 오른쪽 콩이 아이콘에서 해요.</small></div>
+  <div class="outbox" id="outBox" hidden><button class="btn big" id="outBtn">🖥 콩이를 바탕화면에 꺼내기</button><small id="outNote">누른 뒤 '허용'을 고르면 이 창이 사라지고 콩이가 바탕화면을 걸어 다녀요. 콩이를 누르면 할 일 목록이 화면 오른쪽에 열려요. 끄기·새로고침은 <b>콩이를 오른쪽 클릭</b>.</small></div>
 </header>
 
 <div id="awayNote" class="awaynote hit" hidden><span id="awayText"></span><button class="btn sm" id="awayBack">콩이 불러오기</button></div>
@@ -26,7 +26,8 @@
     <div class="ph"><b>할 일</b><span id="count"></span><button class="icon" data-go="set" aria-label="설정">⚙</button><button class="icon" id="close" aria-label="닫기">✕</button></div>
     <div class="pb">
       <div data-view="list">
-        <div class="bar"><button class="btn" data-go="paste">📋 쪽지 붙여넣기</button><button class="icon" data-go="add" aria-label="직접 넣기">＋</button></div>
+        <div class="tiles"><button class="tile" data-f="near"><b>0</b><span>오늘·내일</span></button><button class="tile" data-f="soon"><b>0</b><span>곧</span></button><button class="tile" data-f="over"><b>0</b><span>지난 일정</span></button></div>
+        <div class="quick"><button class="qplus" id="qPlus" aria-label="날짜·장소 골라서 넣기" title="날짜·장소 골라서 넣기">＋</button><input type="text" id="qIn" placeholder="쪽지 붙여넣기 · 할 일 적기" aria-label="쪽지 붙여넣기 또는 할 일 적기" autocomplete="off"></div>
         <ul id="list"></ul>
       </div>
       <div data-view="paste" hidden>
@@ -108,7 +109,7 @@
   </div>
 </div>
 <div id="toast" hidden></div>
-<script src="deadline.js?v=6"></script>
-<script src="kongi.js?v=6"></script>
+<script src="deadline.js?v=9"></script>
+<script src="kongi.js?v=9"></script>
 </body>
 </html>
