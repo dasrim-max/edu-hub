@@ -1,0 +1,140 @@
+/* ==========================================================================
+   앱 요청 게시판 — request.css (실제 화면 /requests.html, 시안 request-b.html)
+   가입한 교사가 필요한 앱을 요청하고 추천해요. 추천이 100개가 넘으면 개발에 반영해요.
+   색·글꼴·모서리는 --ss-* / --ap-* 변수만 써요(skin-apple.css 가 애플 값으로 덮어써요).
+   ========================================================================== */
+.ss-req { display: grid; gap: 16px; }
+.ss-req__intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.ss-req__intro p { color: var(--ss-mut); font-size: 14px; }
+.ss-req__goal { font-weight: 700; color: var(--ss-ink); }
+.ss-req__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ss-req__tools .ss-pills { flex: 1; }
+.ss-req__tools .ss-select { width: auto; min-width: 140px; }
+.ss-req__count { color: var(--ss-mut); font-size: 13px; }
+
+/* 추천 단추: 누르면 추천, 다시 누르면 취소(교사 한 사람 한 번) */
+.ss-req__vote { display: inline-grid; place-items: center; gap: 0; min-width: 64px; min-height: 56px; padding: 6px 10px;
+  border: 0; border-radius: var(--ap-r); background: var(--ap-fill); color: var(--ss-ink); font: 700 12px/1.2 var(--ss-font-body); cursor: pointer; }
+.ss-req__vote b { font-size: 20px; line-height: 1.1; }
+.ss-req__vote[aria-pressed="true"] { background: var(--ap-accent); color: #fff; }
+.ss-req__vote--wide { display: flex; justify-content: center; gap: 8px; width: 100%; min-height: 40px; border-radius: var(--ss-radius-pill); font-size: 14px; }
+.ss-req__vote--wide b { font-size: 16px; }
+
+/* 목표(100) 막대 */
+.ss-req__goalbar { display: grid; gap: 4px; min-width: 120px; }
+.ss-req__goalbar small { color: var(--ss-mut); font-size: 12px; }
+.ss-req__goalbar .ss-meter { height: 8px; }
+.ss-req__item.is-done .ss-meter::-webkit-meter-optimum-value { background: var(--ss-mint); }
+.ss-req__item.is-done .ss-meter::-moz-meter-bar { background: var(--ss-mint); }
+
+.ss-req__title { font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--ss-ink); }
+.ss-req__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ss-mut); font-size: 12px; }
+.ss-req__feats { display: grid; align-content: start; gap: 2px; color: var(--ss-mut); font-size: 13px; }
+.ss-req__feats li::before { content: "· "; }
+
+/* 시안 A: 게시판 목록 */
+.ss-req__list { display: grid; }
+.ss-req__row { display: grid; grid-template-columns: auto minmax(0, 1fr) 150px; align-items: center; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--ss-line); }
+.ss-req__row:last-child { border-bottom: 0; }
+.ss-req__row .ss-req__body, .ss-req__rank .ss-req__body { display: grid; gap: 4px; }
+.ss-req__row .ss-req__feats { display: block; }
+.ss-req__row .ss-req__feats li { display: inline; }
+.ss-req__row .ss-req__feats li + li::before { content: " · "; }
+.ss-req__row .ss-req__feats li:first-child::before { content: ""; }
+
+/* 시안 B: 카드 격자 */
+.ss-req__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.ss-req__card { display: grid; align-content: start; gap: 10px; padding: 16px; border-radius: var(--ap-r-lg); background: var(--ss-paper); box-shadow: var(--ap-shadow); }
+.ss-req__card .ss-req__feats { min-height: 54px; }
+.ss-req__card.is-done { box-shadow: var(--ap-shadow), inset 0 0 0 2px var(--ss-mint); }
+/* 내 요청 지우기 · 관리자 상태 바꾸기 */
+.ss-req__own { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid var(--ss-line); }
+.ss-req__own .ss-select { width: auto; flex: 1; min-width: 120px; }
+.ss-req__sec { display: grid; gap: 10px; }
+.ss-req__sec h2 { font-size: 18px; color: var(--ss-ink); }
+
+/* 시안 C: 바로 쓰기 + 순위표 */
+.ss-req__split { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
+.ss-req__cats { display: flex; flex-wrap: wrap; gap: 6px; border: 0; margin: 0; padding: 0; }
+.ss-req__cats legend { padding: 0; margin-bottom: 6px; }
+.ss-req__cats input { position: absolute; opacity: 0; pointer-events: none; }
+.ss-req__cats span { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: var(--ss-radius-pill); background: var(--ap-fill); color: var(--ss-ink); font-size: 14px; cursor: pointer; }
+.ss-req__cats input:checked + span { background: var(--ap-accent); color: #fff; }
+.ss-req__cats input:focus-visible + span { outline: 3px solid var(--ap-accent); outline-offset: 2px; }
+.ss-req__rank { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--ss-line); }
+.ss-req__rank:last-child { border-bottom: 0; }
+.ss-req__no { font-size: 20px; font-weight: 900; color: var(--ss-mut); text-align: center; }
+.ss-req__rank:nth-child(-n+3) .ss-req__no { color: var(--ap-accent); }
+.ss-req__left { color: var(--ss-mut); font-size: 12px; }
+.ss-req__item.is-done .ss-req__left { color: var(--ap-green); font-weight: 700; }
+
+/* 요청 쓰기(모달·옆 칸 공통) */
+.ss-req__form { display: grid; gap: 12px; }
+.ss-req__form .ss-textarea { min-height: 110px; }
+.ss-req__modal { width: min(100%, 520px); }
+
+/* 휴대폰 */
+@media (max-width: 720px) {
+  .ss-req__row { grid-template-columns: auto minmax(0, 1fr); }
+  .ss-req__row .ss-req__goalbar { grid-column: 2; }
+  .ss-req__split { grid-template-columns: 1fr; }
+  .ss-req__tools .ss-pills { flex: 1 1 100%; }
+  .ss-req__tools .ss-select { flex: 1; }
+}
+
+/* ---- 시안 B2: 요청 종류 3가지(새 앱 · 기존 앱 고치기 · 오류 신고) ---- */
+.ss-req__app { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ss-ink); }
+.ss-req__appfilter { display: flex; flex-wrap: wrap; gap: 10px; }
+.ss-req__appfilter .ss-appcard { cursor: pointer; border: 0; background: none; font: inherit; color: inherit; }
+.ss-req__appfilter .ss-appcard[aria-pressed="true"] .ss-appcard__shot { box-shadow: 0 0 0 3px var(--ap-accent); }
+.ss-req__note { color: var(--ss-mut); font-size: 13px; }
+/* 요청하기 1단계: 종류 고르기 */
+.ss-req__choose { display: grid; gap: 10px; }
+.ss-req__choice { display: grid; gap: 2px; padding: 14px 16px; border: 0; border-radius: var(--ap-r); background: var(--ap-fill); color: var(--ss-ink); text-align: left; font: inherit; cursor: pointer; }
+.ss-req__choice b { font-size: 16px; }
+.ss-req__choice small { color: var(--ss-mut); font-size: 13px; }
+.ss-req__step { color: var(--ss-mut); font-size: 13px; }
+.ss-req__picked { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--ap-r); background: var(--ap-fill); }
+.ss-req__picked b { flex: 1; }
+/* 오류 신고 목록(추천 없음, 나와 관리자만) */
+.ss-req__bugs { display: grid; }
+.ss-req__bug { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--ss-line); }
+.ss-req__bug:last-child { border-bottom: 0; }
+.ss-req__bug .ss-req__body { display: grid; gap: 4px; }
+.ss-req__bug p { color: var(--ss-mut); font-size: 13px; }
+:where(.ss-req__boards) { display: grid; gap: 28px; }
+
+/* ---- 시안 B3: 세 가지 요청을 한 모양으로 ---- */
+.ss-req__starts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ss-req__start { background: var(--ss-paper); box-shadow: var(--ap-shadow); }
+.ss-req__start b { color: var(--ap-accent); }
+.ss-req__head { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.ss-req__head .ss-req__app { flex: 1; min-width: 0; }
+.ss-req__status { cursor: default; }
+@media (max-width: 720px) {
+  .ss-req__starts { grid-template-columns: 1fr; }
+}
+/* 2단 탭: 1단 요청 종류(밑줄 탭) · 2단 분류(작은 알약) */
+.ss-req__nav { display: grid; border-radius: var(--ap-r-lg); background: var(--ss-paper); box-shadow: var(--ap-shadow); }
+.ss-req__tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--ss-line); overflow-x: auto; }
+.ss-req__tab { flex: none; height: 52px; padding: 0 14px; border: 0; border-bottom: 3px solid transparent; background: none;
+  color: var(--ss-mut); font: 700 16px var(--ss-font-body); cursor: pointer; }
+.ss-req__tab[aria-selected="true"] { color: var(--ss-ink); border-bottom-color: var(--ap-accent); }
+.ss-req__tab:focus-visible { outline: 3px solid var(--ap-accent); outline-offset: -3px; }
+.ss-req__sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; }
+.ss-req__sub[hidden] { display: none; }
+.ss-req__sub .ss-select { width: auto; min-width: 130px; margin-left: auto; }
+.ss-req__subpills { flex: 1; }
+.ss-req__subpills .ss-pill { height: 32px; padding: 0 12px; font-size: 13px; }
+@media (max-width: 720px) {
+  .ss-req__tab { padding: 0 10px; font-size: 15px; }
+  .ss-req__subpills { flex: 1 1 100%; }
+  .ss-req__sub .ss-select { flex: 1 1 100%; margin-left: 0; }
+}
+/* 찾기 칸 · 앱 고르기(앱이 많아도 이름으로 찾기) */
+.ss-req__find { width: 200px; height: 36px; }
+.ss-req__apppick { max-height: 340px; overflow-y: auto; padding: 4px; }
+:where(.ss-req__footrow) { display: contents; }
+@media (max-width: 720px) {
+  .ss-req__find { flex: 1 1 100%; width: auto; }
+}

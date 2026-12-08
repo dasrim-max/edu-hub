@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쌤허브 · 앱 요청 (시안 B 카드)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Silkscreen:wght@400;700&display=swap">
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/teacher.css">
+  <link rel="stylesheet" href="css/request.css">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/skin-apple.css">
+</head>
+<body class="ss-page">
+  <header class="ss-topbar">
+    <a class="ss-topbar__logo" href="home.html">쌤허브</a>
+    <span class="ss-topbar__app">앱 요청</span>
+    <span class="ss-topbar__sp"></span>
+    <button class="ss-btn ss-btn--ghost ss-btn--sm ss-topbar__menu-btn" type="button" aria-expanded="false" aria-label="메뉴 열기">☰</button>
+    <nav class="ss-topbar__nav" aria-label="쌤허브 메뉴">
+      <a href="roster.html">학생 명단</a>
+      <a href="request-b.html" aria-current="page">앱 요청</a>
+      <a href="profile.html">내 정보</a>
+      <button class="ss-btn ss-btn--ghost ss-btn--sm" type="button">로그아웃</button>
+    </nav>
+  </header>
+
+  <!-- 시안 B: 카드 격자. 위에 "개발에 반영돼요"(추천 100개 넘은 요청), 아래 "추천 모으는 중" 카드 -->
+  <main class="ss-page__main ss-page__main--wide ss-req" data-req-view="b">
+    <h1 class="ss-page__title">앱 요청</h1>
+    <div class="ss-req__intro">
+        <p>선생님들이 필요한 앱을 요청하고 추천해요. <span class="ss-req__goal">추천이 100개가 넘으면 개발에 반영해요.</span> 추천은 요청마다 한 번, 다시 누르면 취소돼요.</p>
+        <button class="ss-btn ss-btn--main" type="button" data-ss-open="#req-new">+ 앱 요청하기</button>
+      </div>
+    <section class="ss-req__sec" aria-labelledby="h-done">
+      <h2 id="h-done">개발에 반영돼요</h2>
+      <ul class="ss-req__grid" data-req-done></ul>
+    </section>
+    <section class="ss-req__sec" aria-labelledby="h-open">
+      <h2 id="h-open">추천 모으는 중</h2>
+      <div class="ss-req__tools" data-ss-filter="#req-list">
+        <div class="ss-pills" role="group" aria-label="분류">
+          <button class="ss-pill" type="button" data-cat="all" aria-pressed="true">전체</button>
+          <button class="ss-pill" type="button" data-cat="lesson" aria-pressed="false">수업용</button>
+          <button class="ss-pill" type="button" data-cat="study" aria-pressed="false">학습용</button>
+          <button class="ss-pill" type="button" data-cat="game" aria-pressed="false">게임용</button>
+          <button class="ss-pill" type="button" data-cat="class" aria-pressed="false">학급 운영</button>
+        </div>
+        <select class="ss-select" data-req-sort aria-label="정렬"><option value="votes">추천 많은 순</option><option value="new">최신 순</option></select>
+      </div>
+      <div>
+        <ul class="ss-req__grid" id="req-list" data-req-list aria-label="추천 모으는 중인 요청"></ul>
+        <div class="ss-empty" data-ss-empty hidden><b>아직 요청이 없어요</b><span>필요한 앱이 있으면 첫 요청을 올려 주세요.</span></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 요청 쓰기 -->
+  <div class="ss-scrim" id="req-new" hidden role="dialog" aria-modal="true" aria-labelledby="req-new-title">
+    <form class="ss-modal ss-req__modal ss-req__form" data-req-form novalidate>
+      <div class="ss-modal__head"><h2 id="req-new-title">앱 요청하기</h2></div>
+      <div class="ss-modal__body">
+        <div><label class="ss-label" for="m-title">앱 이름</label>
+          <input class="ss-input" id="m-title" name="title" maxlength="30" placeholder="예: 모둠 발표 타이머" required></div>
+        <div><label class="ss-label" for="m-cat">분류</label>
+          <select class="ss-select" id="m-cat" name="cat" required><option value="">고르기</option><option value="lesson">수업용</option><option value="study">학습용</option><option value="game">게임용</option><option value="class">학급 운영</option></select></div>
+        <div><label class="ss-label" for="m-feats">필요한 기능</label>
+          <textarea class="ss-textarea" id="m-feats" name="feats" maxlength="300" placeholder="한 줄에 하나씩 (5개까지)&#10;예: 모둠마다 발표 시간 따로 재기&#10;예: 끝나기 30초 전 알림" required></textarea>
+          <p class="ss-hint">비슷한 요청이 이미 있으면 새로 쓰기보다 그 요청을 추천해 주세요.</p></div>
+        <p class="ss-alert ss-alert--error" role="alert" data-req-msg hidden></p>
+      </div>
+      <div class="ss-modal__foot"><button class="ss-btn" type="button" data-ss-close>취소</button><button class="ss-btn ss-btn--main" type="submit">요청 올리기</button></div>
+    </form>
+  </div>
+
+  <script src="js/ui.js"></script>
+  <script src="js/request.js"></script>
+</body>
+</html>
