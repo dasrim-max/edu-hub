@@ -1,0 +1,1003 @@
+{
+/* ===== 할 일 콩이: 앱 코드 (파서 suggestTodo 는 위 스크립트에 있음) ===== */
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const WDN = "일월화수목금토";
+const todayYmd = () => ymd(new Date());
+const parseDay = (d) => { const [y, m, dd] = d.split("-").map(Number); return new Date(y, m - 1, dd); };
+const dayGap = (d) => Math.round((parseDay(d) - day0(new Date())) / 864e5);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function fmtDue(t) {
+  if (!t.due) return t.info ? "참고" : "일정 없음";
+  const x = parseDay(t.due), g = dayGap(t.due);
+  const when = g === 0 ? "오늘" : g === 1 ? "내일" : g === -1 ? "어제" : `${x.getMonth() + 1}/${x.getDate()}(${WDN[x.getDay()]})`;
+  return when + (t.time ? " " + t.time : "") + (g > 1 ? ` · D-${g}` : g < -1 ? " · 지남" : "");
+}
+function dueAt(t) { if (!t.due) return null; const d = parseDay(t.due); if (t.time) { const [h, m] = t.time.split(":").map(Number); d.setHours(h, m); } else d.setHours(23, 59); return d; }
+
+/* ----- 저장: Claude 저장소(본인만) → 안 되면 이 기기 ----- */
+const store = { mode: "local", todos: [], doc: null, busy: false, again: false };
+const LKEY = "kongi-todos-v1", SKEY = "kongi-settings-v1";
+const PRESETS = {
+  elem: { name: "초등 (40분)", p: [["09:00","09:40"],["09:50","10:30"],["10:50","11:30"],["11:40","12:20"],["13:20","14:00"],["14:10","14:50"]] },
+  mid: { name: "중학교 (45분)", p: [["08:50","09:35"],["09:45","10:30"],["10:40","11:25"],["11:35","12:20"],["13:20","14:05"],["14:15","15:00"],["15:10","15:55"]] },
+  high: { name: "고등학교 (50분)", p: [["08:40","09:30"],["09:40","10:30"],["10:40","11:30"],["11:40","12:30"],["13:30","14:20"],["14:30","15:20"],["15:30","16:20"]] },
+};
+const mkPeriods = (k) => PRESETS[k].p.map(([s, e]) => ({ s, e, days: [true, true, true, true, true] }));
+let settings = { autoHide: true, periods: mkPeriods("elem") };
+try { const s = JSON.parse(localStorage.getItem(SKEY) || "null"); if (s && Array.isArray(s.periods)) settings = s; } catch {}
+function loadLocal() { try { return JSON.parse(localStorage.getItem(LKEY) || "[]"); } catch { return []; } }
+function saveLocal() { try { localStorage.setItem(LKEY, JSON.stringify(store.todos)); localStorage.setItem(SKEY, JSON.stringify(settings)); } catch {} }
+async function initStore() {
+  store.todos = loadLocal();
+  render();
+  const note = (t) => { $("#saveNote").textContent = t; };
+  let db = null, user = null;
+  try { [db, user] = await Promise.all([claude.use("db"), claude.use("user")]); } catch {}
+  const id = user ? await user.id().catch(() => null) : null;
+  if (!db || !id) { note("이 컴퓨터에만 저장돼요"); return; }
+  store.doc = db.collection("data/users/" + id).doc("todos");
+  skinDoc = db.collection("data/users/" + id).doc("skin");
+  skinDoc.onSnapshot((s) => { const v = s.exists ? s.data() : null; if (v?.img && v.img !== skin?.img) { skin = { ...v }; applySkin(); try { localStorage.setItem("kongi-skin", JSON.stringify(skin)); } catch {} } }, () => {});
+  store.mode = "db";
+  note("불러오는 중…");
+  let first = true;
+  const timer = setTimeout(() => note("계정 저장소에 아직 닿지 않았어요. 이 컴퓨터에 먼저 저장해요"), 10000);
+  // 데스크톱 콩이와 브라우저 화면이 같은 목록을 실시간으로 함께 봐요
+  store.doc.onSnapshot((snap) => {
+    const list = snap.exists && Array.isArray(snap.data()?.items) ? snap.data().items : null;
+    const st = snap.exists ? snap.data()?.settings : null;
+    if (st && Array.isArray(st.periods) && !store.busy && !store.again) { settings = JSON.parse(JSON.stringify(st)); renderClass(); applyAway(); }
+    if (!snap.metadata.fromCache) { clearTimeout(timer); note("내 Claude 계정에 저장돼요 · 콩이와 할 일 화면이 함께 바뀌어요"); }
+    if (first && !list) { first = false; if (store.todos.length && !snap.metadata.fromCache) save(); return; }
+    first = false;
+    if (list && !store.busy && !store.again) { store.todos = list.map((t) => ({ ...t })); saveLocal(); render(); }
+  }, () => { clearTimeout(timer); store.mode = "local"; note("계정 저장소를 쓸 수 없어 이 컴퓨터에만 저장돼요"); });
+}
+async function save() {
+  saveLocal();
+  if (store.mode !== "db") return;
+  if (store.busy) { store.again = true; return; }
+  store.busy = true;
+  try { await store.doc.set({ items: JSON.parse(JSON.stringify(store.todos)), settings: JSON.parse(JSON.stringify(settings)) }); } catch { $("#saveNote").textContent = "저장하지 못했어요. 이 컴퓨터에는 남아 있어요"; }
+  store.busy = false;
+  if (store.again) { store.again = false; save(); }
+}
+function addTodo(t) { store.todos.push({ id: uid(), done: false, info: false, alerted: [], created: Date.now(), ...t }); save(); render(); }
+function updTodo(id, patch) { const t = store.todos.find((x) => x.id === id); if (t) Object.assign(t, patch); save(); render(); }
+
+/* ----- 목록 ----- */
+let lastRemoved = null;
+function row(t) {
+  const li = el("li", "it" + (t.done ? " done" : ""));
+  const ck = el("button", "ck"); ck.setAttribute("aria-label", t.done ? "다시 할 일로" : "완료"); ck.onclick = () => updTodo(t.id, { done: !t.done, doneAt: Date.now() });
+  const tx = el("span", "tx", t.title);
+  const isOpen = openIds.has(t.id);
+  if (isOpen) li.classList.add("open");
+  const more = !!(t.memo || t.place || (t.links && t.links.length) || t.src || (t.from && t.from !== t.title));
+  if (t.links && t.links.length) tx.append(el("small", "lk", "🔗 " + t.links[0].label));
+  else if (t.memo) tx.append(el("small", "memo1", "📝 " + t.memo.split("\n")[0]));
+  const dd = el("span", "dd", fmtDue(t));
+  if (t.place) dd.append(el("span", "pl", "📍" + t.place));
+  if (!t.done && t.due && dayGap(t.due) <= 1) dd.classList.add("hot");
+  const x = el("button", "del", "×"); x.setAttribute("aria-label", "지우기");
+  x.onclick = () => { lastRemoved = t; store.todos = store.todos.filter((y) => y.id !== t.id); save(); render(); toast("지웠어요", "되돌리기", () => { store.todos.push(lastRemoved); save(); render(); }); };
+  const toggle = () => { if (openIds.has(t.id)) openIds.delete(t.id); else openIds.add(t.id); li.classList.toggle("open"); };
+  tx.onclick = toggle; dd.onclick = toggle;
+  tx.setAttribute("role", "button"); tx.tabIndex = 0; tx.setAttribute("aria-expanded", String(isOpen));
+  tx.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
+  li.append(ck, tx, dd, x, detail(t, more));
+  return li;
+}
+// 할 일을 누르면 아래로 펼쳐지는 세부 내용(일정·장소·메모·제출 링크·쪽지 원문)
+const openIds = new Set();
+function fmtLong(t) {
+  if (!t.due) return t.info ? "참고" : "일정 없음";
+  const x = parseDay(t.due), g = dayGap(t.due);
+  const rel = g === 0 ? "오늘" : g === 1 ? "내일" : g > 1 ? `D-${g}` : "지남";
+  return `${x.getMonth() + 1}월 ${x.getDate()}일(${WDN[x.getDay()]})` + (t.time ? " " + t.time : "") + ` · ${rel}`;
+}
+function detail(t, more) {
+  const wrap = el("div", "det"), box = el("div", "detin");
+  const line = (icon, text, cls) => { const r = el("div", "drow" + (cls ? " " + cls : "")); r.append(el("span", "di", icon), el("span", "dv", text)); return r; };
+  box.append(line("📅", fmtLong(t)));
+  if (t.place) {
+    const act = (String(t.title).match(/(입력|제출|회신|등록|신청|작성)(?:\s*\([^)]*\))?\s*$/) || [])[1];
+    if (act && !/회신$/.test(t.place)) box.append(line("📤", `제출처: ${t.place}에 ${act}`, "where"));
+    else box.append(line(act ? "📤" : "📍", t.place, "where"));
+  }
+  if (t.memo) box.append(line("📝", t.memo, "memo"));
+  const links = (t.links || []).filter((k) => /^https?:\/\//i.test(k.url));
+  if (links.length) {
+    const r = el("div", "dlinks");
+    links.forEach((k) => { const a = el("a", "btn sm link", "🔗 " + k.label); a.href = k.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = k.url; a.append(el("small", null, k.host)); r.append(a); });
+    box.append(r);
+  }
+  if (t.from && t.from !== t.title) box.append(line("✉", "쪽지: " + t.from, "from"));
+  if (t.src) { const d = el("details", "src"); d.append(el("summary", null, "쪽지 원문 보기"), el("pre", null, t.src)); box.append(d); }
+  if (!more) box.append(el("p", "hint", "더 적힌 내용이 없어요."));
+  wrap.append(box);
+  return wrap;
+}
+function render() {
+  const ul = $("#list"); if (!ul) return;
+  ul.replaceChildren();
+  const open = store.todos.filter((t) => !t.done);
+  const byDue = (a, b) => (a.due + (a.time || "99")).localeCompare(b.due + (b.time || "99"));
+  const groups = [
+    ["지난 일정", open.filter((t) => !t.info && t.due && dayGap(t.due) < 0).sort(byDue)],
+    ["오늘", open.filter((t) => !t.info && t.due && dayGap(t.due) === 0).sort(byDue)],
+    ["곧 (일주일 안)", open.filter((t) => !t.info && t.due && dayGap(t.due) > 0 && dayGap(t.due) <= 7).sort(byDue)],
+    ["나중", open.filter((t) => !t.info && t.due && dayGap(t.due) > 7).sort(byDue)],
+    ["일정 없음", open.filter((t) => !t.info && !t.due)],
+    ["참고", open.filter((t) => t.info)],
+  ];
+  let n = 0;
+  for (const [name, items] of groups) {
+    if (!items.length) continue;
+    n += items.length;
+    ul.append(el("li", "gh", `${name} ${items.length}`));
+    items.forEach((t) => ul.append(row(t)));
+  }
+  const done = store.todos.filter((t) => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  if (done.length) {
+    const d = el("details", "donebox"); d.append(el("summary", null, `완료 ${done.length}`));
+    const dl = el("ul"); done.slice(0, 30).forEach((t) => dl.append(row(t))); d.append(dl);
+    const li = el("li"); li.append(d); ul.append(li);
+  }
+  if (!n && !done.length) {
+    const e = el("li", "empty"); e.append(el("b", null, "아직 할 일이 없어요"), el("span", null, "쪽지를 복사해서 붙여 넣거나, ＋ 로 직접 적어 보세요."));
+    ul.append(e);
+  }
+  const today = open.filter((t) => !t.info && t.due && dayGap(t.due) <= 0).length;
+  $("#count").classList.toggle("hot", !!today);
+  $("#count").textContent = today ? `오늘까지 ${today}개` : open.length ? `할 일 ${open.filter((t) => !t.info).length}개` : "";
+}
+
+/* ----- 패널 화면 전환 ----- */
+function view(name) {
+  document.querySelectorAll("[data-view]").forEach((v) => (v.hidden = v.dataset.view !== name));
+  $("#panel").dataset.v = name;
+  if (name === "paste") { $("#paste").value = ""; $("#sug").hidden = true; setTimeout(() => $("#paste").focus(), 30); }
+  if (name === "add") setTimeout(() => $("#mTitle").focus(), 30);
+}
+
+/* ----- 일정 고르기: [📅 날짜] [🕑 시각] [📍 장소] 단추, 누르면 작은 창 ----- */
+const fmtTime = (t) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : "시"}`; };
+const fmtDay = (d) => { const x = parseDay(d); return `${x.getMonth() + 1}/${x.getDate()}(${WDN[x.getDay()]})`; };
+const TIMES_AM = ["08:30", "09:00", "10:00", "11:00"], TIMES_PM = ["13:00", "14:00", "14:30", "15:00", "16:00", "17:00"];
+function makePicker(root, onChange) {
+  const st = { date: "", time: "", place: "", hint: "" };
+  let open = null, month = null;
+  const pills = el("div", "pill3");
+  const pd = el("button", "pill"), pt = el("button", "pill"), pp = el("button", "pill");
+  [pd, pt, pp].forEach((b) => (b.type = "button"));
+  pills.append(pd, pt, pp);
+  const pop = el("div", "pop"); pop.hidden = true;
+  const sum = el("p", "picksum");
+  root.replaceChildren(pills, pop, sum);
+  const paint = () => {
+    const set = (b, icon, val, empty, warn) => { b.replaceChildren(el("span", "pi", icon), el("b", null, val || empty)); b.classList.toggle("on", !!val); b.classList.toggle("warn", !!warn); b.classList.toggle("open", open === b.dataset.k); };
+    pd.dataset.k = "date"; pt.dataset.k = "time"; pp.dataset.k = "place";
+    set(pd, "📅", st.date && fmtDay(st.date), "날짜");
+    set(pt, "🕑", st.time && st.time, st.hint && !st.time ? st.hint + " ?" : "시각", st.hint && !st.time);
+    set(pp, "📍", st.place, "장소");
+    sum.textContent = st.date ? fmtDue({ due: st.date, time: st.time }) + (st.place ? " · 📍" + st.place : "") : "";
+    sum.hidden = !st.date;
+  };
+  const change = () => { paint(); onChange && onChange(st); };
+  const close = () => { open = null; pop.hidden = true; paint(); };
+  const chip = (label, on, fn) => { const c = el("button", "chip" + (on ? " on" : ""), label); c.type = "button"; c.onclick = fn; return c; };
+  function showDate() {
+    const base = st.date ? parseDay(st.date) : day0(new Date());
+    if (!month) month = new Date(base.getFullYear(), base.getMonth(), 1);
+    const head = el("div", "mh"), prev = el("button", "nav", "‹"), next = el("button", "nav", "›");
+    prev.type = next.type = "button";
+    prev.onclick = () => { month = new Date(month.getFullYear(), month.getMonth() - 1, 1); showDate(); };
+    next.onclick = () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); showDate(); };
+    head.append(prev, el("span", null, `${month.getFullYear()}년 ${month.getMonth() + 1}월`), next);
+    const cal = el("div", "cal");
+    for (const w of WDN) cal.append(el("span", "h" + (w === "일" ? " su" : ""), w));
+    const start = addDays(month, -month.getDay()), today = todayYmd();
+    for (let i = 0; i < 42; i++) {
+      const d = addDays(start, i); if (i >= 35 && d.getMonth() !== month.getMonth()) break;
+      const v = ymd(d), b = el("button", "d", String(d.getDate())); b.type = "button";
+      if (d.getMonth() !== month.getMonth()) b.classList.add("o");
+      if (d.getDay() === 0) b.classList.add("su");
+      if (v === today) b.classList.add("t");
+      if (v === st.date) b.classList.add("s");
+      b.onclick = () => { st.date = v; close(); change(); };
+      cal.append(b);
+    }
+    const foot = el("div", "chips"); foot.append(chip("오늘", st.date === today, () => { st.date = today; close(); change(); }), chip("내일", false, () => { st.date = ymd(addDays(day0(new Date()), 1)); close(); change(); }), chip("날짜 없음", !st.date, () => { st.date = ""; st.time = ""; close(); change(); }));
+    pop.replaceChildren(head, cal, foot);
+  }
+  function showTime() {
+    const list = st.hint === "오전" ? TIMES_AM : st.hint === "오후" ? TIMES_PM : [...TIMES_AM.slice(1), ...TIMES_PM];
+    const c = el("div", "chips");
+    c.append(chip("없음", !st.time, () => { st.time = ""; close(); change(); }));
+    list.forEach((t) => c.append(chip(t, st.time === t, () => { st.time = t; close(); change(); })));
+    const own = el("div", "own"), inp = el("input"); inp.type = "time"; inp.value = st.time || ""; inp.setAttribute("aria-label", "시각 직접");
+    inp.onchange = () => { st.time = inp.value; change(); };
+    own.append(el("span", null, "직접"), inp);
+    pop.replaceChildren(st.hint && !st.time ? el("p", "hint", `쪽지에 '${st.hint}'만 있어요. 몇 시인지 골라 주세요.`) : "", c, own);
+  }
+  function showPlace() {
+    const inp = el("input"); inp.type = "text"; inp.placeholder = "예: 과학실 (안 적어도 돼요)"; inp.value = st.place;
+    inp.oninput = () => { st.place = inp.value.trim(); paint(); onChange && onChange(st); };
+    inp.onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); e.stopPropagation(); close(); } };
+    const recent = [...new Set(store.todos.map((t) => t.place).filter(Boolean).reverse())].slice(0, 4);
+    const c = el("div", "chips"); recent.forEach((p) => c.append(chip(p, st.place === p, () => { st.place = p; close(); change(); })));
+    if (st.place) c.append(chip("장소 지우기", false, () => { st.place = ""; close(); change(); }));
+    pop.replaceChildren(inp, c); setTimeout(() => inp.focus(), 20);
+  }
+  for (const b of [pd, pt, pp]) b.onclick = () => {
+    if (open === b.dataset.k) { close(); return; }
+    open = b.dataset.k; month = null; pop.hidden = false;
+    (open === "date" ? showDate : open === "time" ? showTime : showPlace)(); paint();
+  };
+  paint();
+  return {
+    get: () => ({ ...st }),
+    set(v) { Object.assign(st, { date: "", time: "", place: "", hint: "" }, v || {}); open = null; pop.hidden = true; month = null; paint(); },
+    patch(v) { Object.assign(st, v); paint(); },
+  };
+}
+// 글에서 장소 찾기: "장소: ○○", "○○에서", "○○실/강당/도서관…"
+const PLACE_WORD = /(?:(?:본관|별관|신관|후관|[0-9]+층)\s?)?(?:[가-힣A-Za-z0-9]{0,8}(?:실|관|강당|운동장|교실|도서관|체육관|연수원|교육청|센터|홀|본관|별관|청사)|[0-9]+층)/;
+function findPlace(text) {
+  const s = String(text || "");
+  let m = s.match(/장\s*소\s*[:：]\s*([^\n,·]{1,24})/); if (m) return m[1].trim().replace(/[.。]$/, "");
+  m = s.match(new RegExp("(" + PLACE_WORD.source + ")\\s*(?:에서|으로|로|에)?(?=[\\s,.)]|$)")); if (m && !/교무실로|보내|제출/.test(s.slice(m.index, m.index + m[0].length + 4))) return m[1].trim();
+  return "";
+}
+// 숫자 없는 "오전/오후"
+const halfDay = (text) => { const m = String(text || "").match(/(오전|오후)(?!\s*[0-9])/); return m ? m[1] : ""; };
+// 직접 넣기: 적은 글에서 날짜·시각·장소를 찾는다(쪽지 분석과 같은 규칙 + 짧은 말 "16일", "내일", "다음 주 화")
+function readQuick(text, today = new Date()) {
+  const s = String(text || ""); const out = { date: "", time: "", place: findPlace(s), hint: "", cut: [] };
+  const c = findDeadlines(s, today).sort((a, b) => b.score - a.score)[0];
+  if (c) { out.date = c.date; out.time = c.time || ""; out.cut.push(c.match); }
+  else {
+    const t0 = day0(today); let m;
+    if ((m = s.match(/(오늘|내일|모레)/))) { out.date = ymd(addDays(t0, { 오늘: 0, 내일: 1, 모레: 2 }[m[1]])); out.cut.push(m[0]); }
+    else if ((m = s.match(/(이번|다음)\s*주\s*([월화수목금토일])(?:요일)?/))) { out.date = ymd(nextWeekday(t0, WDN.indexOf(m[2]), m[1] === "다음" ? 1 : 0)); out.cut.push(m[0]); }
+    else if ((m = s.match(/(?:([0-9]{1,2})\s*월\s*)?([0-9]{1,2})\s*일(?:\s*\(?[월화수목금토일](?:요일)?\)?)?/))) {
+      const d = +m[2]; let y = t0.getFullYear(), mo = m[1] ? +m[1] - 1 : t0.getMonth();
+      let x = new Date(y, mo, d); if (x < t0 && !m[1]) x = new Date(y, mo + 1, d); if (x < t0 && m[1]) x = new Date(y + 1, mo, d);
+      if (x.getDate() === d) { out.date = ymd(x); out.cut.push(m[0]); }
+    }
+  }
+  if (!out.time) {
+    const m = s.match(/(오전|오후)?\s*([0-9]{1,2})\s*(?:시\s*(?:([0-9]{1,2})\s*분|반)?|:\s*([0-9]{2}))/);
+    if (m && !/일|월/.test(s.slice(m.index + m[0].length, m.index + m[0].length + 1))) {
+      let h = +m[2]; const mi = m[3] ? +m[3] : m[4] ? +m[4] : /반/.test(m[0]) ? 30 : 0;
+      if (m[1] === "오후" && h < 12) h += 12; if (!m[1] && h >= 1 && h <= 6) h += 12;
+      if (h < 24 && mi < 60) { out.time = String(h).padStart(2, "0") + ":" + String(mi).padStart(2, "0"); out.cut.push(m[0]); }
+    }
+  } else { const m = s.match(/(오전|오후)?\s*[0-9]{1,2}\s*(?:시\s*(?:[0-9]{1,2}\s*분|반)?|:\s*[0-9]{2})/); if (m) out.cut.push(m[0]); }
+  if (!out.time) out.hint = halfDay(s);
+  if (out.hint) out.cut.push(out.hint);
+  if (out.place) out.cut.push(out.place);
+  return out;
+}
+// 찾은 말을 빼고 남은 글 = 할 일 이름
+function cleanTitle(text, cut) {
+  let s = " " + String(text || "") + " ";
+  for (const w of cut.filter(Boolean).sort((a, b) => b.length - a.length)) s = s.replace(w, " ");
+  s = s.replace(/장\s*소\s*[:：]/g, " ").replace(/\s*(?:에서|까지|에)(?=\s)/g, " ").replace(/\s+/g, " ").trim();
+  return s.length >= 2 ? s : String(text || "").trim();
+}
+
+/* ----- 쪽지 붙여넣기 → 제안 ----- */
+let cur = null, pickedDate = null;
+const sPick = makePicker($("#sPick"), () => upd());
+const mPick = makePicker($("#mPick"), (st) => { const p = st; for (const k of ["date", "time", "place"]) if (p[k] !== mAutoVals[k]) mTouched[k] = true; });
+function suggest() {
+  const text = $("#paste").value;
+  if (!text.trim()) { $("#sug").hidden = true; return; }
+  cur = suggestTodo(text); pickedDate = null;
+  const choice = cur.kind === "choice";
+  $("#sug").hidden = false;
+  $("#sTitle").value = cur.title;
+  const b = $("#sBadge");
+  b.className = "badge " + (cur.kind === "due" && cur.sure ? "ok" : "warn");
+  if (cur.past) b.className = "badge warn";
+  b.textContent = cur.past ? "이미 지난 일정이에요" : cur.plan === "list" ? `일정 ${cur.requests.length}개 찾음` : choice ? "날짜를 골라 주세요" : cur.kind === "due" ? (cur.sure ? "일정 찾음" : "일정 확인 필요") : cur.kind === "todo" ? "일정 없는 할 일" : "안내로 보여요";
+  const rb = $("#sReqs"); rb.replaceChildren();
+  const useReq = !choice && cur.kind !== "info" && cur.requests.length > 0;
+  $("#sReqBox").hidden = !useReq;
+  if (useReq) cur.requests.forEach((q) => {
+    const li = el("li", "req"); const cb = el("input"); cb.type = "checkbox"; cb.checked = true; cb.onchange = upd;
+    const inp = el("input"); inp.type = "text"; inp.value = q.task; inp.title = q.from; li.append(cb, inp);
+    if (q.due) { li.dataset.due = q.due; li.dataset.time = q.time || ""; li.dataset.place = q.place || ""; li.append(el("span", "rdue", fmtDue({ due: q.due, time: q.time }))); }
+    rb.append(li);
+  });
+  sPick.set({ date: choice ? "" : cur.due || "", time: choice ? "" : cur.time || "", place: cur.place || findPlace(text), hint: !cur.time ? halfDay(text) : "" });
+  $("#sMemo").value = cur.memo || "";
+  $("#sDateLabel").textContent = choice ? "가능한 날짜 · 하나를 고르세요" : "쪽지에서 찾은 일정";
+  const box = $("#sChips"); box.replaceChildren();
+  const list = choice ? cur.options : cur.candidates.filter((c) => c.score >= -3 || c.date === cur.due);
+  list.forEach((c) => {
+    const btn = el("button", "chip" + (!choice && c.date === cur.due && c.time === cur.time ? " on" : ""), fmtDue({ due: c.date, time: c.time }));
+    btn.title = `"${c.match}"`;
+    btn.dataset.date = c.date; btn.dataset.time = c.time || "";
+    btn.onclick = () => { sPick.patch({ date: c.date, time: c.time || sPick.get().time }); pickedDate = c; syncChips(); upd(); };
+    box.append(btn);
+  });
+  const add = $("#sAdd"), alt = $("#sAlt");
+  if (choice) { alt.hidden = false; alt.textContent = "모두 안 돼요 (넣지 않기)"; alt.dataset.mode = "none"; }
+  else if (cur.kind === "info") { alt.hidden = false; alt.textContent = "할 일로 넣기"; alt.dataset.mode = "todo"; }
+  else { alt.hidden = false; alt.textContent = "넣지 않기"; alt.dataset.mode = "none"; }
+  add.dataset.kind = cur.kind;
+  upd();
+}
+// 아래에서 고른 날짜가 위쪽 찾은 일정 단추에도 보이게(같은 날이면 파랗게)
+function syncChips() {
+  const p = sPick.get();
+  $("#sChips").querySelectorAll(".chip").forEach((b) => b.classList.toggle("on", b.dataset.date === p.date && (!b.dataset.time || b.dataset.time === p.time)));
+  $("#sDateLabel").hidden = $("#sChips").children.length === 0;
+  $("#sChips").hidden = $("#sChips").children.length === 0;
+}
+function upd() {
+  const add = $("#sAdd"); if (!cur) return;
+  syncChips();
+  if (cur.kind === "choice") { add.textContent = "이 날로 넣기"; add.disabled = !sPick.get().date; return; }
+  if (cur.kind === "info") { add.textContent = "참고로 넣기"; add.disabled = false; return; }
+  const items = [...$("#sReqs").querySelectorAll("li")];
+  if ($("#sReqBox").hidden || !items.length) { add.textContent = "할 일에 넣기"; add.disabled = false; return; }
+  const n = items.filter((li) => li.querySelector("input[type=checkbox]").checked).length;
+  add.textContent = n ? `고른 ${n}개 넣기` : "고른 것이 없어요"; add.disabled = !n;
+}
+function putSuggestion(asInfo) {
+  const from = $("#sTitle").value.trim() || "(제목 없음)";
+  const p = sPick.get(); const due = p.date || null, time = (due && p.time) || null, place = p.place || null;
+  const memo = $("#sMemo").value.trim() || null;
+  const src = $("#paste").value.trim().slice(0, 4000) || null, links = cur && cur.links && cur.links.length ? cur.links : null;
+  const items = $("#sReqBox").hidden ? [] : [...$("#sReqs").querySelectorAll("li")]
+    .filter((li) => li.querySelector("input[type=checkbox]").checked)
+    .map((li) => ({ title: li.querySelector("input[type=text]").value.trim(), due: li.dataset.due, time: li.dataset.time, place: li.dataset.place })).filter((x) => x.title);
+  if (items.length && !asInfo) items.forEach((x) => x.due ? addTodo({ title: x.title, from, due: x.due, time: x.time || null, place: x.place || place, memo, src, links })
+    : addTodo({ title: x.title, from, due, time, place, memo, src, links }));
+  else addTodo({ title: from, due, time, place, memo, src, links, info: !!asInfo && !due });
+  view("list"); say(items.length > 1 ? `${items.length}개 넣었어요!` : "넣었어요!", 2500);
+}
+
+/* ----- 직접 입력: 할 일 이름 + [날짜][시각][장소] 단추, 이름에 날짜를 적으면 단추가 저절로 채워짐 ----- */
+const mTouched = { date: false, time: false, place: false };
+let mAutoVals = { date: "", time: "", place: "" }, mFound = null;
+function mAuto() {
+  const text = $("#mTitle").value; mFound = readQuick(text);
+  const p = mPick.get(), patch = {};
+  for (const k of ["date", "time", "place"]) if (!mTouched[k] || p[k] === mAutoVals[k]) { patch[k] = mFound[k]; mTouched[k] = false; }
+  patch.hint = mFound.time ? "" : mFound.hint;
+  mAutoVals = { date: patch.date ?? p.date, time: patch.time ?? p.time, place: patch.place ?? p.place };
+  mPick.patch(patch);
+  const name = cleanTitle(text, mFound.cut), got = mFound.date || mFound.time || mFound.place;
+  $("#mAuto").hidden = !got || name === text.trim();
+  $("#mAuto").textContent = got ? `적은 글에서 일정을 찾아 채웠어요 · 넣을 이름: ${name}` : "";
+}
+function addManual() {
+  const text = $("#mTitle").value.trim(); if (!text) { $("#mTitle").focus(); return; }
+  const p = mPick.get(); const found = mFound || readQuick(text);
+  const title = (found.date || found.time || found.place) ? cleanTitle(text, found.cut) : text;
+  const links = findLinks(text);
+  addTodo({ title: links.length ? title.replace(/\s*(?:https?:\/\/|www\.)\S+/gi, "").trim() || title : title, due: p.date || null, time: (p.date && p.time) || null, place: p.place || null, links: links.length ? links : null });
+  $("#mTitle").value = ""; mPick.set({}); mFound = null; Object.assign(mTouched, { date: false, time: false, place: false }); mAutoVals = { date: "", time: "", place: "" }; $("#mAuto").hidden = true;
+  view("list"); say("넣었어요!", 2000);
+}
+
+/* ----- 알림 토스트 (되돌리기) ----- */
+let toastTimer;
+function toast(text, action, fn) {
+  const t = $("#toast"); t.replaceChildren(el("span", null, text));
+  if (action) { const b = el("button", null, action); b.onclick = () => { fn(); t.hidden = true; }; t.append(b); }
+  t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 5000);
+}
+
+/* ===== 펫 ===== */
+let savedPos = null; try { savedPos = JSON.parse(localStorage.getItem("kongi-pos") || "null"); } catch {}
+const pet = { x: savedPos?.x ?? 60, y: savedPos?.y ?? 6, dir: 1, speed: 34, state: "walk", pauseUntil: 0, look: 0, quiet: localStorage.getItem("kongi-quiet") === "1", hidden: false };
+const P = $("#pet"), stage = $("#stage");
+let bubbleTimer, bubbleTodo = null, petAsked = false;
+function say(text, ms = 6000, todo = null, actions = true) {
+  if (!$("#panel").hidden && !todo) { toast(text); return; }
+  petAsked = false;
+  const b = $("#bubble"); $("#bText").textContent = text; bubbleTodo = todo;
+  $("#bActs").hidden = !(todo && actions);
+  b.hidden = false; pet.state = "talk"; placeFloat();
+  clearTimeout(bubbleTimer); if (ms) bubbleTimer = setTimeout(hush, ms);
+}
+function hush() { $("#bubble").hidden = true; bubbleTodo = null; petAsked = false; if (pet.state === "talk") pet.state = "walk"; }
+function placeFloat() {
+  const W = stage.clientWidth, px = pet.x + 28;
+  stage.style.setProperty("--py", pet.y + "px");
+  // 콩이가 높이 있어 목록 칸 자리가 좁으면 목록은 원래 자리(아래)에
+  const room = stage.clientHeight - pet.y - 86 - parseFloat(getComputedStyle(stage).getPropertyValue("--top") || 12);
+  stage.style.setProperty("--pp", (room >= 440 ? pet.y : 6) + "px");
+  for (const id of ["#bubble", "#panel"]) {
+    const f = $(id); if (f.hidden) continue;
+    if (id === "#panel" && DOCK === "right") { f.style.left = ""; continue; }
+    const w = f.offsetWidth; const left = Math.max(8, Math.min(W - w - 8, px - w / 2));
+    f.style.left = left + "px";
+    f.style.setProperty("--tail", Math.max(18, Math.min(w - 18, px - left)) + "px");
+  }
+}
+function togglePanel(force) {
+  const p = $("#panel"); const show = force ?? p.hidden;
+  p.hidden = !show; if (show) { hush(); view("list"); pet.state = "sit"; } else pet.state = "walk";
+  placeFloat(); hitAll();
+}
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const W = stage.clientWidth;
+  const busy = !$("#panel").hidden || !$("#bubble").hidden || pet.quiet || pet.near;
+  if (!busy && now > pet.pauseUntil) {
+    if (pet.y > 6) pet.y = Math.max(6, pet.y - 240 * dt); // 걸을 때는 바닥으로
+    pet.x += pet.dir * pet.speed * dt;
+    if (pet.x < 8 || pet.x > W - 64) { pet.dir *= -1; pet.x = Math.max(8, Math.min(W - 64, pet.x)); }
+    if (Math.random() < dt * 0.12) pet.pauseUntil = now + 1500 + Math.random() * 2500;
+    if (Math.random() < dt * 0.05) pet.dir *= -1;
+  }
+  const walking = !busy && now > pet.pauseUntil;
+  if (!drag.on) { pet.x = Math.max(8, Math.min(W - 64, pet.x)); pet.y = Math.max(6, Math.min(stage.clientHeight - 72, pet.y)); }
+  P.style.transform = `translate(${pet.x}px, ${-(pet.y - 6)}px)`;
+  P.classList.toggle("walking", walking);
+  P.classList.toggle("left", pet.dir < 0);
+  P.style.setProperty("--look", pet.look.toFixed(2));
+  if (!$("#bubble").hidden || !$("#panel").hidden) placeFloat();
+  requestAnimationFrame(tick);
+}
+/* 끌어서 옮기면 그 자리에 고정 */
+const drag = { on: false, moved: false, sx: 0, sy: 0, px: 0, py: 0 };
+P.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
+  Object.assign(drag, { on: true, moved: false, sx: e.clientX, sy: e.clientY, px: pet.x, py: pet.y });
+  P.setPointerCapture(e.pointerId);
+});
+P.addEventListener("pointermove", (e) => {
+  if (!drag.on) return;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+  drag.moved = true; P.classList.add("dragging");
+  pet.x = drag.px + dx; pet.y = drag.py - dy;
+});
+P.addEventListener("pointerup", () => {
+  if (!drag.on) return;
+  drag.on = false; P.classList.remove("dragging");
+  if (drag.moved) {
+    pet.x = Math.max(8, Math.min(stage.clientWidth - 64, pet.x)); pet.y = Math.max(6, Math.min(stage.clientHeight - 72, pet.y));
+    try { localStorage.setItem("kongi-pos", JSON.stringify({ x: Math.round(pet.x), y: Math.round(pet.y) })); } catch {}
+    if (!pet.quiet) setQuiet(true, "여기 있을게요. 다시 걷게 하려면 오른쪽 클릭!");
+  }
+});
+const CHEERS = ["오늘 한 가지만 끝내도 충분해요.", "물 한 잔 마시고 해요!", "쪽지는 복사해서 저한테 주세요.", "선생님, 잘하고 계세요.", "급한 것부터 하나씩!"];
+P.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (drag.moved) { drag.moved = false; return; }
+  P.classList.remove("jump"); void P.offsetWidth; P.classList.add("jump");
+  hush(); togglePanel(); return; // 누르면 바로 할 일 칸 열기·닫기
+  if (!$("#panel").hidden) { togglePanel(false); return; }
+  const open = store.todos.filter((t) => !t.done && !t.info);
+  const soon = open.filter((t) => t.due).sort((a, b) => dueAt(a) - dueAt(b))[0];
+  if (soon) say(`가장 가까운 일: ${soon.title} (${fmtDue(soon)})\n한 번 더 누르면 목록, Ctrl+V 하면 쪽지 넣기`, 6000);
+  else if (open.length) say(`일정 없는 일이 ${open.length}개 있어요.\n한 번 더 누르면 목록, Ctrl+V 하면 쪽지 넣기`, 6000);
+  else say(CHEERS[Math.floor(Math.random() * CHEERS.length)] + "\n한 번 더 누르면 목록, Ctrl+V 하면 쪽지 넣기", 5000);
+  petAsked = true;
+});
+P.addEventListener("contextmenu", async (e) => {
+  e.preventDefault();
+  const items = [
+    { label: "쪽지 붙여넣기", click: () => { togglePanel(true); view("paste"); } },
+    { label: "할 일 직접 넣기", click: () => { togglePanel(true); view("add"); } },
+    { label: "할 일 목록", click: () => togglePanel(true) },
+    { type: "separator" },
+    { label: pet.quiet ? "다시 걸어 다니기" : "이 자리에 고정 (끌어서 옮겨도 고정돼요)", click: () => setQuiet(!pet.quiet) },
+    { label: "모습 바꾸기 (사진 스킨)", click: () => { togglePanel(true); view("set"); setTimeout(() => $("#skinBox").scrollIntoView({ block: "start" }), 50); } },
+    { label: "수업 시작 · 콩이 숨기기", click: () => setAway(true) },
+    { label: "설정 (수업 시간표)", click: () => { togglePanel(true); view("set"); } },
+    { type: "separator" },
+    { label: "새 판 받기 (Claude 알림의 새로고침 누르기)", click: letNoticeClick },
+    { label: "다시 읽기 (F5)", click: () => location.reload() },
+    { label: DOCK === "right" ? "목록을 콩이 위에 작게" : "목록을 화면 오른쪽에 길게", click: () => setDock(DOCK === "right" ? "pet" : "right") },
+    ...(pbox ? [{ label: "목록 칸을 오른쪽 끝 처음 자리로", click: resetPanel }] : []),
+    { label: OPEN_AT_START ? "켤 때 목록 열기 끄기" : "켤 때 목록 열어 두기", click: () => setOpenAtStart(!OPEN_AT_START) },
+    { label: ON_TOP ? "다른 앱이 위로 오게 (항상 위 끄기)" : "콩이를 늘 맨 위에 (항상 위)", click: () => setOnTop(!ON_TOP) },
+    ...(overlay ? [{ label: "창으로 돌아가기", click: () => switchMode("window") }] : []),
+    { label: "콩이 끄기", click: quitApp },
+  ];
+  if (D?.Menu) { try { await D.Menu.popup(items); return; } catch {} }
+  togglePanel(true); // 창 메뉴가 없으면 패널로
+});
+function setQuiet(q, msg) {
+  pet.quiet = q; try { localStorage.setItem("kongi-quiet", q ? "1" : "0"); } catch {}
+  if (q) try { localStorage.setItem("kongi-pos", JSON.stringify({ x: Math.round(pet.x), y: Math.round(pet.y) })); } catch {}
+  $("#quietBtn") && ($("#quietBtn").textContent = q ? "다시 걸어 다니기" : "이 자리에 고정");
+  say(msg || (q ? "여기 가만히 있을게요." : "산책 갈게요!"), 2500);
+  if (trayOn) setTray();
+}
+
+/* ----- 모습(스킨): 사진 → 캐릭터 ----- */
+let skin = null; try { skin = JSON.parse(localStorage.getItem("kongi-skin") || "null"); } catch {}
+let skinDoc = null;
+function applySkin() {
+  const img = $("#skinImg"), svg = P.querySelector("svg");
+  if (skin?.img) { img.src = skin.img; img.hidden = false; svg.style.display = "none"; }
+  else { img.hidden = true; img.removeAttribute("src"); svg.style.display = ""; }
+  $("#skinPrev").replaceChildren(); if (skin?.img) { const i = el("img"); i.src = skin.img; i.alt = "지금 모습"; $("#skinPrev").append(i); }
+  $("#skinReset").hidden = !skin;
+}
+async function saveSkin(s) {
+  skin = s; applySkin();
+  try { if (s) localStorage.setItem("kongi-skin", JSON.stringify(s)); else localStorage.removeItem("kongi-skin"); } catch {}
+  if (skinDoc) { try { if (s) await skinDoc.set(s); else await skinDoc.delete(); } catch { toast("계정에 모습을 저장하지 못했어요. 이 컴퓨터에는 바뀌었어요"); } }
+}
+function loadImage(file) {
+  return new Promise((res, rej) => { const u = URL.createObjectURL(file); const i = new Image(); i.onload = () => { res(i); }; i.onerror = rej; i.src = u; });
+}
+// 이 컴퓨터 안에서 만화 스티커로 바꾸기: 가운데를 정사각형으로 자르고, 색을 단순하게, 테두리를 진하게, 콩 모양으로 오린 뒤 흰 테두리
+function cartoonize(img, zoom = 1) {
+  const S = 176, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d", { willReadFrequently: true });
+  const side = Math.min(img.width, img.height) / zoom, sx = (img.width - side) / 2, sy = Math.max(0, (img.height - side) / 2 - side * 0.08);
+  g.filter = "blur(1.2px) saturate(1.35) contrast(1.1)"; g.drawImage(img, sx, sy, side, side, 0, 0, S, S); g.filter = "none";
+  const d = g.getImageData(0, 0, S, S), px = d.data, gray = new Float32Array(S * S);
+  for (let i = 0; i < S * S; i++) { const r = px[i * 4], gg = px[i * 4 + 1], b = px[i * 4 + 2]; gray[i] = 0.3 * r + 0.59 * gg + 0.11 * b;
+    for (let k = 0; k < 3; k++) px[i * 4 + k] = Math.round(px[i * 4 + k] / 48) * 48 + 16; }
+  for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
+    const i = y * S + x, gx = gray[i + 1] - gray[i - 1] + (gray[i - S + 1] - gray[i - S - 1] + gray[i + S + 1] - gray[i + S - 1]) / 2,
+      gy = gray[i + S] - gray[i - S] + (gray[i + S - 1] - gray[i - S - 1] + gray[i + S + 1] - gray[i - S + 1]) / 2;
+    if (Math.hypot(gx, gy) > 70) { px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = 40; }
+  }
+  g.putImageData(d, 0, 0);
+  const out = document.createElement("canvas"); out.width = 160; out.height = 184; const o = out.getContext("2d");
+  const bean = (ctx, pad) => { ctx.beginPath(); ctx.moveTo(14 + pad, 170 - pad); ctx.bezierCurveTo(4 + pad, 70, 40, 16 + pad, 80, 16 + pad); ctx.bezierCurveTo(120, 16 + pad, 156 - pad, 70, 146 - pad, 170 - pad); ctx.quadraticCurveTo(80, 186 - pad, 14 + pad, 170 - pad); ctx.closePath(); };
+  o.fillStyle = "#fff"; bean(o, 0); o.fill();
+  o.save(); bean(o, 6); o.clip(); o.drawImage(c, 6, 10, 148, 168); o.restore();
+  o.strokeStyle = "rgba(0,0,0,.18)"; o.lineWidth = 2; bean(o, 0); o.stroke();
+  return out.toDataURL("image/webp", 0.85).startsWith("data:image/webp") ? out.toDataURL("image/webp", 0.85) : out.toDataURL("image/png");
+}
+let pickedPhoto = null;
+$("#skinFile").addEventListener("change", async () => {
+  const f = $("#skinFile").files[0]; if (!f) return;
+  if (!/^image\//.test(f.type)) { toast("사진 파일을 골라 주세요"); return; }
+  try { pickedPhoto = { file: f, img: await loadImage(f) }; } catch { toast("사진을 열지 못했어요"); return; }
+  $("#skinMake").hidden = false; $("#skinZoom").value = "1"; previewLocal();
+});
+function previewLocal() {
+  if (!pickedPhoto) return;
+  const url = cartoonize(pickedPhoto.img, +$("#skinZoom").value);
+  $("#skinTry").replaceChildren(); const i = el("img"); i.src = url; i.alt = "만든 모습 미리보기"; $("#skinTry").append(i);
+  $("#skinTry").dataset.url = url;
+}
+$("#skinZoom").addEventListener("input", previewLocal);
+$("#skinUse").onclick = () => { const url = $("#skinTry").dataset.url; if (!url) return; saveSkin({ kind: "sticker", img: url }); $("#skinMake").hidden = true; toast("새 모습으로 바꿨어요"); };
+$("#skinReset").onclick = () => saveSkin(null);
+// Claude 에게 캐릭터로 그려 달라기(선택): 사진이 Claude 로 전송됨
+async function sanitizeSvg(text) {
+  const m = String(text).match(/<svg[\s\S]*<\/svg>/i); if (!m) return null;
+  const doc = new DOMParser().parseFromString(m[0], "image/svg+xml");
+  const svg = doc.documentElement; if (svg.nodeName.toLowerCase() !== "svg" || doc.querySelector("parsererror")) return null;
+  doc.querySelectorAll("script,foreignObject,image,use,a,style,iframe").forEach((n) => n.remove());
+  doc.querySelectorAll("*").forEach((n) => { for (const at of [...n.attributes]) { if (/^on/i.test(at.name) || /href$/i.test(at.name) || /url\(\s*['"]?(?!#)/i.test(at.value)) n.removeAttribute(at.name); } });
+  svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  const str = new XMLSerializer().serializeToString(svg);
+  return str.length < 60000 ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(str) : null;
+}
+$("#skinAi").onclick = async () => {
+  if (!pickedPhoto) return;
+  const btn = $("#skinAi"); const sample = await claude.use("sample").catch(() => null);
+  const lim = sample ? await sample.limits().catch(() => null) : null;
+  if (!sample || !lim?.images) { toast("이 화면에서는 Claude 그리기를 쓸 수 없어요. 이 컴퓨터에서 만든 스티커를 써 주세요"); return; }
+  btn.disabled = true; btn.textContent = "Claude가 그리는 중…";
+  try {
+    const r = await sample("Draw ONE cute, simple chibi mascot character inspired by the main person, pet or character in this photo, as a small desktop pet. Keep recognisable features (hair style and colour, glasses, clothing colours, fur colour) but make it a friendly cartoon, not a realistic portrait. Output ONLY one SVG element: viewBox=\"0 0 80 92\", the character standing on the bottom edge, flat colours with soft shading, thick dark outline, big eyes, no text, no background, no <image>, <script>, <style> or external references. No explanation.", { images: [pickedPhoto.file], modelTier: "default" });
+    const url = await sanitizeSvg(r.text);
+    if (!url) throw new Error("svg");
+    $("#skinTry").replaceChildren(); const i = el("img"); i.src = url; i.alt = "Claude가 그린 모습 미리보기"; $("#skinTry").append(i); $("#skinTry").dataset.url = url;
+    toast("다 그렸어요. 마음에 들면 '이 모습 쓰기'를 눌러 주세요");
+  } catch (e) { toast(e?.code === "not_granted" ? "Claude 그리기를 허락하지 않았어요" : "그림을 만들지 못했어요. 다시 해 보거나 스티커를 써 주세요"); }
+  btn.disabled = false; btn.textContent = "Claude에게 캐릭터로 그려 달라기";
+};
+
+/* ----- 수업 중에는 숨기: 시간표(자동) + 손으로 켜고 끄기 ----- */
+const hm = (d) => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+function classNow(now = new Date()) {
+  if (!settings.autoHide) return null;
+  const wd = now.getDay(); if (wd === 0 || wd === 6) return null;
+  const t = hm(now);
+  return settings.periods.find((p) => p.days[wd - 1] && p.s <= t && t < p.e) || null;
+}
+let manualAway = localStorage.getItem("kongi-away") === "1", wasAway = null, showUntil = 0;
+const classHides = () => { const c = classNow(); return c && Date.now() >= showUntil ? c : null; };
+function isAway() { return manualAway || !!classHides(); }
+// 바탕화면 모드에서 숨을 때(앱을 켠 때 포함) 10초 동안 "쉬는 중 · 불러오기" 띠를 보여 줌: 아무것도 안 보여 고장 난 줄 모르게
+let flashTimer = 0;
+function flashAway() {
+  const h = document.documentElement; h.classList.add("awayflash"); clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { h.classList.remove("awayflash"); setHit(false); }, 10000);
+}
+function applyAway() {
+  const cls = classHides(), away = manualAway || !!cls;
+  document.documentElement.classList.toggle("away", away);
+  const n = $("#awayNote");
+  if (n) { n.hidden = !away; if (away) $("#awayText").textContent = manualAway ? "콩이를 숨겨 두었어요. 업무할 때 다시 불러 주세요." : `수업 중이라 콩이가 쉬고 있어요 (${cls.e}까지). 할 일 알림은 쉬는 시간에 알려 드려요.`; }
+  if (away && wasAway !== true) { hush(); if (overlay) { togglePanel(false); setHit(false); flashAway(); } }
+  if (!away && wasAway === true) setTimeout(checkAlerts, 800);
+  if (wasAway !== away && D?.tray) setTrayIfOn();
+  wasAway = away;
+}
+function setAway(v) {
+  manualAway = v; try { localStorage.setItem("kongi-away", v ? "1" : "0"); } catch {}
+  if (!v) { const c = classNow(); if (c) { const [h, m] = c.e.split(":").map(Number); const end = new Date(); end.setHours(h, m, 0, 0); showUntil = +end; } }
+  else showUntil = 0;
+  applyAway(); if (!v) say("다시 왔어요!", 2000);
+}
+function renderClass() {
+  const box = $("#classBox"); if (!box) return;
+  $("#autoHide").checked = !!settings.autoHide;
+  const tb = $("#periods"); tb.replaceChildren();
+  settings.periods.forEach((p, i) => {
+    const tr = el("tr");
+    const n = el("td", "pn", `${i + 1}교시`);
+    const tt = el("td", "pt");
+    for (const k of ["s", "e"]) {
+      const inp = el("input"); inp.type = "text"; inp.inputMode = "numeric"; inp.maxLength = 5; inp.placeholder = "09:00"; inp.value = p[k]; inp.setAttribute("aria-label", `${i + 1}교시 ${k === "s" ? "시작" : "끝"}`);
+      inp.onchange = () => {
+        const m = inp.value.trim().match(/^(\d{1,2})\s*[:.시]?\s*(\d{2})?/);
+        const h = m ? +m[1] : NaN, mi = m && m[2] ? +m[2] : 0;
+        if (!(h >= 0 && h < 24 && mi < 60)) { inp.value = p[k]; toast("시간은 09:40 처럼 적어 주세요"); return; }
+        p[k] = String(h).padStart(2, "0") + ":" + String(mi).padStart(2, "0"); inp.value = p[k]; changedSettings();
+      };
+      tt.append(inp); if (k === "s") tt.append(el("span", null, "~"));
+    }
+    tr.append(n, tt);
+    p.days.forEach((on, d) => {
+      const td = el("td"); const cb = el("input"); cb.type = "checkbox"; cb.checked = on; cb.setAttribute("aria-label", `${"월화수목금"[d]}요일 ${i + 1}교시 수업`);
+      cb.onchange = () => { p.days[d] = cb.checked; changedSettings(); }; td.append(cb); tr.append(td);
+    });
+    const td = el("td"); const x = el("button", "del", "×"); x.setAttribute("aria-label", `${i + 1}교시 빼기`);
+    x.onclick = () => { settings.periods.splice(i, 1); changedSettings(); renderClass(); }; td.append(x); tr.append(td);
+    tb.append(tr);
+  });
+  const c = classNow(); $("#classNow").textContent = !settings.autoHide ? "꺼져 있어요" : c ? `지금 수업 중 (${c.e}까지)` : "지금은 수업 시간이 아니에요";
+}
+function changedSettings() { save(); applyAway(); const c = classNow(); $("#classNow").textContent = !settings.autoHide ? "꺼져 있어요" : c ? `지금 수업 중 (${c.e}까지)` : "지금은 수업 시간이 아니에요"; }
+$("#autoHide").onchange = () => { settings.autoHide = $("#autoHide").checked; changedSettings(); };
+document.querySelectorAll("[data-preset]").forEach((b) => (b.onclick = () => { settings.periods = mkPeriods(b.dataset.preset); changedSettings(); renderClass(); toast(PRESETS[b.dataset.preset].name + " 시간표로 바꿨어요"); }));
+$("#addPeriod").onclick = () => { const last = settings.periods[settings.periods.length - 1]; settings.periods.push({ s: last ? last.e : "09:00", e: last ? last.e : "09:40", days: [true, true, true, true, true] }); changedSettings(); renderClass(); };
+$("#awayNow").onclick = () => setAway(true);
+$("#awayBack").onclick = () => setAway(false);
+
+/* ----- 마감 알림: 말풍선 ----- */
+function alertsFor(t) {
+  const out = [], at = dueAt(t); if (!at || t.done || t.info) return out;
+  const where = t.place ? ` (📍${t.place})` : "";
+  const day = parseDay(t.due);
+  if (t.time) {
+    const left = () => { const m = Math.max(1, Math.round((at - Date.now()) / 60e3)); return m >= 60 ? "1시간" : m + "분"; };
+    out.push({ key: "60", at: new Date(at - 60 * 60e3), msg: () => `${left()} 뒤 ${t.time}: ${t.title}${where}` });
+    out.push({ key: "10", at: new Date(at - 10 * 60e3), msg: () => `${left()} 뒤예요! ${t.title}${where}` });
+    out.push({ key: "0", at, msg: () => (Date.now() - at > 5 * 60e3 ? `시간이 지났어요 (${t.time}): ${t.title}${where}` : `지금이에요: ${t.title}${where}`) });
+  } else {
+    const eve = addDays(day, -1); eve.setHours(15, 0);
+    out.push({ key: "d-1", at: eve, msg: `내일이에요: ${t.title}${where}` });
+    const morn = new Date(day); morn.setHours(8, 30);
+    out.push({ key: "d0", at: morn, msg: `오늘이에요: ${t.title}${where}` });
+  }
+  return out;
+}
+function checkAlerts() {
+  if (isAway()) return; // 수업 중·숨김: 쉬는 시간에 알려요
+  if (!$("#bubble").hidden && bubbleTodo) return; // 앞 알림을 보는 중
+  if (!$("#panel").hidden && document.hasFocus()) return; // 목록을 보는 중이면 닫은 뒤에
+  const now = new Date();
+  for (const t of store.todos) {
+    if (t.snooze && now < new Date(t.snooze)) continue;
+    const due = alertsFor(t).filter((a) => a.at <= now && !(t.alerted || []).includes(a.key));
+    if (!due.length) continue;
+    const a = due[due.length - 1]; // 가장 최근 시점만 말하고 지난 것은 함께 넘김
+    t.alerted = [...new Set([...(t.alerted || []), ...due.map((x) => x.key)])];
+    save();
+    say(typeof a.msg === "function" ? a.msg() : a.msg, 0, t);
+    if (D?.window && !document.hasFocus()) D.window.show().catch(() => {});
+    return;
+  }
+}
+$("#bDone").onclick = () => { if (bubbleTodo) updTodo(bubbleTodo.id, { done: true, doneAt: Date.now() }); hush(); say("수고하셨어요!", 2000); };
+$("#bLater").onclick = () => { if (bubbleTodo) updTodo(bubbleTodo.id, { snooze: new Date(Date.now() + 10 * 60e3).toISOString(), alerted: (bubbleTodo.alerted || []).filter((k) => k !== "0" && k !== "d0") }); hush(); };
+$("#bOpen").onclick = () => { hush(); togglePanel(true); };
+
+/* ----- 패널 버튼 연결 ----- */
+document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => view(b.dataset.go)));
+$("#close").onclick = () => togglePanel(false);
+$("#paste").addEventListener("input", suggest);
+$("#sAdd").onclick = () => putSuggestion($("#sAdd").dataset.kind === "info" && !sPick.get().date);
+$("#sAlt").onclick = () => { if ($("#sAlt").dataset.mode === "none") { const t = $("#sTitle").value; view("list"); say(`"${t}" 은(는) 넣지 않았어요.`, 3000); } else putSuggestion(false); };
+$("#mAdd").onclick = addManual;
+$("#mTitle").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) addManual(); });
+let mTimer = 0;
+$("#mTitle").addEventListener("input", () => { clearTimeout(mTimer); mTimer = setTimeout(mAuto, 250); });
+// 콩이를 누른 뒤(입력 칸 밖에서) Ctrl+V 하면 바로 제안 화면으로
+document.addEventListener("paste", (e) => {
+  if (e.target.closest && e.target.closest("input, textarea")) return;
+  const text = e.clipboardData?.getData("text/plain") || "";
+  if (!text.trim()) return;
+  e.preventDefault();
+  togglePanel(true); view("paste");
+  $("#paste").value = text; suggest();
+  setTimeout(() => $("#sug").scrollIntoView({ block: "start", behavior: "smooth" }), 50);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("#panel").hidden) togglePanel(false); else hush(); } });
+
+/* ===== 데스크톱 앱 (Claude 데스크톱 앱에 설치했을 때) ===== */
+let D = null, overlay = false, ignoring = false;
+const PREF = "kongi-mode"; // "overlay" | "window"
+function drawIcon(size = 256) {
+  const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d"); const s = size / 256;
+  g.scale(s, s);
+  const grd = g.createLinearGradient(0, 40, 0, 230); grd.addColorStop(0, "#7cc4ff"); grd.addColorStop(1, "#2f7de0");
+  g.fillStyle = grd; g.beginPath(); g.moveTo(40, 200); g.bezierCurveTo(30, 80, 80, 40, 128, 40); g.bezierCurveTo(176, 40, 226, 80, 216, 200); g.quadraticCurveTo(128, 226, 40, 200); g.fill();
+  g.fillStyle = "#fff"; for (const x of [96, 160]) { g.beginPath(); g.ellipse(x, 120, 22, 26, 0, 0, 7); g.fill(); }
+  g.fillStyle = "#1d2433"; for (const x of [100, 164]) { g.beginPath(); g.ellipse(x, 124, 11, 13, 0, 0, 7); g.fill(); }
+  g.strokeStyle = "#1d2433"; g.lineWidth = 7; g.lineCap = "round"; g.beginPath(); g.arc(128, 160, 20, 0.2, Math.PI - 0.2); g.stroke();
+  g.fillStyle = "#ffcc3d"; g.save(); g.translate(150, 46); g.rotate(0.5); g.fillRect(-8, -40, 16, 44); g.fillStyle = "#f6a6b2"; g.fillRect(-8, -48, 16, 9); g.restore();
+  return c.toDataURL("image/png");
+}
+function setupInstallUi() {
+  const box = $("#install"), btn = $("#installBtn");
+  const offer = (state) => {
+    if (state === "opened" || state === "cancelled") return;
+    const open = state === "installed" && D?.install?.open;
+    if (open || state === "available") {
+      box.hidden = false; btn.hidden = false; btn.textContent = open ? "설치한 앱 열기" : "데스크톱 앱으로 설치";
+      btn.onclick = () => D.install[open ? "open" : "request"]().then(offer, () => {});
+    } else { box.hidden = false; btn.hidden = true; $("#installNote").textContent = "화면 위를 걸어 다니려면 Claude 데스크톱 앱에서 이 페이지를 열고 '데스크톱 앱으로 설치'를 눌러 주세요."; }
+  };
+  D?.install?.state().then(offer, () => offer("unavailable")) ?? offer("unavailable");
+}
+const WIN_OPTS = { width: 420, height: 700, minWidth: 360, minHeight: 480 };
+// 목록 칸: "right" = 화면 오른쪽에 메모장처럼 길게(기본), "pet" = 콩이 위 말풍선 모양
+let DOCK = localStorage.getItem("kongi-dock") || "right";
+let OPEN_AT_START = localStorage.getItem("kongi-open") === "1";
+// 오른쪽 목록 칸의 자리: 화면 오른쪽 끝에서 얼마나 떨어졌는지(r)·위(t)·폭(w)·높이(h). 없으면 오른쪽 끝에 위아래로 길게
+let pbox = null; try { pbox = JSON.parse(localStorage.getItem("kongi-panel") || "null"); } catch {}
+let pdrag = null;
+function fitPanel() {
+  const p = $("#panel"); if (!p) return;
+  const W = innerWidth, H = innerHeight;
+  if (!pbox) { ["--pr", "--pt", "--pw", "--ph"].forEach((k) => p.style.removeProperty(k)); return; }
+  const w = Math.max(220, Math.min(W - 16, pbox.w)), h = Math.max(260, Math.min(H - 16, pbox.h));
+  const r = Math.max(0, Math.min(W - w, pbox.r)), t = Math.max(0, Math.min(H - h, pbox.t));
+  p.style.setProperty("--pr", r + "px"); p.style.setProperty("--pt", t + "px"); p.style.setProperty("--pw", w + "px"); p.style.setProperty("--ph", h + "px");
+}
+function resetPanel() { pbox = null; try { localStorage.removeItem("kongi-panel"); } catch {} fitPanel(); toast("목록 칸을 오른쪽 끝으로 돌려놓았어요"); }
+function startPanelDrag(e, mode) {
+  if (!overlay || DOCK !== "right" || e.button !== 0) return;
+  if (mode === "move" && e.target.closest("button, input, textarea, select, a")) return;
+  const p = $("#panel"), b = p.getBoundingClientRect();
+  pdrag = { mode, sx: e.clientX, sy: e.clientY, r: innerWidth - b.right, t: b.top, w: b.width, h: b.height };
+  e.currentTarget.setPointerCapture(e.pointerId); e.preventDefault(); setHit(true);
+  document.documentElement.classList.add("pdragging");
+}
+function movePanelDrag(e) {
+  if (!pdrag) return;
+  const dx = e.clientX - pdrag.sx, dy = e.clientY - pdrag.sy, s = pdrag;
+  if (s.mode === "move") pbox = { r: s.r - dx, t: s.t + dy, w: s.w, h: s.h };
+  else pbox = { r: s.r, t: s.t, w: s.mode.includes("l") ? s.w - dx : s.w, h: s.mode.includes("b") ? s.h + dy : s.h };
+  fitPanel();
+}
+function endPanelDrag() {
+  if (!pdrag) return; pdrag = null; document.documentElement.classList.remove("pdragging");
+  try { localStorage.setItem("kongi-panel", JSON.stringify(pbox)); } catch {}
+}
+/* ----- 목록 칸 끌기(위 줄)·크기 바꾸기(왼쪽·아래 가장자리) ----- */
+{
+  const p = $("#panel");
+  for (const k of ["l", "b", "lb"]) { const g = el("div", "rz rz-" + k); g.setAttribute("aria-hidden", "true"); p.append(g); g.addEventListener("pointerdown", (e) => startPanelDrag(e, k)); g.addEventListener("pointermove", movePanelDrag); g.addEventListener("pointerup", endPanelDrag); g.addEventListener("pointercancel", endPanelDrag); }
+  const head = $("#panel .ph");
+  head.addEventListener("pointerdown", (e) => startPanelDrag(e, "move")); head.addEventListener("pointermove", movePanelDrag); head.addEventListener("pointerup", endPanelDrag); head.addEventListener("pointercancel", endPanelDrag);
+  fitPanel();
+}
+function applyDock() { document.documentElement.classList.toggle("dockR", DOCK === "right"); }
+function setDock(v) { DOCK = v; try { localStorage.setItem("kongi-dock", v); } catch {} applyDock(); placeFloat(); renderPermsAgain(); }
+function setOpenAtStart(v) { OPEN_AT_START = v; try { localStorage.setItem("kongi-open", v ? "1" : "0"); } catch {} renderPermsAgain(); toast(v ? "앱을 켜면 할 일 목록이 바로 열려요" : "콩이를 누를 때만 목록이 열려요"); }
+let lastPerms = {};
+function renderPermsAgain() { if (D?.permissions) renderPerms(lastPerms); }
+applyDock();
+// 항상 위: 기본은 끔 → 다른 앱을 고르면 그 앱이 콩이 위로 온다. 알림 때는 콩이가 잠깐 앞으로 나온다.
+const ON_TOP = localStorage.getItem("kongi-top") === "1";
+const OVL_OPTS = { dragHeight: 0, frame: false, transparent: true, alwaysOnTop: ON_TOP, resizable: false, hasShadow: false, maximizable: false, fullscreenable: false };
+function setOnTop(v) { try { localStorage.setItem("kongi-top", v ? "1" : "0"); } catch {} if (overlay) D.window.setOptions({ ...OVL_OPTS, alwaysOnTop: v }).catch(() => {}); else toast(v ? "바탕화면에 꺼냈을 때 늘 맨 위에 있어요" : "다른 앱을 고르면 그 앱이 위로 와요"); }
+async function setupDesktop() {
+  D.app.dock.setIcon(drawIcon()).catch(() => {});
+  let st = {}; try { st = await D.permissions.state(); } catch {}
+  const wantOverlay = (localStorage.getItem(PREF) || "overlay") === "overlay" && st.overlay === "granted";
+  let r; try { r = await D.window.setOptions(wantOverlay ? OVL_OPTS : WIN_OPTS); } catch { r = null; }
+  if (r?.reloading) return; // 창을 다시 만드는 중: 새로 열린 페이지가 이어서 한다
+  overlay = wantOverlay && r?.applied === "now";
+  document.documentElement.classList.toggle("overlay", overlay);
+  document.documentElement.classList.add("installed");
+  if (overlay) { await placeStrip(); if (isAway()) flashAway(); }
+  if (st["menu-bar"] === "granted") setTray();
+  if (st.shortcuts === "granted") setShortcut();
+  renderPerms(st);
+  if (!overlay) {
+    offerOverlay(st.overlay, r?.applied);
+    // 기본은 바탕화면 모드: 창으로 돌아가기를 고른 적이 없으면, 열 때 바로 허락을 묻고 꺼낸다
+    const auto = (localStorage.getItem(PREF) || "overlay") === "overlay";
+    if (auto && st.overlay !== "denied" && st.overlay !== "unavailable") {
+      if (document.visibilityState === "visible") goOverlay(true);
+      else document.addEventListener("visibilitychange", function once() { if (document.visibilityState === "visible") { document.removeEventListener("visibilitychange", once); goOverlay(true); } });
+    }
+  }
+}
+// 창 모드일 때: 바탕화면에 꺼내는 큰 단추(허락은 클릭에서만 물을 수 있음). 새 판이 올라오면 허락을 다시 물어요.
+function offerOverlay(state, applied) {
+  const box = $("#outBox"), btn = $("#outBtn"), note = $("#outNote");
+  if (state === "unavailable") { box.hidden = false; btn.hidden = true; note.textContent = "이 컴퓨터에서는 바탕화면에 띄우기를 쓸 수 없어요(Claude 설정에서 꺼져 있거나 아직 준비 중이에요). 잠시 뒤 앱을 다시 열어 보세요."; return; }
+  box.hidden = false; btn.hidden = false;
+  if (state === "denied") {
+    btn.textContent = "🖥 '화면 위에 띄우기' 허락 열기";
+    note.textContent = "전에 '허락 안 함'을 눌렀어요. 허락 창에서 '화면 위에 띄우기(overlay)'를 켠 뒤 다시 눌러 주세요.";
+    btn.onclick = async () => { await D.permissions.manage().catch(() => {}); const s = await D.permissions.state().catch(() => ({})); if (s.overlay === "granted") goOverlay(); else offerOverlay(s.overlay); };
+    return;
+  }
+  if (state === "granted" && applied === "next_open") note.textContent = "다음에 앱을 열 때 바탕화면으로 나와요. 지금 바로 보려면 단추를 눌러 주세요.";
+  btn.onclick = () => goOverlay();
+}
+async function goOverlay(auto) {
+  try { localStorage.setItem(PREF, "overlay"); } catch {}
+  let s; try { s = await D.permissions.request(["overlay", "menu-bar", "shortcuts"]); } catch { if (!auto) toast("허락을 묻지 못했어요. 이 창을 한 번 누른 뒤 다시 해 주세요"); return; }
+  if (s.overlay !== "granted") { offerOverlay(s.overlay); return; }
+  let r; try { r = await D.window.setOptions(OVL_OPTS); } catch { toast("바탕화면으로 꺼내지 못했어요"); return; }
+  if (r?.applied === "next_open") { $("#outNote").textContent = "앱을 완전히 닫았다가(작업 표시줄 오른쪽 콩이 아이콘 → 종료) 다시 열면 바탕화면으로 나와요."; }
+}
+// 화면 배율·해상도가 바뀌면(예: 175% → 100%) 창을 새 작업 영역에 다시 맞춘다
+let lastWA = "";
+async function watchScreen() {
+  if (!overlay) return;
+  try {
+    const ds = await D.screen.getAllDisplays();
+    const d = ds.find((x) => x.bounds.x === 0 && x.bounds.y === 0) || ds[0];
+    const k = JSON.stringify(d.workArea) + d.scaleFactor;
+    if (k !== lastWA) { lastWA = k; await placeStrip(d); }
+  } catch {}
+}
+setInterval(watchScreen, 3000);
+window.addEventListener("resize", () => { fitPanel(); setTimeout(watchScreen, 300); });
+async function placeStrip(d0) {
+  try {
+    const ds = d0 ? [d0] : await D.screen.getAllDisplays();
+    const d = ds.find((x) => x.bounds.x === 0 && x.bounds.y === 0) || ds[0];
+    lastWA = JSON.stringify(d.workArea) + d.scaleFactor;
+    const H = d.workArea.height; // 오른쪽 목록 칸이 화면 위아래로 길게 들어가도록 작업 영역 전체(투명한 곳은 클릭이 통과)
+    await D.window.setBounds({ x: d.workArea.x, y: d.workArea.y + d.workArea.height - H, width: d.workArea.width, height: H });
+    winB = await D.window.getBounds().catch(() => null);
+    ignoring = false; await setHit(false); fitPanel();
+  } catch {}
+}
+function hitAll() { if (overlay) setHit(false); }
+// 콩이·말풍선·목록 위에서만 마우스를 받고, 나머지(투명한 곳)는 뒤의 다른 앱으로 통과시킨다.
+// 호출이 겹치거나 실패해도 상태가 어긋나지 않게 한 번에 하나씩, 성공한 뒤에만 상태를 바꾼다.
+let hitWant = null, hitBusy = false;
+async function setHit(over) {
+  if (!overlay) return;
+  hitWant = over; if (hitBusy) return; hitBusy = true;
+  while (hitWant !== null) {
+    const w = hitWant; hitWant = null;
+    if (w === !ignoring) continue;
+    try { await D.window.setIgnoreMouseEvents(!w, w ? undefined : { forward: true }); ignoring = !w; } catch {}
+  }
+  hitBusy = false;
+}
+// 마우스가 가만히 있거나(콩이가 걸어 나감·말풍선이 닫힘) 움직임 알림이 빠져도 0.25초마다 다시 확인
+let winB = null;
+async function hitPoll() {
+  if (!overlay || !D?.screen) return;
+  try {
+    if (!winB) winB = await D.window.getBounds();
+    const c = await D.screen.getCursorScreenPoint();
+    const x = c.x - winB.x, y = c.y - winB.y;
+    const inside = x >= 0 && y >= 0 && x < winB.width && y < winB.height;
+    const over = inside && !!document.elementFromPoint(x, y)?.closest(".hit");
+    if (!drag.on && !catchAll && !pdrag) setHit(over);
+  } catch {}
+}
+setInterval(hitPoll, 250);
+document.addEventListener("mousemove", (e) => {
+  const r = P.getBoundingClientRect(); const cx = r.left + r.width / 2;
+  const dist = Math.hypot(e.clientX - cx, e.clientY - (r.top + r.height / 2));
+  pet.near = dist < 120; pet.look = Math.max(-1, Math.min(1, (e.clientX - cx) / 160));
+  if (overlay && !catchAll && !pdrag) setHit(!!document.elementFromPoint(e.clientX, e.clientY)?.closest(".hit"));
+});
+document.addEventListener("mouseleave", () => { pet.near = false; if (overlay && !catchAll) setHit(false); });
+function setTray() {
+  trayOn = true;
+  D.tray.set({
+    icon: drawIcon(64), iconIsTemplate: false, toolTip: "할 일 콩이",
+    menu: [
+      { label: "할 일 목록", click: () => { D.window.show().catch(() => {}); togglePanel(true); } },
+      { label: "쪽지 붙여넣기 (Ctrl+Shift+T)", click: openPaste },
+      { label: isAway() ? (manualAway ? "콩이 불러오기 (Ctrl+Shift+K)" : "수업 중 (자동 숨김)") : "콩이 숨기기 (Ctrl+Shift+K)", enabled: manualAway || !isAway(), click: () => setAway(!manualAway) },
+      { label: pet.quiet ? "다시 걸어 다니기" : "이 자리에 고정", click: () => setQuiet(!pet.quiet) },
+      { label: overlay ? "창으로 보기" : "화면에 꺼내기", click: () => switchMode(overlay ? "window" : "overlay") },
+      { label: ON_TOP ? "항상 위 끄기" : "콩이를 늘 맨 위에", click: () => setOnTop(!ON_TOP) },
+      { label: "새 판 받기 (알림 누르기)", click: letNoticeClick },
+      { label: "다시 읽기", click: () => location.reload() },
+      { label: "콩이 끄기", click: quitApp },
+    ],
+  }).catch(() => {});
+}
+function openPaste() { D?.window.show().catch(() => {}); togglePanel(true); view("paste"); }
+let trayOn = false;
+// Claude 의 "새 버전이 있습니다 → 새로고침" 알림은 콩이 창 안에 그려지는데, 투명한 곳은 클릭이 뒤로 빠져
+// 그 단추가 눌리지 않는다. 20초 동안 창 전체가 클릭을 받게 해서 알림 단추를 누를 수 있게 한다.
+// (콩이의 location.reload() 는 지금 판을 다시 읽을 뿐 새 판을 받지 않는다)
+let catchAll = false, catchTimer = 0;
+function letNoticeClick() {
+  if (!overlay) { toast("가운데 알림의 '새로고침'을 눌러 주세요"); return; }
+  catchAll = true; clearTimeout(catchTimer); setHit(true);
+  document.documentElement.classList.add("catchall");
+  say("20초 동안 Claude 알림의 '새로고침' 단추를 누를 수 있어요.\n(이동안은 다른 앱이 눌리지 않아요)", 20000, null, false);
+  catchTimer = setTimeout(() => { catchAll = false; document.documentElement.classList.remove("catchall"); setHit(false); }, 20000);
+}
+// 바탕화면 모드는 테두리·× 단추가 없으므로 끄기를 따로 둔다
+function quitApp() {
+  try { window.close(); } catch {}
+  setTimeout(() => { D?.window?.hide().catch(() => {}); }, 400);
+}
+// 새로고침 키: 창 테두리가 없어도 F5 · Ctrl+R 로 다시 읽기
+document.addEventListener("keydown", (e) => {
+  if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "r")) { e.preventDefault(); location.reload(); }
+});
+function setTrayIfOn() { if (trayOn) setTray(); }
+function setShortcut() { D.globalShortcut.register("Control+Shift+T", () => { if (manualAway) setAway(false); openPaste(); }).catch(() => {}); D.globalShortcut.register("Control+Shift+K", () => { setAway(!manualAway); if (!manualAway) D.window.show().catch(() => {}); }).catch(() => {}); }
+async function switchMode(m) {
+  try { localStorage.setItem(PREF, m); } catch {}
+  if (m === "overlay") { try { const s = await D.permissions.request(["overlay"]); if (s.overlay !== "granted") { renderPerms(s); return; } } catch { return; } }
+  try { await D.window.setOptions(m === "overlay" ? OVL_OPTS : WIN_OPTS); } catch {}
+}
+function renderPerms(st) {
+  lastPerms = st || {};
+  const box = $("#perms"); box.replaceChildren();
+  const rows = [
+    ["overlay", overlay ? "창으로 보기" : "화면 아래에 꺼내기", "다른 창 위, 화면 아래를 걸어 다녀요", () => switchMode(overlay ? "window" : "overlay")],
+    ["shortcuts", "단축키", "Ctrl+Shift+T 쪽지 붙여넣기 · Ctrl+Shift+K 콩이 숨기기/불러오기", async () => { const s = await D.permissions.request(["shortcuts"]).catch(() => null); if (s?.shortcuts === "granted") setShortcut(); renderPerms(s || st); }],
+    ["dock", DOCK === "right" ? "할 일 목록 · 화면 오른쪽" : "할 일 목록 · 콩이 위", DOCK === "right" ? "콩이를 누르면 메모장처럼 화면 오른쪽에 길게 열려요" : "콩이를 누르면 콩이 위에 작게 열려요", () => setDock(DOCK === "right" ? "pet" : "right")],
+    ["open", OPEN_AT_START ? "켤 때 목록 열기 · 켜짐" : "켤 때 목록 열기 · 꺼짐", "앱을 켜면 할 일 목록을 처음부터 열어 둬요", () => setOpenAtStart(!OPEN_AT_START)],
+    ["top", ON_TOP ? "항상 위 · 켜짐" : "항상 위 · 꺼짐", ON_TOP ? "콩이가 늘 다른 앱 위에 있어요" : "다른 앱을 고르면 그 앱이 콩이 위로 와요. 알림 때는 콩이가 앞으로 나와요", () => setOnTop(!ON_TOP)],
+    ["menu-bar", "트레이 아이콘", "작업 표시줄 오른쪽 아이콘에서 열기·숨기기", async () => { const s = await D.permissions.request(["menu-bar"]).catch(() => null); if (s?.["menu-bar"] === "granted") setTray(); renderPerms(s || st); }],
+  ];
+  for (const [k, label, help, fn] of rows) {
+    const li = el("li", "perm"); const t = el("span"); t.append(el("b", null, label), el("small", null, help));
+    const s = st[k];
+    const b = el("button", "btn sm", k === "dock" ? (DOCK === "right" ? "콩이 위로" : "오른쪽으로") : k === "open" ? (OPEN_AT_START ? "끄기" : "켜기") : k === "top" ? (ON_TOP ? "끄기" : "켜기") : k === "overlay" ? (overlay ? "창으로" : "꺼내기") : s === "granted" ? "켜짐" : s === "denied" ? "권한 열기" : "켜기");
+    const own = k === "top" || k === "dock" || k === "open";
+    b.disabled = k !== "overlay" && !own && s === "granted";
+    b.onclick = !own && s === "denied" ? () => D.permissions.manage().catch(() => {}) : fn;
+    li.append(t, b); box.append(li);
+  }
+}
+
+/* ----- 시작 ----- */
+(async () => {
+  requestAnimationFrame(tick);
+  renderClass(); applyAway(); applySkin();
+  $("#quietBtn").textContent = pet.quiet ? "다시 걸어 다니기" : "이 자리에 고정";
+  $("#quietBtn").onclick = () => setQuiet(!pet.quiet);
+  setInterval(() => { applyAway(); checkAlerts(); }, 20000);
+  initStore().then(() => setTimeout(checkAlerts, 1500));
+  try { D = await claude.use("desktop"); } catch { D = null; }
+  if (D?.window && D?.permissions) { try { await setupDesktop(); } catch {} } else { setupInstallUi(); $("#perms").replaceChildren(el("li", "perm-note", "설정은 데스크톱 앱으로 설치한 뒤에 바꿀 수 있어요.")); }
+  if (!overlay && $("#outBox").hidden) togglePanel(true);
+  P.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); P.click(); } });
+  // 새 판으로 바뀌면 한 번 알려 주기(판 이름은 index.html 의 <html data-ver>)
+  const VER = document.documentElement.dataset.ver || "";
+  const verEl = document.querySelector(".ver"); if (verEl && VER) verEl.textContent = "· 콩이 판 " + VER;
+  let seenVer = ""; try { seenVer = localStorage.getItem("kongi-ver") || ""; localStorage.setItem("kongi-ver", VER); } catch {}
+  if (VER && seenVer && seenVer !== VER && !isAway()) setTimeout(() => say(`새 판(${VER})으로 바뀌었어요!`, 5000), 1500);
+  if (overlay && OPEN_AT_START && !isAway()) togglePanel(true);
+  else if (overlay && !isAway()) setTimeout(() => { const n = store.todos.filter((t) => !t.done && !t.info && t.due && dayGap(t.due) <= 0).length; if (!bubbleTodo) say(n ? `안녕하세요! 오늘까지 할 일이 ${n}개 있어요.` : "안녕하세요! 쪽지를 복사해서 저를 누르고 Ctrl+V 해 주세요.", 4000); }, 1200);
+})();
+}
