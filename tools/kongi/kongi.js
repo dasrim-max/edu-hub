@@ -74,8 +74,8 @@ function row(t) {
   const tx = el("span", "tx", t.title);
   const isOpen = openIds.has(t.id);
   if (isOpen) li.classList.add("open");
-  const more = !!(t.memo || t.place || (t.links && t.links.length) || t.src || (t.from && t.from !== t.title));
-  const ind = (t.links && t.links.length ? "🔗" : "") + (t.place ? (/(입력|제출|회신|등록|신청|작성)/.test(t.title) ? "📤" : "📍") : "") + (t.memo ? "📝" : "");
+  const more = !!(t.note || t.memo || t.place || (t.links && t.links.length) || t.src || (t.from && t.from !== t.title));
+  const ind = (t.links && t.links.length ? "🔗" : "") + (t.place ? (/(입력|제출|회신|등록|신청|작성)/.test(t.title) ? "📤" : "📍") : "") + (t.memo || t.note ? "📝" : "");
   if (ind) tx.append(el("span", "ind", ind));
   const dd = el("span", "dd " + pillTone(t), pillText(t));
   const x = el("button", "btn g sm delb", "지우기"); x.setAttribute("aria-label", "이 할 일 지우기");
@@ -108,22 +108,28 @@ function fmtLong(t) {
 function detail(t, more) {
   const wrap = el("div", "det"), box = el("div", "detin");
   const line = (icon, text, cls) => { const r = el("div", "drow" + (cls ? " " + cls : "")); r.append(el("span", "di", icon), el("span", "dv", text)); return r; };
-  box.append(line("📅", fmtLong(t)));
+  box.append(el("div", "dline"));   // 제목과 세부 내용 사이 연한 줄(수정 26)
+  box.append(line("📅", fmtLong(t), "when"));   // 첫 줄은 늘 일정(마감·제출)(수정 28)
+  const memo = [t.note, t.memo].filter(Boolean).join("\n");   // 직접 적은 메모 + 쪽지에서 찾은 메모를 한 줄로(수정 30)
+  if (memo) box.append(line("📝", memo, "memo"));
   if (t.place) {
     const act = (String(t.title).match(/(입력|제출|회신|등록|신청|작성)(?:\s*\([^)]*\))?\s*$/) || [])[1];
     if (act && !/회신$/.test(t.place)) box.append(line("📤", `제출처: ${t.place}에 ${act}`, "where"));
     else box.append(line(act ? "📤" : "📍", t.place, "where"));
   }
-  if (t.memo) box.append(line("📝", t.memo, "memo"));
   const links = (t.links || []).filter((k) => /^https?:\/\//i.test(k.url));
   if (links.length) {
-    const r = el("div", "dlinks");
-    links.forEach((k) => { const a = el("a", "btn sm link", "🔗 " + k.label); a.href = k.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = k.url; a.append(el("small", null, k.host)); r.append(a); });
+    const r = el("div", "drow"), r2 = el("div", "dv dlinks"); r.append(el("span", "di", "🔗"), r2);   // 링크도 이모지 칸에 맞춰(수정 29)
+    links.forEach((k) => { const a = el("a", "btn sm link", k.label); a.href = k.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = k.url; a.append(el("small", null, k.host)); r2.append(a); });
     box.append(r);
   }
-  if (t.from && t.from !== t.title) box.append(line("✉", "쪽지: " + t.from, "from"));
-  if (t.src) { const d = el("details", "src"); d.append(el("summary", null, "쪽지 원문 보기"), el("pre", null, t.src)); box.append(d); }
-  if (!more) box.append(el("p", "hint", "더 적힌 내용이 없어요."));
+  if (t.from && t.from !== t.title) box.append(line("💬", "쪽지: " + t.from, "from"));
+  if (t.src) {   // 쪽지 원문: 접지 않고 몇 줄 보여 주고, 길면 '더 보기'(수정 26)
+    const r = el("div", "drow src"), d = el("div", "dv"), pre = el("pre", "clip", t.src); d.append(el("span", "lab", "쪽지 원문"), pre);
+    if (t.src.split("\n").length > 4 || t.src.length > 160) { const b = el("button", "srcmore", "더 보기"); b.onclick = (e) => { e.stopPropagation(); const c = pre.classList.toggle("clip"); b.textContent = c ? "더 보기" : "접기"; }; d.append(b); }
+    else pre.classList.remove("clip");
+    r.append(el("span", "di", "✉"), d); box.append(r);
+  }
   wrap.append(box);
   return wrap;
 }
@@ -407,9 +413,11 @@ function addManual() {
   const text = $("#mTitle").value.trim(); if (!text) { $("#mTitle").focus(); return; }
   const p = mPick.get(); const found = mFound || readQuick(text);
   const title = (found.date || found.time || found.place) ? cleanTitle(text, found.cut) : text;
-  const links = findLinks(text);
-  addTodo({ title: links.length ? title.replace(/\s*(?:https?:\/\/|www\.)\S+/gi, "").trim() || title : title, due: p.date || null, time: (p.date && p.time) || null, place: p.place || null, links: links.length ? links : null });
-  $("#mTitle").value = ""; mPick.set({}); mFound = null; Object.assign(mTouched, { date: false, time: false, place: false }); mAutoVals = { date: "", time: "", place: "" }; $("#mAuto").hidden = true;
+  const note = ($("#mNote")?.value || "").trim();
+  if (note && !p.date) { const f2 = readQuick(note); if (f2.date) { p.date = f2.date; if (!p.time && f2.time) p.time = f2.time; } }   // 일정이 비었으면 메모의 날짜로
+  const links = findLinks(text + "\n" + note);
+  addTodo({ title: links.length ? title.replace(/\s*(?:https?:\/\/|www\.)\S+/gi, "").trim() || title : title, note: note || null, due: p.date || null, time: (p.date && p.time) || null, place: p.place || null, links: links.length ? links : null });
+  $("#mTitle").value = ""; if ($("#mNote")) $("#mNote").value = ""; mPick.set({}); mFound = null; Object.assign(mTouched, { date: false, time: false, place: false }); mAutoVals = { date: "", time: "", place: "" }; $("#mAuto").hidden = true;
   view("list"); say("넣었어요!", 2000);
 }
 
@@ -736,6 +744,25 @@ $("#bOpen").onclick = () => { hush(); togglePanel(true); };
 
 /* ----- 패널 버튼 연결 ----- */
 document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => view(b.dataset.go)));
+// 글자 크기(수정 24·25, 기본 작게): 자동 = 화면 높이(작업 표시줄 뺀, 윈도우 배율 반영된 CSS px)로 기준 글자를 정하고,
+// 윈도우 글꼴 확대로 커진 기본 글자(font:message-box)를 그 기준에 맞게 줄인다. 이 기기에만 저장.
+const SIZE_KEY = "kongi-size", SIZE_BASE = { s: 13, m: 15, l: 17 }, SIZE_NAME = { auto: "자동", s: "작게", m: "보통", l: "크게" };
+let sizePick = localStorage.getItem(SIZE_KEY) || "s"; if (!SIZE_NAME[sizePick]) sizePick = "s";  // 기본은 작게(수정 25)
+function autoBase() { const h = screen.availHeight || innerHeight; return h >= 1000 ? 15 : h >= 820 ? 14 : 13; }
+function applySize() {
+  const f = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const base = sizePick === "auto" ? autoBase() : SIZE_BASE[sizePick];
+  const z = Math.max(0.6, Math.min(1.4, base / f));
+  document.documentElement.style.setProperty("--z", z.toFixed(3));
+  document.querySelectorAll("#sizeChips [data-size]").forEach((c) => c.classList.toggle("on", c.dataset.size === sizePick));
+  const n = $("#sizeNote"); if (n) n.textContent = (sizePick === "auto" ? "화면 크기와 윈도우 배율·글자 크기를 보고 맞췄어요. " : "") + "이 컴퓨터에만 저장돼요.";
+  if (typeof fitPanel === "function") try { fitPanel(); } catch {}
+}
+document.querySelectorAll("#sizeChips [data-size]").forEach((c) => (c.onclick = () => { sizePick = c.dataset.size; try { localStorage.setItem(SIZE_KEY, sizePick); } catch {} applySize(); toast("글자 크기: " + SIZE_NAME[sizePick]); }));
+applySize();
+addEventListener("resize", () => { if (sizePick === "auto") applySize(); });
+// 윈도우 배율을 바꾸면(모니터 옮김 포함) 다시 맞춘다
+(function watchDpr() { try { matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => { applySize(); watchDpr(); }, { once: true }); } catch {} })();
 $("#close").onclick = () => togglePanel(false);
 $("#paste").addEventListener("input", suggest);
 $("#sAdd").onclick = () => putSuggestion($("#sAdd").dataset.kind === "info" && !sPick.get().date);
