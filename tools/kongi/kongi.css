@@ -106,7 +106,7 @@ ul{list-style:none;margin:0;padding:0}
 .dd.later{background:var(--fill);color:var(--sub)}
 .dd.none{display:none}
 .dacts{display:flex;justify-content:flex-end;padding-top:4px}
-.detin > :not(.dline){margin-left:32px}
+.detin > :not(.dline){margin-left:0}
 .dline{height:1px;background:var(--line);margin:4px 4px 8px}
 .dnote{margin:0 0 6px;white-space:pre-line;overflow-wrap:anywhere;line-height:1.5}
 .drow.src{margin-top:2px;color:var(--sub)}
@@ -118,8 +118,11 @@ ul{list-style:none;margin:0;padding:0}
 .tx .prog{margin-left:6px;font-size:0.75em;font-weight:700;color:var(--blue);background:var(--blue-t);border-radius:999px;padding:1px 7px;vertical-align:1px}
 ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .step{display:flex;align-items:flex-start;gap:8px;padding:3px 0}
-.step .sck{width:18px;height:18px;margin-top:2px;border-radius:50%;border:2px solid light-dark(#c7c7cc,#5b6370);background:none;flex:none;padding:0;display:grid;place-items:center}
-.step.done .sck{background:var(--ok);border-color:var(--ok)}.step.done .sck::after{content:"✓";color:#fff;font-size:11px;font-weight:700;line-height:1}
+.step .sck{width:20px;height:20px;margin-top:1px;border:0;background:none;flex:none;padding:0;display:grid;place-items:center;cursor:pointer}
+/* 하위 단계 체크: 연한 ✓ → 누르면 초록 ✓(수정 33) */
+.step .sck::after{content:"✓";font-size:16px;font-weight:800;line-height:1;color:light-dark(#d1d1d6,#4a5260);transition:color .15s,transform .15s}
+.step .sck:hover::after{color:var(--blue)}
+.step.done .sck::after{color:var(--ok);transform:scale(1.15)}
 .step .stx{flex:1;overflow-wrap:anywhere}
 .step.done .stx{color:var(--sub);text-decoration:line-through;text-decoration-color:light-dark(rgba(60,60,67,.35),rgba(255,255,255,.35))}
 .step.next .stx{font-weight:700}
@@ -135,7 +138,7 @@ ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .detin{overflow:hidden;min-height:0;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .25s}
 .it.open .detin{opacity:1;transform:none;padding:6px 0 2px}
 .drow{display:flex;gap:8px;line-height:1.5;padding:2px 0}
-.drow .di{flex:none;width:1.3em;text-align:center}
+.drow .di{flex:none;width:22px;text-align:center}   /* 이모지 칸 = 제목 완료 동그라미 칸(수정 33) */
 .drow .dv{flex:1;overflow-wrap:anywhere}
 .drow.memo .dv{white-space:pre-line}
 .drow.where .dv{font-weight:700}
