@@ -159,6 +159,9 @@ textarea{min-height:120px;resize:vertical}
 #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#1d1d1f;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #toast button{border:0;border-radius:999px;background:var(--blue);color:#fff;padding:6px 12px}
 .overlay #toast{top:auto;bottom:640px}
+/* 글자 크기: --z 는 kongi.js 가 화면·윈도우 배율·글자 크기를 보고 정한다. 콩이(펫)는 그대로 */
+#panel > *,#bubble > *,.intro,#awayNote > *,#toast > *{zoom:var(--z,1)}
+#sizeBox .chips{margin-top:8px}
 .away #pet,.away #bubble,.overlay.away #panel,.overlay.away #awayNote{display:none!important}
 .overlay.away.awayflash #awayNote:not([hidden]){display:flex!important}
 /* 오른쪽 목록 칸: 메모장처럼 화면 오른쪽에 위아래로 길게 */

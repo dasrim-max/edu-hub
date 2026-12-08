@@ -736,6 +736,25 @@ $("#bOpen").onclick = () => { hush(); togglePanel(true); };
 
 /* ----- 패널 버튼 연결 ----- */
 document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => view(b.dataset.go)));
+// 글자 크기(수정 24): 자동 = 화면 높이(작업 표시줄 뺀, 윈도우 배율 반영된 CSS px)로 기준 글자를 정하고,
+// 윈도우 글꼴 확대로 커진 기본 글자(font:message-box)를 그 기준에 맞게 줄인다. 이 기기에만 저장.
+const SIZE_KEY = "kongi-size", SIZE_BASE = { s: 13, m: 15, l: 17 }, SIZE_NAME = { auto: "자동", s: "작게", m: "보통", l: "크게" };
+let sizePick = localStorage.getItem(SIZE_KEY) || "auto"; if (!SIZE_NAME[sizePick]) sizePick = "auto";
+function autoBase() { const h = screen.availHeight || innerHeight; return h >= 1000 ? 15 : h >= 820 ? 14 : 13; }
+function applySize() {
+  const f = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const base = sizePick === "auto" ? autoBase() : SIZE_BASE[sizePick];
+  const z = Math.max(0.6, Math.min(1.4, base / f));
+  document.documentElement.style.setProperty("--z", z.toFixed(3));
+  document.querySelectorAll("#sizeChips [data-size]").forEach((c) => c.classList.toggle("on", c.dataset.size === sizePick));
+  const n = $("#sizeNote"); if (n) n.textContent = (sizePick === "auto" ? "화면 크기와 윈도우 배율·글자 크기를 보고 맞췄어요. " : "") + "이 컴퓨터에만 저장돼요.";
+  if (typeof fitPanel === "function") try { fitPanel(); } catch {}
+}
+document.querySelectorAll("#sizeChips [data-size]").forEach((c) => (c.onclick = () => { sizePick = c.dataset.size; try { localStorage.setItem(SIZE_KEY, sizePick); } catch {} applySize(); toast("글자 크기: " + SIZE_NAME[sizePick]); }));
+applySize();
+addEventListener("resize", () => { if (sizePick === "auto") applySize(); });
+// 윈도우 배율을 바꾸면(모니터 옮김 포함) 다시 맞춘다
+(function watchDpr() { try { matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => { applySize(); watchDpr(); }, { once: true }); } catch {} })();
 $("#close").onclick = () => togglePanel(false);
 $("#paste").addEventListener("input", suggest);
 $("#sAdd").onclick = () => putSuggestion($("#sAdd").dataset.kind === "info" && !sPick.get().date);

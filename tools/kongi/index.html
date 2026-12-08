@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="12/08-9">
+<html lang="ko" data-ver="12/08-10">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>할 일 콩이</title>
 <meta name="claude:search" content="교사용 데스크톱 할 일 펫 앱. 작은 하늘색 캐릭터가 화면 아래를 걸어 다니고, 업무 메신저 쪽지를 붙여 넣으면 마감일과 요청을 찾아 할 일로 넣어 주며, 마감이 가까워지면 말풍선으로 알려 준다. 데스크톱 펫, 투두 위젯, 마감 알리미.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "shortcuts", "menu-bar"]}</script>
-<link rel="stylesheet" href="kongi.css?v=9">
+<link rel="stylesheet" href="kongi.css?v=10">
 </head>
 <body>
 <header class="intro">
@@ -79,6 +79,11 @@
             <p class="hint">'Claude에게 그려 달라기'를 누르면 고른 사진이 Claude로 보내져요. 만든 모습만 저장하고 사진은 저장하지 않아요.</p>
           </div>
         </section>
+        <section id="sizeBox">
+          <h3 class="sub">글자 크기</h3>
+          <div class="chips" id="sizeChips"><button class="chip" data-size="auto">자동</button><button class="chip" data-size="s">작게</button><button class="chip" data-size="m">보통</button><button class="chip" data-size="l">크게</button></div>
+          <p class="hint" id="sizeNote"></p>
+        </section>
         <h3 class="sub">데스크톱 앱 설정 <small class="ver"></small></h3>
         <ul id="perms"></ul>
         <p class="hint" style="margin-top:12px">알림: 시각이 있으면 1시간 전·10분 전·제시간, 날짜만 있으면 전날 오후 3시·당일 아침 8시 30분에 말풍선으로 알려요.</p>
@@ -109,7 +114,7 @@
   </div>
 </div>
 <div id="toast" hidden></div>
-<script src="deadline.js?v=9"></script>
-<script src="kongi.js?v=9"></script>
+<script src="deadline.js?v=10"></script>
+<script src="kongi.js?v=10"></script>
 </body>
 </html>
