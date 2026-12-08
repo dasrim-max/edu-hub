@@ -75,7 +75,7 @@ function toggleStep(t, sid) {
 }
 
 /* ----- 목록 ----- */
-let lastRemoved = null, doneOpen = false;
+let lastRemoved = null, doneOpen = false; const srcOpen = new Set();
 function row(t) {
   const li = el("li", "it" + (t.done ? " done" : ""));
   const ck = el("button", "ck"); ck.setAttribute("aria-label", t.done ? "다시 할 일로" : "완료"); ck.onclick = () => updTodo(t.id, { done: !t.done, doneAt: Date.now() });
@@ -146,10 +146,12 @@ function detail(t, more) {
     box.append(r);
   }
   if (t.from && t.from !== t.title) box.append(line("💬", "쪽지: " + t.from, "from"));
-  if (t.src) {   // 쪽지 원문: 접지 않고 몇 줄 보여 주고, 길면 '더 보기'(수정 26)
-    const r = el("div", "drow src"), d = el("div", "dv"), pre = el("pre", "clip", t.src); d.append(el("span", "lab", "쪽지 원문"), pre);
-    if (t.src.split("\n").length > 4 || t.src.length > 160) { const b = el("button", "srcmore", "더 보기"); b.onclick = (e) => { e.stopPropagation(); const c = pre.classList.toggle("clip"); b.textContent = c ? "더 보기" : "접기"; }; d.append(b); }
-    else pre.classList.remove("clip");
+  if (t.src) {   // 쪽지 원문: 정리된 내용(단계·메모)과 겹치지 않게 평소엔 접어 두고, 확인할 때만 연다(수정 34)
+    const r = el("div", "drow src"), d = el("div", "dv"), pre = el("pre", null, t.src);
+    const b = el("button", "srcmore"); b.setAttribute("aria-expanded", "false");
+    const set = (open) => { pre.hidden = !open; pre.scrollTop = 0; b.textContent = open ? "쪽지 원문 접기" : "쪽지 원문 보기 ›"; b.setAttribute("aria-expanded", String(open)); open ? srcOpen.add(t.id) : srcOpen.delete(t.id); };
+    b.onclick = (e) => { e.stopPropagation(); set(pre.hidden); };
+    d.append(b, pre); set(srcOpen.has(t.id));
     r.append(el("span", "di", "✉"), d); box.append(r);
   }
   wrap.append(box);
