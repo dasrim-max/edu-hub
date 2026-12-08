@@ -67,7 +67,7 @@ function addTodo(t) { store.todos.push({ id: uid(), done: false, info: false, al
 function updTodo(id, patch) { const t = store.todos.find((x) => x.id === id); if (t) Object.assign(t, patch); save(); render(); }
 
 /* ----- 목록 ----- */
-let lastRemoved = null;
+let lastRemoved = null, doneOpen = false;
 function row(t) {
   const li = el("li", "it" + (t.done ? " done" : ""));
   const ck = el("button", "ck"); ck.setAttribute("aria-label", t.done ? "다시 할 일로" : "완료"); ck.onclick = () => updTodo(t.id, { done: !t.done, doneAt: Date.now() });
@@ -90,7 +90,7 @@ function row(t) {
   return li;
 }
 // 오른쪽 꼬리표: 지남(빨강) · 오늘·내일(주황) · 나머지 D-n(회색)
-function pillTone(t) { if (t.done || !t.due) return "none"; const g = dayGap(t.due); return g < 0 ? "over" : g <= 1 ? "soon" : "later"; }
+function pillTone(t) { if (!t.due) return "none"; if (t.done) return "later"; const g = dayGap(t.due); return g < 0 ? "over" : g <= 1 ? "soon" : "later"; }
 function pillText(t) {
   if (!t.due) return t.info ? "참고" : "";
   const g = dayGap(t.due);
@@ -167,10 +167,12 @@ function render() {
     items.forEach((t) => ul.append(row(t)));
   }
   const done = store.todos.filter((t) => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-  if (done.length) {
-    const d = el("details", "donebox"); d.append(el("summary", null, `완료 ${done.length}`));
-    const dl = el("ul"); done.slice(0, 30).forEach((t) => dl.append(row(t))); d.append(dl);
-    const li = el("li"); li.append(d); ul.append(li);
+  if (!n && done.length) { const e = el("li", "empty clear"); e.append(el("b", null, "남은 할 일이 없어요"), el("span", null, "모두 끝냈어요. 새 쪽지가 오면 위 칸에 붙여 넣으세요.")); ul.append(e); }
+  if (done.length) {   // 완료: 다른 묶음과 같은 머리줄 + 같은 줄 모양(수정 31)
+    const gh = el("li", "gh donegh"); gh.append(el("span", null, "완료 "), el("span", "n", String(done.length)));
+    const tg = el("button", "allbtn", doneOpen ? "접기" : "보기"); tg.setAttribute("aria-expanded", String(doneOpen));
+    tg.onclick = () => { doneOpen = !doneOpen; render(); }; gh.append(tg); ul.append(gh);
+    if (doneOpen) done.slice(0, 30).forEach((t) => ul.append(row(t)));
   }
   if (!n && !done.length) {
     const e = el("li", "empty"); e.append(el("b", null, "아직 할 일이 없어요"), el("span", null, "쪽지를 복사해서 위 칸에 붙여 넣거나, 할 일을 적고 Enter 하세요."));
