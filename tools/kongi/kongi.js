@@ -736,10 +736,10 @@ $("#bOpen").onclick = () => { hush(); togglePanel(true); };
 
 /* ----- 패널 버튼 연결 ----- */
 document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => view(b.dataset.go)));
-// 글자 크기(수정 24): 자동 = 화면 높이(작업 표시줄 뺀, 윈도우 배율 반영된 CSS px)로 기준 글자를 정하고,
+// 글자 크기(수정 24·25, 기본 작게): 자동 = 화면 높이(작업 표시줄 뺀, 윈도우 배율 반영된 CSS px)로 기준 글자를 정하고,
 // 윈도우 글꼴 확대로 커진 기본 글자(font:message-box)를 그 기준에 맞게 줄인다. 이 기기에만 저장.
 const SIZE_KEY = "kongi-size", SIZE_BASE = { s: 13, m: 15, l: 17 }, SIZE_NAME = { auto: "자동", s: "작게", m: "보통", l: "크게" };
-let sizePick = localStorage.getItem(SIZE_KEY) || "auto"; if (!SIZE_NAME[sizePick]) sizePick = "auto";
+let sizePick = localStorage.getItem(SIZE_KEY) || "s"; if (!SIZE_NAME[sizePick]) sizePick = "s";  // 기본은 작게(수정 25)
 function autoBase() { const h = screen.availHeight || innerHeight; return h >= 1000 ? 15 : h >= 820 ? 14 : 13; }
 function applySize() {
   const f = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
