@@ -44,39 +44,57 @@
   </div>
   </div>
 
-  <!-- 앱 요청 게시판(디자인 시안 B: /shared/ui/request-b.html). 가입한 교사가 필요한 앱을 요청하고 추천해요.
-       추천이 100개가 넘으면 개발에 반영. 데이터는 /js/requests.js → 서버 함수 app_requests_list·app_request_create·app_request_vote·app_request_delete
+  <!-- 앱 요청 게시판(디자인 시안 B3: /shared/ui/request-b3.html). 가입한 교사가 요청하고 추천해요.
+       요청 3가지: 새 앱 제안(추천 100개면 개발 반영) · 기존 앱 고치기(앱을 고르고, 추천 30개면 반영) · 오류 신고(추천 없음, 나와 관리자만).
+       요청은 이 게시판에서만 받아요(앱 화면에는 요청 단추를 두지 않아요: 수업 중 학생에게 보이므로).
+       데이터는 /js/requests.js → 서버 함수 app_requests_list·app_request_create·app_request_vote·app_request_delete
        (관리자는 상태 바꾸기 admin_set_app_request_status). 요청한 교사는 화면에 보이지 않아요. -->
   <main class="ss-page__main ss-page__main--wide ss-req">
     <h1 class="ss-page__title">앱 요청</h1>
-    <div class="ss-req__intro">
-      <p>선생님들이 필요한 앱을 요청하고 추천해요. <span class="ss-req__goal">추천이 100개가 넘으면 개발에 반영해요.</span> 추천은 요청마다 한 번, 다시 누르면 취소돼요.</p>
-      <button class="ss-btn ss-btn--main" type="button" data-req-new>+ 앱 요청하기</button>
+    <div class="ss-req__starts" role="group" aria-label="요청하기">
+      <button class="ss-req__choice ss-req__start" type="button" data-req-start="new"><b>+ 새 앱 제안</b><small>쌤허브에 없는 앱 · 추천 100개면 개발</small></button>
+      <button class="ss-req__choice ss-req__start" type="button" data-req-start="improve"><b>+ 기존 앱 고치기</b><small>기능 추가·바꾸기 · 추천 30개면 개발</small></button>
+      <button class="ss-req__choice ss-req__start" type="button" data-req-start="bug"><b>+ 오류 신고</b><small>안 되거나 이상해요 · 바로 관리자에게</small></button>
     </div>
-    <div data-req-state></div>
-    <section class="ss-req__sec" aria-labelledby="h-done" data-req-done-sec hidden>
-      <h2 id="h-done">개발에 반영돼요</h2>
-      <ul class="ss-req__grid" data-req-done></ul>
-    </section>
-    <section class="ss-req__sec" aria-labelledby="h-open" data-req-open-sec hidden>
-      <h2 id="h-open">추천 모으는 중</h2>
-      <div class="ss-req__tools">
-        <div class="ss-pills" role="group" aria-label="분류" data-req-cats>
-          <button class="ss-pill" type="button" data-cat="all" aria-pressed="true">전체</button>
+
+    <!-- 2단 탭: 1단 요청 종류(밑줄 탭) · 2단 분류·찾기·정렬 -->
+    <div class="ss-req__nav">
+      <div class="ss-req__tabs" role="tablist" aria-label="요청 보기" data-req-kinds>
+        <button class="ss-req__tab" type="button" role="tab" data-kind="all" aria-selected="true">전체</button>
+        <button class="ss-req__tab" type="button" role="tab" data-kind="new" aria-selected="false">새 앱</button>
+        <button class="ss-req__tab" type="button" role="tab" data-kind="improve" aria-selected="false">기존 앱 고치기</button>
+        <button class="ss-req__tab" type="button" role="tab" data-kind="bug" aria-selected="false">내 오류 신고</button>
+      </div>
+      <div class="ss-req__sub" data-req-tools>
+        <div class="ss-pills ss-req__subpills" role="group" aria-label="분류" data-req-cats>
+          <button class="ss-pill" type="button" data-cat="all" aria-pressed="true">모든 분류</button>
           <button class="ss-pill" type="button" data-cat="lesson" aria-pressed="false">수업용</button>
           <button class="ss-pill" type="button" data-cat="study" aria-pressed="false">학습용</button>
           <button class="ss-pill" type="button" data-cat="game" aria-pressed="false">게임용</button>
           <button class="ss-pill" type="button" data-cat="class" aria-pressed="false">학급 운영</button>
         </div>
+        <input class="ss-input ss-req__find" type="search" placeholder="제목·앱 이름 찾기" aria-label="제목이나 앱 이름으로 찾기" data-req-find autocomplete="off">
         <select class="ss-select" data-req-sort aria-label="정렬"><option value="votes">추천 많은 순</option><option value="new">최신 순</option></select>
       </div>
-      <ul class="ss-req__grid" data-req-list aria-label="추천 모으는 중인 요청"></ul>
-      <div data-req-empty></div>
-    </section>
-    <section class="ss-req__sec" aria-labelledby="h-hidden" data-req-hidden-sec hidden>
-      <h2 id="h-hidden">숨긴 요청 (관리자만 보여요)</h2>
-      <ul class="ss-req__grid" data-req-hidden></ul>
-    </section>
+      <div class="ss-req__sub" data-req-bugnote hidden><span class="ss-req__note">오류 신고는 나와 관리자만 봐요. 고치면 여기서 바로 알려 드려요.</span></div>
+    </div>
+
+    <div data-req-state></div>
+    <div class="ss-req__boards" data-req-boards hidden>
+      <section class="ss-req__sec" aria-labelledby="h-done" data-req-done-sec hidden>
+        <h2 id="h-done">개발에 반영돼요</h2>
+        <ul class="ss-req__grid" data-req-done></ul>
+      </section>
+      <section class="ss-req__sec" aria-labelledby="h-open">
+        <h2 id="h-open" data-req-open-h>추천 모으는 중</h2>
+        <ul class="ss-req__grid" data-req-list aria-labelledby="h-open"></ul>
+        <div data-req-empty></div>
+      </section>
+      <section class="ss-req__sec" aria-labelledby="h-hidden" data-req-hidden-sec hidden>
+        <h2 id="h-hidden">숨긴 요청 (관리자만 보여요)</h2>
+        <ul class="ss-req__grid" data-req-hidden></ul>
+      </section>
+    </div>
   </main>
 
   <script src="/shared/ui/js/ui.js"></script>

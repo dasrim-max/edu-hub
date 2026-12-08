@@ -122,10 +122,22 @@
 
   function pickApp(kind) {
     stepEl.textContent = '1 / 앱 고르기';
-    var grid = el('div', 'ss-req__appfilter');
-    APPS.forEach(function (a) { var c = appCard(a); c.addEventListener('click', function () { write(kind, a); }); grid.append(c); });
-    body.replaceChildren(el('p', 'ss-req__note', kind === 'bug' ? '오류가 난 앱을 골라 주세요.' : '고치거나 기능을 더할 앱을 골라 주세요.'), grid);
+    var find = el('input', 'ss-input'); find.type = 'search'; find.id = 'q-app-find'; find.placeholder = '앱 이름으로 찾기'; find.autocomplete = 'off';
+    var grid = el('div', 'ss-req__appfilter ss-req__apppick');
+    var none = el('p', 'ss-req__note', '찾는 앱이 없어요. 이름을 다시 확인해 주세요.');
+    function draw() {
+      var q = find.value.replace(/\s+/g, '').toLowerCase();
+      var hit = APPS.filter(function (a) { return !q || a.name.replace(/\s+/g, '').toLowerCase().indexOf(q) >= 0; });
+      grid.replaceChildren.apply(grid, hit.map(function (a) { var c = appCard(a); c.addEventListener('click', function () { write(kind, a); }); return c; }));
+      none.hidden = hit.length > 0;
+    }
+    find.addEventListener('input', draw);
+    find.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var b = grid.querySelector('button'); if (b) b.click(); } });
+    var lab = el('label', 'ss-label', '앱 찾기'); lab.htmlFor = 'q-app-find';
+    body.replaceChildren(el('p', 'ss-req__note', kind === 'bug' ? '오류가 난 앱을 골라 주세요.' : '고치거나 기능을 더할 앱을 골라 주세요.'), lab, find, grid, none);
+    draw();
     foot.replaceChildren(cancel());
+    find.focus();
   }
   function write(kind, app) {
     stepEl.textContent = kind === 'new' ? '' : '2 / 내용 쓰기';

@@ -131,3 +131,10 @@
   .ss-req__subpills { flex: 1 1 100%; }
   .ss-req__sub .ss-select { flex: 1 1 100%; margin-left: 0; }
 }
+/* 찾기 칸 · 앱 고르기(앱이 많아도 이름으로 찾기) */
+.ss-req__find { width: 200px; height: 36px; }
+.ss-req__apppick { max-height: 340px; overflow-y: auto; padding: 4px; }
+:where(.ss-req__footrow) { display: contents; }
+@media (max-width: 720px) {
+  .ss-req__find { flex: 1 1 100%; width: auto; }
+}
