@@ -132,8 +132,22 @@ function detail(t, more) {
     });
     r.append(el("span", "di", "📋"), ol); box.append(r);
   }
-  const memo = [t.note, t.memo].filter(Boolean).join("\n");   // 직접 적은 메모 + 쪽지에서 찾은 메모를 한 줄로(수정 30)
-  if (memo) box.append(line("📝", memo, "memo"));
+  // 메모(수정 30·35): 직접 적은 메모 + 쪽지에서 찾은 메모를 📝 한 칸에. 줄마다 표시를 두고 그 뒤 글자에 맞춰 들여쓰기:
+  // 원래 번호(1. 2) ①)가 있으면 그 번호, 콩이가 뽑은 줄은 작은 동그라미(◦), 직접 적은 줄은 표시 없이
+  if (t.note || t.memo) {
+    const r = el("div", "drow memo"), ul = el("ul", "dv mlist");
+    const put = (text, auto) => String(text).split("\n").map((s) => s.trim()).filter(Boolean).forEach((s) => {
+      const m = s.match(/^([0-9]{1,2}[.)]|[①-⑳]|[-•·*▪◦])\s*(.*)$/);
+      const li = el("li", null);
+      const mk = m ? (/^[-•·*▪◦]$/.test(m[1]) ? "◦" : m[1]) : auto ? "◦" : "";
+      li.append(el("span", "mk", mk), el("span", "mt", m ? m[2] : s));
+      if (!mk) li.classList.add("plain");
+      ul.append(li);
+    });
+    if (t.note) put(t.note, false);
+    if (t.memo) put(t.memo, true);
+    r.append(el("span", "di", "📝"), ul); box.append(r);
+  }
   if (t.place) {
     const act = (String(t.title).match(/(입력|제출|회신|등록|신청|작성)(?:\s*\([^)]*\))?\s*$/) || [])[1];
     if (act && !/회신$/.test(t.place)) box.append(line("📤", `제출처: ${t.place}에 ${act}`, "where"));

@@ -142,6 +142,12 @@ ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .drow .di{flex:none;width:22px;text-align:center}   /* 이모지 칸 = 제목 완료 동그라미 칸(수정 33) */
 .drow .dv{flex:1;overflow-wrap:anywhere}
 .drow.memo .dv{white-space:pre-line}
+/* 메모 줄: 표시(번호·◦) 뒤 글자에 맞춰 들여쓰기(수정 35) */
+ul.mlist{list-style:none;margin:0;padding:0}
+.mlist li{display:grid;grid-template-columns:auto 1fr;column-gap:5px}
+.mlist li.plain{grid-template-columns:1fr}.mlist li.plain .mk{display:none}
+.mlist .mk{color:var(--sub);font-variant-numeric:tabular-nums;min-width:0.8em}
+.mlist .mt{overflow-wrap:anywhere;white-space:pre-line}
 .drow.where .dv{font-weight:700}
 .drow.from{color:var(--sub)}
 .dlinks{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0}
