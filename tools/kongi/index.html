@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="12/08-9">
+<html lang="ko" data-ver="12/08-12">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>할 일 콩이</title>
 <meta name="claude:search" content="교사용 데스크톱 할 일 펫 앱. 작은 하늘색 캐릭터가 화면 아래를 걸어 다니고, 업무 메신저 쪽지를 붙여 넣으면 마감일과 요청을 찾아 할 일로 넣어 주며, 마감이 가까워지면 말풍선으로 알려 준다. 데스크톱 펫, 투두 위젯, 마감 알리미.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "shortcuts", "menu-bar"]}</script>
-<link rel="stylesheet" href="kongi.css?v=9">
+<link rel="stylesheet" href="kongi.css?v=12">
 </head>
 <body>
 <header class="intro">
@@ -49,6 +49,7 @@
       </div>
       <div data-view="add" hidden>
         <label for="mTitle">할 일</label><input type="text" id="mTitle" placeholder="예: 연수 16일 오후 2시 과학실">
+        <label for="mNote">메모 <small>· 안 적어도 돼요</small></label><textarea id="mNote" class="memo" rows="3" placeholder="준비할 것, 연락할 사람, 참고할 내용"></textarea>
         <p class="hint auto" id="mAuto" hidden></p>
         <span class="lab">일정 <small>· 이름에 날짜를 적으면 저절로 채워져요</small></span>
         <div class="pick" id="mPick"></div>
@@ -78,6 +79,11 @@
             <div class="acts"><button class="btn g sm" id="skinAi">Claude에게 캐릭터로 그려 달라기</button><button class="btn sm" id="skinUse">이 모습 쓰기</button></div>
             <p class="hint">'Claude에게 그려 달라기'를 누르면 고른 사진이 Claude로 보내져요. 만든 모습만 저장하고 사진은 저장하지 않아요.</p>
           </div>
+        </section>
+        <section id="sizeBox">
+          <h3 class="sub">글자 크기</h3>
+          <div class="chips" id="sizeChips"><button class="chip" data-size="auto">자동</button><button class="chip" data-size="s">작게</button><button class="chip" data-size="m">보통</button><button class="chip" data-size="l">크게</button></div>
+          <p class="hint" id="sizeNote"></p>
         </section>
         <h3 class="sub">데스크톱 앱 설정 <small class="ver"></small></h3>
         <ul id="perms"></ul>
@@ -109,7 +115,7 @@
   </div>
 </div>
 <div id="toast" hidden></div>
-<script src="deadline.js?v=9"></script>
-<script src="kongi.js?v=9"></script>
+<script src="deadline.js?v=12"></script>
+<script src="kongi.js?v=12"></script>
 </body>
 </html>
