@@ -103,3 +103,14 @@
 .ss-req__bug .ss-req__body { display: grid; gap: 4px; }
 .ss-req__bug p { color: var(--ss-mut); font-size: 13px; }
 :where(.ss-req__boards) { display: grid; gap: 28px; }
+
+/* ---- 시안 B3: 세 가지 요청을 한 모양으로 ---- */
+.ss-req__starts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ss-req__start { background: var(--ss-paper); box-shadow: var(--ap-shadow); }
+.ss-req__start b { color: var(--ap-accent); }
+.ss-req__head { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.ss-req__head .ss-req__app { flex: 1; min-width: 0; }
+.ss-req__status { cursor: default; }
+@media (max-width: 720px) {
+  .ss-req__starts { grid-template-columns: 1fr; }
+}

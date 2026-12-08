@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쌤허브 · 앱 요청 (시안 B3)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Silkscreen:wght@400;700&display=swap">
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/teacher.css">
+  <link rel="stylesheet" href="css/request.css">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/skin-apple.css">
+</head>
+<body class="ss-page">
+  <header class="ss-topbar">
+    <a class="ss-topbar__logo" href="home.html">쌤허브</a>
+    <span class="ss-topbar__app">앱 요청</span>
+    <span class="ss-topbar__sp"></span>
+    <button class="ss-btn ss-btn--ghost ss-btn--sm ss-topbar__menu-btn" type="button" aria-expanded="false" aria-label="메뉴 열기">☰</button>
+    <nav class="ss-topbar__nav" aria-label="쌤허브 메뉴">
+      <a href="roster.html">학생 명단</a>
+      <a href="request-b3.html" aria-current="page">앱 요청</a>
+      <a href="profile.html">내 정보</a>
+      <button class="ss-btn ss-btn--ghost ss-btn--sm" type="button">로그아웃</button>
+    </nav>
+  </header>
+
+  <!-- 시안 B3: 요청 3가지를 한 모양으로. 위 단추 3개(새 앱 제안 · 기존 앱 고치기 · 오류 신고)로 바로 쓰고,
+       목록의 카드도 셋 다 같은 모양(위: 앱 사진·이름·종류 배지 / 가운데: 제목·내용 / 아래: 막대 + 추천 또는 처리 상태).
+       요청은 이 게시판에서만 받아요(앱 화면에는 요청 단추를 두지 않아요: 수업 중 학생에게 보이므로). -->
+  <main class="ss-page__main ss-page__main--wide ss-req" data-req3>
+    <h1 class="ss-page__title">앱 요청</h1>
+    <div class="ss-req__starts" role="group" aria-label="요청하기">
+      <button class="ss-req__choice ss-req__start" type="button" data-req3-start="new"><b>+ 새 앱 제안</b><small>쌤허브에 없는 앱 · 추천 100개면 개발</small></button>
+      <button class="ss-req__choice ss-req__start" type="button" data-req3-start="improve"><b>+ 기존 앱 고치기</b><small>기능 추가·바꾸기 · 추천 30개면 개발</small></button>
+      <button class="ss-req__choice ss-req__start" type="button" data-req3-start="bug"><b>+ 오류 신고</b><small>안 되거나 이상해요 · 바로 관리자에게</small></button>
+    </div>
+
+    <div class="ss-pills" role="tablist" aria-label="요청 보기" data-req3-kinds>
+      <button class="ss-pill" type="button" role="tab" data-kind="all" aria-selected="true">전체</button>
+      <button class="ss-pill" type="button" role="tab" data-kind="new" aria-selected="false">새 앱</button>
+      <button class="ss-pill" type="button" role="tab" data-kind="improve" aria-selected="false">기존 앱 고치기</button>
+      <button class="ss-pill" type="button" role="tab" data-kind="bug" aria-selected="false">내 오류 신고</button>
+    </div>
+    <div class="ss-req__tools" data-req3-tools>
+      <div class="ss-pills" role="group" aria-label="분류" data-req3-cats>
+        <button class="ss-pill" type="button" data-cat="all" aria-pressed="true">전체</button>
+        <button class="ss-pill" type="button" data-cat="lesson" aria-pressed="false">수업용</button>
+        <button class="ss-pill" type="button" data-cat="study" aria-pressed="false">학습용</button>
+        <button class="ss-pill" type="button" data-cat="game" aria-pressed="false">게임용</button>
+        <button class="ss-pill" type="button" data-cat="class" aria-pressed="false">학급 운영</button>
+      </div>
+      <select class="ss-select" data-req3-sort aria-label="정렬"><option value="votes">추천 많은 순</option><option value="new">최신 순</option></select>
+    </div>
+    <p class="ss-req__note" data-req3-bugnote hidden>오류 신고는 나와 관리자만 봐요. 고치면 여기서 바로 알려 드려요.</p>
+
+    <div class="ss-req__boards">
+      <section class="ss-req__sec" aria-labelledby="h3-done" data-req3-donesec>
+        <h2 id="h3-done">개발에 반영돼요</h2>
+        <ul class="ss-req__grid" data-req3-done></ul>
+      </section>
+      <section class="ss-req__sec" aria-labelledby="h3-open">
+        <h2 id="h3-open" data-req3-openh>추천 모으는 중</h2>
+        <ul class="ss-req__grid" data-req3-list></ul>
+        <div data-req3-empty></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 요청 쓰기 창: 누른 단추의 종류로 바로. 고치기·오류는 1 앱 카드 고르기 → 2 내용 쓰기 -->
+  <div class="ss-scrim" id="req3-new" hidden role="dialog" aria-modal="true" aria-labelledby="req3-title">
+    <div class="ss-modal ss-req__modal">
+      <div class="ss-modal__head"><h2 id="req3-title" data-req3-title>요청하기</h2><span class="ss-req__step" data-req3-step></span></div>
+      <div class="ss-modal__body" data-req3-body></div>
+      <div class="ss-modal__foot" data-req3-foot></div>
+    </div>
+  </div>
+
+  <script src="js/ui.js"></script>
+  <script src="js/request-b3.js"></script>
+</body>
+</html>
