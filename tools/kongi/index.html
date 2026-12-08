@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="12/08-13">
+<html lang="ko" data-ver="12/08-14">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>할 일 콩이</title>
 <meta name="claude:search" content="교사용 데스크톱 할 일 펫 앱. 작은 하늘색 캐릭터가 화면 아래를 걸어 다니고, 업무 메신저 쪽지를 붙여 넣으면 마감일과 요청을 찾아 할 일로 넣어 주며, 마감이 가까워지면 말풍선으로 알려 준다. 데스크톱 펫, 투두 위젯, 마감 알리미.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "shortcuts", "menu-bar"]}</script>
-<link rel="stylesheet" href="kongi.css?v=13">
+<link rel="stylesheet" href="kongi.css?v=14">
 </head>
 <body>
 <header class="intro">
@@ -36,10 +36,10 @@
         <div id="sug" hidden>
           <label for="sTitle">쪽지 <span id="sBadge" class="badge"></span></label>
           <input type="text" id="sTitle">
-          <div id="sReqBox" hidden><span class="lab">찾은 할 일 · 넣을 것을 고르고, 글은 고칠 수 있어요</span><ul id="sReqs"></ul></div>
+          <div id="sReqBox" hidden><span class="lab" id="sReqLab">찾은 할 일 · 넣을 것을 고르고, 글은 고칠 수 있어요</span><ul id="sReqs"></ul></div>
           <span class="lab" id="sDateLabel">쪽지에서 찾은 일정</span>
           <div class="chips" id="sChips"></div>
-          <span class="lab">일정</span>
+          <span class="lab" id="sPickLab">일정</span>
           <div class="pick" id="sPick"></div>
           <label for="sMemo">메모 <small>· 준비할 것, 다른 날짜</small></label>
           <textarea id="sMemo" class="memo" rows="2" placeholder="(안 적어도 돼요)"></textarea>
@@ -115,7 +115,7 @@
   </div>
 </div>
 <div id="toast" hidden></div>
-<script src="deadline.js?v=13"></script>
-<script src="kongi.js?v=13"></script>
+<script src="deadline.js?v=14"></script>
+<script src="kongi.js?v=14"></script>
 </body>
 </html>

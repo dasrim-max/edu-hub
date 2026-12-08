@@ -199,7 +199,7 @@ export function suggestTodo(text, today = new Date()) {
   const choose = CHOICE.test(body) && options.length >= 2;
   // kind: "choice" 날짜 고르기 · "due" 마감 있는 할 일 · "todo" 마감 없는 할 일 · "info" 안내
   const kind = choose ? "choice" : top ? "due" : asks ? "todo" : "info";
-  let requests = findRequests(body, title);
+  let requests = findRequests(body, title), steps = null;
   // 한 줄 요약과 일정표
   const sum = summarize(body, top ? top.index : -1, top ? candidates.filter((c) => c.date === top.date).map((c) => c.index) : []);
   const plan = readPlan(body, today);
@@ -219,8 +219,10 @@ export function suggestTodo(text, today = new Date()) {
     }
     requests = [];
   } else if (plan.mode === "list") {
-    requests = plan.rows.map((r) => ({ task: r.label, from: r.label, due: r.due, time: r.time, place: r.place }));
-    due = plan.rows[0].due; time = plan.rows[0].time; sure = true;
+    // 한 업무에 날짜별 단계가 여럿: 묶음 하나 + 하위 단계(수정 32)
+    steps = plan.rows.map((r) => ({ title: r.label, due: r.due, time: r.time || null }));
+    requests = []; memo = memo.filter((x) => !/^다른 마감/.test(x));
+    due = steps[0].due; time = steps[0].time; sure = true;
   } else if (sum.title) requests = []; // 요약 제목이 있으면 그것 하나로
   if (sum.title) title = sum.title;
   if (sum.title && !plan.mode && due) {
@@ -231,6 +233,7 @@ export function suggestTodo(text, today = new Date()) {
   return {
     kind: kind === "info" && (sum.title || plan.mode) ? (due ? "due" : "todo") : kind === "todo" && due ? "due" : kind,
     requests,
+    steps,
     place,
     memo: memo.join("\n"),
     links: findLinks(body),
@@ -312,7 +315,7 @@ export function summarize(text, dueIndex = -1, sameDay = []) {
   else if ((m = all.match(new RegExp(W + "(?:관련|에\\s*대해)\\s*(?:안내|알려|말씀)")))) topic = m[1];
   else if ((m = all.match(/([^\s.,~!]+(?:\([^)]*\))?)\s*(?:실시|운영|추진|제출)를?을?\s*위하여/))) topic = m[1];
   else if ((m = all.match(/([가-힣A-Za-z0-9·\s]{2,24}?)\s*공문이\s*(?:도착|왔|접수)/))) topic = m[1];
-  topic = topic ? cleanTopic(topic) : "";
+  topic = topic ? cleanTopic(topic.replace(/^.*?(?:과|와)\s*함께\s*/, "")) : "";   // "…일정과 함께 겨울학기 평가" → "겨울학기 평가"
   if (topic.length < 2 || topic.length > 40) topic = "";
   // 마감 문장(“까지”): 할 일 동사·장소·시간 힌트
   const lines = src.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
@@ -327,7 +330,8 @@ export function summarize(text, dueIndex = -1, sameDay = []) {
   let act = null;
   for (const [re, name] of ACTS) if (re.test(dl)) { act = name; break; }
   if (!act && topic) for (const [re, name] of ACTS) if (re.test(all) && !/보내\s*드리/.test(all.match(re)[0])) { act = name; break; }
-  const obj = (all.match(/(?:제출|입력|작성)해야\s*(?:하는|할)\s*([가-힣]{1,6})(?=\s|$)/) || [])[1];
+  const om = all.match(/(제출|입력|작성)해야\s*(?:하는|할)\s*([가-힣]{1,6})(?=\s|$)/), obj = om && om[2].replace(/(?:도|을|를|은|는)$/, "");
+  if (om && topic) act = om[1];   // "제출해야 하는 파일" → 할 일 동사는 제출
   if (topic && obj && !topic.endsWith(obj)) topic += " " + obj;
   if (topic && act && /(입력|제출|등록|작성|회신|신청|참석)$/.test(topic)) act = null;
   const optional = /원하시는\s*분|희망하시는\s*분|희망자|혹시[^.!?]{0,24}있으시면/.test(all) ? "희망자"
@@ -360,13 +364,16 @@ export function readPlan(text, today = new Date()) {
   const src = String(text || "");
   const lines = src.split(/\r?\n/);
   const DT = /(?:([0-9]{1,2})\s*월\s*)?([0-9]{1,2})\s*일(?:\s*[(（]\s*[일월화수목금토]\s*[)）])?/g;
+  const DS = /(?<![0-9./])(1[0-2]|0?[1-9])\s*\/\s*(3[01]|[12][0-9]|0?[1-9])(?![0-9./])(?:\s*[(（]\s*[일월화수목금토]\s*[)）])?/g;
   const t0 = day0(today);
   let lastMonth = null;
   const rows = [];
   for (const raw of lines) {
     const line = raw.trim(); if (!line) continue;
-    const ds = [...line.matchAll(DT)];
+    // "12월 16일" 과 "12/16(수)" 둘 다 읽는다(수정 32)
+    const ds = [...line.matchAll(DT), ...[...line.matchAll(DS)].map((d) => [d[0], d[1], d[2]])].sort((x, y) => line.indexOf(x[0]) - line.indexOf(y[0]));
     if (!ds.length) continue;
+    if (/주시면|부탁|감사|바랍니다|드립니다|드려요|주세요/.test(line)) continue;   // 당부 문장은 일정 줄이 아님
     const dates = [];
     for (const d of ds) {
       const mo = d[1] ? +d[1] : lastMonth; if (!mo) continue;
@@ -376,11 +383,11 @@ export function readPlan(text, today = new Date()) {
     }
     if (!dates.length) continue;
     const tbl = line.match(/^[0-9]+\)\s*([^:：]+?)\s*[:：]\s*(.+)$/);
-    let label, rest = line.replace(DT, " ");
-    if (tbl) { label = tbl[1].trim(); rest = tbl[2].replace(DT, " "); }
+    let label, rest = line.replace(DT, " ").replace(DS, " ");
+    if (tbl) { label = tbl[1].trim(); rest = tbl[2].replace(DT, " ").replace(DS, " "); }
     else label = rest.replace(/^[0-9]+\.\s*/, "").replace(/[(（][^)）]*[)）]/g, " ").replace(/^\s*(?:까지|에|은|는)\s*/, "")
       .replace(/최종\s*수정하여\s*/, "").replace(/\s*(?:입니다|합니다|운영\s*전에.*|바랍니다)[.\s]*$/, "")
-      .replace(/(?:은|는)\s*$/, "").replace(/[~\-–\s]+$/, "").replace(/^[~\-–\s]+/, "").replace(/\s+/g, " ").trim();
+      .replace(/(?:은|는)\s*$/, "").replace(/[~\-–\s]+(?:까지)?\s*$/, "").replace(/[~\-–\s]+$/, "").replace(/^[~\-–\s]+/, "").replace(/\s+/g, " ").trim();
     const paren = (rest.match(/[(（]([^)）]{2,40})[)）]/) || [])[1] || "";
     const place = /제출|문의|소수점|절상/.test(paren) && !/바구니|실|책상|층/.test(paren) ? "" : paren.replace(/로\s*제출$/, "").trim();
     const tm = rest.match(/(오전|오후)\s*([0-9]{1,2})\s*시\s*(?:([0-9]{1,2})\s*분|반)?/);
