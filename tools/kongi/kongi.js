@@ -75,19 +75,27 @@ function row(t) {
   const isOpen = openIds.has(t.id);
   if (isOpen) li.classList.add("open");
   const more = !!(t.memo || t.place || (t.links && t.links.length) || t.src || (t.from && t.from !== t.title));
-  if (t.links && t.links.length) tx.append(el("small", "lk", "🔗 " + t.links[0].label));
-  else if (t.memo) tx.append(el("small", "memo1", "📝 " + t.memo.split("\n")[0]));
-  const dd = el("span", "dd", fmtDue(t));
-  if (t.place) dd.append(el("span", "pl", "📍" + t.place));
-  if (!t.done && t.due && dayGap(t.due) <= 1) dd.classList.add("hot");
-  const x = el("button", "del", "×"); x.setAttribute("aria-label", "지우기");
+  const ind = (t.links && t.links.length ? "🔗" : "") + (t.place ? (/(입력|제출|회신|등록|신청|작성)/.test(t.title) ? "📤" : "📍") : "") + (t.memo ? "📝" : "");
+  if (ind) tx.append(el("span", "ind", ind));
+  const dd = el("span", "dd " + pillTone(t), pillText(t));
+  const x = el("button", "btn g sm delb", "지우기"); x.setAttribute("aria-label", "이 할 일 지우기");
   x.onclick = () => { lastRemoved = t; store.todos = store.todos.filter((y) => y.id !== t.id); save(); render(); toast("지웠어요", "되돌리기", () => { store.todos.push(lastRemoved); save(); render(); }); };
   const toggle = () => { if (openIds.has(t.id)) openIds.delete(t.id); else openIds.add(t.id); li.classList.toggle("open"); };
   tx.onclick = toggle; dd.onclick = toggle;
   tx.setAttribute("role", "button"); tx.tabIndex = 0; tx.setAttribute("aria-expanded", String(isOpen));
   tx.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
-  li.append(ck, tx, dd, x, detail(t, more));
+  const det = detail(t, more); det.querySelector(".detin").append(Object.assign(el("div", "dacts"), {}));
+  det.querySelector(".dacts").append(x);
+  li.append(ck, tx, dd, det);
   return li;
+}
+// 오른쪽 꼬리표: 지남(빨강) · 오늘·내일(주황) · 나머지 D-n(회색)
+function pillTone(t) { if (t.done || !t.due) return "none"; const g = dayGap(t.due); return g < 0 ? "over" : g <= 1 ? "soon" : "later"; }
+function pillText(t) {
+  if (!t.due) return t.info ? "참고" : "";
+  const g = dayGap(t.due);
+  if (t.done) { const x = parseDay(t.due); return `${x.getMonth() + 1}/${x.getDate()}`; }
+  return g < 0 ? "지남" : g === 0 ? "오늘" + (t.time ? " " + t.time : "") : g === 1 ? "내일" + (t.time ? " " + t.time : "") : `D-${g}`;
 }
 // 할 일을 누르면 아래로 펼쳐지는 세부 내용(일정·장소·메모·제출 링크·쪽지 원문)
 const openIds = new Set();
@@ -124,10 +132,23 @@ function render() {
   ul.replaceChildren();
   const open = store.todos.filter((t) => !t.done);
   const byDue = (a, b) => (a.due + (a.time || "99")).localeCompare(b.due + (b.time || "99"));
+  const isOver = (t) => !t.info && t.due && dayGap(t.due) < 0, isNear = (t) => !t.info && t.due && dayGap(t.due) >= 0 && dayGap(t.due) <= 1, isSoon = (t) => !t.info && t.due && dayGap(t.due) >= 2 && dayGap(t.due) <= 7;
+  const cnt = { near: open.filter(isNear).length, soon: open.filter(isSoon).length, over: open.filter(isOver).length };
+  document.querySelectorAll(".tile").forEach((b) => { b.querySelector("b").textContent = cnt[b.dataset.f]; b.classList.toggle("on", listFilter === b.dataset.f); b.classList.toggle("zero", !cnt[b.dataset.f]); });
+  if (listFilter) {
+    const f = { near: isNear, soon: isSoon, over: isOver }[listFilter], items = open.filter(f).sort(byDue);
+    const name = { near: "오늘·내일", soon: "곧", over: "지난 일정" }[listFilter];
+    const gh = el("li", "gh"); gh.append(el("span", null, name + " "), el("span", "n", String(items.length)));
+    const all = el("button", "allbtn", "전체 보기"); all.onclick = () => { listFilter = ""; render(); }; gh.append(all);
+    ul.append(gh); items.forEach((t) => ul.append(row(t)));
+    if (!items.length) ul.append(el("li", "empty", "해당하는 할 일이 없어요."));
+    setCount(open); return;
+  }
   const groups = [
-    ["지난 일정", open.filter((t) => !t.info && t.due && dayGap(t.due) < 0).sort(byDue)],
+    ["지난 일정", open.filter(isOver).sort(byDue)],
     ["오늘", open.filter((t) => !t.info && t.due && dayGap(t.due) === 0).sort(byDue)],
-    ["곧 (일주일 안)", open.filter((t) => !t.info && t.due && dayGap(t.due) > 0 && dayGap(t.due) <= 7).sort(byDue)],
+    ["내일", open.filter((t) => !t.info && t.due && dayGap(t.due) === 1).sort(byDue)],
+    ["곧", open.filter(isSoon).sort(byDue)],
     ["나중", open.filter((t) => !t.info && t.due && dayGap(t.due) > 7).sort(byDue)],
     ["일정 없음", open.filter((t) => !t.info && !t.due)],
     ["참고", open.filter((t) => t.info)],
@@ -136,7 +157,7 @@ function render() {
   for (const [name, items] of groups) {
     if (!items.length) continue;
     n += items.length;
-    ul.append(el("li", "gh", `${name} ${items.length}`));
+    const gh = el("li", "gh"); gh.append(el("span", null, name + " "), el("span", "n", String(items.length))); ul.append(gh);
     items.forEach((t) => ul.append(row(t)));
   }
   const done = store.todos.filter((t) => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
@@ -146,12 +167,17 @@ function render() {
     const li = el("li"); li.append(d); ul.append(li);
   }
   if (!n && !done.length) {
-    const e = el("li", "empty"); e.append(el("b", null, "아직 할 일이 없어요"), el("span", null, "쪽지를 복사해서 붙여 넣거나, ＋ 로 직접 적어 보세요."));
+    const e = el("li", "empty"); e.append(el("b", null, "아직 할 일이 없어요"), el("span", null, "쪽지를 복사해서 위 칸에 붙여 넣거나, 할 일을 적고 Enter 하세요."));
     ul.append(e);
   }
-  const today = open.filter((t) => !t.info && t.due && dayGap(t.due) <= 0).length;
-  $("#count").classList.toggle("hot", !!today);
-  $("#count").textContent = today ? `오늘까지 ${today}개` : open.length ? `할 일 ${open.filter((t) => !t.info).length}개` : "";
+  setCount(open);
+}
+let listFilter = "";
+function setCount(open) {
+  const d = new Date(), left = open.filter((t) => !t.info).length;
+  $("#count").classList.remove("hot");
+  $("#count").textContent = left ? `남은 일 ${left}` : "";
+  $("#count").title = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WDN[d.getDay()]}요일`;
 }
 
 /* ----- 패널 화면 전환 ----- */
@@ -715,6 +741,22 @@ $("#paste").addEventListener("input", suggest);
 $("#sAdd").onclick = () => putSuggestion($("#sAdd").dataset.kind === "info" && !sPick.get().date);
 $("#sAlt").onclick = () => { if ($("#sAlt").dataset.mode === "none") { const t = $("#sTitle").value; view("list"); say(`"${t}" 은(는) 넣지 않았어요.`, 3000); } else putSuggestion(false); };
 $("#mAdd").onclick = addManual;
+// 개수 칸: 누르면 그것만, 다시 누르면 전체
+document.querySelectorAll(".tile").forEach((b) => (b.onclick = () => { listFilter = listFilter === b.dataset.f ? "" : b.dataset.f; render(); }));
+// 한 칸 입력: 쪽지를 붙여 넣으면 쪽지 분석, 짧게 적고 Enter 면 바로 넣기(날짜·시각·장소는 글에서 찾음)
+const qIn = $("#qIn");
+qIn.addEventListener("paste", (e) => {
+  const text = e.clipboardData?.getData("text/plain") || "";
+  if (!/\n/.test(text.trim()) && text.length < 60) return; // 한 줄 짧은 글은 그냥 칸에
+  e.preventDefault(); qIn.value = "";
+  view("paste"); $("#paste").value = text; suggest();
+});
+qIn.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.isComposing) return;
+  const text = qIn.value.trim(); if (!text) { view("add"); return; }
+  $("#mTitle").value = text; mAuto(); addManual(); qIn.value = "";
+});
+$("#qPlus").onclick = () => { const text = qIn.value.trim(); view("add"); if (text) { $("#mTitle").value = text; qIn.value = ""; mAuto(); } };
 $("#mTitle").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) addManual(); });
 let mTimer = 0;
 $("#mTitle").addEventListener("input", () => { clearTimeout(mTimer); mTimer = setTimeout(mAuto, 250); });
@@ -756,7 +798,7 @@ function setupInstallUi() {
   };
   D?.install?.state().then(offer, () => offer("unavailable")) ?? offer("unavailable");
 }
-const WIN_OPTS = { width: 420, height: 700, minWidth: 360, minHeight: 480 };
+const WIN_OPTS = { width: 380, height: 640, minWidth: 340, minHeight: 420 };
 // 목록 칸: "right" = 화면 오른쪽에 메모장처럼 길게(기본), "pet" = 콩이 위 말풍선 모양
 let DOCK = localStorage.getItem("kongi-dock") || "right";
 let OPEN_AT_START = localStorage.getItem("kongi-open") === "1";
@@ -823,6 +865,7 @@ async function setupDesktop() {
   if (st.shortcuts === "granted") setShortcut();
   renderPerms(st);
   if (!overlay) {
+    placeSmall();
     offerOverlay(st.overlay, r?.applied);
     // 기본은 바탕화면 모드: 창으로 돌아가기를 고른 적이 없으면, 열 때 바로 허락을 묻고 꺼낸다
     const auto = (localStorage.getItem(PREF) || "overlay") === "overlay";
@@ -831,6 +874,15 @@ async function setupDesktop() {
       else document.addEventListener("visibilitychange", function once() { if (document.visibilityState === "visible") { document.removeEventListener("visibilitychange", once); goOverlay(true); } });
     }
   }
+}
+// 창 모드(처음 설치·새 판으로 허락을 다시 물을 때): 할 일 창 너비로 화면 오른쪽에 위아래 가득
+async function placeSmall() {
+  try {
+    const ds = await D.screen.getAllDisplays();
+    const d = ds.find((x) => x.bounds.x === 0 && x.bounds.y === 0) || ds[0], wa = d.workArea;
+    const w = Math.min(380, wa.width - 16); // 세로는 화면(작업 표시줄 뺀 곳) 높이 그대로
+    await D.window.setBounds({ x: wa.x + wa.width - w, y: wa.y, width: w, height: wa.height });
+  } catch {}
 }
 // 창 모드일 때: 바탕화면에 꺼내는 큰 단추(허락은 클릭에서만 물을 수 있음). 새 판이 올라오면 허락을 다시 물어요.
 function offerOverlay(state, applied) {
@@ -848,7 +900,7 @@ function offerOverlay(state, applied) {
 }
 async function goOverlay(auto) {
   try { localStorage.setItem(PREF, "overlay"); } catch {}
-  let s; try { s = await D.permissions.request(["overlay", "menu-bar", "shortcuts"]); } catch { if (!auto) toast("허락을 묻지 못했어요. 이 창을 한 번 누른 뒤 다시 해 주세요"); return; }
+  let s; try { s = await D.permissions.request(["overlay", "menu-bar"]); } /* 단축키는 설정에서 따로(처음 묻는 창을 줄임) */ catch { if (!auto) toast("허락을 묻지 못했어요. 이 창을 한 번 누른 뒤 다시 해 주세요"); return; }
   if (s.overlay !== "granted") { offerOverlay(s.overlay); return; }
   let r; try { r = await D.window.setOptions(OVL_OPTS); } catch { toast("바탕화면으로 꺼내지 못했어요"); return; }
   if (r?.applied === "next_open") { $("#outNote").textContent = "앱을 완전히 닫았다가(작업 표시줄 오른쪽 콩이 아이콘 → 종료) 다시 열면 바탕화면으로 나와요."; }
@@ -957,6 +1009,7 @@ async function switchMode(m) {
   try { localStorage.setItem(PREF, m); } catch {}
   if (m === "overlay") { try { const s = await D.permissions.request(["overlay"]); if (s.overlay !== "granted") { renderPerms(s); return; } } catch { return; } }
   try { await D.window.setOptions(m === "overlay" ? OVL_OPTS : WIN_OPTS); } catch {}
+  if (m !== "overlay") placeSmall();
 }
 function renderPerms(st) {
   lastPerms = st || {};
