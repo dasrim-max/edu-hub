@@ -114,3 +114,20 @@
 @media (max-width: 720px) {
   .ss-req__starts { grid-template-columns: 1fr; }
 }
+/* 2단 탭: 1단 요청 종류(밑줄 탭) · 2단 분류(작은 알약) */
+.ss-req__nav { display: grid; border-radius: var(--ap-r-lg); background: var(--ss-paper); box-shadow: var(--ap-shadow); }
+.ss-req__tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--ss-line); overflow-x: auto; }
+.ss-req__tab { flex: none; height: 52px; padding: 0 14px; border: 0; border-bottom: 3px solid transparent; background: none;
+  color: var(--ss-mut); font: 700 16px var(--ss-font-body); cursor: pointer; }
+.ss-req__tab[aria-selected="true"] { color: var(--ss-ink); border-bottom-color: var(--ap-accent); }
+.ss-req__tab:focus-visible { outline: 3px solid var(--ap-accent); outline-offset: -3px; }
+.ss-req__sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; }
+.ss-req__sub[hidden] { display: none; }
+.ss-req__sub .ss-select { width: auto; min-width: 130px; margin-left: auto; }
+.ss-req__subpills { flex: 1; }
+.ss-req__subpills .ss-pill { height: 32px; padding: 0 12px; font-size: 13px; }
+@media (max-width: 720px) {
+  .ss-req__tab { padding: 0 10px; font-size: 15px; }
+  .ss-req__subpills { flex: 1 1 100%; }
+  .ss-req__sub .ss-select { flex: 1 1 100%; margin-left: 0; }
+}

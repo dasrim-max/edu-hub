@@ -41,23 +41,26 @@
       <button class="ss-req__choice ss-req__start" type="button" data-req3-start="bug"><b>+ 오류 신고</b><small>안 되거나 이상해요 · 바로 관리자에게</small></button>
     </div>
 
-    <div class="ss-pills" role="tablist" aria-label="요청 보기" data-req3-kinds>
-      <button class="ss-pill" type="button" role="tab" data-kind="all" aria-selected="true">전체</button>
-      <button class="ss-pill" type="button" role="tab" data-kind="new" aria-selected="false">새 앱</button>
-      <button class="ss-pill" type="button" role="tab" data-kind="improve" aria-selected="false">기존 앱 고치기</button>
-      <button class="ss-pill" type="button" role="tab" data-kind="bug" aria-selected="false">내 오류 신고</button>
-    </div>
-    <div class="ss-req__tools" data-req3-tools>
-      <div class="ss-pills" role="group" aria-label="분류" data-req3-cats>
-        <button class="ss-pill" type="button" data-cat="all" aria-pressed="true">전체</button>
-        <button class="ss-pill" type="button" data-cat="lesson" aria-pressed="false">수업용</button>
-        <button class="ss-pill" type="button" data-cat="study" aria-pressed="false">학습용</button>
-        <button class="ss-pill" type="button" data-cat="game" aria-pressed="false">게임용</button>
-        <button class="ss-pill" type="button" data-cat="class" aria-pressed="false">학급 운영</button>
+    <!-- 2단 탭: 1단 요청 종류(밑줄 탭) · 2단 분류(작은 알약)와 정렬 -->
+    <div class="ss-req__nav">
+      <div class="ss-req__tabs" role="tablist" aria-label="요청 보기" data-req3-kinds>
+        <button class="ss-req__tab" type="button" role="tab" data-kind="all" aria-selected="true">전체</button>
+        <button class="ss-req__tab" type="button" role="tab" data-kind="new" aria-selected="false">새 앱</button>
+        <button class="ss-req__tab" type="button" role="tab" data-kind="improve" aria-selected="false">기존 앱 고치기</button>
+        <button class="ss-req__tab" type="button" role="tab" data-kind="bug" aria-selected="false">내 오류 신고</button>
       </div>
-      <select class="ss-select" data-req3-sort aria-label="정렬"><option value="votes">추천 많은 순</option><option value="new">최신 순</option></select>
+      <div class="ss-req__sub" data-req3-tools>
+        <div class="ss-pills ss-req__subpills" role="group" aria-label="분류" data-req3-cats>
+          <button class="ss-pill" type="button" data-cat="all" aria-pressed="true">모든 분류</button>
+          <button class="ss-pill" type="button" data-cat="lesson" aria-pressed="false">수업용</button>
+          <button class="ss-pill" type="button" data-cat="study" aria-pressed="false">학습용</button>
+          <button class="ss-pill" type="button" data-cat="game" aria-pressed="false">게임용</button>
+          <button class="ss-pill" type="button" data-cat="class" aria-pressed="false">학급 운영</button>
+        </div>
+        <select class="ss-select" data-req3-sort aria-label="정렬"><option value="votes">추천 많은 순</option><option value="new">최신 순</option></select>
+      </div>
+      <div class="ss-req__sub" data-req3-bugnote hidden><span class="ss-req__note">오류 신고는 나와 관리자만 봐요. 고치면 여기서 바로 알려 드려요.</span></div>
     </div>
-    <p class="ss-req__note" data-req3-bugnote hidden>오류 신고는 나와 관리자만 봐요. 고치면 여기서 바로 알려 드려요.</p>
 
     <div class="ss-req__boards">
       <section class="ss-req__sec" aria-labelledby="h3-done" data-req3-donesec>
