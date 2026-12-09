@@ -45,6 +45,7 @@ button{cursor:pointer}
 #guideBody p,#helpBody p{margin:0;line-height:1.5;color:var(--sub);max-width:none}
 #helpBody{font-size:0.93rem}
 .helpbtn{width:100%;margin:0 0 12px}
+#guideBody .gcopy,#helpBody .gcopy{margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,.08);font-size:0.8rem}
 
 /* 무대: 화면 전체, 펫·말풍선·패널만 누를 수 있음 */
 #stage{position:fixed;inset:0;pointer-events:none}
