@@ -234,6 +234,9 @@ textarea{min-height:120px;resize:vertical}
 .perm-note{color:var(--sub);font-size:0.867rem;padding:8px 0}
 #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#1d1d1f;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #toast button{border:0;border-radius:999px;background:var(--blue);color:#fff;padding:6px 12px}
+#toast button.sub{background:rgba(255,255,255,.18)}
+#toast{max-width:min(94vw,460px);width:max-content;border-radius:16px}#toast > span{flex:1;min-width:0;line-height:1.35}#toast button{flex:none;white-space:nowrap}
+.it.fresh{background:rgba(0,122,255,.08);border-radius:10px;transition:background .6s}
 .overlay #toast{top:auto;bottom:640px}
 /* 글자 크기: --z 는 kongi.js 가 화면·윈도우 배율·글자 크기를 보고 정한다. 콩이(펫)는 그대로 */
 #panel > *,#bubble > *,.intro,#awayNote > *,#toast > *{zoom:var(--z,1)}

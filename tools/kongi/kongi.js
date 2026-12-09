@@ -63,7 +63,8 @@ async function save() {
   store.busy = false;
   if (store.again) { store.again = false; save(); }
 }
-function addTodo(t) { store.todos.push({ id: uid(), done: false, info: false, alerted: [], created: Date.now(), ...t }); save(); render(); }
+let lastAdded = [];
+function addTodo(t) { const id = uid(); lastAdded.push(id); store.todos.push({ id, done: false, info: false, alerted: [], created: Date.now(), ...t }); save(); render(); }
 function updTodo(id, patch) { const t = store.todos.find((x) => x.id === id); if (t) Object.assign(t, patch); save(); render(); }
 // 하위 단계(수정 32): 묶음의 일정 = 아직 안 끝난 첫 단계의 날짜. 단계를 다 끝내면 묶음도 완료
 function nextStep(t) { return (t.steps || []).find((s) => !s.done) || null; }
@@ -75,9 +76,9 @@ function toggleStep(t, sid) {
 }
 
 /* ----- 목록 ----- */
-let lastRemoved = null, doneOpen = false; const srcOpen = new Set();
+let lastRemoved = null, doneOpen = false; const freshIds = new Set(); const srcOpen = new Set();
 function row(t) {
-  const li = el("li", "it" + (t.done ? " done" : ""));
+  const li = el("li", "it" + (t.done ? " done" : "") + (freshIds.has(t.id) ? " fresh" : ""));
   const ck = el("button", "ck"); ck.setAttribute("aria-label", t.done ? "다시 할 일로" : "완료"); ck.onclick = () => { if (!t.done) { P.classList.remove("jump"); void P.offsetWidth; P.classList.add("jump"); } updTodo(t.id, { done: !t.done, doneAt: Date.now() }); };
   const tx = el("span", "tx", t.title);
   const isOpen = openIds.has(t.id);
@@ -425,7 +426,11 @@ function upd() {
   if ($("#sReqBox").dataset.mode === "steps") { add.textContent = n ? `한 묶음으로 넣기 (단계 ${n}개)` : "고른 단계가 없어요"; add.disabled = !n; return; }
   add.textContent = n ? `고른 ${n}개 넣기` : "고른 것이 없어요"; add.disabled = !n;
 }
-function putSuggestion(asInfo) {
+function putSuggestion(asInfo, quick) {
+  quietPut = !!quick;   // 빠르게 넣기는 넣은 결과를 알림으로 따로 보여 준다
+  try { return putSuggestion0(asInfo); } finally { quietPut = false; }
+}
+function putSuggestion0(asInfo) {
   const from = $("#sTitle").value.trim() || "(제목 없음)";
   const p = sPick.get(); const due = p.date || null, time = (due && p.time) || null, place = p.place || null;
   const memo = $("#sMemo").value.trim() || null;
@@ -473,10 +478,11 @@ function addManual() {
 
 /* ----- 알림 토스트 (되돌리기) ----- */
 let toastTimer;
-function toast(text, action, fn) {
+function toast(text, action, fn, ms = 5000) {
   const t = $("#toast"); t.replaceChildren(el("span", null, text));
-  if (action) { const b = el("button", null, action); b.onclick = () => { fn(); t.hidden = true; }; t.append(b); }
-  t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 5000);
+  const acts = Array.isArray(action) ? action : action ? [[action, fn]] : [];   // [[글, 할 일], …] 도 받는다
+  acts.forEach(([label, f], i) => { const b = el("button", i ? "sub" : null, label); b.onclick = () => { t.hidden = true; f(); }; t.append(b); });
+  t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), ms);
 }
 
 /* ===== 펫 ===== */
@@ -484,7 +490,9 @@ let savedPos = null; try { savedPos = JSON.parse(localStorage.getItem("kongi-pos
 const pet = { x: savedPos?.x ?? 60, y: savedPos?.y ?? 6, dir: 1, speed: 34, state: "walk", pauseUntil: 0, look: 0, quiet: localStorage.getItem("kongi-quiet") === "1", hidden: false };
 const P = $("#pet"), stage = $("#stage");
 let bubbleTimer, bubbleTodo = null, petAsked = false;
+let quietPut = false;
 function say(text, ms = 6000, todo = null, actions = true) {
+  if (quietPut) return;
   if (!$("#panel").hidden && !todo) { toast(text); return; }
   petAsked = false;
   const b = $("#bubble"); $("#bText").textContent = text; bubbleTodo = todo;
@@ -837,7 +845,7 @@ qIn.addEventListener("paste", (e) => {
   const text = e.clipboardData?.getData("text/plain") || "";
   if (!/\n/.test(text.trim()) && text.length < 60) return; // 한 줄 짧은 글은 그냥 칸에
   e.preventDefault(); qIn.value = "";
-  view("paste"); $("#paste").value = text; suggest();
+  quickPut(text);
 });
 qIn.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.isComposing) return;
@@ -854,10 +862,26 @@ document.addEventListener("paste", (e) => {
   const text = e.clipboardData?.getData("text/plain") || "";
   if (!text.trim()) return;
   e.preventDefault();
-  togglePanel(true); view("paste");
-  $("#paste").value = text; suggest();
-  setTimeout(() => $("#sug").scrollIntoView({ block: "start", behavior: "smooth" }), 50);
+  quickPut(text);
 });
+// 빠르게 넣기(수정 40): 쪽지를 붙여 넣으면 확인 화면 없이 바로 할 일에 넣고, 알림에서 되돌리기·고치기.
+// 확인이 필요한 쪽지(할 일이 아닌 안내, 날짜를 골라야 하는 것, 이미 지난 일정)는 지금처럼 제안 화면을 연다
+function quickPut(text) {
+  togglePanel(true); view("paste"); $("#paste").value = text; suggest();
+  if (!cur || cur.kind === "choice" || cur.kind === "info" || cur.past) {
+    setTimeout(() => $("#sug").scrollIntoView({ block: "start", behavior: "smooth" }), 50); return;
+  }
+  lastAdded = []; putSuggestion(false, true);
+  const ids = lastAdded.slice(); if (!ids.length) return;
+  const items = ids.map((id) => store.todos.find((t) => t.id === id)).filter(Boolean), one = items[0];
+  ids.forEach((id) => freshIds.add(id)); render();
+  setTimeout(() => { ids.forEach((id) => freshIds.delete(id)); render(); }, 4000);
+  const undo = () => { const set = new Set(ids); store.todos = store.todos.filter((t) => !set.has(t.id)); save(); render(); };
+  const fix = () => { undo(); view("paste"); $("#paste").value = text; suggest(); setTimeout(() => $("#sug").scrollIntoView({ block: "start", behavior: "smooth" }), 50); };
+  const what = items.length > 1 ? `${items.length}개 넣었어요` : `"${one.title}" 넣었어요`;
+  const when = items.length > 1 ? "" : one.steps && one.steps.length ? ` · 단계 ${one.steps.length}개` : one.due ? " · " + fmtDue(one) : " · 날짜를 못 찾았어요";
+  toast("✓ " + what + when, [["되돌리기", undo], ["고치기", fix]], null, 6000);
+}
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("#panel").hidden) togglePanel(false); else hush(); } });
 
 /* ===== 데스크톱 앱 (Claude 데스크톱 앱에 설치했을 때) ===== */

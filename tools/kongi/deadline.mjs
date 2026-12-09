@@ -190,7 +190,9 @@ export function suggestTodo(text, today = new Date()) {
   const candidates = findDeadlines(text, today);
   const top = candidates.find((c) => c.score >= 0) || null;
   const body = String(text || "");
-  const asks = ASK.test(body);
+  // "참고하시기 바랍니다"·"양해 부탁드립니다" 같은 인사말은 할 일을 시키는 말이 아니다(수정 40: 안내 쪽지가 할 일로 바로 들어가지 않게)
+  const REF = /(?:참고|숙지|양지|양해|이해)\s*(?:하시기|해\s*주시기|하여\s*주시기|해\s*주십시오|해\s*주세요|하세요|바랍니다|바람|부탁)[^.\n]*/g;
+  const asks = ASK.test(body.replace(REF, " "));
   // kind: "due" 마감 있는 할 일 · "todo" 마감 없는 할 일 · "info" 안내(할 일 아님으로 보임)
   const CHOICE = /(가능하실까요|가능하신지|가능하신\s*(날|시간|일정)|가능한\s*(날|시간|일정)|어려우시면|안\s*되시면|힘드시면|편하신\s*(날|시간)|모두\s*가능|중\s*(?:에서\s*)?(?:하루|한\s*날|선택|골라)|희망\s*(일|날짜)|택\s*1|선택해\s*주)/;
   const options = candidates.filter((c) => c.score >= -1 && c.date >= ymd(today))
@@ -278,10 +280,12 @@ export function findRequests(text, title = "") {
     }
     if (!best) continue;
     let obj = sent.slice(0, best.index)
-      .replace(/[0-9]{1,2}\s*월\s*[0-9]{1,2}\s*일[^가-힣]*|[0-9]{1,2}\s*[./]\s*[0-9]{1,2}\.?\s*(\([^)]*\))?/g, " ") // 날짜는 따로 보이니 뺀다
+      .replace(/[0-9]{1,2}\s*월\s*[0-9]{1,2}\s*일\s*(?:[(（]\s*[일월화수목금토]\s*[)）])?[^가-힣]*|[0-9]{1,2}\s*[./]\s*[0-9]{1,2}\.?\s*(\([^)]*\))?/g, " ") // 날짜는 따로 보이니 뺀다
       .replace(/(까지|이내에?|안에|중으로)\s*/g, " ")
       .replace(/\s*(및|후|하시고|보시고|하고|고)\s*$/g, "")
-      .replace(/[,.\s]+$/g, "").replace(/\s+/g, " ").trim();
+      .replace(/[,.\s]+$/g, "").replace(/\s+/g, " ").trim()
+      .replace(/^.*?(?:께서는|께서|들께서는)\s+/, "")                       // "담임 선생님께서는 …" 주어는 뺀다(수정 40)
+      .replace(/^(.*\S)(?:을|를)\s+\S+(?:으로|로|에게|께|에)$/, "$1");   // "결과를 학생부로" → "결과"
     if (obj.length < 2) obj = topicOf(title);
     if (obj.length > 40) obj = "…" + obj.slice(-39);
     const task = (obj ? obj + " " : "") + best.name;
