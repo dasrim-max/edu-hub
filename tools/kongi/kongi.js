@@ -38,7 +38,7 @@ async function initStore() {
   if (!db || !id) { note("이 컴퓨터에만 저장돼요"); return; }
   store.doc = db.collection("data/users/" + id).doc("todos");
   skinDoc = db.collection("data/users/" + id).doc("skin");
-  skinDoc.onSnapshot((s) => { const v = s.exists ? s.data() : null; if (v?.img && v.img !== skin?.img) { skin = { ...v }; applySkin(); try { localStorage.setItem("kongi-skin", JSON.stringify(skin)); } catch {} } }, () => {});
+  skinDoc.onSnapshot((s) => { const v = s.exists ? s.data() : null; if ((v?.img && v.img !== skin?.img) || (!v?.img && (v?.bot || "") !== (skin?.bot || "") && !skin?.img)) { skin = v ? { ...v } : null; applySkin(); try { localStorage.setItem("kongi-skin", JSON.stringify(skin)); } catch {} } }, () => {});
   store.mode = "db";
   note("불러오는 중…");
   let first = true;
@@ -78,7 +78,7 @@ function toggleStep(t, sid) {
 let lastRemoved = null, doneOpen = false; const srcOpen = new Set();
 function row(t) {
   const li = el("li", "it" + (t.done ? " done" : ""));
-  const ck = el("button", "ck"); ck.setAttribute("aria-label", t.done ? "다시 할 일로" : "완료"); ck.onclick = () => updTodo(t.id, { done: !t.done, doneAt: Date.now() });
+  const ck = el("button", "ck"); ck.setAttribute("aria-label", t.done ? "다시 할 일로" : "완료"); ck.onclick = () => { if (!t.done) { P.classList.remove("jump"); void P.offsetWidth; P.classList.add("jump"); } updTodo(t.id, { done: !t.done, doneAt: Date.now() }); };
   const tx = el("span", "tx", t.title);
   const isOpen = openIds.has(t.id);
   if (isOpen) li.classList.add("open");
@@ -529,6 +529,7 @@ function tick(now) {
   P.style.transform = `translate(${pet.x}px, ${-(pet.y - 6)}px)`;
   P.classList.toggle("walking", walking);
   P.classList.toggle("left", pet.dir < 0);
+  P.classList.toggle("talk", pet.state === "talk");
   P.style.setProperty("--look", pet.look.toFixed(2));
   if (!$("#bubble").hidden || !$("#panel").hidden) placeFloat();
   requestAnimationFrame(tick);
@@ -606,12 +607,20 @@ function setQuiet(q, msg) {
 let skin = null; try { skin = JSON.parse(localStorage.getItem("kongi-skin") || "null"); } catch {}
 let skinDoc = null;
 function applySkin() {
-  const img = $("#skinImg"), svg = P.querySelector("svg");
-  if (skin?.img) { img.src = skin.img; img.hidden = false; svg.style.display = "none"; }
-  else { img.hidden = true; img.removeAttribute("src"); svg.style.display = ""; }
+  const img = $("#skinImg"), svg = P.querySelector("svg"), cat = P.querySelector("svg.cat");
+  const bot = !skin?.img && skin?.bot === "cat" ? "cat" : "";   // 기본 봇(수정 36): 사진이 없으면 고른 봇
+  if (skin?.img) { img.src = skin.img; img.hidden = false; svg.style.display = "none"; cat.style.display = "none"; }
+  else { img.hidden = true; img.removeAttribute("src"); svg.style.display = bot ? "none" : ""; cat.style.display = bot ? "" : "none"; }
   $("#skinPrev").replaceChildren(); if (skin?.img) { const i = el("img"); i.src = skin.img; i.alt = "지금 모습"; $("#skinPrev").append(i); }
-  $("#skinReset").hidden = !skin;
+  $("#skinReset").hidden = !skin?.img;
+  document.querySelectorAll("#botPick .botbtn").forEach((b) => b.classList.toggle("on", !skin?.img && b.dataset.bot === bot));
 }
+// 기본 모습 고르기 단추: 각 봇 그림을 작게 보여 준다
+document.querySelectorAll("#botPick .botbtn").forEach((b) => {
+  const src = b.dataset.bot === "cat" ? P.querySelector("svg.cat") : P.querySelector("svg");
+  const s = src.cloneNode(true); s.removeAttribute("style"); s.classList.add("thumb"); b.prepend(s);   // 그라데이션 id 는 원본을 그대로 가리킨다
+  b.onclick = () => { saveSkin(b.dataset.bot ? { bot: b.dataset.bot } : null); toast(b.textContent.trim() + " 모습으로 바꿨어요"); };
+});
 async function saveSkin(s) {
   skin = s; applySkin();
   try { if (s) localStorage.setItem("kongi-skin", JSON.stringify(s)); else localStorage.removeItem("kongi-skin"); } catch {}

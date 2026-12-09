@@ -48,6 +48,27 @@ button{cursor:pointer}
 @keyframes bob{50%{transform:translateY(-4px) scaleY(.97)}}
 @keyframes jump{30%{transform:translateY(-34px) scale(1.05,.95)}60%{transform:translateY(0) scale(1.08,.9)}}
 @keyframes blink{0%,95%,100%{transform:scaleY(0)}97%{transform:scaleY(1)}}
+/* 기본 봇 '컴퓨터 고양이'(수정 36): 부품별로 움직임 */
+#pet.left .cat .c-flip{transform:scaleX(-1);transform-origin:50px 50px}
+#pet .cat :is(.c-open,.c-mo){display:none}
+#pet .cat .c-happy{animation:cHappy 5s infinite}#pet .cat .c-blink{animation:cBlink 5s infinite}
+@keyframes cHappy{0%,95%,100%{opacity:1}96%,98%{opacity:0}}@keyframes cBlink{0%,95%,100%{opacity:0}96%,98%{opacity:1}}
+#pet.walking .cat .c-fl{animation:cStep .5s ease-in-out infinite}#pet.walking .cat .c-fr{animation:cStep .5s ease-in-out infinite reverse}
+@keyframes cStep{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+#pet .cat .c-earL,#pet .cat .c-earR{transform-box:fill-box;transform-origin:50% 100%;animation:cEar 7s infinite}
+#pet .cat .c-earR{animation-delay:.15s}
+@keyframes cEar{0%,90%,100%{transform:none}92%{transform:rotate(-10deg)}94%{transform:rotate(6deg)}}
+#pet.talk .cat :is(.c-happy,.c-blink,.c-mw){display:none}#pet.talk .cat :is(.c-open,.c-mo){display:inline}
+#pet.talk .cat .c-clock{transform-box:fill-box;transform-origin:50% 60%;animation:cRing .35s ease-in-out infinite}
+#pet.talk .cat .c-earL,#pet.talk .cat .c-earR{animation:cEar 1.2s infinite}
+@keyframes cRing{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+#pet.jump .cat .c-note{transform-box:fill-box;transform-origin:50% 100%;animation:cNote .55s ease-out}
+@keyframes cNote{40%{transform:translateY(-5px) rotate(-14deg)}}
+@media (prefers-reduced-motion:reduce){#pet .cat *{animation:none!important}}
+.bots{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.botbtn{display:grid;justify-items:center;gap:2px;border:2px solid transparent;border-radius:12px;background:var(--fill);padding:6px 8px 4px;font-size:0.8rem;color:var(--ink);cursor:pointer}
+.botbtn svg{width:48px;height:48px;display:block}
+.botbtn.on{border-color:var(--blue);background:var(--blue-t)}
 #pet .lid{transform-origin:center 40%}
 @media (prefers-reduced-motion:reduce){#pet.walking svg,#pet.jump svg,#pet .lid{animation:none}}
 
@@ -239,7 +260,7 @@ h3.sub{font-size:0.933rem;margin:18px 0 0;padding-top:12px;border-top:1px solid 
 .skinprev{width:64px;height:72px;flex:none;border-radius:14px;background:var(--fill);display:grid;place-items:center}
 .skinprev.big{width:96px;height:110px}
 .skinprev img{max-width:100%;max-height:100%}
-.skinprev:empty::after{content:"기본";font-size:0.8rem;color:var(--sub)}
+.skinprev:empty::after{content:"사진 없음";font-size:0.8rem;color:var(--sub)}
 .filebtn{display:inline-flex;align-items:center;position:relative;overflow:hidden;margin:0 6px 0 0;color:#fff;font-size:0.867rem}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 input[type=range]{width:100%;accent-color:var(--blue)}
