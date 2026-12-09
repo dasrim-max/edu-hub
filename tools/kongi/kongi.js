@@ -960,6 +960,14 @@ async function setupDesktop() {
     if (auto && st.overlay !== "denied" && st.overlay !== "unavailable") {
       if (document.visibilityState === "visible") goOverlay(true);
       else document.addEventListener("visibilitychange", function once() { if (document.visibilityState === "visible") { document.removeEventListener("visibilitychange", once); goOverlay(true); } });
+      // 허락은 클릭에서만 물을 수 있어서 위 자동 시도가 조용히 실패할 수 있다(새 판이 올라온 날):
+      // 창 안 아무 곳이나 처음 누르면 그 클릭으로 허락을 묻고 바로 바탕화면으로 꺼낸다(단추를 찾지 않아도 됨)
+      document.addEventListener("click", function firstClick(e) {
+        document.removeEventListener("click", firstClick, true);
+        if (overlay || e.target.closest?.("#outBox")) return; // 꺼내기 단추는 자기가 처리
+        goOverlay();
+      }, true);
+      if (st.overlay !== "granted") $("#outNote").textContent = "새 판이 올라와서 '화면 위에 띄우기' 허락을 한 번 더 받아요. 이 창 아무 곳이나 한 번 누르고 '허용'을 고르면 바로 바탕화면으로 나가요.";
     }
   }
 }
