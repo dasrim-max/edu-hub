@@ -1,4 +1,4 @@
-// 교사 홈: 앱 PICK([★ 자주 쓰는 앱 | 앱 묶음]), 내 수업 흐름(시작·전환·종료·되돌리기, QR, 고치기, 삭제, 앱 빼기), 최근 사용한 앱, 앱 목록, 내가 만든 활동.
+// 교사 홈: 앱 PICK([★ 자주 쓰는 앱 | 앱 바구니]), 내 수업 흐름(시작·전환·종료·되돌리기, QR, 고치기, 삭제, 앱 빼기), 최근 사용한 앱, 앱 목록, 내가 만든 활동.
 //  - 한 번에 하나의 수업 흐름만 진행한다(DB 가 보장). 앱 카드를 누르면 수업 시작, "수업 종료"는 "전체 앱을 종료합니다" 확인 → 종료 + 열린 앱 창 닫기.
 //  - 앱은 별도 창(같은 이름의 창 하나)에서 열고, 학생 화면 전환은 서버(lesson_flow_switch) + 실시간 신호로 알린다.
 //  - 교사가 입력한 글(수업 흐름·활동 제목)은 textContent 로만 넣는다.
@@ -142,7 +142,7 @@ function start(apps, acts, flows, uses, favR, pop) {
     e.preventDefault();
     selectFlow(list[(i + (e.key === "ArrowRight" ? 1 : list.length - 1)) % list.length].dataset.flowtab, true);
   });
-  // 앱 목록 등에서 수업 흐름을 고르면 "앱 묶음" 칸을 열고 그 탭으로
+  // 앱 목록 등에서 수업 흐름을 고르면 "앱 바구니" 칸을 열고 그 탭으로
   window.SSHome = { selectFlow: (id, focus) => { showPick("flows"); selectFlow(id, focus); } };
   /* 수업 흐름이 없으면 탭·틀 대신 반투명 자리만(안내 문구·아래쪽 만들기 버튼 없음. 만들기는 제목 줄 하나) */
   const flowEmpty = $("[data-flow-empty]");
@@ -164,7 +164,7 @@ function start(apps, acts, flows, uses, favR, pop) {
     flowState.replaceChildren(
       h("span", { class: f ? "ss-badge ss-badge--live" : "ss-badge", text: f ? "진행 중" : "쉬는 중" }),
       h("b", { text: f ? f.title : "진행 중인 수업이 없어요" }));
-    if (f) { flowState.setAttribute("role", "button"); flowState.tabIndex = 0; flowState.setAttribute("aria-label", `진행 중 · ${f.title} · 누르면 이 앱 묶음 탭을 열어요`); }
+    if (f) { flowState.setAttribute("role", "button"); flowState.tabIndex = 0; flowState.setAttribute("aria-label", `진행 중 · ${f.title} · 누르면 이 앱 바구니 탭을 열어요`); }
     else { flowState.removeAttribute("role"); flowState.removeAttribute("tabindex"); flowState.removeAttribute("aria-label"); }
   }
   const openLive = () => { const f = liveFlow(); if (!f) return; showPick("flows"); selectFlow(f.id, true); $("#h-flows").scrollIntoView({ block: "start", behavior: "smooth" }); };
@@ -187,7 +187,7 @@ function start(apps, acts, flows, uses, favR, pop) {
     if (r.error) { SSUI.toast("학생 화면을 바꾸지 못했어요. 다시 눌러 주세요."); return; }
     if (before && before !== f) { before.is_live = false; notify(before); }   // 앞 수업의 학생 화면은 "수업 시간이 아니에요"
     f.is_live = true; f.current_step = st.position; selId = f.id;
-    pickTab = null;                                              // 수업이 시작되면 앱 묶음이 앞에 와서 열린다
+    pickTab = null;                                              // 수업이 시작되면 앱 바구니가 앞에 와서 열린다
     notify(f);
     renderFlows();
   }
@@ -225,7 +225,7 @@ function start(apps, acts, flows, uses, favR, pop) {
     if (d.error) { SSUI.toast("앱을 빼지 못했어요. 다시 시도해 주세요."); return; }
     f.lesson_flow_steps = f.lesson_flow_steps.filter((s) => s !== st);
     renderFlows();
-    SSUI.toast(`'${name}' 앱을 앱 묶음에서 뺐어요`, { action: "되돌리기 (5초)", timeout: 5000, onAction: async () => {
+    SSUI.toast(`'${name}' 앱을 앱 바구니에서 뺐어요`, { action: "되돌리기 (5초)", timeout: 5000, onAction: async () => {
       const r = await hub.sb.from("lesson_flow_steps").insert({ flow_id: f.id, teacher_id: hub.user.id, position: st.position,
         app_slug: st.app_slug, content_id: st.content_id, title: st.title });
       if (r.error) { SSUI.toast("되돌리지 못했어요. 고치기에서 다시 넣어 주세요."); return; }
@@ -312,7 +312,7 @@ function start(apps, acts, flows, uses, favR, pop) {
     await hub.sb.from("activity_index").delete().eq("app_slug", "flow").eq("content_id", f.id);
     flows.splice(flows.indexOf(f), 1); toDelete = null;
     SSUI.closeModal(del); renderFlows();
-    SSUI.toast("앱 묶음을 삭제했어요");
+    SSUI.toast("앱 바구니를 삭제했어요");
   });
 
   /* ───── ② 최근 사용한 앱(활동 기록에서 앱별 최신 1건 → 최대 8개) ───── */
@@ -380,8 +380,8 @@ function start(apps, acts, flows, uses, favR, pop) {
     fillApps(actApps[0]?.slug); drawActs();
   }
 
-  /* ───── 앱 PICK 전환 단추: [★ 자주 쓰는 앱 | 앱 묶음] ─────
-     교사가 직접 고르지 않았으면(pickTab = null) 수업 중에는 앱 묶음, 아니면 즐겨 찾기. 수업 중에는 앱 묶음 단추가 앞으로 온다 */
+  /* ───── 앱 PICK 전환 단추: [★ 자주 쓰는 앱 | 앱 바구니] ─────
+     교사가 직접 고르지 않았으면(pickTab = null) 수업 중에는 앱 바구니, 아니면 즐겨 찾기. 수업 중에는 앱 바구니 단추가 앞으로 온다 */
   const pickTabs = $("[data-picktabs]");
   let pickTab = null;
   const curPick = () => pickTab || (liveFlow() ? "flows" : "fav");

@@ -65,11 +65,11 @@
   <!-- 수업 흐름 위젯: 수업 흐름으로 연 앱 창에만 넣어요(단독 실행·학생 화면에는 넣지 않아요).
        모양은 ss-dock--float(떠 있는 받침, 쌤허브 공통 밝은 유리) 하나예요.
        카드·이름·진행 상태는 서버의 수업 흐름 데이터로 그려요. 동작은 js/ui.js 의 data-ss-dock. -->
-  <aside class="ss-dock ss-dock--float" data-ss-dock data-state="closed" data-live="true" aria-label="앱 묶음 위젯">
+  <aside class="ss-dock ss-dock--float" data-ss-dock data-state="closed" data-live="true" aria-label="앱 바구니 위젯">
     <div class="ss-dock__edge" data-ss-dock-edge aria-hidden="true"></div>
-    <button class="ss-dock__handle" type="button" data-ss-dock-toggle aria-expanded="false" aria-controls="dock-panel" aria-label="앱 묶음 위젯 펼치기"><span class="ss-dock__grip" aria-hidden="true"></span></button>
+    <button class="ss-dock__handle" type="button" data-ss-dock-toggle aria-expanded="false" aria-controls="dock-panel" aria-label="앱 바구니 위젯 펼치기"><span class="ss-dock__grip" aria-hidden="true"></span></button>
     <div class="ss-dock__panel" id="dock-panel">
-      <div class="ss-dock__cards" role="toolbar" aria-label="앱 묶음의 앱 · 왼쪽 오른쪽 화살표로 고르고 Enter 로 바꿔요" data-ss-dock-cards>
+      <div class="ss-dock__cards" role="toolbar" aria-label="앱 바구니의 앱 · 왼쪽 오른쪽 화살표로 고르고 Enter 로 바꿔요" data-ss-dock-cards>
         <button class="ss-dock__card" type="button" data-ss-dock-card data-app="설문" data-shot="img/apps/survey.png" aria-label="1. 설문"><span class="ss-dock__shot"><img src="img/apps/survey.png" alt=""><span class="ss-dock__step">1</span></span></button>
         <button class="ss-dock__card is-now" type="button" data-ss-dock-card data-app="보드" data-shot="img/apps/board.png" aria-current="true" aria-label="2. 보드"><span class="ss-dock__shot"><img src="img/apps/board.png" alt=""><span class="ss-dock__step">2</span></span></button>
         <button class="ss-dock__card" type="button" data-ss-dock-card data-app="날씨 게임" data-shot="img/apps/weather.png" aria-label="3. 날씨 게임"><span class="ss-dock__shot"><img src="img/apps/weather.png" alt=""><span class="ss-dock__step">3</span></span></button>
