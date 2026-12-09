@@ -1,23 +1,32 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="12/09-7">
+<html lang="ko" data-ver="12/09-8">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>할 일 콩이</title>
 <meta name="claude:search" content="교사용 데스크톱 할 일 펫 앱. 작은 하늘색 캐릭터가 화면 아래를 걸어 다니고, 업무 메신저 쪽지를 붙여 넣으면 마감일과 요청을 찾아 할 일로 넣어 주며, 마감이 가까워지면 말풍선으로 알려 준다. 데스크톱 펫, 투두 위젯, 마감 알리미.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "shortcuts", "menu-bar"]}</script>
-<link rel="stylesheet" href="kongi.css?v=28">
+<link rel="stylesheet" href="kongi.css?v=29">
 </head>
 <body>
 <header class="intro">
   <h1>할 일 콩이</h1>
   <p>업무 쪽지를 붙여 넣으면 할 일로 정리하고, 마감이 다가오면 말풍선으로 알려 주는 조교예요. 쪽지 글은 이 화면 안에서만 읽어요.</p>
   <div class="install" id="install" hidden><button class="btn" id="installBtn" hidden>데스크톱 앱으로 설치</button><small id="installNote">설치하면 다른 창들 위, 화면 아래쪽을 걸어 다녀요. 지금은 이 페이지 아래를 걸어요.</small></div>
+  <div class="getapp" id="getApp" hidden>
+    <b class="gtitle">바탕화면에서 쓰려면 Claude 데스크톱 앱이 필요해요</b>
+    <ol class="gapp">
+      <li><span>Claude 데스크톱 앱을 받아 설치하고 로그인해요 (처음 한 번만)</span><a class="btn" href="https://claude.ai/download" target="_blank" rel="noopener">Claude 앱 받기</a></li>
+      <li><span>이 페이지 링크를 복사해서 Claude 앱에서 열어요</span><button class="btn g" id="copyLink" type="button">이 링크 복사</button></li>
+      <li><span>앱에서 열린 이 화면의 <b>'데스크톱 앱으로 설치'</b>를 누르면 끝!</span></li>
+    </ol>
+    <small>웹 브라우저에서는 이 탭 안에서만 쓸 수 있어요. 탭을 닫으면 콩이도 쉬고, 알림도 탭이 열려 있을 때만 와요.</small>
+  </div>
   <div class="outbox" id="outBox" hidden><button class="btn big" id="outBtn">🖥 콩이를 바탕화면에 꺼내기</button><small id="outNote">누른 뒤 '허용'을 고르면 이 창이 사라지고 콩이가 바탕화면을 걸어 다녀요. 콩이를 누르면 할 일 목록이 화면 오른쪽에 열려요. 끄기·새로고침은 <b>콩이를 오른쪽 클릭</b>.</small></div>
   <section class="guide" aria-label="사용 안내"><div id="guideBody">
     <h2>처음 쓰는 법</h2>
     <ol class="gsteps">
-      <li><b>설치</b> Claude <b>데스크톱 앱</b>에서 이 페이지를 열고 <b>'데스크톱 앱으로 설치'</b>를 눌러요. (웹 브라우저에서는 이 페이지 안에서만 걸어 다녀요)</li>
+      <li><b>설치</b> Claude <b>데스크톱 앱</b>을 깔고(claude.ai/download), 앱에서 이 페이지를 열어 <b>'데스크톱 앱으로 설치'</b>를 눌러요. (웹 브라우저에서는 이 페이지 안에서만 걸어 다녀요)</li>
       <li><b>바탕화면에 꺼내기</b> 처음 열면 작은 창이 떠요. 창을 한 번 누르고 <b>'화면 위에 띄우기' 허용</b>을 고르면 콩이가 바탕화면 아래쪽을 걸어 다녀요. 새 판이 나오면 허락을 한 번 더 물어요.</li>
       <li><b>할 일 넣기</b> 업무메신저 쪽지를 <b>복사</b> → <b>콩이 클릭</b> → <b>Ctrl+V</b>. 바로 할 일로 들어가요. 잘못 읽었으면 위에 뜨는 알림에서 <b>되돌리기</b>·<b>고치기</b>.</li>
       <li><b>할 일 보기·끝내기</b> 콩이를 누르면 목록이 열려요. 동그라미를 누르면 완료, 할 일을 누르면 메모·단계·쪽지 원문이 보여요. 마감이 다가오면 콩이가 말풍선으로 알려 줘요.</li>
@@ -224,7 +233,7 @@
   </div>
 </div>
 <div id="toast" hidden></div>
-<script src="deadline.js?v=28"></script>
-<script src="kongi.js?v=28"></script>
+<script src="deadline.js?v=29"></script>
+<script src="kongi.js?v=29"></script>
 </body>
 </html>

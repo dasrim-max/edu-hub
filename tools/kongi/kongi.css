@@ -33,6 +33,17 @@ button{cursor:pointer}
 .installed:not(.overlay) .outbox small{font-size:0.8rem}
 .installed .install{display:none}
 
+/* 웹에서 연 사람: Claude 앱 받기 → 링크 복사 → 앱에서 설치(수정 49) */
+.getapp{margin-top:10px;background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.05);border:2px solid var(--blue)}
+.getapp .gtitle{display:block;font-size:1.05rem;margin-bottom:8px}
+.gapp{margin:0 0 8px;padding:0;list-style:none;display:grid;gap:8px;counter-reset:g}
+.gapp li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;counter-increment:g}
+.gapp li::before{content:counter(g) ".";font-weight:700;color:var(--blue);flex:none}
+.gapp li span{flex:1 1 200px}
+.gapp .btn{flex:none;text-decoration:none}
+.getapp small{color:var(--sub)}
+.installed .getapp{display:none}
+
 /* 사용 안내 (설치 전 첫 화면 + 설정의 '사용 안내') */
 .guide{margin:14px 0 0;background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.05);max-width:680px}
 .installed .guide{display:none}

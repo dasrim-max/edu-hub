@@ -967,6 +967,12 @@ function drawIcon(size = 256) {
   g.fillStyle = "#ffcc3d"; g.save(); g.translate(150, 46); g.rotate(0.5); g.fillRect(-8, -40, 16, 44); g.fillStyle = "#f6a6b2"; g.fillRect(-8, -48, 16, 9); g.restore();
   return c.toDataURL("image/png");
 }
+// 나눠 주는 링크(배포판). 아티팩트 안에서는 자기 공유 주소를 알 수 없어 여기에 적어 둔다
+const SHARE_URL = "https://claude.ai/artifact/DWCWgeDUJRtnU8Rc9Qye67";
+$("#copyLink").onclick = async () => {
+  try { await navigator.clipboard.writeText(SHARE_URL); toast("링크를 복사했어요. Claude 앱에서 붙여 넣어 열어 주세요"); }
+  catch { toast("복사하지 못했어요. 주소: " + SHARE_URL, null, null, 12000); }
+};
 function setupInstallUi() {
   const box = $("#install"), btn = $("#installBtn");
   const offer = (state) => {
@@ -975,7 +981,7 @@ function setupInstallUi() {
     if (open || state === "available") {
       box.hidden = false; btn.hidden = false; btn.textContent = open ? "설치한 앱 열기" : "데스크톱 앱으로 설치";
       btn.onclick = () => D.install[open ? "open" : "request"]().then(offer, () => {});
-    } else { box.hidden = false; btn.hidden = true; $("#installNote").textContent = "화면 위를 걸어 다니려면 Claude 데스크톱 앱에서 이 페이지를 열고 '데스크톱 앱으로 설치'를 눌러 주세요."; }
+    } else { box.hidden = true; $("#getApp").hidden = false; }   // 웹: 앱 받기 → 링크 복사 → 앱에서 설치 안내(수정 49)
   };
   D?.install?.state().then(offer, () => offer("unavailable")) ?? offer("unavailable");
 }
