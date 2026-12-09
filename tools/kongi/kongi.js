@@ -629,7 +629,13 @@ function applySkin() {
 // 기본 모습 고르기 단추: 각 봇 그림을 작게 보여 준다
 document.querySelectorAll("#botPick .botbtn").forEach((b) => {
   const src = b.dataset.bot ? P.querySelector("svg." + b.dataset.bot) : P.querySelector("svg");
-  const s = src.cloneNode(true); s.removeAttribute("style"); s.classList.add("thumb"); b.prepend(s);   // 그라데이션 id 는 원본을 그대로 가리킨다
+  const s = src.cloneNode(true); s.removeAttribute("style"); s.classList.add("thumb");
+  // 그라데이션 id 를 복사본에서는 새 이름으로(수정 44): 같은 id 가 둘이면 숨겨진 설정 화면 쪽을 가리켜 바탕화면 콩이 몸이 투명해졌다
+  s.querySelectorAll("[id]").forEach((n) => {
+    const id = n.id, nid = id + "-t" + (b.dataset.bot || "k"); n.id = nid;
+    s.querySelectorAll("*").forEach((m) => { for (const at of ["fill", "stroke", "href", "mask", "clip-path", "filter"]) { const v = m.getAttribute(at); if (v && v.includes("#" + id)) m.setAttribute(at, v.split("#" + id + ")").join("#" + nid + ")").replace(new RegExp("^#" + id + "$"), "#" + nid)); } });
+  });
+  b.prepend(s);
   b.onclick = () => { saveSkin(b.dataset.bot ? { bot: b.dataset.bot } : null); toast(b.textContent.trim() + " 모습으로 바꿨어요"); };
 });
 async function saveSkin(s) {
