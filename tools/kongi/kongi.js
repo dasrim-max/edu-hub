@@ -590,6 +590,7 @@ P.addEventListener("contextmenu", async (e) => {
     { label: "모습 바꾸기 (사진 스킨)", click: () => { togglePanel(true); view("set"); setTimeout(() => $("#skinBox").scrollIntoView({ block: "start" }), 50); } },
     { label: "수업 시작 · 콩이 숨기기", click: () => setAway(true) },
     { label: "설정 (수업 시간표)", click: () => { togglePanel(true); view("set"); } },
+    { label: "사용 안내", click: () => { togglePanel(true); view("help"); } },
     { type: "separator" },
     { label: "새 판 받기 (콩이 다시 열기)", click: reopenForUpdate },
     { label: "다시 읽기 (F5)", click: () => location.reload() },
@@ -813,6 +814,8 @@ $("#bOpen").onclick = () => { hush(); togglePanel(true); };
 
 /* ----- 패널 버튼 연결 ----- */
 document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => view(b.dataset.go)));
+// 사용 안내: 설치 전 첫 화면의 안내를 설정의 '사용 안내'에도 그대로(한 곳에서만 고친다)
+{ const g = $("#guideBody").cloneNode(true); g.removeAttribute("id"); $("#helpBody").append(g); }
 // 글자 크기(수정 24·25, 기본 작게): 자동 = 화면 높이(작업 표시줄 뺀, 윈도우 배율 반영된 CSS px)로 기준 글자를 정하고,
 // 윈도우 글꼴 확대로 커진 기본 글자(font:message-box)를 그 기준에 맞게 줄인다. 이 기기에만 저장.
 const SIZE_KEY = "kongi-size", SIZE_BASE = { s: 13, m: 15, l: 17 }, SIZE_NAME = { auto: "자동", s: "작게", m: "보통", l: "크게" };
@@ -1175,7 +1178,8 @@ function renderPerms(st) {
   initStore().then(() => setTimeout(checkAlerts, 1500));
   try { D = await claude.use("desktop"); } catch { D = null; }
   if (D?.window && D?.permissions) { try { await setupDesktop(); } catch {} } else { setupInstallUi(); $("#perms").replaceChildren(el("li", "perm-note", "설정은 데스크톱 앱으로 설치한 뒤에 바꿀 수 있어요.")); }
-  if (!overlay && $("#outBox").hidden) togglePanel(true);
+  // 설치 전(웹에서 처음 연 사람)은 사용 안내가 먼저 보이게 목록은 닫아 둔다. 콩이를 누르면 열림
+  if (!overlay && $("#outBox").hidden && document.documentElement.classList.contains("installed")) togglePanel(true);
   P.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); P.click(); } });
   // 새 판으로 바뀌면 한 번 알려 주기(판 이름은 index.html 의 <html data-ver>)
   const VER = document.documentElement.dataset.ver || "";
