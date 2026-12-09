@@ -58,7 +58,7 @@
     var t = e.target.closest('button'); if (!t) return;
     var i;
     if (t.hasAttribute('data-add')) {
-      if (state.items.length >= MAX) { SSUI.toast('한 앱 묶음에는 활동을 20개까지 넣을 수 있어요'); return; }
+      if (state.items.length >= MAX) { SSUI.toast('한 앱 바구니에는 활동을 20개까지 넣을 수 있어요'); return; }
       state.items.push(t.getAttribute('data-add')); render();
     } else if (t.hasAttribute('data-remove')) {
       i = +t.getAttribute('data-remove'); var removed = state.items.splice(i, 1)[0]; render();
@@ -91,10 +91,10 @@
     state.pool = mode === 'none' ? [] : ACTIVITIES.slice();
     if (FLOWS[id] && mode !== 'new' && mode !== 'none') {
       state.title = FLOWS[id].title; state.items = FLOWS[id].items.slice();
-      $$('[data-page-title]').forEach(function (el) { el.textContent = '앱 묶음 고치기'; });
+      $$('[data-page-title]').forEach(function (el) { el.textContent = '앱 바구니 고치기'; });
     } else {
       state.title = ''; state.items = [];
-      $$('[data-page-title]').forEach(function (el) { el.textContent = '앱 묶음 만들기'; });
+      $$('[data-page-title]').forEach(function (el) { el.textContent = '앱 바구니 만들기'; });
     }
     render();
   }

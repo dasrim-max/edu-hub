@@ -1,6 +1,6 @@
 /* home.js — 교사 홈 동작(시안 수준). 실제 서비스에서는 아래 "개발 시" 주석 자리에 서버 호출을 연결하세요.
    - 한 번에 하나의 수업 흐름만 진행해요(live 는 항상 0개 또는 1개).
-   - 앱 PICK: 제목 옆 [★ 자주 쓰는 앱 | 앱 묶음] 전환. 교사가 고르지 않았으면 수업 중에는 앱 묶음, 아니면 자주 쓰는 앱이 앞.
+   - 앱 PICK: 제목 옆 [★ 자주 쓰는 앱 | 앱 바구니] 전환. 교사가 고르지 않았으면 수업 중에는 앱 바구니, 아니면 자주 쓰는 앱이 앞.
    - 수업 종료는 "전체 앱을 종료합니다" 확인 창을 거쳐 끝내고 앱 창을 닫아요(되돌리기 없음).
    - 수업 중이 아닌 수업 흐름의 앱 카드 ×: 바로 빼고 5초 되돌리기. */
 (function () {
@@ -58,7 +58,7 @@
       if (f.getAttribute('data-flow') === state.live) return;
       wrap.remove(); renumber(f);
       /* 개발 시: 여기서 그 앱을 수업 흐름에서 빼는 요청을 서버에 보내세요. 되돌리기는 다시 넣는 요청이에요. */
-      SSUI.toast("'" + card.getAttribute('data-app') + "' 앱을 앱 묶음에서 뺐어요", { action: '되돌리기 (5초)', timeout: 5000, onAction: function () {
+      SSUI.toast("'" + card.getAttribute('data-app') + "' 앱을 앱 바구니에서 뺐어요", { action: '되돌리기 (5초)', timeout: 5000, onAction: function () {
         parent.insertBefore(wrap, next); renumber(f);
       } });
     });
@@ -69,13 +69,13 @@
     var tab = $('[data-flowtab="' + f.getAttribute('data-flow') + '"] small', tabs); if (tab) tab.textContent = list.length;
   }
 
-  /* 앱 PICK 전환 단추: [★ 자주 쓰는 앱 | 앱 묶음] */
+  /* 앱 PICK 전환 단추: [★ 자주 쓰는 앱 | 앱 바구니] */
   var pickTabs = $('[data-picktabs]'), pickTab = null;
   function curPick() { return pickTab || (state.live ? 'flows' : 'fav'); }
   function renderPick() {
     if (!pickTabs) return;
     var cur = curPick(), favBtn = $('[data-pick="fav"]', pickTabs), flowBtn = $('[data-pick="flows"]', pickTabs);
-    pickTabs.insertBefore(state.live ? flowBtn : favBtn, pickTabs.firstChild);   /* 수업 중에는 앱 묶음이 앞으로 */
+    pickTabs.insertBefore(state.live ? flowBtn : favBtn, pickTabs.firstChild);   /* 수업 중에는 앱 바구니가 앞으로 */
     flowBtn.classList.toggle('is-live', !!state.live);
     $('[data-flow-count]').textContent = flows.length;
     [favBtn, flowBtn].forEach(function (b) { var on = b.getAttribute('data-pick') === cur; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
@@ -118,7 +118,7 @@
 
   function setLive(id, icon) {
     state.live = id;
-    if (id) pickTab = null;                                       /* 수업이 시작되면 앱 묶음이 앞에 와서 열려요 */
+    if (id) pickTab = null;                                       /* 수업이 시작되면 앱 바구니가 앞에 와서 열려요 */
     if (id) {
       var f = flowById(id);
       $$('.ss-appcard', f).forEach(function (i) { i.classList.remove('is-now'); });
