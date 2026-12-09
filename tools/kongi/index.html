@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="12/09-2">
+<html lang="ko" data-ver="12/09-3">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>할 일 콩이</title>
 <meta name="claude:search" content="교사용 데스크톱 할 일 펫 앱. 작은 하늘색 캐릭터가 화면 아래를 걸어 다니고, 업무 메신저 쪽지를 붙여 넣으면 마감일과 요청을 찾아 할 일로 넣어 주며, 마감이 가까워지면 말풍선으로 알려 준다. 데스크톱 펫, 투두 위젯, 마감 알리미.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "shortcuts", "menu-bar"]}</script>
-<link rel="stylesheet" href="kongi.css?v=23">
+<link rel="stylesheet" href="kongi.css?v=24">
 </head>
 <body>
 <header class="intro">
@@ -93,7 +93,7 @@
           <div class="acts left"><button class="btn g sm" id="quietBtn">이 자리에 고정</button></div>
           <p class="hint">콩이를 끌어서 원하는 곳에 놓으면 그 자리에 고정돼요.</p>
           <span class="lab">기본 모습</span>
-          <div class="bots" id="botPick"><button class="botbtn" data-bot="">콩이</button><button class="botbtn" data-bot="cat">컴퓨터 고양이</button><button class="botbtn" data-bot="ham">햄찌</button></div>
+          <div class="bots" id="botPick"><button class="botbtn" data-bot="">콩이</button><button class="botbtn" data-bot="cat">컴퓨터 고양이</button><button class="botbtn" data-bot="ham">햄찌</button><button class="botbtn" data-bot="ghost">쪽지 유령</button></div>
           <div class="skinrow"><div id="skinPrev" class="skinprev" aria-label="지금 모습"></div>
             <div><label class="btn sm filebtn">사진 고르기<input type="file" id="skinFile" accept="image/*"></label>
             <button class="btn g sm" id="skinReset" hidden>기본 콩이로</button>
@@ -190,10 +190,28 @@
       </g>
       </g>
     </svg>
+    <svg class="ghost" viewBox="0 0 100 100" aria-hidden="true" style="display:none">
+      <ellipse class="g-shadow" cx="50" cy="97" rx="22" ry="2.6" fill="rgba(0,0,0,.13)"/>
+      <g class="g-flip"><g class="g-float">
+        <path class="g-body" d="M50 10 C26 10 16 28 16 48 L16 80 Q21 88 26 82 Q31 76 36 84 Q41 91 46 84 Q50 78 54 84 Q59 91 64 84 Q69 76 74 82 Q79 88 84 80 L84 30 L66 10 Z" fill="#fff4b8" stroke="#a8863a" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M66 10 L66 25 Q66 30 71 30 L84 30 Z" fill="#f3dc86" stroke="#a8863a" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M24 60 H76 M24 68 H76" stroke="#9cc3ea" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>
+        <path d="M30 6 q-4 0 -4 5 v13 q0 4 3.5 4 q3.5 0 3.5 -4 v-11" fill="none" stroke="#e0565b" stroke-width="2.2" stroke-linecap="round"/>
+        <g class="g-eyes">
+          <g class="g-open"><ellipse cx="38" cy="42" rx="5.2" ry="6.2" fill="#3b3a4a"/><ellipse cx="60" cy="42" rx="5.2" ry="6.2" fill="#3b3a4a"/><circle cx="40" cy="39.5" r="2" fill="#fff"/><circle cx="62" cy="39.5" r="2" fill="#fff"/></g>
+          <path class="g-blink" d="M33 43 q5 3 10 0 M55 43 q5 3 10 0" stroke="#3b3a4a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </g>
+        <ellipse cx="29" cy="51" rx="5" ry="3" fill="#f7a1a8" opacity=".75"/><ellipse cx="70" cy="51" rx="5" ry="3" fill="#f7a1a8" opacity=".75"/>
+        <path class="g-mouth" d="M45.5 51 q3.5 3.4 7 0" stroke="#3b3a4a" stroke-width="2" fill="none" stroke-linecap="round"/><path class="g-mo" d="M45 50 q4 6 8 0 z" fill="#e98a8f" stroke="#3b3a4a" stroke-width="1.8" stroke-linejoin="round"/>
+        <g class="g-armL"><path d="M17 58 q-8 3 -9 10" stroke="#a8863a" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>
+        <g class="g-note"><path d="M84 56 q7 1 9 7" stroke="#a8863a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <rect x="84" y="60" width="14" height="10" rx="1.5" fill="#fff" stroke="#5b86c4" stroke-width="1.6"/><path d="M84.5 61 l6.5 5 l6.5 -5" fill="none" stroke="#5b86c4" stroke-width="1.4" stroke-linejoin="round"/></g>
+      </g></g>
+    </svg>
   </div>
 </div>
 <div id="toast" hidden></div>
-<script src="deadline.js?v=23"></script>
-<script src="kongi.js?v=23"></script>
+<script src="deadline.js?v=24"></script>
+<script src="kongi.js?v=24"></script>
 </body>
 </html>

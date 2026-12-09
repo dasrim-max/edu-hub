@@ -613,7 +613,7 @@ function setQuiet(q, msg) {
 }
 
 /* ----- 모습(스킨): 사진 → 캐릭터 ----- */
-const BOTS = ["cat", "ham"];   // 기본 봇: 컴퓨터 고양이, 햄찌
+const BOTS = ["cat", "ham", "ghost"];   // 기본 봇: 컴퓨터 고양이, 햄찌, 쪽지 유령
 let skin = null; try { skin = JSON.parse(localStorage.getItem("kongi-skin") || "null"); } catch {}
 let skinDoc = null;
 function applySkin() {
