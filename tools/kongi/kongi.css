@@ -65,6 +65,19 @@ button{cursor:pointer}
 #pet.jump .cat .c-note{transform-box:fill-box;transform-origin:50% 100%;animation:cNote .55s ease-out}
 @keyframes cNote{40%{transform:translateY(-5px) rotate(-14deg)}}
 @media (prefers-reduced-motion:reduce){#pet .cat *{animation:none!important}}
+ /* 기본 봇 '햄찌'(수정 37) */
+#pet.left .ham .h-flip{transform:scaleX(-1);transform-origin:50px 50px}
+#pet .ham .h-blink{opacity:0}
+#pet .ham .h-open{animation:cHappy 4.5s infinite}#pet .ham .h-blink{animation:cBlink 4.5s infinite}
+#pet .ham .h-cookie{transform-box:view-box;animation:hNibble 2.4s ease-in-out infinite}
+@keyframes hNibble{0%,70%,100%{transform:none}76%,88%{transform:translateY(-2px)}82%,94%{transform:translateY(0)}}
+#pet.walking .ham .h-fl{animation:cStep .45s ease-in-out infinite}#pet.walking .ham .h-fr{animation:cStep .45s ease-in-out infinite reverse}
+#pet .ham .h-earL,#pet .ham .h-earR{transform-box:fill-box;transform-origin:50% 100%;animation:cEar 6s infinite}#pet .ham .h-earR{animation-delay:.2s}
+#pet.talk .ham .h-open{animation:none;transform-box:fill-box;transform-origin:center;transform:scale(1.12)}#pet.talk .ham .h-blink{animation:none;opacity:0}
+#pet.talk .ham .h-cookie{animation:hWave .5s ease-in-out infinite}
+@keyframes hWave{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#pet.talk .ham .h-earL,#pet.talk .ham .h-earR{animation:cEar 1.2s infinite}
+@media (prefers-reduced-motion:reduce){#pet .ham *{animation:none!important}}
 .bots{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
 .botbtn{display:grid;justify-items:center;gap:2px;border:2px solid transparent;border-radius:12px;background:var(--fill);padding:6px 8px 4px;font-size:0.8rem;color:var(--ink);cursor:pointer}
 .botbtn svg{width:48px;height:48px;display:block}

@@ -604,20 +604,22 @@ function setQuiet(q, msg) {
 }
 
 /* ----- 모습(스킨): 사진 → 캐릭터 ----- */
+const BOTS = ["cat", "ham"];   // 기본 봇: 컴퓨터 고양이, 햄찌
 let skin = null; try { skin = JSON.parse(localStorage.getItem("kongi-skin") || "null"); } catch {}
 let skinDoc = null;
 function applySkin() {
-  const img = $("#skinImg"), svg = P.querySelector("svg"), cat = P.querySelector("svg.cat");
-  const bot = !skin?.img && skin?.bot === "cat" ? "cat" : "";   // 기본 봇(수정 36): 사진이 없으면 고른 봇
-  if (skin?.img) { img.src = skin.img; img.hidden = false; svg.style.display = "none"; cat.style.display = "none"; }
-  else { img.hidden = true; img.removeAttribute("src"); svg.style.display = bot ? "none" : ""; cat.style.display = bot ? "" : "none"; }
+  const img = $("#skinImg"), svg = P.querySelector("svg");
+  const bot = !skin?.img && BOTS.includes(skin?.bot) ? skin.bot : "";   // 기본 봇(수정 36·37): 사진이 없으면 고른 봇
+  BOTS.forEach((k) => { P.querySelector("svg." + k).style.display = !skin?.img && bot === k ? "" : "none"; });
+  if (skin?.img) { img.src = skin.img; img.hidden = false; svg.style.display = "none"; }
+  else { img.hidden = true; img.removeAttribute("src"); svg.style.display = bot ? "none" : ""; }
   $("#skinPrev").replaceChildren(); if (skin?.img) { const i = el("img"); i.src = skin.img; i.alt = "지금 모습"; $("#skinPrev").append(i); }
   $("#skinReset").hidden = !skin?.img;
   document.querySelectorAll("#botPick .botbtn").forEach((b) => b.classList.toggle("on", !skin?.img && b.dataset.bot === bot));
 }
 // 기본 모습 고르기 단추: 각 봇 그림을 작게 보여 준다
 document.querySelectorAll("#botPick .botbtn").forEach((b) => {
-  const src = b.dataset.bot === "cat" ? P.querySelector("svg.cat") : P.querySelector("svg");
+  const src = b.dataset.bot ? P.querySelector("svg." + b.dataset.bot) : P.querySelector("svg");
   const s = src.cloneNode(true); s.removeAttribute("style"); s.classList.add("thumb"); b.prepend(s);   // 그라데이션 id 는 원본을 그대로 가리킨다
   b.onclick = () => { saveSkin(b.dataset.bot ? { bot: b.dataset.bot } : null); toast(b.textContent.trim() + " 모습으로 바꿨어요"); };
 });

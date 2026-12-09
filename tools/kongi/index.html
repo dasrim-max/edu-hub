@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="12/08-18">
+<html lang="ko" data-ver="12/08-19">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>할 일 콩이</title>
 <meta name="claude:search" content="교사용 데스크톱 할 일 펫 앱. 작은 하늘색 캐릭터가 화면 아래를 걸어 다니고, 업무 메신저 쪽지를 붙여 넣으면 마감일과 요청을 찾아 할 일로 넣어 주며, 마감이 가까워지면 말풍선으로 알려 준다. 데스크톱 펫, 투두 위젯, 마감 알리미.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "shortcuts", "menu-bar"]}</script>
-<link rel="stylesheet" href="kongi.css?v=18">
+<link rel="stylesheet" href="kongi.css?v=19">
 </head>
 <body>
 <header class="intro">
@@ -69,7 +69,7 @@
           <div class="acts left"><button class="btn g sm" id="quietBtn">이 자리에 고정</button></div>
           <p class="hint">콩이를 끌어서 원하는 곳에 놓으면 그 자리에 고정돼요.</p>
           <span class="lab">기본 모습</span>
-          <div class="bots" id="botPick"><button class="botbtn" data-bot="">콩이</button><button class="botbtn" data-bot="cat">컴퓨터 고양이</button></div>
+          <div class="bots" id="botPick"><button class="botbtn" data-bot="">콩이</button><button class="botbtn" data-bot="cat">컴퓨터 고양이</button><button class="botbtn" data-bot="ham">햄찌</button></div>
           <div class="skinrow"><div id="skinPrev" class="skinprev" aria-label="지금 모습"></div>
             <div><label class="btn sm filebtn">사진 고르기<input type="file" id="skinFile" accept="image/*"></label>
             <button class="btn g sm" id="skinReset" hidden>기본 콩이로</button>
@@ -140,10 +140,36 @@
       </g>
       </g>
     </svg>
+    <svg class="ham" viewBox="0 0 100 100" aria-hidden="true" style="display:none">
+      <ellipse cx="50" cy="97" rx="30" ry="3" fill="rgba(0,0,0,.15)"/>
+      <g class="h-flip">
+      <g class="h-feet"><ellipse class="h-fl" cx="36" cy="92" rx="7" ry="4" fill="#f6c28f" stroke="#8a5a36" stroke-width="1.6"/><ellipse class="h-fr" cx="64" cy="92" rx="7" ry="4" fill="#f6c28f" stroke="#8a5a36" stroke-width="1.6"/></g>
+      <g class="h-body">
+        <g class="h-earL"><ellipse cx="27" cy="24" rx="9" ry="8.5" fill="#f2b27a" stroke="#8a5a36" stroke-width="1.8"/><ellipse cx="27" cy="25" rx="5" ry="4.6" fill="#f6a3a9"/></g>
+        <g class="h-earR"><ellipse cx="73" cy="24" rx="9" ry="8.5" fill="#f2b27a" stroke="#8a5a36" stroke-width="1.8"/><ellipse cx="73" cy="25" rx="5" ry="4.6" fill="#f6a3a9"/></g>
+        <path d="M50 18 C22 18 12 42 13 62 C14 82 30 93 50 93 C70 93 86 82 87 62 C88 42 78 18 50 18 Z" fill="#f4b67d" stroke="#8a5a36" stroke-width="2"/>
+        <path d="M50 46 C32 46 24 60 25 72 C26 86 38 92 50 92 C62 92 74 86 75 72 C76 60 68 46 50 46 Z" fill="#fdf0dc"/>
+        <path d="M44 22 q6 -3 12 0 M46 27 q4 -2 8 0" stroke="#d98a4e" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <g class="h-eyes">
+          <g class="h-open"><ellipse cx="37" cy="44" rx="6" ry="6.8" fill="#4a2a18"/><ellipse cx="63" cy="44" rx="6" ry="6.8" fill="#4a2a18"/><circle cx="39" cy="41.5" r="2.3" fill="#fff"/><circle cx="65" cy="41.5" r="2.3" fill="#fff"/><circle cx="35.5" cy="47" r="1" fill="#fff"/><circle cx="61.5" cy="47" r="1" fill="#fff"/></g>
+          <path class="h-blink" d="M31.5 45 q5.5 3 11 0 M57.5 45 q5.5 3 11 0" stroke="#4a2a18" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </g>
+        <path d="M30 37 q4 -3 8 -1 M62 36 q4 -2 8 1" stroke="#8a5a36" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="27" cy="55" rx="5.5" ry="3.2" fill="#f7a1a8" opacity=".8"/><ellipse cx="73" cy="55" rx="5.5" ry="3.2" fill="#f7a1a8" opacity=".8"/>
+        <path d="M20 53 h-7 M20 57 l-6 2 M80 53 h7 M80 57 l6 2" stroke="#8a5a36" stroke-width="1.1" stroke-linecap="round"/>
+        <path d="M48 53 l2 1.6 l2 -1.6" stroke="#8a5a36" stroke-width="1.4" fill="#e98a8f" stroke-linejoin="round"/>
+        <g class="h-cookie">
+          <path d="M50 54 l3.6 7.2 8 1.2 -5.8 5.6 1.4 8 -7.2 -3.8 -7.2 3.8 1.4 -8 -5.8 -5.6 8 -1.2 Z" fill="#e5a95c" stroke="#9b6330" stroke-width="1.6" stroke-linejoin="round"/>
+          <circle cx="47" cy="66" r=".9" fill="#9b6330"/><circle cx="53" cy="68" r=".9" fill="#9b6330"/><circle cx="50" cy="63" r=".9" fill="#9b6330"/>
+          <ellipse cx="38" cy="68" rx="5" ry="4" fill="#f6c28f" stroke="#8a5a36" stroke-width="1.5"/><ellipse cx="62" cy="68" rx="5" ry="4" fill="#f6c28f" stroke="#8a5a36" stroke-width="1.5"/>
+        </g>
+      </g>
+      </g>
+    </svg>
   </div>
 </div>
 <div id="toast" hidden></div>
-<script src="deadline.js?v=18"></script>
-<script src="kongi.js?v=18"></script>
+<script src="deadline.js?v=19"></script>
+<script src="kongi.js?v=19"></script>
 </body>
 </html>
