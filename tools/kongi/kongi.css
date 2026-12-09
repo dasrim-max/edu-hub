@@ -48,6 +48,40 @@ button{cursor:pointer}
 @keyframes bob{50%{transform:translateY(-4px) scaleY(.97)}}
 @keyframes jump{30%{transform:translateY(-34px) scale(1.05,.95)}60%{transform:translateY(0) scale(1.08,.9)}}
 @keyframes blink{0%,95%,100%{transform:scaleY(0)}97%{transform:scaleY(1)}}
+/* 기본 봇 '컴퓨터 고양이'(수정 36): 부품별로 움직임 */
+#pet.left .cat .c-flip{transform:scaleX(-1);transform-origin:50px 50px}
+#pet .cat :is(.c-open,.c-mo){display:none}
+#pet .cat .c-happy{animation:cHappy 5s infinite}#pet .cat .c-blink{animation:cBlink 5s infinite}
+@keyframes cHappy{0%,95%,100%{opacity:1}96%,98%{opacity:0}}@keyframes cBlink{0%,95%,100%{opacity:0}96%,98%{opacity:1}}
+#pet.walking .cat .c-fl{animation:cStep .5s ease-in-out infinite}#pet.walking .cat .c-fr{animation:cStep .5s ease-in-out infinite reverse}
+@keyframes cStep{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+#pet .cat .c-earL,#pet .cat .c-earR{transform-box:fill-box;transform-origin:50% 100%;animation:cEar 7s infinite}
+#pet .cat .c-earR{animation-delay:.15s}
+@keyframes cEar{0%,90%,100%{transform:none}92%{transform:rotate(-10deg)}94%{transform:rotate(6deg)}}
+#pet.talk .cat :is(.c-happy,.c-blink,.c-mw){display:none}#pet.talk .cat :is(.c-open,.c-mo){display:inline}
+#pet.talk .cat .c-clock{transform-box:fill-box;transform-origin:50% 60%;animation:cRing .35s ease-in-out infinite}
+#pet.talk .cat .c-earL,#pet.talk .cat .c-earR{animation:cEar 1.2s infinite}
+@keyframes cRing{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+#pet.jump .cat .c-note{transform-box:fill-box;transform-origin:50% 100%;animation:cNote .55s ease-out}
+@keyframes cNote{40%{transform:translateY(-5px) rotate(-14deg)}}
+@media (prefers-reduced-motion:reduce){#pet .cat *{animation:none!important}}
+ /* 기본 봇 '햄찌'(수정 37) */
+#pet.left .ham .h-flip{transform:scaleX(-1);transform-origin:50px 50px}
+#pet .ham .h-blink{opacity:0}
+#pet .ham .h-open{animation:cHappy 4.5s infinite}#pet .ham .h-blink{animation:cBlink 4.5s infinite}
+#pet .ham .h-cookie{transform-box:view-box;animation:hNibble 2.4s ease-in-out infinite}
+@keyframes hNibble{0%,70%,100%{transform:none}76%,88%{transform:translateY(-2px)}82%,94%{transform:translateY(0)}}
+#pet.walking .ham .h-fl{animation:cStep .45s ease-in-out infinite}#pet.walking .ham .h-fr{animation:cStep .45s ease-in-out infinite reverse}
+#pet .ham .h-earL,#pet .ham .h-earR{transform-box:fill-box;transform-origin:50% 100%;animation:cEar 6s infinite}#pet .ham .h-earR{animation-delay:.2s}
+#pet.talk .ham .h-open{animation:none;transform-box:fill-box;transform-origin:center;transform:scale(1.12)}#pet.talk .ham .h-blink{animation:none;opacity:0}
+#pet.talk .ham .h-cookie{animation:hWave .5s ease-in-out infinite}
+@keyframes hWave{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#pet.talk .ham .h-earL,#pet.talk .ham .h-earR{animation:cEar 1.2s infinite}
+@media (prefers-reduced-motion:reduce){#pet .ham *{animation:none!important}}
+.bots{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.botbtn{display:grid;justify-items:center;gap:2px;border:2px solid transparent;border-radius:12px;background:var(--fill);padding:6px 8px 4px;font-size:0.8rem;color:var(--ink);cursor:pointer}
+.botbtn svg{width:48px;height:48px;display:block}
+.botbtn.on{border-color:var(--blue);background:var(--blue-t)}
 #pet .lid{transform-origin:center 40%}
 @media (prefers-reduced-motion:reduce){#pet.walking svg,#pet.jump svg,#pet .lid{animation:none}}
 
@@ -130,7 +164,8 @@ ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .step.done .sdd{opacity:.6}
 .src pre{white-space:pre-wrap;font:inherit;margin:0;padding:8px 10px;border-radius:8px;background:light-dark(#f2f4f7,#151b25);color:var(--ink);max-height:20em;overflow:auto}
 .src pre{line-height:1.5}.src pre.clip{max-height:calc(6em + 16px);overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent)}
-.srcmore{border:0;background:none;color:var(--blue);font-size:0.8rem;padding:4px 2px}
+.srcmore{border:0;background:none;color:var(--blue);padding:0;text-align:left;cursor:pointer}
+.src pre{margin-top:4px}
 .delb:hover{background:var(--red);color:#fff}
 .ph b{white-space:nowrap}
 .det{flex-basis:100%;display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease}
@@ -141,6 +176,12 @@ ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .drow .di{flex:none;width:22px;text-align:center}   /* 이모지 칸 = 제목 완료 동그라미 칸(수정 33) */
 .drow .dv{flex:1;overflow-wrap:anywhere}
 .drow.memo .dv{white-space:pre-line}
+/* 메모 줄: 표시(번호·◦) 뒤 글자에 맞춰 들여쓰기(수정 35) */
+ul.mlist{list-style:none;margin:0;padding:0}
+.mlist li{display:grid;grid-template-columns:auto 1fr;column-gap:5px}
+.mlist li.plain{grid-template-columns:1fr}.mlist li.plain .mk{display:none}
+.mlist .mk{color:var(--sub);font-variant-numeric:tabular-nums;min-width:0.8em}
+.mlist .mt{overflow-wrap:anywhere;white-space:pre-line}
 .drow.where .dv{font-weight:700}
 .drow.from{color:var(--sub)}
 .dlinks{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0}
@@ -232,7 +273,7 @@ h3.sub{font-size:0.933rem;margin:18px 0 0;padding-top:12px;border-top:1px solid 
 .skinprev{width:64px;height:72px;flex:none;border-radius:14px;background:var(--fill);display:grid;place-items:center}
 .skinprev.big{width:96px;height:110px}
 .skinprev img{max-width:100%;max-height:100%}
-.skinprev:empty::after{content:"기본";font-size:0.8rem;color:var(--sub)}
+.skinprev:empty::after{content:"사진 없음";font-size:0.8rem;color:var(--sub)}
 .filebtn{display:inline-flex;align-items:center;position:relative;overflow:hidden;margin:0 6px 0 0;color:#fff;font-size:0.867rem}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 input[type=range]{width:100%;accent-color:var(--blue)}

@@ -38,7 +38,7 @@ async function initStore() {
   if (!db || !id) { note("이 컴퓨터에만 저장돼요"); return; }
   store.doc = db.collection("data/users/" + id).doc("todos");
   skinDoc = db.collection("data/users/" + id).doc("skin");
-  skinDoc.onSnapshot((s) => { const v = s.exists ? s.data() : null; if (v?.img && v.img !== skin?.img) { skin = { ...v }; applySkin(); try { localStorage.setItem("kongi-skin", JSON.stringify(skin)); } catch {} } }, () => {});
+  skinDoc.onSnapshot((s) => { const v = s.exists ? s.data() : null; if ((v?.img && v.img !== skin?.img) || (!v?.img && (v?.bot || "") !== (skin?.bot || "") && !skin?.img)) { skin = v ? { ...v } : null; applySkin(); try { localStorage.setItem("kongi-skin", JSON.stringify(skin)); } catch {} } }, () => {});
   store.mode = "db";
   note("불러오는 중…");
   let first = true;
@@ -75,10 +75,10 @@ function toggleStep(t, sid) {
 }
 
 /* ----- 목록 ----- */
-let lastRemoved = null, doneOpen = false;
+let lastRemoved = null, doneOpen = false; const srcOpen = new Set();
 function row(t) {
   const li = el("li", "it" + (t.done ? " done" : ""));
-  const ck = el("button", "ck"); ck.setAttribute("aria-label", t.done ? "다시 할 일로" : "완료"); ck.onclick = () => updTodo(t.id, { done: !t.done, doneAt: Date.now() });
+  const ck = el("button", "ck"); ck.setAttribute("aria-label", t.done ? "다시 할 일로" : "완료"); ck.onclick = () => { if (!t.done) { P.classList.remove("jump"); void P.offsetWidth; P.classList.add("jump"); } updTodo(t.id, { done: !t.done, doneAt: Date.now() }); };
   const tx = el("span", "tx", t.title);
   const isOpen = openIds.has(t.id);
   if (isOpen) li.classList.add("open");
@@ -132,8 +132,22 @@ function detail(t, more) {
     });
     r.append(el("span", "di", "📋"), ol); box.append(r);
   }
-  const memo = [t.note, t.memo].filter(Boolean).join("\n");   // 직접 적은 메모 + 쪽지에서 찾은 메모를 한 줄로(수정 30)
-  if (memo) box.append(line("📝", memo, "memo"));
+  // 메모(수정 30·35): 직접 적은 메모 + 쪽지에서 찾은 메모를 📝 한 칸에. 줄마다 표시를 두고 그 뒤 글자에 맞춰 들여쓰기:
+  // 원래 번호(1. 2) ①)가 있으면 그 번호, 콩이가 뽑은 줄은 작은 동그라미(◦), 직접 적은 줄은 표시 없이
+  if (t.note || t.memo) {
+    const r = el("div", "drow memo"), ul = el("ul", "dv mlist");
+    const put = (text, auto) => String(text).split("\n").map((s) => s.trim()).filter(Boolean).forEach((s) => {
+      const m = s.match(/^([0-9]{1,2}[.)]|[①-⑳]|[-•·*▪◦])\s*(.*)$/);
+      const li = el("li", null);
+      const mk = m ? (/^[-•·*▪◦]$/.test(m[1]) ? "◦" : m[1]) : auto ? "◦" : "";
+      li.append(el("span", "mk", mk), el("span", "mt", m ? m[2] : s));
+      if (!mk) li.classList.add("plain");
+      ul.append(li);
+    });
+    if (t.note) put(t.note, false);
+    if (t.memo) put(t.memo, true);
+    r.append(el("span", "di", "📝"), ul); box.append(r);
+  }
   if (t.place) {
     const act = (String(t.title).match(/(입력|제출|회신|등록|신청|작성)(?:\s*\([^)]*\))?\s*$/) || [])[1];
     if (act && !/회신$/.test(t.place)) box.append(line("📤", `제출처: ${t.place}에 ${act}`, "where"));
@@ -146,10 +160,12 @@ function detail(t, more) {
     box.append(r);
   }
   if (t.from && t.from !== t.title) box.append(line("💬", "쪽지: " + t.from, "from"));
-  if (t.src) {   // 쪽지 원문: 접지 않고 몇 줄 보여 주고, 길면 '더 보기'(수정 26)
-    const r = el("div", "drow src"), d = el("div", "dv"), pre = el("pre", "clip", t.src); d.append(el("span", "lab", "쪽지 원문"), pre);
-    if (t.src.split("\n").length > 4 || t.src.length > 160) { const b = el("button", "srcmore", "더 보기"); b.onclick = (e) => { e.stopPropagation(); const c = pre.classList.toggle("clip"); b.textContent = c ? "더 보기" : "접기"; }; d.append(b); }
-    else pre.classList.remove("clip");
+  if (t.src) {   // 쪽지 원문: 정리된 내용(단계·메모)과 겹치지 않게 평소엔 접어 두고, 확인할 때만 연다(수정 34)
+    const r = el("div", "drow src"), d = el("div", "dv"), pre = el("pre", null, t.src);
+    const b = el("button", "srcmore"); b.setAttribute("aria-expanded", "false");
+    const set = (open) => { pre.hidden = !open; pre.scrollTop = 0; b.textContent = open ? "쪽지 원문 접기" : "쪽지 원문 보기 ›"; b.setAttribute("aria-expanded", String(open)); open ? srcOpen.add(t.id) : srcOpen.delete(t.id); };
+    b.onclick = (e) => { e.stopPropagation(); set(pre.hidden); };
+    d.append(b, pre); set(srcOpen.has(t.id));
     r.append(el("span", "di", "✉"), d); box.append(r);
   }
   wrap.append(box);
@@ -513,6 +529,7 @@ function tick(now) {
   P.style.transform = `translate(${pet.x}px, ${-(pet.y - 6)}px)`;
   P.classList.toggle("walking", walking);
   P.classList.toggle("left", pet.dir < 0);
+  P.classList.toggle("talk", pet.state === "talk");
   P.style.setProperty("--look", pet.look.toFixed(2));
   if (!$("#bubble").hidden || !$("#panel").hidden) placeFloat();
   requestAnimationFrame(tick);
@@ -566,7 +583,7 @@ P.addEventListener("contextmenu", async (e) => {
     { label: "수업 시작 · 콩이 숨기기", click: () => setAway(true) },
     { label: "설정 (수업 시간표)", click: () => { togglePanel(true); view("set"); } },
     { type: "separator" },
-    { label: "새 판 받기 (Claude 알림의 새로고침 누르기)", click: letNoticeClick },
+    { label: "새 판 받기 (콩이 다시 열기)", click: reopenForUpdate },
     { label: "다시 읽기 (F5)", click: () => location.reload() },
     { label: DOCK === "right" ? "목록을 콩이 위에 작게" : "목록을 화면 오른쪽에 길게", click: () => setDock(DOCK === "right" ? "pet" : "right") },
     ...(pbox ? [{ label: "목록 칸을 오른쪽 끝 처음 자리로", click: resetPanel }] : []),
@@ -587,15 +604,25 @@ function setQuiet(q, msg) {
 }
 
 /* ----- 모습(스킨): 사진 → 캐릭터 ----- */
+const BOTS = ["cat", "ham"];   // 기본 봇: 컴퓨터 고양이, 햄찌
 let skin = null; try { skin = JSON.parse(localStorage.getItem("kongi-skin") || "null"); } catch {}
 let skinDoc = null;
 function applySkin() {
   const img = $("#skinImg"), svg = P.querySelector("svg");
+  const bot = !skin?.img && BOTS.includes(skin?.bot) ? skin.bot : "";   // 기본 봇(수정 36·37): 사진이 없으면 고른 봇
+  BOTS.forEach((k) => { P.querySelector("svg." + k).style.display = !skin?.img && bot === k ? "" : "none"; });
   if (skin?.img) { img.src = skin.img; img.hidden = false; svg.style.display = "none"; }
-  else { img.hidden = true; img.removeAttribute("src"); svg.style.display = ""; }
+  else { img.hidden = true; img.removeAttribute("src"); svg.style.display = bot ? "none" : ""; }
   $("#skinPrev").replaceChildren(); if (skin?.img) { const i = el("img"); i.src = skin.img; i.alt = "지금 모습"; $("#skinPrev").append(i); }
-  $("#skinReset").hidden = !skin;
+  $("#skinReset").hidden = !skin?.img;
+  document.querySelectorAll("#botPick .botbtn").forEach((b) => b.classList.toggle("on", !skin?.img && b.dataset.bot === bot));
 }
+// 기본 모습 고르기 단추: 각 봇 그림을 작게 보여 준다
+document.querySelectorAll("#botPick .botbtn").forEach((b) => {
+  const src = b.dataset.bot ? P.querySelector("svg." + b.dataset.bot) : P.querySelector("svg");
+  const s = src.cloneNode(true); s.removeAttribute("style"); s.classList.add("thumb"); b.prepend(s);   // 그라데이션 id 는 원본을 그대로 가리킨다
+  b.onclick = () => { saveSkin(b.dataset.bot ? { bot: b.dataset.bot } : null); toast(b.textContent.trim() + " 모습으로 바꿨어요"); };
+});
 async function saveSkin(s) {
   skin = s; applySkin();
   try { if (s) localStorage.setItem("kongi-skin", JSON.stringify(s)); else localStorage.removeItem("kongi-skin"); } catch {}
@@ -933,6 +960,14 @@ async function setupDesktop() {
     if (auto && st.overlay !== "denied" && st.overlay !== "unavailable") {
       if (document.visibilityState === "visible") goOverlay(true);
       else document.addEventListener("visibilitychange", function once() { if (document.visibilityState === "visible") { document.removeEventListener("visibilitychange", once); goOverlay(true); } });
+      // 허락은 클릭에서만 물을 수 있어서 위 자동 시도가 조용히 실패할 수 있다(새 판이 올라온 날):
+      // 창 안 아무 곳이나 처음 누르면 그 클릭으로 허락을 묻고 바로 바탕화면으로 꺼낸다(단추를 찾지 않아도 됨)
+      document.addEventListener("click", function firstClick(e) {
+        document.removeEventListener("click", firstClick, true);
+        if (overlay || e.target.closest?.("#outBox")) return; // 꺼내기 단추는 자기가 처리
+        goOverlay();
+      }, true);
+      if (st.overlay !== "granted") $("#outNote").textContent = "새 판이 올라와서 '화면 위에 띄우기' 허락을 한 번 더 받아요. 이 창 아무 곳이나 한 번 누르고 '허용'을 고르면 바로 바탕화면으로 나가요.";
     }
   }
 }
@@ -1036,7 +1071,7 @@ function setTray() {
       { label: pet.quiet ? "다시 걸어 다니기" : "이 자리에 고정", click: () => setQuiet(!pet.quiet) },
       { label: overlay ? "창으로 보기" : "화면에 꺼내기", click: () => switchMode(overlay ? "window" : "overlay") },
       { label: ON_TOP ? "항상 위 끄기" : "콩이를 늘 맨 위에", click: () => setOnTop(!ON_TOP) },
-      { label: "새 판 받기 (알림 누르기)", click: letNoticeClick },
+      { label: "새 판 받기 (콩이 다시 열기)", click: reopenForUpdate },
       { label: "다시 읽기", click: () => location.reload() },
       { label: "콩이 끄기", click: quitApp },
     ],
@@ -1048,6 +1083,18 @@ let trayOn = false;
 // 그 단추가 눌리지 않는다. 20초 동안 창 전체가 클릭을 받게 해서 알림 단추를 누를 수 있게 한다.
 // (콩이의 location.reload() 는 지금 판을 다시 읽을 뿐 새 판을 받지 않는다)
 let catchAll = false, catchTimer = 0;
+// 새 판 받기(수정 38): location.reload() 는 지금 판을 다시 읽을 뿐이다. 창 설정을 바꾸면 Claude 가 창을 새로 만들며
+// 최신 판을 불러오므로("창으로 보기 → 바탕화면에 꺼내기"와 같은 일), 잠깐 다른 창 설정을 주어 창을 다시 만든다.
+// 다시 열린 페이지는 저장된 모드(바탕화면/창)로 돌아간다. 새 판이면 '화면 위에 띄우기' 허락을 한 번 더 묻는다.
+async function reopenForUpdate() {
+  if (!D?.window) { location.reload(); return; }
+  say("새 판을 받으려고 콩이를 다시 열어요…", 3000, null, false);
+  const opts = overlay ? WIN_OPTS : { ...WIN_OPTS, minHeight: WIN_OPTS.minHeight + 1 };
+  setTimeout(async () => {
+    let r = null; try { r = await D.window.setOptions(opts); } catch {}
+    if (!r?.reloading) location.reload();
+  }, 600);
+}
 function letNoticeClick() {
   if (!overlay) { toast("가운데 알림의 '새로고침'을 눌러 주세요"); return; }
   catchAll = true; clearTimeout(catchTimer); setHit(true);
