@@ -18,13 +18,7 @@ function dueAt(t) { if (!t.due) return null; const d = parseDay(t.due); if (t.ti
 /* ----- 저장: Claude 저장소(본인만) → 안 되면 이 기기 ----- */
 const store = { mode: "local", todos: [], doc: null, busy: false, again: false };
 const LKEY = "kongi-todos-v1", SKEY = "kongi-settings-v1";
-const PRESETS = {
-  elem: { name: "초등 (40분)", p: [["09:00","09:40"],["09:50","10:30"],["10:50","11:30"],["11:40","12:20"],["13:20","14:00"],["14:10","14:50"]] },
-  mid: { name: "중학교 (45분)", p: [["08:50","09:35"],["09:45","10:30"],["10:40","11:25"],["11:35","12:20"],["13:20","14:05"],["14:15","15:00"],["15:10","15:55"]] },
-  high: { name: "고등학교 (50분)", p: [["08:40","09:30"],["09:40","10:30"],["10:40","11:30"],["11:40","12:30"],["13:30","14:20"],["14:30","15:20"],["15:30","16:20"]] },
-};
-const mkPeriods = (k) => PRESETS[k].p.map(([s, e]) => ({ s, e, days: [true, true, true, true, true] }));
-let settings = { autoHide: true, periods: mkPeriods("elem") };
+let settings = { autoHide: true, periods: [] };   // 숨김 시간은 처음엔 비어 있음(수정 48: 학교별 시간표 대신 요일별 숨김 시간)
 try { const s = JSON.parse(localStorage.getItem(SKEY) || "null"); if (s && Array.isArray(s.periods)) settings = s; } catch {}
 function loadLocal() { try { return JSON.parse(localStorage.getItem(LKEY) || "[]"); } catch { return []; } }
 function saveLocal() { try { localStorage.setItem(LKEY, JSON.stringify(store.todos)); localStorage.setItem(SKEY, JSON.stringify(settings)); } catch {} }
@@ -632,7 +626,7 @@ P.addEventListener("contextmenu", async (e) => {
     { label: pet.quiet ? "다시 걸어 다니기" : "이 자리에 고정 (끌어서 옮겨도 고정돼요)", click: () => setQuiet(!pet.quiet) },
     { label: "모습 바꾸기 (사진 스킨)", click: () => { togglePanel(true); view("set"); setTimeout(() => $("#skinBox").scrollIntoView({ block: "start" }), 50); } },
     { label: "수업 시작 · 콩이 숨기기", click: () => setAway(true) },
-    { label: "설정 (수업 시간표)", click: () => { togglePanel(true); view("set"); } },
+    { label: "설정 (숨김 시간)", click: () => { togglePanel(true); view("set"); } },
     { label: "사용 안내", click: () => { togglePanel(true); view("help"); } },
     { type: "separator" },
     { label: "새 판 받기 (콩이 다시 열기)", click: reopenForUpdate },
@@ -774,7 +768,7 @@ function applyAway() {
   const cls = classHides(), away = manualAway || !!cls;
   document.documentElement.classList.toggle("away", away);
   const n = $("#awayNote");
-  if (n) { n.hidden = !away; if (away) $("#awayText").textContent = manualAway ? "콩이를 숨겨 두었어요. 업무할 때 다시 불러 주세요." : `수업 중이라 콩이가 쉬고 있어요 (${cls.e}까지). 할 일 알림은 쉬는 시간에 알려 드려요.`; }
+  if (n) { n.hidden = !away; if (away) $("#awayText").textContent = manualAway ? "콩이를 숨겨 두었어요. 업무할 때 다시 불러 주세요." : `숨김 시간이라 콩이가 쉬고 있어요 (${cls.e}까지). 할 일 알림은 숨김 시간이 끝나면 알려 드려요.`; }
   if (away && wasAway !== true) { hush(); if (overlay) { togglePanel(false); setHit(false); flashAway(); } }
   if (!away && wasAway === true) setTimeout(checkAlerts, 800);
   if (wasAway !== away && D?.tray) setTrayIfOn();
@@ -793,10 +787,9 @@ function renderClass() {
   const tb = $("#periods"); tb.replaceChildren();
   settings.periods.forEach((p, i) => {
     const tr = el("tr");
-    const n = el("td", "pn", `${i + 1}교시`);
     const tt = el("td", "pt");
     for (const k of ["s", "e"]) {
-      const inp = el("input"); inp.type = "text"; inp.inputMode = "numeric"; inp.maxLength = 5; inp.placeholder = "09:00"; inp.value = p[k]; inp.setAttribute("aria-label", `${i + 1}교시 ${k === "s" ? "시작" : "끝"}`);
+      const inp = el("input"); inp.type = "text"; inp.inputMode = "numeric"; inp.maxLength = 5; inp.placeholder = "09:00"; inp.value = p[k]; inp.setAttribute("aria-label", `숨김 시간 ${i + 1} ${k === "s" ? "시작" : "끝"}`);
       inp.onchange = () => {
         const m = inp.value.trim().match(/^(\d{1,2})\s*[:.시]?\s*(\d{2})?/);
         const h = m ? +m[1] : NaN, mi = m && m[2] ? +m[2] : 0;
@@ -805,22 +798,28 @@ function renderClass() {
       };
       tt.append(inp); if (k === "s") tt.append(el("span", null, "~"));
     }
-    tr.append(n, tt);
+    tr.append(tt);
     p.days.forEach((on, d) => {
-      const td = el("td"); const cb = el("input"); cb.type = "checkbox"; cb.checked = on; cb.setAttribute("aria-label", `${"월화수목금"[d]}요일 ${i + 1}교시 수업`);
+      const td = el("td"); const cb = el("input"); cb.type = "checkbox"; cb.checked = on; cb.setAttribute("aria-label", `${"월화수목금"[d]}요일 숨김 시간 ${i + 1}`);
       cb.onchange = () => { p.days[d] = cb.checked; changedSettings(); }; td.append(cb); tr.append(td);
     });
-    const td = el("td"); const x = el("button", "del", "×"); x.setAttribute("aria-label", `${i + 1}교시 빼기`);
+    const td = el("td"); const x = el("button", "del", "×"); x.setAttribute("aria-label", `숨김 시간 ${i + 1} 빼기`);
     x.onclick = () => { settings.periods.splice(i, 1); changedSettings(); renderClass(); }; td.append(x); tr.append(td);
     tb.append(tr);
   });
-  const c = classNow(); $("#classNow").textContent = !settings.autoHide ? "꺼져 있어요" : c ? `지금 수업 중 (${c.e}까지)` : "지금은 수업 시간이 아니에요";
+  $("#periodsHint").textContent = settings.periods.length ? "체크한 요일의 그 시간에 콩이가 숨어요." : "아직 숨김 시간이 없어요. '＋ 숨김 시간 더하기'로 넣어 주세요.";
+  const c = classNow(); $("#classNow").textContent = !settings.autoHide ? "꺼져 있어요" : c ? `지금 숨김 시간 (${c.e}까지)` : "지금은 숨김 시간이 아니에요";
 }
-function changedSettings() { save(); applyAway(); const c = classNow(); $("#classNow").textContent = !settings.autoHide ? "꺼져 있어요" : c ? `지금 수업 중 (${c.e}까지)` : "지금은 수업 시간이 아니에요"; }
+function changedSettings() { save(); applyAway(); const c = classNow(); $("#classNow").textContent = !settings.autoHide ? "꺼져 있어요" : c ? `지금 숨김 시간 (${c.e}까지)` : "지금은 숨김 시간이 아니에요"; }
 $("#autoHide").onchange = () => { settings.autoHide = $("#autoHide").checked; changedSettings(); };
 $("#snoozeOn").onchange = () => { settings.snoozeOn = $("#snoozeOn").checked; save(); toast(settings.snoozeOn ? "다시 알림을 써요" : "다시 알림을 끄고 단추를 숨겼어요"); };
-document.querySelectorAll("[data-preset]").forEach((b) => (b.onclick = () => { settings.periods = mkPeriods(b.dataset.preset); changedSettings(); renderClass(); toast(PRESETS[b.dataset.preset].name + " 시간표로 바꿨어요"); }));
-$("#addPeriod").onclick = () => { const last = settings.periods[settings.periods.length - 1]; settings.periods.push({ s: last ? last.e : "09:00", e: last ? last.e : "09:40", days: [true, true, true, true, true] }); changedSettings(); renderClass(); };
+$("#addPeriod").onclick = () => {
+  const last = settings.periods[settings.periods.length - 1], plus = (t, m) => { const [h, mi] = t.split(":").map(Number), x = h * 60 + mi + m; return String(Math.floor(x / 60) % 24).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); };
+  const s = last ? plus(last.e, 10) : "09:00";
+  settings.periods.push({ s, e: plus(s, 40), days: [true, true, true, true, true] });
+  if (!settings.autoHide) { settings.autoHide = true; toast("숨김 시간을 넣어서 '콩이 숨기기'를 켰어요"); }   // 넣으면 바로 쓰이게
+  changedSettings(); renderClass();
+};
 $("#awayNow").onclick = () => setAway(true);
 $("#awayBack").onclick = () => setAway(false);
 
@@ -1161,7 +1160,7 @@ function setTray() {
     menu: [
       { label: "할 일 목록", click: () => { D.window.show().catch(() => {}); togglePanel(true); } },
       { label: "쪽지 붙여넣기 (Ctrl+Shift+T)", click: openPaste },
-      { label: isAway() ? (manualAway ? "콩이 불러오기 (Ctrl+Shift+K)" : "수업 중 (자동 숨김)") : "콩이 숨기기 (Ctrl+Shift+K)", enabled: manualAway || !isAway(), click: () => setAway(!manualAway) },
+      { label: isAway() ? (manualAway ? "콩이 불러오기 (Ctrl+Shift+K)" : "숨김 시간 (자동 숨김)") : "콩이 숨기기 (Ctrl+Shift+K)", enabled: manualAway || !isAway(), click: () => setAway(!manualAway) },
       { label: pet.quiet ? "다시 걸어 다니기" : "이 자리에 고정", click: () => setQuiet(!pet.quiet) },
       { label: overlay ? "창으로 보기" : "화면에 꺼내기", click: () => switchMode(overlay ? "window" : "overlay") },
       { label: ON_TOP ? "항상 위 끄기" : "콩이를 늘 맨 위에", click: () => setOnTop(!ON_TOP) },

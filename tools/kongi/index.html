@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="12/09-6">
+<html lang="ko" data-ver="12/09-7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>할 일 콩이</title>
 <meta name="claude:search" content="교사용 데스크톱 할 일 펫 앱. 작은 하늘색 캐릭터가 화면 아래를 걸어 다니고, 업무 메신저 쪽지를 붙여 넣으면 마감일과 요청을 찾아 할 일로 넣어 주며, 마감이 가까워지면 말풍선으로 알려 준다. 데스크톱 펫, 투두 위젯, 마감 알리미.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "shortcuts", "menu-bar"]}</script>
-<link rel="stylesheet" href="kongi.css?v=27">
+<link rel="stylesheet" href="kongi.css?v=28">
 </head>
 <body>
 <header class="intro">
@@ -21,10 +21,10 @@
       <li><b>바탕화면에 꺼내기</b> 처음 열면 작은 창이 떠요. 창을 한 번 누르고 <b>'화면 위에 띄우기' 허용</b>을 고르면 콩이가 바탕화면 아래쪽을 걸어 다녀요. 새 판이 나오면 허락을 한 번 더 물어요.</li>
       <li><b>할 일 넣기</b> 업무메신저 쪽지를 <b>복사</b> → <b>콩이 클릭</b> → <b>Ctrl+V</b>. 바로 할 일로 들어가요. 잘못 읽었으면 위에 뜨는 알림에서 <b>되돌리기</b>·<b>고치기</b>.</li>
       <li><b>할 일 보기·끝내기</b> 콩이를 누르면 목록이 열려요. 동그라미를 누르면 완료, 할 일을 누르면 메모·단계·쪽지 원문이 보여요. 마감이 다가오면 콩이가 말풍선으로 알려 줘요.</li>
-      <li><b>메뉴</b> <b>콩이를 오른쪽 클릭</b>하면 숨기기, 설정(수업 시간표), 모습 바꾸기, 새 판 받기가 있어요.</li>
+      <li><b>메뉴</b> <b>콩이를 오른쪽 클릭</b>하면 숨기기, 설정(숨김 시간), 모습 바꾸기, 새 판 받기가 있어요.</li>
     </ol>
     <h2>수업 시간에는</h2>
-    <p>설정에서 시간표를 넣고 <b>'수업 시간에는 콩이 숨기기'</b>를 켜면, 수업 중에는 콩이가 사라지고 알림은 쉬는 시간에 알려요. 바로 숨기려면 콩이 오른쪽 클릭 → '수업 시작 · 콩이 숨기기'.</p>
+    <p>설정 → <b>'콩이 숨기기'</b>에서 요일별 숨김 시간을 넣고 켜면, 그 시간에는 콩이가 사라지고 알림은 숨김 시간이 끝난 뒤에 알려요. 바로 숨기려면 콩이 오른쪽 클릭 → '수업 시작 · 콩이 숨기기'.</p>
     <h2>내 정보는</h2>
     <ul class="gnote">
       <li>할 일은 <b>내 Claude 계정에만</b> 저장돼요. 이 앱을 나눠 준 사람도 내 할 일을 볼 수 없어요.</li>
@@ -91,12 +91,11 @@
       <div data-view="set" hidden>
         <button class="btn g helpbtn" data-go="help">📖 사용 안내</button>
         <section id="classBox">
-          <label class="sw"><input type="checkbox" id="autoHide"> <b>수업 시간에는 콩이 숨기기</b></label>
-          <p class="hint">수업 중에는 쌤허브 앱 화면을 학생들이 보니까, 시간표의 수업 시간에는 콩이가 사라지고 할 일 알림도 쉬는 시간에 알려요. <span id="classNow"></span></p>
-          <div class="chips"><button class="chip" data-preset="elem">초등 40분</button><button class="chip" data-preset="mid">중학교 45분</button><button class="chip" data-preset="high">고등학교 50분</button></div>
-          <div class="scroll"><table class="tt"><thead><tr><th>교시</th><th>시간</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th></th></tr></thead><tbody id="periods"></tbody></table></div>
-          <p class="hint">요일 칸의 체크를 풀면 그 시간은 수업이 없는 것으로 봐요(공강·전담 시간).</p>
-          <div class="acts"><button class="btn g sm" id="addPeriod">＋ 교시 더하기</button><button class="btn sm" id="awayNow">지금 숨기기</button></div>
+          <label class="sw"><input type="checkbox" id="autoHide"> <b>콩이 숨기기</b></label>
+          <p class="hint">정한 요일·시간에는 콩이가 사라지고, 할 일 알림은 숨김 시간이 끝난 뒤에 알려요. <span id="classNow"></span></p>
+          <div class="scroll"><table class="tt"><thead><tr><th>숨김 시간</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th></th></tr></thead><tbody id="periods"></tbody></table></div>
+          <p class="hint" id="periodsHint">체크한 요일의 그 시간에 콩이가 숨어요.</p>
+          <div class="acts"><button class="btn g sm" id="addPeriod">＋ 숨김 시간 더하기</button><button class="btn sm" id="awayNow">지금 숨기기</button></div>
         </section>
         <section id="snzBox">
           <label class="sw"><input type="checkbox" id="snoozeOn"> <b>다시 알림 쓰기</b></label>
@@ -225,7 +224,7 @@
   </div>
 </div>
 <div id="toast" hidden></div>
-<script src="deadline.js?v=27"></script>
-<script src="kongi.js?v=27"></script>
+<script src="deadline.js?v=28"></script>
+<script src="kongi.js?v=28"></script>
 </body>
 </html>
