@@ -45,6 +45,14 @@ button{cursor:pointer}
 #guideBody p,#helpBody p{margin:0;line-height:1.5;color:var(--sub);max-width:none}
 #helpBody{font-size:0.93rem}
 .helpbtn{width:100%;margin:0 0 12px}
+/* 고치기(수정 45) · 다시 알림 고르기(수정 46) */
+.esteps{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.esteps li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.esteps input[type=date]{width:auto}
+.dacts .btn + .btn{margin-left:6px}
+.bsnz{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.bsnz span{flex:1 0 100%;font-size:.85em;color:var(--sub)}
+
 #guideBody .gcopy,#helpBody .gcopy{margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,.08);font-size:0.8rem}
 
 /* 무대: 화면 전체, 펫·말풍선·패널만 누를 수 있음 */
