@@ -583,7 +583,7 @@ P.addEventListener("contextmenu", async (e) => {
     { label: "수업 시작 · 콩이 숨기기", click: () => setAway(true) },
     { label: "설정 (수업 시간표)", click: () => { togglePanel(true); view("set"); } },
     { type: "separator" },
-    { label: "새 판 받기 (Claude 알림의 새로고침 누르기)", click: letNoticeClick },
+    { label: "새 판 받기 (콩이 다시 열기)", click: reopenForUpdate },
     { label: "다시 읽기 (F5)", click: () => location.reload() },
     { label: DOCK === "right" ? "목록을 콩이 위에 작게" : "목록을 화면 오른쪽에 길게", click: () => setDock(DOCK === "right" ? "pet" : "right") },
     ...(pbox ? [{ label: "목록 칸을 오른쪽 끝 처음 자리로", click: resetPanel }] : []),
@@ -1063,7 +1063,7 @@ function setTray() {
       { label: pet.quiet ? "다시 걸어 다니기" : "이 자리에 고정", click: () => setQuiet(!pet.quiet) },
       { label: overlay ? "창으로 보기" : "화면에 꺼내기", click: () => switchMode(overlay ? "window" : "overlay") },
       { label: ON_TOP ? "항상 위 끄기" : "콩이를 늘 맨 위에", click: () => setOnTop(!ON_TOP) },
-      { label: "새 판 받기 (알림 누르기)", click: letNoticeClick },
+      { label: "새 판 받기 (콩이 다시 열기)", click: reopenForUpdate },
       { label: "다시 읽기", click: () => location.reload() },
       { label: "콩이 끄기", click: quitApp },
     ],
@@ -1075,6 +1075,18 @@ let trayOn = false;
 // 그 단추가 눌리지 않는다. 20초 동안 창 전체가 클릭을 받게 해서 알림 단추를 누를 수 있게 한다.
 // (콩이의 location.reload() 는 지금 판을 다시 읽을 뿐 새 판을 받지 않는다)
 let catchAll = false, catchTimer = 0;
+// 새 판 받기(수정 38): location.reload() 는 지금 판을 다시 읽을 뿐이다. 창 설정을 바꾸면 Claude 가 창을 새로 만들며
+// 최신 판을 불러오므로("창으로 보기 → 바탕화면에 꺼내기"와 같은 일), 잠깐 다른 창 설정을 주어 창을 다시 만든다.
+// 다시 열린 페이지는 저장된 모드(바탕화면/창)로 돌아간다. 새 판이면 '화면 위에 띄우기' 허락을 한 번 더 묻는다.
+async function reopenForUpdate() {
+  if (!D?.window) { location.reload(); return; }
+  say("새 판을 받으려고 콩이를 다시 열어요…", 3000, null, false);
+  const opts = overlay ? WIN_OPTS : { ...WIN_OPTS, minHeight: WIN_OPTS.minHeight + 1 };
+  setTimeout(async () => {
+    let r = null; try { r = await D.window.setOptions(opts); } catch {}
+    if (!r?.reloading) location.reload();
+  }, 600);
+}
 function letNoticeClick() {
   if (!overlay) { toast("가운데 알림의 '새로고침'을 눌러 주세요"); return; }
   catchAll = true; clearTimeout(catchTimer); setHit(true);
