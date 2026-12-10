@@ -115,7 +115,7 @@ function detail(t, more) {
   const line = (icon, text, cls) => { const r = el("div", "drow" + (cls ? " " + cls : "")); r.append(el("span", "di", icon), el("span", "dv", text)); return r; };
   box.append(el("div", "dline"));   // 제목과 세부 내용 사이 연한 줄(수정 26)
   const nx = nextStep(t);
-  box.append(line("📅", fmtLong(t) + (nx ? " · 다음 단계" : ""), "when"));   // 첫 줄은 늘 일정(마감·제출)(수정 28)
+  box.append(line("📅", fmtLong(t) + (nx && t.due ? " · 다음 단계" : ""), "when"));   // 첫 줄은 늘 일정(마감·제출)(수정 28)
   if (t.steps && t.steps.length) {   // 하위 단계: 하나씩 체크(수정 32)
     const r = el("div", "drow"), ol = el("ol", "dv steps");
     t.steps.forEach((s) => {

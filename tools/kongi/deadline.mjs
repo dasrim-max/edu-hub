@@ -231,6 +231,11 @@ export function suggestTodo(text, today = new Date()) {
     const other = candidates.filter((c) => c.score >= 0 && c.date !== due && /까지|마감/.test(body.slice(c.index + c.match.length, c.index + c.match.length + 12)));
     if (other.length) memo.push("다른 마감: " + [...new Set(other.map((c) => _fmtMd(c.date)))].join(", "));
   }
+  // 과목(단원 / 단원), 과목(단원) + 공통 할 일 → 할 일 하나 + 단원별 단계(수정 50)
+  if (!steps && plan.mode !== "table") {
+    const g = readUnits(body);
+    if (g) { title = g.title; steps = g.steps.map((x) => ({ title: x, due, time })); requests = []; }
+  }
   if (!time && due && sum.time) time = sum.time;
   return {
     kind: kind === "info" && (sum.title || plan.mode) ? (due ? "due" : "todo") : kind === "todo" && due ? "due" : kind,
@@ -292,6 +297,36 @@ export function findRequests(text, title = "") {
     if (!out.some((o) => o.task === task)) out.push({ task, from: sent });
   }
   return out;
+}
+
+// "과학(2.날씨와우리생활 / 3. 열과 우리생활), 영어(11 Where Is the Library?) 평가 기준안 입력 부탁드립니다"
+// → { title: "평가 기준안 입력", steps: ["과학 2.날씨와우리생활 평가 기준안 입력", …] }. 단원 이름은 적힌 그대로 둔다.
+const UNIT_VERB = /(입력|제출|작성|등록|업로드|올리기|검토|확인|수정|탑재|기재)/;
+export function readUnits(text) {
+  for (const line of String(text || "").split(/\n/)) {
+    const G = /([가-힣A-Za-z]{1,10})\s*[(（]([^()（）]{2,80})[)）]\s*(?:,|，|및|와|과)?\s*/g;
+    const groups = []; let m, end = -1, start = -1;
+    while ((m = G.exec(line))) {
+      if (end >= 0 && m.index !== end) { groups.length = 0; start = -1; }   // 이어진 묶음만
+      if (start < 0) start = m.index;
+      const units = m[2].split(/\s*[\/／,，·]\s*|\s+및\s+/).map((u) => u.trim()).filter(Boolean);
+      // 단원처럼 보여야 한다: 글자가 있고, 날짜·요일·시각이 아님("(12/15)", "(금)", "(오후 3시)"는 빼기)
+      const ok = units.length && units.every((u) => /[가-힣A-Za-z]{2,}/.test(u) && !/[0-9]\s*(?:월|일|시|분)|^[월화수목금토일](?:요일)?$|오전|오후|까지/.test(u));
+      if (!ok) { groups.length = 0; start = -1; end = -1; continue; }
+      groups.push({ subj: m[1], units }); end = G.lastIndex;
+    }
+    if (!groups.length) continue;
+    const count = groups.reduce((n, g) => n + g.units.length, 0);
+    if (count < 2) continue;
+    const tail = line.slice(end).match(new RegExp("^\\s*([^.!?\\n]{0,30}?" + UNIT_VERB.source + ")"));
+    if (!tail) continue;
+    const task = tail[1].replace(/\s+/g, " ").replace(/(?:을|를)$/, "").trim();
+    if (UNIT_VERB.test(task) && task.replace(UNIT_VERB, "").trim().length < 2) continue;   // "결과보고서(한글, PDF) 제출"처럼 할 일 이름이 없으면 단원이 아니다
+    const steps = [];
+    for (const g of groups) for (const u of g.units) steps.push(`${g.subj} ${u} ${task}`);
+    return { title: task, steps };
+  }
+  return null;
 }
 
 /* ===== 한 줄 요약: 쪽지에서 "주제 + 할 일"을 뽑는다 (규칙만, 브라우저 안에서) ===== */
