@@ -231,6 +231,11 @@ export function suggestTodo(text, today = new Date()) {
     const other = candidates.filter((c) => c.score >= 0 && c.date !== due && /까지|마감/.test(body.slice(c.index + c.match.length, c.index + c.match.length + 12)));
     if (other.length) memo.push("다른 마감: " + [...new Set(other.map((c) => _fmtMd(c.date)))].join(", "));
   }
+  // 날짜 대신 기간("12월 중에", "이번 주 안에", "방학 전까지") + 집행·제출… 요청 → 그 문장을 제목으로, 기간 끝을 일정으로(수정 51)
+  if (!top && !plan.mode) {
+    const pa = readPeriodAsk(body, today);
+    if (pa) { title = pa.title; requests = []; if (pa.due) { due = pa.due; sure = false; } }
+  }
   // 과목(단원 / 단원), 과목(단원) + 공통 할 일 → 할 일 하나 + 단원별 단계(수정 50)
   if (!steps && plan.mode !== "table") {
     const g = readUnits(body);
@@ -320,11 +325,38 @@ export function readUnits(text) {
     if (count < 2) continue;
     const tail = line.slice(end).match(new RegExp("^\\s*([^.!?\\n]{0,30}?" + UNIT_VERB.source + ")"));
     if (!tail) continue;
+    if (/^[은는이가도]\s/.test(line.slice(end))) continue;   // "○○(…)는 …"은 단원 묶음이 아니다
     const task = tail[1].replace(/\s+/g, " ").replace(/(?:을|를)$/, "").trim();
     if (UNIT_VERB.test(task) && task.replace(UNIT_VERB, "").trim().length < 2) continue;   // "결과보고서(한글, PDF) 제출"처럼 할 일 이름이 없으면 단원이 아니다
     const steps = [];
     for (const g of groups) for (const u of g.units) steps.push(`${g.subj} ${u} ${task}`);
     return { title: task, steps };
+  }
+  return null;
+}
+
+// "교육운영비(교육운영비, 학생복지비, 학습준비물비)는 12월 중에 집행해 주시기 바랍니다"
+// → { title: "교육운영비(교육운영비, 학생복지비, 학습준비물비)는 12월 중에 집행", due: 그달 말일 }
+const PERIOD = "([0-9]{1,2})\\s*월\\s*(?:중순|중|말|초순|초|안)|이번\\s*(?:주|달)\\s*(?:중|안)|금주\\s*중|금월\\s*중|(?:겨울|여름)?\\s*방학\\s*전|학기\\s*(?:중|말)";
+const PERIOD_ACT = "(집행|제출|확인|입력|작성|신청|회신|등록|정리|완료|반납|사용|처리|구입|구매)";
+export function readPeriodAsk(text, today = new Date()) {
+  const re = new RegExp("^(.{2,80}?)(" + PERIOD + ")\\s*(?:에|까지|내에|이내에?|안에)?\\s*" + PERIOD_ACT + "(?:해|하여|하시|을|를|이|가)?");
+  const sents = String(text || "").split(/\n|(?<=[다요])[.!]\s*/).map((x) => x.trim()).filter(Boolean);
+  for (let sent of sents) {
+    if (!/(바랍니다|부탁|주세요|주십시오|요망|하시기)/.test(sent)) continue;
+    sent = sent.replace(/^(?:특히|꼭|반드시|다시\s*한\s*번|혹시)\s*/, "");
+    const m = sent.match(re); if (!m) continue;
+    const act = m[m.length - 1];
+    const t = (sent.slice(0, sent.indexOf(act, m[1].length)) + act).replace(/\s+/g, " ").trim();
+    let due = null;
+    if (m[3]) {   // N월 중 → 그달 말일(지난 달이면 내년)
+      const mo = +m[3], y = today.getFullYear() + (mo < today.getMonth() + 1 - 6 ? 1 : 0);
+      const last = new Date(y, mo, 0); due = ymd(last);
+      if (/중순/.test(m[2])) due = ymd(new Date(y, mo - 1, 20));
+      if (/초/.test(m[2])) due = ymd(new Date(y, mo - 1, 10));
+    } else if (/이번\s*주|금주/.test(m[2])) { const d = new Date(today); d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7)); due = ymd(d); }
+    else if (/이번\s*달|금월/.test(m[2])) due = ymd(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+    return { title: t, due };
   }
   return null;
 }
