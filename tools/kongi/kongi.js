@@ -91,7 +91,9 @@ function row(t) {
   const det = detail(t, more); det.querySelector(".detin").append(Object.assign(el("div", "dacts"), {}));
   const fx = el("button", "btn g sm", "고치기"); fx.setAttribute("aria-label", "이 할 일 고치기"); fx.onclick = () => openEdit(t.id);
   det.querySelector(".dacts").append(fx, x);
-  li.append(ck, tx, dd, det);
+  // 완료한 할 일: 오른쪽 끝 꼬리표 자리에 바로 지우는 × (수정 52, 되돌리기 있음)
+  if (t.done) { const rx = el("button", "dd rowdel", "×"); rx.setAttribute("aria-label", "완료한 할 일 지우기"); rx.title = "지우기"; rx.onclick = (e) => { e.stopPropagation(); x.onclick(); }; li.append(ck, tx, rx, det); }
+  else li.append(ck, tx, dd, det);
   return li;
 }
 // 오른쪽 꼬리표: 지남(빨강) · 오늘·내일(주황) · 나머지 D-n(회색)
