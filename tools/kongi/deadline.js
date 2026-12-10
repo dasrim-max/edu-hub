@@ -190,7 +190,9 @@ function suggestTodo(text, today = new Date()) {
   const candidates = findDeadlines(text, today);
   const top = candidates.find((c) => c.score >= 0) || null;
   const body = String(text || "");
-  const asks = ASK.test(body);
+  // "참고하시기 바랍니다"·"양해 부탁드립니다" 같은 인사말은 할 일을 시키는 말이 아니다(수정 40: 안내 쪽지가 할 일로 바로 들어가지 않게)
+  const REF = /(?:참고|숙지|양지|양해|이해)\s*(?:하시기|해\s*주시기|하여\s*주시기|해\s*주십시오|해\s*주세요|하세요|바랍니다|바람|부탁)[^.\n]*/g;
+  const asks = ASK.test(body.replace(REF, " "));
   // kind: "due" 마감 있는 할 일 · "todo" 마감 없는 할 일 · "info" 안내(할 일 아님으로 보임)
   const CHOICE = /(가능하실까요|가능하신지|가능하신\s*(날|시간|일정)|가능한\s*(날|시간|일정)|어려우시면|안\s*되시면|힘드시면|편하신\s*(날|시간)|모두\s*가능|중\s*(?:에서\s*)?(?:하루|한\s*날|선택|골라)|희망\s*(일|날짜)|택\s*1|선택해\s*주)/;
   const options = candidates.filter((c) => c.score >= -1 && c.date >= ymd(today))
@@ -228,6 +230,11 @@ function suggestTodo(text, today = new Date()) {
   if (sum.title && !plan.mode && due) {
     const other = candidates.filter((c) => c.score >= 0 && c.date !== due && /까지|마감/.test(body.slice(c.index + c.match.length, c.index + c.match.length + 12)));
     if (other.length) memo.push("다른 마감: " + [...new Set(other.map((c) => _fmtMd(c.date)))].join(", "));
+  }
+  // 과목(단원 / 단원), 과목(단원) + 공통 할 일 → 할 일 하나 + 단원별 단계(수정 50)
+  if (!steps && plan.mode !== "table") {
+    const g = readUnits(body);
+    if (g) { title = g.title; steps = g.steps.map((x) => ({ title: x, due, time })); requests = []; }
   }
   if (!time && due && sum.time) time = sum.time;
   return {
@@ -278,16 +285,48 @@ function findRequests(text, title = "") {
     }
     if (!best) continue;
     let obj = sent.slice(0, best.index)
-      .replace(/[0-9]{1,2}\s*월\s*[0-9]{1,2}\s*일[^가-힣]*|[0-9]{1,2}\s*[./]\s*[0-9]{1,2}\.?\s*(\([^)]*\))?/g, " ") // 날짜는 따로 보이니 뺀다
+      .replace(/[0-9]{1,2}\s*월\s*[0-9]{1,2}\s*일\s*(?:[(（]\s*[일월화수목금토]\s*[)）])?[^가-힣]*|[0-9]{1,2}\s*[./]\s*[0-9]{1,2}\.?\s*(\([^)]*\))?/g, " ") // 날짜는 따로 보이니 뺀다
       .replace(/(까지|이내에?|안에|중으로)\s*/g, " ")
       .replace(/\s*(및|후|하시고|보시고|하고|고)\s*$/g, "")
-      .replace(/[,.\s]+$/g, "").replace(/\s+/g, " ").trim();
+      .replace(/[,.\s]+$/g, "").replace(/\s+/g, " ").trim()
+      .replace(/^.*?(?:께서는|께서|들께서는)\s+/, "")                       // "담임 선생님께서는 …" 주어는 뺀다(수정 40)
+      .replace(/^(.*\S)(?:을|를)\s+\S+(?:으로|로|에게|께|에)$/, "$1");   // "결과를 학생부로" → "결과"
     if (obj.length < 2) obj = topicOf(title);
     if (obj.length > 40) obj = "…" + obj.slice(-39);
     const task = (obj ? obj + " " : "") + best.name;
     if (!out.some((o) => o.task === task)) out.push({ task, from: sent });
   }
   return out;
+}
+
+// "과학(2.날씨와우리생활 / 3. 열과 우리생활), 영어(11 Where Is the Library?) 평가 기준안 입력 부탁드립니다"
+// → { title: "평가 기준안 입력", steps: ["과학 2.날씨와우리생활 평가 기준안 입력", …] }. 단원 이름은 적힌 그대로 둔다.
+const UNIT_VERB = /(입력|제출|작성|등록|업로드|올리기|검토|확인|수정|탑재|기재)/;
+function readUnits(text) {
+  for (const line of String(text || "").split(/\n/)) {
+    const G = /([가-힣A-Za-z]{1,10})\s*[(（]([^()（）]{2,80})[)）]\s*(?:,|，|및|와|과)?\s*/g;
+    const groups = []; let m, end = -1, start = -1;
+    while ((m = G.exec(line))) {
+      if (end >= 0 && m.index !== end) { groups.length = 0; start = -1; }   // 이어진 묶음만
+      if (start < 0) start = m.index;
+      const units = m[2].split(/\s*[\/／,，·]\s*|\s+및\s+/).map((u) => u.trim()).filter(Boolean);
+      // 단원처럼 보여야 한다: 글자가 있고, 날짜·요일·시각이 아님("(12/15)", "(금)", "(오후 3시)"는 빼기)
+      const ok = units.length && units.every((u) => /[가-힣A-Za-z]{2,}/.test(u) && !/[0-9]\s*(?:월|일|시|분)|^[월화수목금토일](?:요일)?$|오전|오후|까지/.test(u));
+      if (!ok) { groups.length = 0; start = -1; end = -1; continue; }
+      groups.push({ subj: m[1], units }); end = G.lastIndex;
+    }
+    if (!groups.length) continue;
+    const count = groups.reduce((n, g) => n + g.units.length, 0);
+    if (count < 2) continue;
+    const tail = line.slice(end).match(new RegExp("^\\s*([^.!?\\n]{0,30}?" + UNIT_VERB.source + ")"));
+    if (!tail) continue;
+    const task = tail[1].replace(/\s+/g, " ").replace(/(?:을|를)$/, "").trim();
+    if (UNIT_VERB.test(task) && task.replace(UNIT_VERB, "").trim().length < 2) continue;   // "결과보고서(한글, PDF) 제출"처럼 할 일 이름이 없으면 단원이 아니다
+    const steps = [];
+    for (const g of groups) for (const u of g.units) steps.push(`${g.subj} ${u} ${task}`);
+    return { title: task, steps };
+  }
+  return null;
 }
 
 /* ===== 한 줄 요약: 쪽지에서 "주제 + 할 일"을 뽑는다 (규칙만, 브라우저 안에서) ===== */

@@ -33,6 +33,39 @@ button{cursor:pointer}
 .installed:not(.overlay) .outbox small{font-size:0.8rem}
 .installed .install{display:none}
 
+/* 웹에서 연 사람: Claude 앱 받기 → 링크 복사 → 앱에서 설치(수정 49) */
+.getapp{margin-top:10px;background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.05);border:2px solid var(--blue)}
+.getapp .gtitle{display:block;font-size:1.05rem;margin-bottom:8px}
+.gapp{margin:0 0 8px;padding:0;list-style:none;display:grid;gap:8px;counter-reset:g}
+.gapp li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;counter-increment:g}
+.gapp li::before{content:counter(g) ".";font-weight:700;color:var(--blue);flex:none}
+.gapp li span{flex:1 1 200px}
+.gapp .btn{flex:none;text-decoration:none}
+.getapp small{color:var(--sub)}
+.installed .getapp{display:none}
+
+/* 사용 안내 (설치 전 첫 화면 + 설정의 '사용 안내') */
+.guide{margin:14px 0 0;background:var(--card);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.05);max-width:680px}
+.installed .guide{display:none}
+#guideBody h2,#helpBody h2{font-size:1rem;margin:12px 0 6px}
+#guideBody h2:first-child,#helpBody h2:first-child{margin-top:0}
+.gsteps{margin:0;padding-left:1.4em;line-height:1.55}
+.gsteps li{margin:0 0 6px}
+.gsteps li > b:first-child{display:block}
+.gnote{margin:0;padding-left:1.2em;list-style:disc;line-height:1.5;color:var(--sub)}
+#guideBody p,#helpBody p{margin:0;line-height:1.5;color:var(--sub);max-width:none}
+#helpBody{font-size:0.93rem}
+.helpbtn{width:100%;margin:0 0 12px}
+/* 고치기(수정 45) · 다시 알림 고르기(수정 46) */
+.esteps{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.esteps li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.esteps input[type=date]{width:auto}
+.dacts .btn + .btn{margin-left:6px}
+.bsnz{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.bsnz span{flex:1 0 100%;font-size:.85em;color:var(--sub)}
+
+#guideBody .gcopy,#helpBody .gcopy{margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,.08);font-size:0.8rem}
+
 /* 무대: 화면 전체, 펫·말풍선·패널만 누를 수 있음 */
 #stage{position:fixed;inset:0;pointer-events:none}
 .hit{pointer-events:auto}
@@ -76,6 +109,24 @@ button{cursor:pointer}
 #pet.talk .ham .h-open{animation:none;transform-box:fill-box;transform-origin:center;transform:scale(1.12)}#pet.talk .ham .h-blink{animation:none;opacity:0}
 #pet.talk .ham .h-cookie{animation:hWave .5s ease-in-out infinite}
 @keyframes hWave{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+ /* 기본 봇 '쪽지 유령'(수정 42): 메모지 유령, 발 없이 둥실 */
+#pet.left .ghost .g-flip{transform:scaleX(-1);transform-origin:50px 50px}
+#pet .ghost .g-float{transform-box:view-box;transform-origin:50px 90px;animation:gBob 3.2s ease-in-out infinite}
+#pet.walking .ghost .g-float{animation:gBob 1.6s ease-in-out infinite,gSway 3.2s ease-in-out infinite}
+#pet .ghost .g-shadow{transform-box:fill-box;transform-origin:center;animation:gShadow 3.2s ease-in-out infinite}
+#pet.walking .ghost .g-shadow{animation-duration:1.6s}
+@keyframes gBob{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@keyframes gSway{0%,100%{rotate:-3deg}50%{rotate:3deg}}
+@keyframes gShadow{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.78)}}
+#pet .ghost .g-blink,#pet .ghost .g-mo{opacity:0}
+#pet .ghost .g-open{animation:cHappy 4.6s infinite}#pet .ghost .g-blink{animation:cBlink 4.6s infinite}
+#pet.talk .ghost .g-open{animation:none;transform-box:fill-box;transform-origin:center;transform:scale(1.12)}#pet.talk .ghost .g-blink{animation:none;opacity:0}
+#pet.talk .ghost .g-mouth{opacity:0}#pet.talk .ghost .g-mo{opacity:1}
+#pet.talk .ghost .g-note{transform-box:view-box;transform-origin:85px 56px;animation:gWave .6s ease-in-out infinite}
+@keyframes gWave{0%,100%{transform:rotate(-20deg) translateY(-4px)}50%{transform:rotate(-34deg) translateY(-8px)}}
+#pet.jump .ghost .g-note{transform-box:view-box;transform-origin:85px 56px;animation:cNote .55s ease-out}
+@media (prefers-reduced-motion:reduce){#pet .ghost *{animation:none!important}}
+
 #pet.talk .ham .h-earL,#pet.talk .ham .h-earR{animation:cEar 1.2s infinite}
 @media (prefers-reduced-motion:reduce){#pet .ham *{animation:none!important}}
 .bots{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
@@ -234,6 +285,9 @@ textarea{min-height:120px;resize:vertical}
 .perm-note{color:var(--sub);font-size:0.867rem;padding:8px 0}
 #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#1d1d1f;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #toast button{border:0;border-radius:999px;background:var(--blue);color:#fff;padding:6px 12px}
+#toast button.sub{background:rgba(255,255,255,.18)}
+#toast{max-width:min(94vw,460px);width:max-content;border-radius:16px}#toast > span{flex:1;min-width:0;line-height:1.35}#toast button{flex:none;white-space:nowrap}
+.it.fresh{background:rgba(0,122,255,.08);border-radius:10px;transition:background .6s}
 .overlay #toast{top:auto;bottom:640px}
 /* 글자 크기: --z 는 kongi.js 가 화면·윈도우 배율·글자 크기를 보고 정한다. 콩이(펫)는 그대로 */
 #panel > *,#bubble > *,.intro,#awayNote > *,#toast > *{zoom:var(--z,1)}
