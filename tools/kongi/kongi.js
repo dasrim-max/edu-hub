@@ -1141,7 +1141,7 @@ async function setHit(over) {
   hitBusy = false;
 }
 // 마우스가 가만히 있거나(콩이가 걸어 나감·말풍선이 닫힘) 움직임 알림이 빠져도 0.25초마다 다시 확인
-let winB = null;
+let winB = null, lastMove = 0;
 async function hitPoll() {
   if (!overlay || !D?.screen) return;
   try {
@@ -1149,16 +1149,29 @@ async function hitPoll() {
     const c = await D.screen.getCursorScreenPoint();
     const x = c.x - winB.x, y = c.y - winB.y;
     const inside = x >= 0 && y >= 0 && x < winB.width && y < winB.height;
-    const over = inside && !!document.elementFromPoint(x, y)?.closest(".hit");
+    if (Date.now() - lastMove < 600) return;  // 마우스가 움직이는 중이면 움직임 알림(정확한 자리)을 믿는다 — 둘이 엇갈려 켜졌다 꺼졌다 하지 않게
+    const over = inside && overHit(x, y);
     if (!drag.on && !catchAll && !pdrag) setHit(over);
   } catch {}
 }
-setInterval(hitPoll, 250);
+setInterval(hitPoll, 150);
+// 클릭 받을 곳: 콩이·말풍선·목록 위, 그리고 그 둘레 16px(느린 컴퓨터에서도 누르기 전에 미리 클릭을 받게, 수정 53)
+function overHit(x, y) {
+  if (document.elementFromPoint(x, y)?.closest(".hit")) return true;
+  const m = 16;
+  for (const h of document.querySelectorAll(".hit")) {
+    if (h.hidden) continue;
+    const r = h.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    if (x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m) return true;
+  }
+  return false;
+}
 document.addEventListener("mousemove", (e) => {
   const r = P.getBoundingClientRect(); const cx = r.left + r.width / 2;
   const dist = Math.hypot(e.clientX - cx, e.clientY - (r.top + r.height / 2));
   pet.near = dist < 120; pet.look = Math.max(-1, Math.min(1, (e.clientX - cx) / 160));
-  if (overlay && !catchAll && !pdrag) setHit(!!document.elementFromPoint(e.clientX, e.clientY)?.closest(".hit"));
+  lastMove = Date.now();
+  if (overlay && !catchAll && !pdrag) setHit(overHit(e.clientX, e.clientY));
 });
 document.addEventListener("mouseleave", () => { pet.near = false; if (overlay && !catchAll) setHit(false); });
 function setTray() {
