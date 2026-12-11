@@ -3,6 +3,7 @@
   "apps": [
     { "slug": "weather", "repo": "dasrim-max/edu-hub-weather", "ref": "main", "site": "site", "dest": "dist/games/weather" },
     { "slug": "moaboard", "repo": "dasrim-max/edu-hub-padlet", "ref": "main", "site": "site", "dest": "dist/moaboard" },
-    { "slug": "newscaster", "repo": "dasrim-max/edu-hub-newscaster", "ref": "main", "site": "site", "dest": "dist/newscaster" }
+    { "slug": "newscaster", "repo": "dasrim-max/edu-hub-newscaster", "ref": "main", "site": "site", "dest": "dist/newscaster" },
+    { "slug": "clickmoa", "repo": "dasrim-max/edu-hub-clickmoa", "ref": "main", "site": "site", "dest": "dist/clickmoa" }
   ]
 }
