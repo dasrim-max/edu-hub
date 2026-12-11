@@ -466,3 +466,5 @@ h3.sub .ver{font-weight:400;color:var(--sub);font-size:0.8rem}
 .prisel{display:inline-flex;margin-right:auto;border-radius:999px;background:var(--fill);padding:2px;gap:2px}
 .prisel button{border:0;background:none;border-radius:999px;min-width:30px;height:28px;padding:0 8px;font:inherit;font-size:0.8rem;color:var(--sub);cursor:pointer}
 .prisel button.on{background:light-dark(#fff,#2b3444);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+
+.diag{font-family:ui-monospace,Consolas,monospace;font-size:0.72rem;white-space:pre-wrap;background:var(--fill);border-radius:8px;padding:6px 8px;margin:0 0 8px;user-select:text}

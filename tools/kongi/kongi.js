@@ -1267,16 +1267,33 @@ async function placeStrip(d0) {
     const H = d.workArea.height; // 오른쪽 목록 칸이 화면 위아래로 길게 들어가도록 작업 영역 전체(투명한 곳은 클릭이 통과)
     await D.window.setBounds({ x: d.workArea.x, y: d.workArea.y + d.workArea.height - H, width: d.workArea.width, height: H });
     winB = await D.window.getBounds().catch(() => null);
+    const diag = { wa: d.workArea, sf: d.scaleFactor, dpr: devicePixelRatio, b1: winB, ih1: innerHeight };
     // 창 맨 위에 Claude 가 붙이는 안내 띠("콘텐츠는 사용자가 생성한 것으로…")가 있으면 그 높이만큼 창을 화면 위로 올려 띠를 화면 밖으로(수정 64).
     // 띠 높이 = 창 높이 - 페이지 높이. 띠가 없으면 0 이라 그대로. 윈도우가 막으면 지금처럼 보일 뿐.
     await new Promise((r) => setTimeout(r, 120));
     const top = winB ? Math.round(winB.height - innerHeight) : 0;
+    diag.ih2 = innerHeight; diag.top = top;
     if (top > 4 && top < 80) {
-      await D.window.setBounds({ x: d.workArea.x, y: d.workArea.y - top, width: d.workArea.width, height: H + top });
+      const want = { x: d.workArea.x, y: d.workArea.y - top, width: d.workArea.width, height: H + top };
+      let err = ""; try { await D.window.setBounds(want); } catch (e) { err = String(e?.code || e?.message || e).slice(0, 60); }
       winB = await D.window.getBounds().catch(() => winB);
+      await new Promise((r) => setTimeout(r, 200));
+      Object.assign(diag, { want, err, b2: winB, ih3: innerHeight });
     }
+    showDiag(diag);
     ignoring = false; await setHit(false); fitPanel();
   } catch {}
+}
+// 창 위 안내 띠 진단(수정 65): 설정의 '데스크톱 앱 설정' 아래에 작게. 띠를 못 숨기는 원인을 찾으려는 임시 표시
+function showDiag(g) {
+  const b = (x) => (x ? `${x.x},${x.y} ${x.width}×${x.height}` : "-");
+  const lines = [
+    `작업영역 ${b(g.wa)} · 배율 ${g.sf} · dpr ${g.dpr}`,
+    `창(처음) ${b(g.b1)} · 페이지 높이 ${g.ih1}→${g.ih2} · 띠 ${g.top}px`,
+    g.want ? `올리기 요청 ${b(g.want)}${g.err ? " · 오류 " + g.err : ""}` : (g.top > 4 ? "올리기: 띠가 80px 이상이라 안 함" : "올리기: 띠가 없어 안 함"),
+    g.want ? `창(뒤) ${b(g.b2)} · 페이지 높이 ${g.ih3} → ${g.b2 && g.b2.y < g.wa.y ? "위로 올라감" : "막힘(그대로)"}` : "",
+  ].filter(Boolean);
+  const el2 = $("#diag"); if (el2) { el2.textContent = "띠 진단\n" + lines.join("\n"); el2.hidden = false; }
 }
 function hitAll() { if (overlay) setHit(false); }
 // 콩이·말풍선·목록 위에서만 마우스를 받고, 나머지(투명한 곳)는 뒤의 다른 앱으로 통과시킨다.
