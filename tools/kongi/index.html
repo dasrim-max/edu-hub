@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="12/11-5">
+<html lang="ko" data-ver="12/11-6">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>할 일 콩이</title>
 <meta name="claude:search" content="교사용 데스크톱 할 일 펫 앱. 작은 하늘색 캐릭터가 화면 아래를 걸어 다니고, 업무 메신저 쪽지를 붙여 넣으면 마감일과 요청을 찾아 할 일로 넣어 주며, 마감이 가까워지면 말풍선으로 알려 준다. 데스크톱 펫, 투두 위젯, 마감 알리미.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "shortcuts", "menu-bar"]}</script>
-<link rel="stylesheet" href="kongi.css?v=37">
+<link rel="stylesheet" href="kongi.css?v=38">
 </head>
 <body>
 <header class="intro">
@@ -18,8 +18,25 @@
     <ol class="gapp">
       <li><span>Claude 데스크톱 앱을 받아 설치하고 로그인해요 (처음 한 번만)</span><a class="btn" href="https://claude.ai/download" target="_blank" rel="noopener">Claude 앱 받기</a></li>
       <li><span>이 페이지 링크를 복사해서 Claude 앱에서 열어요</span><button class="btn g" id="copyLink" type="button">이 링크 복사</button></li>
-      <li><span>앱에서 열린 이 화면의 <b>'데스크톱 앱으로 설치'</b>를 누르면 끝!</span></li>
+      <li><span>앱에서 열린 이 화면의 <b>'데스크톱 앱으로 설치'</b> 단추, 또는 위쪽 탭 이름 옆 <b>…</b> → <b>'앱으로 설치'</b>를 누르면 끝!</span></li>
     </ol>
+    <details class="howto">
+      <summary>사진으로 자세히 보기 (무료 계정도 같아요)</summary>
+      <ol class="hsteps">
+        <li><b>이 화면에서 '이 링크 복사'</b>를 눌러요. 위에 "링크를 복사했어요"가 떠요.<img src="img/i1.webp" alt="이 링크 복사 단추" loading="lazy" width="640" height="264"></li>
+        <li><b>Claude 데스크톱 앱</b>을 열고 왼쪽 위 <b>'새로 만들기'</b>를 누른 뒤, 가운데 글 칸에 <b>Ctrl+V</b>로 붙여 넣어요.<img src="img/i2.webp" alt="글 칸에 붙여 넣은 링크" loading="lazy" width="485" height="164"></li>
+        <li>잠시 뒤 주소가 <b>'할 일 콩이'</b>로 바뀌면 <b>Enter</b>(보내기)를 눌러요.<img src="img/i3.webp" alt="할 일 콩이로 바뀐 링크" loading="lazy" width="485" height="164"></li>
+        <li>내가 보낸 글의 <b>'할 일 콩이'</b>(밑줄)를 누르면 위쪽에 '할 일 콩이' 탭이 열려요. Claude가 읽어도 되는지 묻는 창은 <b>'거절'</b>을 눌러도 괜찮아요(설치와 상관없어요).<img src="img/i4.webp" alt="보낸 글의 할 일 콩이 링크" loading="lazy" width="632" height="484"></li>
+        <li>탭 이름 옆 <b>…</b>을 누르고 <b>'앱으로 설치'</b>를 골라요. 콩이 창이 뜨면 창을 한 번 누르고 <b>'화면 위에 띄우기' 허용</b>을 고르면 바탕화면에 나와요.<img src="img/i5.webp" alt="… 메뉴의 앱으로 설치" loading="lazy" width="640" height="425"></li>
+      </ol>
+      <b class="htrou">'앱으로 설치'가 안 보이면</b>
+      <ul class="gnote">
+        <li><b>웹 브라우저(크롬·엣지)</b>에서 연 화면에는 없어요. 꼭 <b>Claude 데스크톱 앱</b>에서 열어 주세요.</li>
+        <li><b>Claude 앱이 옛날 판</b>이면 메뉴가 없어요. 앱을 완전히 껐다가(작업 표시줄 오른쪽 Claude 아이콘 → 종료) 다시 켜거나, claude.ai/download 에서 새로 받아 설치해 주세요.</li>
+        <li>채팅 오른쪽에 작게 열린 미리보기라면, 위 4번처럼 <b>탭으로 열린 화면</b>의 <b>…</b> 메뉴를 봐 주세요.</li>
+        <li><b>학교·회사(조직) 계정</b>은 관리자가 데스크톱 앱 설치를 막아 두었을 수 있어요. 그럴 땐 개인 계정으로 로그인해 보세요.</li>
+      </ul>
+    </details>
     <small>웹 브라우저에서는 이 탭 안에서만 쓸 수 있어요. 탭을 닫으면 콩이도 쉬고, 알림도 탭이 열려 있을 때만 와요.</small>
   </div>
   <div class="outbox" id="outBox" hidden><button class="btn big" id="outBtn">🖥 콩이를 바탕화면에 꺼내기</button><small id="outNote">누른 뒤 '허용'을 고르면 이 창이 사라지고 콩이가 바탕화면을 걸어 다녀요. 콩이를 누르면 할 일 목록이 화면 오른쪽에 열려요. 끄기·새로고침은 <b>콩이를 오른쪽 클릭</b>.</small></div>
@@ -139,6 +156,13 @@
           <div class="chips" id="sizeChips"><button class="chip" data-size="auto">자동</button><button class="chip" data-size="s">작게</button><button class="chip" data-size="m">보통</button><button class="chip" data-size="l">크게</button></div>
           <p class="hint" id="sizeNote"></p>
         </section>
+        <section id="lookBox">
+          <h3 class="sub">목록 칸 바탕</h3>
+          <div class="chips" id="bgChips"></div>
+          <label class="lab" for="alphaIn">투명도 <b id="alphaVal"></b></label>
+          <input type="range" id="alphaIn" min="0" max="70" step="5" aria-label="목록 칸 투명도">
+          <p class="hint">오른쪽으로 갈수록 뒤의 바탕화면이 더 비쳐요. 이 컴퓨터에만 저장돼요. <button class="linkbtn" id="lookReset" type="button">처음대로</button></p>
+        </section>
         <h3 class="sub">데스크톱 앱 설정 <small class="ver"></small></h3>
         <ul id="perms"></ul>
         <p class="hint" style="margin-top:12px">알림: 시각이 있으면 1시간 전·10분 전·제시간, 날짜만 있으면 전날 오후 3시·당일 아침 8시 30분에 말풍선으로 알려요.</p>
@@ -239,7 +263,7 @@
   </div>
 </div>
 <div id="toast" hidden></div>
-<script src="deadline.js?v=37"></script>
-<script src="kongi.js?v=37"></script>
+<script src="deadline.js?v=38"></script>
+<script src="kongi.js?v=38"></script>
 </body>
 </html>

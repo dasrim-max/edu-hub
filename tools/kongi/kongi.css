@@ -407,3 +407,21 @@ h3.sub .ver{font-weight:400;color:var(--sub);font-size:0.8rem}
 .it.pri2{box-shadow:inset 3px 0 0 var(--red)}
 .it.pri1{box-shadow:inset 3px 0 0 var(--warn)}
 #list .gh.prigh > span:first-child{color:var(--red)}
+
+/* 사진 설치 안내(수정 60) */
+.getapp .howto{margin:10px 0 6px;border-top:1px solid rgba(0,0,0,.08);padding-top:8px}
+.getapp .howto summary{cursor:pointer;font-weight:700;color:var(--blue)}
+.getapp .hsteps{margin:8px 0;padding-left:20px}
+.getapp .hsteps li{margin:0 0 14px;line-height:1.55}
+.getapp .hsteps img{display:block;width:100%;max-width:520px;height:auto;margin-top:6px;border-radius:10px;border:1px solid rgba(0,0,0,.12);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.getapp .htrou{display:block;margin:6px 0 4px}
+/* 목록 칸 바탕색·투명도(수정 60): --pbg 바탕색, --pa 진하기 */
+#panel{background:color-mix(in srgb,var(--pbg,var(--card)) var(--pa,100%),transparent)}
+.overlay.dockR #panel.float{background:color-mix(in srgb,var(--pbg,var(--card)) var(--pa,86%),transparent)}
+.overlay.dockR #panel.float:not([data-v="list"]){background:color-mix(in srgb,var(--pbg,var(--card)) 97%,transparent)}
+.overlay.dockR #panel.float .ph,.overlay.dockR #panel.float .pf{background:color-mix(in srgb,var(--pbg,light-dark(#fff,#1f2633)) var(--pa2,92%),transparent)}
+#list .gh.stuck{background:color-mix(in srgb,var(--pbg,light-dark(#fff,#1f2633)) 92%,transparent)}
+#bgChips .chip{display:inline-flex;align-items:center;gap:6px}
+#bgChips .chip::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--sw,#fff);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+#alphaIn{width:100%;margin:2px 0 4px;accent-color:var(--blue)}
+.linkbtn{border:0;background:none;color:var(--blue);padding:0;font:inherit;cursor:pointer;text-decoration:underline}

@@ -976,6 +976,22 @@ function applySize() {
 }
 document.querySelectorAll("#sizeChips [data-size]").forEach((c) => (c.onclick = () => { sizePick = c.dataset.size; try { localStorage.setItem(SIZE_KEY, sizePick); } catch {} applySize(); toast("글자 크기: " + SIZE_NAME[sizePick]); }));
 applySize();
+// 목록 칸 바탕색·투명도(수정 60): 이 컴퓨터에만 저장
+const LOOK_KEY = "kongi-look", BG_COLORS = [["", "흰색", "#ffffff"], ["#fff8d6", "연노랑"], ["#e6f1ff", "연하늘"], ["#fdebf1", "연분홍"], ["#e9f7e4", "연두"], ["#efeafb", "연보라"], ["#f0f0f2", "연회색"]];
+let look = {}; try { look = JSON.parse(localStorage.getItem(LOOK_KEY) || "{}") || {}; } catch {}
+function applyLook() {
+  const p = $("#panel"); if (!p) return;
+  if (look.bg) p.style.setProperty("--pbg", look.bg); else p.style.removeProperty("--pbg");
+  if (look.t != null) { p.style.setProperty("--pa", (100 - look.t) + "%"); p.style.setProperty("--pa2", Math.min(100, 106 - look.t) + "%"); } else { p.style.removeProperty("--pa"); p.style.removeProperty("--pa2"); }
+  const t = look.t != null ? look.t : document.documentElement.classList.contains("overlay") ? 15 : 0;
+  $("#alphaIn").value = t; $("#alphaVal").textContent = t + "%";
+  document.querySelectorAll("#bgChips .chip").forEach((c) => c.classList.toggle("on", (c.dataset.bg || "") === (look.bg || "")));
+}
+function saveLook() { try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch {} applyLook(); }
+BG_COLORS.forEach(([v, name, sw]) => { const c = el("button", "chip", name); c.type = "button"; c.dataset.bg = v; c.style.setProperty("--sw", sw || v); c.onclick = () => { look.bg = v || null; saveLook(); }; $("#bgChips").append(c); });
+$("#alphaIn").addEventListener("input", (e) => { look.t = +e.target.value; saveLook(); });
+$("#lookReset").onclick = () => { look = {}; saveLook(); toast("목록 칸 바탕을 처음대로 돌려놓았어요"); };
+applyLook();
 addEventListener("resize", () => { if (sizePick === "auto") applySize(); });
 // 윈도우 배율을 바꾸면(모니터 옮김 포함) 다시 맞춘다
 (function watchDpr() { try { matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => { applySize(); watchDpr(); }, { once: true }); } catch {} })();
@@ -1164,7 +1180,7 @@ async function setupDesktop() {
   let r; try { r = await D.window.setOptions(wantOverlay ? OVL_OPTS : WIN_OPTS); } catch { r = null; }
   if (r?.reloading) return; // 창을 다시 만드는 중: 새로 열린 페이지가 이어서 한다
   overlay = wantOverlay && r?.applied === "now";
-  document.documentElement.classList.toggle("overlay", overlay);
+  document.documentElement.classList.toggle("overlay", overlay); applyLook();
   document.documentElement.classList.add("installed");
   if (overlay) { await placeStrip(); if (isAway()) flashAway(); }
   if (st["menu-bar"] === "granted") setTray();
