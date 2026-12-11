@@ -368,3 +368,101 @@ input[type=range]{width:100%;accent-color:var(--blue)}
 .pdragging #panel .ph{cursor:grabbing}
 h3.sub .ver{font-weight:400;color:var(--sub);font-size:0.8rem}
 [hidden]{display:none!important}
+
+/* 목록이 넘칠 때(수정 54): 숫자 칸·쪽지 칸은 위에 두고 목록만 스크롤, 얇은 스크롤바, 묶음 제목 고정, 아래 더 있음 표시 */
+:is(#panel:not([data-v]),#panel[data-v="list"]) .pb{display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.pb > [data-view="list"]:not([hidden]){display:flex;flex-direction:column;flex:1 1 auto;min-height:0;position:relative}
+#list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;margin:0 -6px -12px;padding:0 6px 12px;overscroll-behavior:contain}
+#list::-webkit-scrollbar{width:6px}
+#list::-webkit-scrollbar-track{background:transparent}
+#list::-webkit-scrollbar-thumb{background:transparent;border-radius:3px}
+#list:hover::-webkit-scrollbar-thumb{background:light-dark(rgba(0,0,0,.28),rgba(255,255,255,.3))}
+#list::-webkit-scrollbar-thumb:active{background:light-dark(rgba(0,0,0,.45),rgba(255,255,255,.5))}
+#list.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+#list .gh{position:sticky;top:0;z-index:2;margin:0 -6px;padding-left:8px;padding-right:8px;border-radius:8px;transition:background .15s}
+#list .gh.stuck{background:color-mix(in srgb,light-dark(#fff,#1f2633) 92%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.morebelow{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);z-index:3;border:0;border-radius:999px;padding:3px 12px;font:inherit;font-size:0.8rem;font-weight:600;color:var(--blue);background:light-dark(#fff,#1f2633);box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;white-space:nowrap}
+.morebelow:hover{background:light-dark(#f2f4f7,#283142)}
+#list .moreli{list-style:none;padding:2px 0 4px}
+#list .moreli button{width:100%;border:0;border-radius:10px;padding:7px;font:inherit;font-size:0.85rem;color:var(--blue);background:transparent;cursor:pointer}
+#list .moreli button:hover{background:var(--row)}
+
+/* 말로 넣기(수정 55) */
+.qmic{border:0;background:none;width:34px;height:34px;border-radius:50%;flex:none;font-size:1.05rem;line-height:1;cursor:pointer;filter:grayscale(1);opacity:.7}
+.qmic:hover{background:var(--blue-t);filter:none;opacity:1}
+.qmic.on{filter:none;opacity:1;background:color-mix(in srgb,var(--red) 18%,transparent);animation:micPulse 1.2s ease-in-out infinite}
+@keyframes micPulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--red) 25%,transparent)}}
+.quick.listening{box-shadow:0 0 0 2px var(--red)}
+.quick input.partial{color:var(--sub);font-style:italic}
+
+/* 중요도(수정 58): 매우 중요·중요 두 가지, 목록 맨 위 '중요' 묶음 */
+.prich{display:flex;gap:6px;margin:2px 0 8px}
+.prich button{flex:1;border:0;border-radius:10px;padding:7px 4px;font:inherit;font-size:0.85rem;background:var(--row);color:var(--sub);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.prich button.on{color:var(--ink);font-weight:700;box-shadow:0 0 0 2px var(--blue)}
+.prich button.on[data-p="1"]{box-shadow:0 0 0 2px var(--warn);color:var(--warn)}
+.prich button.on[data-p="2"]{box-shadow:0 0 0 2px var(--red);color:var(--red)}
+.it .pri{display:inline-block;margin-right:3px;font-size:0.95em;line-height:1}
+.it.pri2{box-shadow:inset 3px 0 0 var(--red)}
+.it.pri1{box-shadow:inset 3px 0 0 var(--warn)}
+#list .gh.prigh > span:first-child{color:var(--red)}
+
+/* 사진 설치 안내(수정 60) */
+.getapp .howto{margin:10px 0 6px;border-top:1px solid rgba(0,0,0,.08);padding-top:8px}
+.getapp .howto summary{cursor:pointer;font-weight:700;color:var(--blue)}
+.getapp .hsteps{margin:8px 0;padding-left:20px}
+.getapp .hsteps li{margin:0 0 14px;line-height:1.55}
+.getapp .hsteps img{display:block;width:100%;max-width:520px;height:auto;margin-top:6px;border-radius:10px;border:1px solid rgba(0,0,0,.12);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.getapp .htrou{display:block;margin:6px 0 4px}
+/* 목록 칸 바탕색·투명도(수정 60): --pbg 바탕색, --pa 진하기 */
+#panel{background:color-mix(in srgb,var(--pbg,var(--card)) var(--pa,100%),transparent)}
+.overlay.dockR #panel.float{background:color-mix(in srgb,var(--pbg,var(--card)) var(--pa,86%),transparent)}
+.overlay.dockR #panel.float:not([data-v="list"]){background:color-mix(in srgb,var(--pbg,var(--card)) var(--pa3,97%),transparent)}
+.overlay.dockR #panel.float .ph,.overlay.dockR #panel.float .pf{background:color-mix(in srgb,var(--pbg,light-dark(#fff,#1f2633)) var(--pa2,92%),transparent)}
+#list .gh.stuck{background:color-mix(in srgb,var(--pbg,light-dark(#fff,#1f2633)) 92%,transparent)}
+#bgChips .chip{display:inline-flex;align-items:center;gap:6px}
+#bgChips .chip::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--sw,#fff);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+#alphaIn{width:100%;margin:2px 0 4px;accent-color:var(--blue)}
+.linkbtn{border:0;background:none;color:var(--blue);padding:0;font:inherit;cursor:pointer;text-decoration:underline}
+
+/* 마녀 유령(수정 62): 쪽지 유령과 같은 움직임 */
+#pet.left .witch .g-flip{transform:scaleX(-1);transform-origin:50px 50px}
+#pet .witch .g-float{transform-box:view-box;transform-origin:50px 90px;animation:gBob 3.2s ease-in-out infinite}
+#pet.walking .witch .g-float{animation:gBob 1.6s ease-in-out infinite,gSway 3.2s ease-in-out infinite}
+#pet .witch .g-shadow{transform-box:fill-box;transform-origin:center;animation:gShadow 3.2s ease-in-out infinite}
+#pet.walking .witch .g-shadow{animation-duration:1.6s}
+#pet .witch .g-blink,#pet .witch .g-mo{opacity:0}
+#pet .witch .g-open{animation:cHappy 4.6s infinite}
+#pet .witch .g-blink{animation:cBlink 4.6s infinite}
+#pet.talk .witch .g-open{animation:none;transform-box:fill-box;transform-origin:center;transform:scale(1.12)}
+#pet.talk .witch .g-blink{animation:none;opacity:0}
+#pet.talk .witch .g-mouth{opacity:0}
+#pet.talk .witch .g-mo{opacity:1}
+#pet.talk .witch .g-note{transform-box:view-box;transform-origin:85px 56px;animation:gWave .6s ease-in-out infinite}
+#pet.jump .witch .g-note{transform-box:view-box;transform-origin:85px 56px;animation:cNote .55s ease-out}
+#pet .witch *{animation:none!important}}
+/* 달력 고양이(수정 62) */
+#pet.left .kitty .k-flip{transform:scaleX(-1);transform-origin:50px 50px}
+#pet .kitty .k-shadow{transform-box:fill-box;transform-origin:center}
+#pet.walking .kitty .k-bob{animation:kBob .5s ease-in-out infinite}
+#pet.walking .kitty .k-fl{animation:cStep .5s ease-in-out infinite}
+#pet.walking .kitty .k-fr{animation:cStep .5s ease-in-out infinite reverse}
+#pet .kitty .k-tail{transform-box:fill-box;transform-origin:0% 100%;animation:kTail 2.4s ease-in-out infinite}
+#pet .kitty .k-open{animation:cHappy 5s infinite}
+#pet .kitty .k-blink{opacity:0;animation:cBlink 5s infinite}
+#pet .kitty .k-mo{opacity:0}
+#pet.talk .kitty .k-mo{opacity:1}
+#pet.talk .kitty .k-mw{opacity:0}
+#pet.talk .kitty .k-cal{transform-box:view-box;transform-origin:24px 62px;animation:kWave .6s ease-in-out infinite}
+#pet.jump .kitty .k-cal{transform-box:view-box;transform-origin:24px 62px;animation:cNote .55s ease-out}
+@keyframes kBob{0%,100%{translate:0 0}50%{translate:0 -2.5px}}
+@keyframes kTail{0%,100%{rotate:0deg}50%{rotate:-10deg}}
+@keyframes kWave{0%,100%{rotate:6deg}50%{rotate:-10deg}}
+@media (prefers-reduced-motion:reduce){#pet .kitty *,#pet .witch *{animation:none!important}}
+/* 바탕색 직접 고르기(수정 62) */
+#bgChips .bgpick{position:relative;overflow:hidden}
+#bgChips .bgpick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
+
+/* 펼친 할 일의 중요도 고르기(수정 63) */
+.prisel{display:inline-flex;margin-right:auto;border-radius:999px;background:var(--fill);padding:2px;gap:2px}
+.prisel button{border:0;background:none;border-radius:999px;min-width:30px;height:28px;padding:0 8px;font:inherit;font-size:0.8rem;color:var(--sub);cursor:pointer}
+.prisel button.on{background:light-dark(#fff,#2b3444);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
