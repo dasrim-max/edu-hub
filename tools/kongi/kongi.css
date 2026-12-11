@@ -401,9 +401,7 @@ h3.sub .ver{font-weight:400;color:var(--sub);font-size:0.8rem}
 .prich button.on{color:var(--ink);font-weight:700;box-shadow:0 0 0 2px var(--blue)}
 .prich button.on[data-p="1"]{box-shadow:0 0 0 2px var(--warn);color:var(--warn)}
 .prich button.on[data-p="2"]{box-shadow:0 0 0 2px var(--red);color:var(--red)}
-.it .pri{display:inline-block;vertical-align:1px;margin-right:5px;padding:0 6px;border-radius:6px;font-size:0.72rem;font-weight:700;line-height:1.6;white-space:nowrap}
-.it .pri.p1{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}
-.it .pri.p2{color:#fff;background:var(--red)}
+.it .pri{display:inline-block;margin-right:3px;font-size:0.95em;line-height:1}
 .it.pri2{box-shadow:inset 3px 0 0 var(--red)}
 .it.pri1{box-shadow:inset 3px 0 0 var(--warn)}
 #list .gh.prigh > span:first-child{color:var(--red)}

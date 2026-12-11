@@ -75,7 +75,7 @@ function row(t) {
   const li = el("li", "it" + (t.done ? " done" : "") + (freshIds.has(t.id) ? " fresh" : ""));
   const ck = el("button", "ck"); ck.setAttribute("aria-label", t.done ? "다시 할 일로" : "완료"); ck.onclick = () => { if (!t.done) { P.classList.remove("jump"); void P.offsetWidth; P.classList.add("jump"); } updTodo(t.id, { done: !t.done, doneAt: Date.now() }); };
   const tx = el("span", "tx");
-  if (t.pri && !t.done) { tx.append(el("span", "pri p" + t.pri, PRI_NAME[t.pri])); li.classList.add("pri" + t.pri); }
+  if (t.pri && !t.done) { const pi = el("span", "pri p" + t.pri, PRI_ICON[t.pri]); pi.title = PRI_NAME[t.pri]; pi.setAttribute("aria-label", PRI_NAME[t.pri]); tx.append(pi); li.classList.add("pri" + t.pri); }
   tx.append(t.title);
   const isOpen = openIds.has(t.id);
   if (isOpen) li.classList.add("open");
@@ -92,7 +92,7 @@ function row(t) {
   tx.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
   const det = detail(t, more); det.querySelector(".detin").append(Object.assign(el("div", "dacts"), {}));
   const fx = el("button", "btn g sm", "고치기"); fx.setAttribute("aria-label", "이 할 일 고치기"); fx.onclick = () => openEdit(t.id);
-  const pb = el("button", "btn g sm", t.pri ? "중요도: " + PRI_NAME[t.pri] : "중요 표시"); pb.setAttribute("aria-label", "중요도 바꾸기 (보통 → 중요 → 매우 중요)");
+  const pb = el("button", "btn g sm", t.pri ? PRI_ICON[t.pri] + " " + PRI_NAME[t.pri] : "❗ 중요 표시"); pb.setAttribute("aria-label", "중요도 바꾸기 (보통 → 중요 → 매우 중요)");
   pb.onclick = () => { const v = ((t.pri || 0) + 1) % 3; updTodo(t.id, { pri: v || null }); toast(v ? `"${t.title}" ${PRI_NAME[v]}(으)로 표시했어요` : "중요 표시를 뺐어요"); };
   if (!t.done) det.querySelector(".dacts").append(pb);
   det.querySelector(".dacts").append(fx, x);
@@ -175,7 +175,7 @@ function detail(t, more) {
   return wrap;
 }
 const FOLD = { "곧": 1, "나중": 1 }, FOLD_N = 5, foldOpen = {};
-const PRI_NAME = { 1: "중요", 2: "매우 중요" };
+const PRI_NAME = { 1: "중요", 2: "매우 중요" }, PRI_ICON = { 1: "❗", 2: "‼️" };   // 목록에는 이모지로(수정 61)
 // 중요도 먼저(매우 중요 → 중요), 같으면 마감 순(날짜 없는 것은 뒤)
 const byPri = (a, b) => (b.pri || 0) - (a.pri || 0) || ((a.due || "9999") + (a.time || "99")).localeCompare((b.due || "9999") + (b.time || "99"));
 function render() {
@@ -507,7 +507,7 @@ function putSuggestion1(asInfo) {
 /* ----- 중요도 고르기: [보통] [중요] [매우 중요] ----- */
 function priChips(root) {
   let v = 0;
-  const bs = [0, 1, 2].map((p) => { const b = el("button", null, p ? PRI_NAME[p] : "보통"); b.type = "button"; b.dataset.p = p; b.onclick = () => set(p); return b; });
+  const bs = [0, 1, 2].map((p) => { const b = el("button", null, p ? PRI_ICON[p] + " " + PRI_NAME[p] : "보통"); b.type = "button"; b.dataset.p = p; b.onclick = () => set(p); return b; });
   root.replaceChildren(...bs);
   function set(p) { v = +p || 0; bs.forEach((b) => b.classList.toggle("on", +b.dataset.p === v)); }
   set(0); return { get: () => v, set };
@@ -1019,7 +1019,7 @@ qIn.addEventListener("keydown", (e) => {
   const t = store.todos.find((x) => x.id === lastAdded[0]); if (!t) return;
   freshIds.add(t.id); render(); setTimeout(() => { freshIds.delete(t.id); render(); }, 4000);
   const undo = () => { store.todos = store.todos.filter((x) => x.id !== t.id); save(); render(); };
-  toast(`✓ ${t.pri ? "[" + PRI_NAME[t.pri] + "] " : ""}"${t.title}" 넣었어요` + (t.due ? " · " + fmtDue(t) : " · 날짜 없음") + (t.place ? " · " + t.place : ""), [["되돌리기", undo], ["고치기", () => openEdit(t.id)]], null, 6000);
+  toast(`✓ ${t.pri ? PRI_ICON[t.pri] + " " : ""}"${t.title}" 넣었어요` + (t.due ? " · " + fmtDue(t) : " · 날짜 없음") + (t.place ? " · " + t.place : ""), [["되돌리기", undo], ["고치기", () => openEdit(t.id)]], null, 6000);
 });
 /* ----- 말로 할 일 넣기(수정 55): Claude 받아쓰기(dictation). 안 되는 곳(설치한 앱 창 등)은 윈도우 받아쓰기(Win+H) 안내 ----- */
 let dict = null, dictBuf = "", dictThenAdd = false;
