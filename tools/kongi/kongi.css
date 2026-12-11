@@ -385,3 +385,11 @@ h3.sub .ver{font-weight:400;color:var(--sub);font-size:0.8rem}
 #list .moreli{list-style:none;padding:2px 0 4px}
 #list .moreli button{width:100%;border:0;border-radius:10px;padding:7px;font:inherit;font-size:0.85rem;color:var(--blue);background:transparent;cursor:pointer}
 #list .moreli button:hover{background:var(--row)}
+
+/* 말로 넣기(수정 55) */
+.qmic{border:0;background:none;width:34px;height:34px;border-radius:50%;flex:none;font-size:1.05rem;line-height:1;cursor:pointer;filter:grayscale(1);opacity:.7}
+.qmic:hover{background:var(--blue-t);filter:none;opacity:1}
+.qmic.on{filter:none;opacity:1;background:color-mix(in srgb,var(--red) 18%,transparent);animation:micPulse 1.2s ease-in-out infinite}
+@keyframes micPulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--red) 25%,transparent)}}
+.quick.listening{box-shadow:0 0 0 2px var(--red)}
+.quick input.partial{color:var(--sub);font-style:italic}

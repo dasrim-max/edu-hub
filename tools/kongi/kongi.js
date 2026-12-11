@@ -941,9 +941,45 @@ qIn.addEventListener("paste", (e) => {
 });
 qIn.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.isComposing) return;
+  if (dict?.active()) { e.preventDefault(); dictThenAdd = true; dict.stop().catch(() => {}); return; }
   const text = qIn.value.trim(); if (!text) { view("add"); return; }
   $("#mTitle").value = text; mAuto(); addManual(); qIn.value = "";
 });
+/* ----- 말로 할 일 넣기(수정 55): Claude 받아쓰기(dictation). 안 되는 곳(설치한 앱 창 등)은 윈도우 받아쓰기(Win+H) 안내 ----- */
+let dict = null, dictBuf = "", dictThenAdd = false;
+claude.use("dictation").then((d) => {
+  dict = d; if (!d) return;
+  d.onPartial(({ text }) => { if (!d.active()) return; qIn.value = (dictBuf + " " + text).trim(); qIn.classList.toggle("partial", !!text); });
+  d.onFinal(({ text }) => { dictBuf = (dictBuf + text).replace(/^\s+/, ""); qIn.value = dictBuf; qIn.classList.remove("partial"); });
+  d.onState(({ state, reason }) => {
+    const on = state !== "idle";
+    $("#qMic").classList.toggle("on", on); $(".quick").classList.toggle("listening", on);
+    $("#qMic").setAttribute("aria-label", on ? "그만 듣기" : "말로 할 일 넣기"); $("#qMic").title = on ? "그만 듣기 (다 말하면 Enter)" : "말로 할 일 넣기";
+    if (on) return;
+    qIn.classList.remove("partial"); qIn.value = dictBuf.trim() || qIn.value;
+    if (dictThenAdd) { dictThenAdd = false; if (qIn.value.trim()) qIn.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })); return; }
+    if (reason === "unavailable") { dict = null; micFallback(); return; }
+    if (reason === "rate_limited" || reason === "upstream_error") toast("받아쓰기가 잠깐 안 돼요. 조금 뒤에 다시 눌러 주세요");
+    if (qIn.value.trim()) { qIn.focus(); say("맞으면 Enter, 틀린 곳은 고친 뒤 Enter 하세요", 3500); }
+  });
+}).catch(() => {});
+const isMac = /Mac/.test(navigator.platform || navigator.userAgent);
+function micFallback() {
+  qIn.focus();
+  toast(isMac ? "받아쓰기: fn 키를 두 번 누르고 말하세요. 다 말하면 Enter" : "받아쓰기: Win 키 + H 를 누르고 말하세요. 다 말하면 Enter", null, null, 7000);
+}
+$("#qMic").onclick = () => {
+  if (!dict) { micFallback(); return; }
+  if (dict.active()) { dict.stop().catch(() => {}); return; }
+  dictBuf = qIn.value.trim(); dictThenAdd = false;
+  dict.start().catch((e) => {
+    const c = e?.code;
+    if (c === "not_granted") { dict = null; toast("마이크를 허락하지 않았어요. 대신 " + (isMac ? "fn 두 번" : "Win+H") + " 받아쓰기를 쓸 수 있어요", null, null, 6000); }
+    else if (c === "unavailable") { dict = null; micFallback(); }
+    else if (c === "rate_limited" || c === "upstream_error") toast("받아쓰기가 잠깐 안 돼요. 조금 뒤에 다시 눌러 주세요");
+  });
+  qIn.focus();
+};
 $("#qPlus").onclick = () => { const text = qIn.value.trim(); view("add"); if (text) { $("#mTitle").value = text; qIn.value = ""; mAuto(); } };
 $("#mTitle").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) addManual(); });
 let mTimer = 0;
