@@ -169,6 +169,7 @@ function detail(t, more) {
   wrap.append(box);
   return wrap;
 }
+const FOLD = { "곧": 1, "나중": 1 }, FOLD_N = 5, foldOpen = {};
 function render() {
   const ul = $("#list"); if (!ul) return;
   ul.replaceChildren();
@@ -184,7 +185,7 @@ function render() {
     const all = el("button", "allbtn", "전체 보기"); all.onclick = () => { listFilter = ""; render(); }; gh.append(all);
     ul.append(gh); items.forEach((t) => ul.append(row(t)));
     if (!items.length) ul.append(el("li", "empty", "해당하는 할 일이 없어요."));
-    setCount(open); return;
+    setCount(open); moreCheck(); return;
   }
   const groups = [
     ["지난 일정", open.filter(isOver).sort(byDue)],
@@ -200,7 +201,13 @@ function render() {
     if (!items.length) continue;
     n += items.length;
     const gh = el("li", "gh"); gh.append(el("span", null, name + " "), el("span", "n", String(items.length))); ul.append(gh);
-    items.forEach((t) => ul.append(row(t)));
+    // '곧'·'나중'이 5개를 넘으면 5개만 보이고 나머지는 "나머지 n개 보기"(수정 54)
+    const cut = FOLD[name] && items.length > FOLD_N && !foldOpen[name] ? FOLD_N : items.length;
+    items.slice(0, cut).forEach((t) => ul.append(row(t)));
+    if (FOLD[name] && items.length > FOLD_N) {
+      const li = el("li", "moreli"), b = el("button", null, foldOpen[name] ? "접기" : `나머지 ${items.length - FOLD_N}개 보기`); b.type = "button";
+      b.onclick = () => { foldOpen[name] = !foldOpen[name]; render(); }; li.append(b); ul.append(li);
+    }
   }
   const done = store.todos.filter((t) => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   if (!n && done.length) { const e = el("li", "empty clear"); e.append(el("b", null, "남은 할 일이 없어요"), el("span", null, "모두 끝냈어요. 새 쪽지가 오면 위 칸에 붙여 넣으세요.")); ul.append(e); }
@@ -214,9 +221,23 @@ function render() {
     const e = el("li", "empty"); e.append(el("b", null, "아직 할 일이 없어요"), el("span", null, "쪽지를 복사해서 위 칸에 붙여 넣거나, 할 일을 적고 Enter 하세요."));
     ul.append(e);
   }
-  setCount(open);
+  setCount(open); moreCheck();
 }
 let listFilter = "";
+// 아래에 더 있으면 끝을 흐리게 + "▼ n개 더"(누르면 한 화면 아래로)
+function moreCheck() {
+  const ul = $("#list"), b = $("#moreBelow"); if (!ul || !b) return;
+  const r = ul.getBoundingClientRect();
+  const left = [...ul.querySelectorAll(":scope > .it")].filter((x) => x.getBoundingClientRect().top >= r.bottom - 8).length;
+  const more = ul.scrollHeight - ul.scrollTop - ul.clientHeight > 4;
+  ul.classList.toggle("more", more);
+  b.hidden = !more || !left; b.textContent = `▼ ${left}개 더`;
+}
+{
+  const ul = $("#list"), b = $("#moreBelow");
+  if (ul) { ul.addEventListener("scroll", moreCheck, { passive: true }); addEventListener("resize", moreCheck); try { new ResizeObserver(moreCheck).observe(ul); } catch {} }
+  if (b) b.onclick = () => ul.scrollBy({ top: Math.max(80, ul.clientHeight - 60), behavior: "smooth" });
+}
 function setCount(open) {
   const d = new Date(), left = open.filter((t) => !t.info).length;
   $("#count").classList.remove("hot");

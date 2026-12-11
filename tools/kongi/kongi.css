@@ -368,3 +368,20 @@ input[type=range]{width:100%;accent-color:var(--blue)}
 .pdragging #panel .ph{cursor:grabbing}
 h3.sub .ver{font-weight:400;color:var(--sub);font-size:0.8rem}
 [hidden]{display:none!important}
+
+/* 목록이 넘칠 때(수정 54): 숫자 칸·쪽지 칸은 위에 두고 목록만 스크롤, 얇은 스크롤바, 묶음 제목 고정, 아래 더 있음 표시 */
+:is(#panel:not([data-v]),#panel[data-v="list"]) .pb{display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.pb > [data-view="list"]:not([hidden]){display:flex;flex-direction:column;flex:1 1 auto;min-height:0;position:relative}
+#list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;margin:0 -6px -12px;padding:0 6px 12px;overscroll-behavior:contain}
+#list::-webkit-scrollbar{width:6px}
+#list::-webkit-scrollbar-track{background:transparent}
+#list::-webkit-scrollbar-thumb{background:transparent;border-radius:3px}
+#list:hover::-webkit-scrollbar-thumb{background:light-dark(rgba(0,0,0,.28),rgba(255,255,255,.3))}
+#list::-webkit-scrollbar-thumb:active{background:light-dark(rgba(0,0,0,.45),rgba(255,255,255,.5))}
+#list.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
+#list .gh{position:sticky;top:0;z-index:2;margin:0 -6px;padding-left:8px;padding-right:8px;background:color-mix(in srgb,light-dark(#fff,#1f2633) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.morebelow{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);z-index:3;border:0;border-radius:999px;padding:3px 12px;font:inherit;font-size:0.8rem;font-weight:600;color:var(--blue);background:light-dark(#fff,#1f2633);box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;white-space:nowrap}
+.morebelow:hover{background:light-dark(#f2f4f7,#283142)}
+#list .moreli{list-style:none;padding:2px 0 4px}
+#list .moreli button{width:100%;border:0;border-radius:10px;padding:7px;font:inherit;font-size:0.85rem;color:var(--blue);background:transparent;cursor:pointer}
+#list .moreli button:hover{background:var(--row)}
