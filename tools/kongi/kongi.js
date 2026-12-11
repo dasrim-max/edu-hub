@@ -74,7 +74,9 @@ let lastRemoved = null, doneOpen = false; const freshIds = new Set(); const srcO
 function row(t) {
   const li = el("li", "it" + (t.done ? " done" : "") + (freshIds.has(t.id) ? " fresh" : ""));
   const ck = el("button", "ck"); ck.setAttribute("aria-label", t.done ? "다시 할 일로" : "완료"); ck.onclick = () => { if (!t.done) { P.classList.remove("jump"); void P.offsetWidth; P.classList.add("jump"); } updTodo(t.id, { done: !t.done, doneAt: Date.now() }); };
-  const tx = el("span", "tx", t.title);
+  const tx = el("span", "tx");
+  if (t.pri && !t.done) { tx.append(el("span", "pri p" + t.pri, PRI_NAME[t.pri])); li.classList.add("pri" + t.pri); }
+  tx.append(t.title);
   const isOpen = openIds.has(t.id);
   if (isOpen) li.classList.add("open");
   const more = !!((t.steps && t.steps.length) || t.note || t.memo || t.place || (t.links && t.links.length) || t.src || (t.from && t.from !== t.title));
@@ -90,6 +92,9 @@ function row(t) {
   tx.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
   const det = detail(t, more); det.querySelector(".detin").append(Object.assign(el("div", "dacts"), {}));
   const fx = el("button", "btn g sm", "고치기"); fx.setAttribute("aria-label", "이 할 일 고치기"); fx.onclick = () => openEdit(t.id);
+  const pb = el("button", "btn g sm", t.pri ? "중요도: " + PRI_NAME[t.pri] : "중요 표시"); pb.setAttribute("aria-label", "중요도 바꾸기 (보통 → 중요 → 매우 중요)");
+  pb.onclick = () => { const v = ((t.pri || 0) + 1) % 3; updTodo(t.id, { pri: v || null }); toast(v ? `"${t.title}" ${PRI_NAME[v]}(으)로 표시했어요` : "중요 표시를 뺐어요"); };
+  if (!t.done) det.querySelector(".dacts").append(pb);
   det.querySelector(".dacts").append(fx, x);
   // 완료한 할 일: 오른쪽 끝 꼬리표 자리에 바로 지우는 × (수정 52, 되돌리기 있음)
   if (t.done) { const rx = el("button", "dd rowdel", "×"); rx.setAttribute("aria-label", "완료한 할 일 지우기"); rx.title = "지우기"; rx.onclick = (e) => { e.stopPropagation(); x.onclick(); }; li.append(ck, tx, rx, det); }
@@ -170,6 +175,9 @@ function detail(t, more) {
   return wrap;
 }
 const FOLD = { "곧": 1, "나중": 1 }, FOLD_N = 5, foldOpen = {};
+const PRI_NAME = { 1: "중요", 2: "매우 중요" };
+// 중요도 먼저(매우 중요 → 중요), 같으면 마감 순(날짜 없는 것은 뒤)
+const byPri = (a, b) => (b.pri || 0) - (a.pri || 0) || ((a.due || "9999") + (a.time || "99")).localeCompare((b.due || "9999") + (b.time || "99"));
 function render() {
   const ul = $("#list"); if (!ul) return;
   ul.replaceChildren();
@@ -179,7 +187,7 @@ function render() {
   const cnt = { near: open.filter(isNear).length, soon: open.filter(isSoon).length, over: open.filter(isOver).length };
   document.querySelectorAll(".tile").forEach((b) => { b.querySelector("b").textContent = cnt[b.dataset.f]; b.classList.toggle("on", listFilter === b.dataset.f); b.classList.toggle("zero", !cnt[b.dataset.f]); });
   if (listFilter) {
-    const f = { near: isNear, soon: isSoon, over: isOver }[listFilter], items = open.filter(f).sort(byDue);
+    const f = { near: isNear, soon: isSoon, over: isOver }[listFilter], items = open.filter(f).sort(byPri);
     const name = { near: "오늘·내일", soon: "곧", over: "지난 일정" }[listFilter];
     const gh = el("li", "gh"); gh.append(el("span", null, name + " "), el("span", "n", String(items.length)));
     const all = el("button", "allbtn", "전체 보기"); all.onclick = () => { listFilter = ""; render(); }; gh.append(all);
@@ -187,20 +195,22 @@ function render() {
     if (!items.length) ul.append(el("li", "empty", "해당하는 할 일이 없어요."));
     setCount(open); moreCheck(); return;
   }
+  const imp = (t) => !t.info && t.pri > 0, rest = open.filter((t) => !imp(t));
   const groups = [
-    ["지난 일정", open.filter(isOver).sort(byDue)],
-    ["오늘", open.filter((t) => !t.info && t.due && dayGap(t.due) === 0).sort(byDue)],
-    ["내일", open.filter((t) => !t.info && t.due && dayGap(t.due) === 1).sort(byDue)],
-    ["곧", open.filter(isSoon).sort(byDue)],
-    ["나중", open.filter((t) => !t.info && t.due && dayGap(t.due) > 7).sort(byDue)],
-    ["일정 없음", open.filter((t) => !t.info && !t.due)],
+    ["중요", open.filter(imp).sort(byPri)],
+    ["지난 일정", rest.filter(isOver).sort(byDue)],
+    ["오늘", rest.filter((t) => !t.info && t.due && dayGap(t.due) === 0).sort(byDue)],
+    ["내일", rest.filter((t) => !t.info && t.due && dayGap(t.due) === 1).sort(byDue)],
+    ["곧", rest.filter(isSoon).sort(byDue)],
+    ["나중", rest.filter((t) => !t.info && t.due && dayGap(t.due) > 7).sort(byDue)],
+    ["일정 없음", rest.filter((t) => !t.info && !t.due)],
     ["참고", open.filter((t) => t.info)],
   ];
   let n = 0;
   for (const [name, items] of groups) {
     if (!items.length) continue;
     n += items.length;
-    const gh = el("li", "gh"); gh.append(el("span", null, name + " "), el("span", "n", String(items.length))); ul.append(gh);
+    const gh = el("li", "gh" + (name === "중요" ? " prigh" : "")); gh.append(el("span", null, name + " "), el("span", "n", String(items.length))); ul.append(gh);
     // '곧'·'나중'이 5개를 넘으면 5개만 보이고 나머지는 "나머지 n개 보기"(수정 54)
     const cut = FOLD[name] && items.length > FOLD_N && !foldOpen[name] ? FOLD_N : items.length;
     items.slice(0, cut).forEach((t) => ul.append(row(t)));
@@ -229,6 +239,8 @@ function moreCheck() {
   const ul = $("#list"), b = $("#moreBelow"); if (!ul || !b) return;
   const r = ul.getBoundingClientRect();
   const left = [...ul.querySelectorAll(":scope > .it")].filter((x) => x.getBoundingClientRect().top >= r.bottom - 8).length;
+  // 위에 붙은 묶음 제목에만 바탕을 깐다(평소엔 투명, 수정 58)
+  ul.querySelectorAll(":scope > .gh").forEach((g) => g.classList.toggle("stuck", ul.scrollTop > 0 && g.getBoundingClientRect().top - r.top < 1));
   const more = ul.scrollHeight - ul.scrollTop - ul.clientHeight > 4;
   ul.classList.toggle("more", more);
   b.hidden = !more || !left; b.textContent = `▼ ${left}개 더`;
@@ -351,7 +363,15 @@ function readQuick(text, today = new Date()) {
   if (c) { out.date = c.date; out.time = c.time || ""; out.cut.push(c.match); }
   else {
     const t0 = day0(today); let m;
-    if ((m = s.match(/(오늘|내일|모레)/))) { out.date = ymd(addDays(t0, { 오늘: 0, 내일: 1, 모레: 2 }[m[1]])); out.cut.push(m[0]); }
+    // 기간 말(수정 57): "이번 주 안에" → 이번 주 금요일, "이번 달 안에·12월 중에" → 그달 마지막 날, "중순" → 20일, "초" → 10일
+    if ((m = s.match(/(이번|다음|금)\s*주\s*(?:안에|안|중에|중|내에|내|까지)/))) { out.date = ymd(nextWeekday(t0, 5, m[1] === "다음" ? 1 : 0)); out.cut.push(m[0]); }
+    else if ((m = s.match(/(?:(?:이번|이)\s*달|금월)\s*(?:안에|안|중에|중|내에|내|까지|말까지|말)/))) { out.date = ymd(new Date(t0.getFullYear(), t0.getMonth() + 1, 0)); out.cut.push(m[0]); }
+    else if ((m = s.match(/([0-9]{1,2})\s*월\s*(중순|초순|초|말|중|안)(?:에|까지)?/))) {
+      const mo = +m[1] - 1; let y = t0.getFullYear(); if (mo < t0.getMonth()) y++;
+      const d = /중순/.test(m[2]) ? 20 : /초/.test(m[2]) ? 10 : new Date(y, mo + 1, 0).getDate();
+      if (mo >= 0 && mo < 12) { out.date = ymd(new Date(y, mo, d)); out.cut.push(m[0]); }
+    }
+    else if ((m = s.match(/(오늘|내일|모레)/))) { out.date = ymd(addDays(t0, { 오늘: 0, 내일: 1, 모레: 2 }[m[1]])); out.cut.push(m[0]); }
     else if ((m = s.match(/(이번|다음)\s*주\s*([월화수목금토일])(?:요일)?/))) { out.date = ymd(nextWeekday(t0, WDN.indexOf(m[2]), m[1] === "다음" ? 1 : 0)); out.cut.push(m[0]); }
     else if ((m = s.match(/(?:([0-9]{1,2})\s*월\s*)?([0-9]{1,2})\s*일(?:\s*\(?[월화수목금토일](?:요일)?\)?)?/))) {
       const d = +m[2]; let y = t0.getFullYear(), mo = m[1] ? +m[1] - 1 : t0.getMonth();
@@ -376,8 +396,20 @@ function readQuick(text, today = new Date()) {
 function cleanTitle(text, cut) {
   let s = " " + String(text || "") + " ";
   for (const w of cut.filter(Boolean).sort((a, b) => b.length - a.length)) s = s.replace(w, " ");
-  s = s.replace(/장\s*소\s*[:：]/g, " ").replace(/\s*(?:에서|까지|에)(?=\s)/g, " ").replace(/\s+/g, " ").trim();
+  s = s.replace(/장\s*소\s*[:：]/g, " ").replace(/[.。!?！？~]+(?=\s)/g, " ").replace(/\s*(?:에서|까지|에)(?=\s)/g, " ").replace(/\s+/g, " ").trim();
+  s = spokenTail(s);
   return s.length >= 2 ? s : String(text || "").trim();
+}
+// 말하듯 적은 끝말 다듬기(수정 57): "계획서를 제출해 주세요" → "계획서 제출", "교육이 있습니다" → "교육", "제출 부탁드립니다" → "제출"
+function spokenTail(s) {
+  const t0 = s;
+  s = s.replace(/\s*(?:좀\s*)?(?:해|하여)?\s*(?:주세요|주시기\s*바랍니다|주십시오|주시면\s*(?:됩니다|돼요)|줘요|줘)$/, "");
+  s = s.replace(/\s*(?:부탁\s*(?:드립니다|드려요|드림|해요|합니다|함)|바랍니다|하세요|합니다|해요|하기로\s*(?:함|했어요|했음)|해야\s*(?:함|해|합니다|돼|됨|된다))$/, "");
+  s = s.replace(/^(.*?\S{2,}?)(?:이|가)?\s+(?:있습니다|있어요|있음|있대요|있다|예정입니다|예정이에요|예정임|예정)$/, "$1");
+  s = s.replace(/(\S)(?:입니다|이에요|예요)$/, "$1");
+  s = s.replace(/(\S{2,})(?:을|를)\s+(\S+)$/, "$1 $2");
+  s = s.replace(/(?:^|\s)(?:에서|에|까지|부터|은|는|이|가|을|를|로|으로|에게)(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+  return s.length >= 2 ? s : t0;
 }
 
 /* ----- 쪽지 붙여넣기 → 제안 ----- */
@@ -387,7 +419,7 @@ const mPick = makePicker($("#mPick"), (st) => { const p = st; for (const k of ["
 function suggest() {
   const text = $("#paste").value;
   if (!text.trim()) { $("#sug").hidden = true; return; }
-  cur = suggestTodo(text); pickedDate = null;
+  cur = suggestTodo(text); pickedDate = null; sPri.set(0);
   const choice = cur.kind === "choice";
   $("#sug").hidden = false;
   $("#sTitle").value = cur.title;
@@ -449,6 +481,10 @@ function putSuggestion(asInfo, quick) {
   try { return putSuggestion0(asInfo); } finally { quietPut = false; }
 }
 function putSuggestion0(asInfo) {
+  const n0 = lastAdded.length; putSuggestion1(asInfo);
+  const pri = sPri.get(); if (pri) lastAdded.slice(n0).forEach((id) => updTodo(id, { pri }));
+}
+function putSuggestion1(asInfo) {
   const from = $("#sTitle").value.trim() || "(제목 없음)";
   const p = sPick.get(); const due = p.date || null, time = (due && p.time) || null, place = p.place || null;
   const memo = $("#sMemo").value.trim() || null;
@@ -468,6 +504,24 @@ function putSuggestion0(asInfo) {
   view("list"); say(items.length > 1 ? `${items.length}개 넣었어요!` : "넣었어요!", 2500);
 }
 
+/* ----- 중요도 고르기: [보통] [중요] [매우 중요] ----- */
+function priChips(root) {
+  let v = 0;
+  const bs = [0, 1, 2].map((p) => { const b = el("button", null, p ? PRI_NAME[p] : "보통"); b.type = "button"; b.dataset.p = p; b.onclick = () => set(p); return b; });
+  root.replaceChildren(...bs);
+  function set(p) { v = +p || 0; bs.forEach((b) => b.classList.toggle("on", +b.dataset.p === v)); }
+  set(0); return { get: () => v, set };
+}
+const sPri = priChips($("#sPri")), mPri = priChips($("#mPri")), ePri = priChips($("#ePri"));
+// 글 앞·뒤의 "중요", "매우 중요"(말로 넣을 때도)를 중요도로 읽고 글에서 뺀다
+function readPri(text) {
+  let s = String(text || "").trim(), pri = 0, m;
+  const word = "(매우|아주|정말|엄청)?\\s*중요(?:함|해요|합니다|해|한\\s*일)?";
+  if ((m = s.match(new RegExp("^" + word + "[\\s,:.!·]+")))) { pri = m[1] ? 2 : 1; s = s.slice(m[0].length); }
+  else if ((m = s.match(new RegExp("[\\s,·]+" + word + "[.!]*$")))) { pri = m[1] ? 2 : 1; s = s.slice(0, m.index); }
+  return { pri, text: s.trim() };
+}
+
 /* ----- 고치기(수정 45): 이미 넣은 할 일의 이름·일정·단계·메모를 고친다 ----- */
 let editId = null;
 const ePick = makePicker($("#ePick"), () => {});
@@ -485,14 +539,14 @@ function openEdit(id) {
     const d = el("input"); d.type = "date"; d.value = s.due || ""; d.setAttribute("aria-label", "단계 날짜");
     li.append(n, d); ol.append(li);
   });
-  $("#eNote").value = t.note || "";
+  $("#eNote").value = t.note || ""; ePri.set(t.pri || 0);
   $("#eMemoBox").hidden = !t.memo; $("#eMemo").value = t.memo || "";
   setTimeout(() => $("#eTitle").focus(), 30);
 }
 function saveEdit() {
   const t = store.todos.find((x) => x.id === editId); if (!t) { view("list"); return; }
   const title = $("#eTitle").value.trim(); if (!title) { $("#eTitle").focus(); return; }
-  const patch = { title, note: $("#eNote").value.trim() || null };
+  const patch = { title, note: $("#eNote").value.trim() || null, pri: ePri.get() || null };
   if (t.memo) patch.memo = $("#eMemo").value.trim() || null;
   if (t.steps && t.steps.length) {
     const steps = [...$("#eSteps").children].map((li) => { const s = t.steps.find((x) => x.id === li.dataset.id) || {}; const [n, d] = li.querySelectorAll("input"); return { ...s, title: n.value.trim() || s.title, due: d.value || null }; })
@@ -526,12 +580,13 @@ function mAuto() {
 function addManual() {
   const text = $("#mTitle").value.trim(); if (!text) { $("#mTitle").focus(); return; }
   const p = mPick.get(); const found = mFound || readQuick(text);
-  const title = (found.date || found.time || found.place) ? cleanTitle(text, found.cut) : text;
+  const pr = readPri(text), pri = mPri.get() || pr.pri;
+  const title = cleanTitle(pr.text, found.cut);
   const note = ($("#mNote")?.value || "").trim();
   if (note && !p.date) { const f2 = readQuick(note); if (f2.date) { p.date = f2.date; if (!p.time && f2.time) p.time = f2.time; } }   // 일정이 비었으면 메모의 날짜로
   const links = findLinks(text + "\n" + note);
-  addTodo({ title: links.length ? title.replace(/\s*(?:https?:\/\/|www\.)\S+/gi, "").trim() || title : title, note: note || null, due: p.date || null, time: (p.date && p.time) || null, place: p.place || null, links: links.length ? links : null });
-  $("#mTitle").value = ""; if ($("#mNote")) $("#mNote").value = ""; mPick.set({}); mFound = null; Object.assign(mTouched, { date: false, time: false, place: false }); mAutoVals = { date: "", time: "", place: "" }; $("#mAuto").hidden = true;
+  addTodo({ title: links.length ? title.replace(/\s*(?:https?:\/\/|www\.)\S+/gi, "").trim() || title : title, note: note || null, due: p.date || null, time: (p.date && p.time) || null, place: p.place || null, links: links.length ? links : null, pri: pri || null });
+  $("#mTitle").value = ""; if ($("#mNote")) $("#mNote").value = ""; mPick.set({}); mPri.set(0); mFound = null; Object.assign(mTouched, { date: false, time: false, place: false }); mAutoVals = { date: "", time: "", place: "" }; $("#mAuto").hidden = true;
   view("list"); say("넣었어요!", 2000);
 }
 
@@ -673,12 +728,12 @@ function setQuiet(q, msg) {
 }
 
 /* ----- 모습(스킨): 사진 → 캐릭터 ----- */
-const BOTS = ["cat", "ham", "ghost"];   // 기본 봇: 컴퓨터 고양이, 햄찌, 쪽지 유령
+const BOTS = ["cat", "ham", "ghost"], DEFAULT_BOT = "ghost";   // 기본 봇: 컴퓨터 고양이, 햄찌, 쪽지 유령(처음 모습)
 let skin = null; try { skin = JSON.parse(localStorage.getItem("kongi-skin") || "null"); } catch {}
 let skinDoc = null;
 function applySkin() {
   const img = $("#skinImg"), svg = P.querySelector("svg");
-  const bot = !skin?.img && BOTS.includes(skin?.bot) ? skin.bot : "";   // 기본 봇(수정 36·37): 사진이 없으면 고른 봇
+  const bot = skin?.img ? "" : BOTS.includes(skin?.bot) ? skin.bot : DEFAULT_BOT;   // 기본 봇(수정 36·37): 사진이 없으면 고른 봇, 안 골랐으면 쪽지 유령(수정 59: 기본형에서 콩이 뺌)
   BOTS.forEach((k) => { P.querySelector("svg." + k).style.display = !skin?.img && bot === k ? "" : "none"; });
   if (skin?.img) { img.src = skin.img; img.hidden = false; svg.style.display = "none"; }
   else { img.hidden = true; img.removeAttribute("src"); svg.style.display = bot ? "none" : ""; }
@@ -943,7 +998,12 @@ qIn.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.isComposing) return;
   if (dict?.active()) { e.preventDefault(); dictThenAdd = true; dict.stop().catch(() => {}); return; }
   const text = qIn.value.trim(); if (!text) { view("add"); return; }
-  $("#mTitle").value = text; mAuto(); addManual(); qIn.value = "";
+  $("#mTitle").value = text; mAuto(); lastAdded = []; addManual(); qIn.value = "";
+  // 무엇으로 들어갔는지 알려 주기(말로 넣었을 때 특히): 되돌리기·고치기(수정 57)
+  const t = store.todos.find((x) => x.id === lastAdded[0]); if (!t) return;
+  freshIds.add(t.id); render(); setTimeout(() => { freshIds.delete(t.id); render(); }, 4000);
+  const undo = () => { store.todos = store.todos.filter((x) => x.id !== t.id); save(); render(); };
+  toast(`✓ ${t.pri ? "[" + PRI_NAME[t.pri] + "] " : ""}"${t.title}" 넣었어요` + (t.due ? " · " + fmtDue(t) : " · 날짜 없음") + (t.place ? " · " + t.place : ""), [["되돌리기", undo], ["고치기", () => openEdit(t.id)]], null, 6000);
 });
 /* ----- 말로 할 일 넣기(수정 55): Claude 받아쓰기(dictation). 안 되는 곳(설치한 앱 창 등)은 윈도우 받아쓰기(Win+H) 안내 ----- */
 let dict = null, dictBuf = "", dictThenAdd = false;

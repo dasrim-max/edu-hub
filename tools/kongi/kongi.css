@@ -379,7 +379,8 @@ h3.sub .ver{font-weight:400;color:var(--sub);font-size:0.8rem}
 #list:hover::-webkit-scrollbar-thumb{background:light-dark(rgba(0,0,0,.28),rgba(255,255,255,.3))}
 #list::-webkit-scrollbar-thumb:active{background:light-dark(rgba(0,0,0,.45),rgba(255,255,255,.5))}
 #list.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent)}
-#list .gh{position:sticky;top:0;z-index:2;margin:0 -6px;padding-left:8px;padding-right:8px;background:color-mix(in srgb,light-dark(#fff,#1f2633) 90%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#list .gh{position:sticky;top:0;z-index:2;margin:0 -6px;padding-left:8px;padding-right:8px;border-radius:8px;transition:background .15s}
+#list .gh.stuck{background:color-mix(in srgb,light-dark(#fff,#1f2633) 92%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 1px 0 rgba(0,0,0,.06)}
 .morebelow{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);z-index:3;border:0;border-radius:999px;padding:3px 12px;font:inherit;font-size:0.8rem;font-weight:600;color:var(--blue);background:light-dark(#fff,#1f2633);box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer;white-space:nowrap}
 .morebelow:hover{background:light-dark(#f2f4f7,#283142)}
 #list .moreli{list-style:none;padding:2px 0 4px}
@@ -393,3 +394,16 @@ h3.sub .ver{font-weight:400;color:var(--sub);font-size:0.8rem}
 @keyframes micPulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--red) 25%,transparent)}}
 .quick.listening{box-shadow:0 0 0 2px var(--red)}
 .quick input.partial{color:var(--sub);font-style:italic}
+
+/* 중요도(수정 58): 매우 중요·중요 두 가지, 목록 맨 위 '중요' 묶음 */
+.prich{display:flex;gap:6px;margin:2px 0 8px}
+.prich button{flex:1;border:0;border-radius:10px;padding:7px 4px;font:inherit;font-size:0.85rem;background:var(--row);color:var(--sub);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.prich button.on{color:var(--ink);font-weight:700;box-shadow:0 0 0 2px var(--blue)}
+.prich button.on[data-p="1"]{box-shadow:0 0 0 2px var(--warn);color:var(--warn)}
+.prich button.on[data-p="2"]{box-shadow:0 0 0 2px var(--red);color:var(--red)}
+.it .pri{display:inline-block;vertical-align:1px;margin-right:5px;padding:0 6px;border-radius:6px;font-size:0.72rem;font-weight:700;line-height:1.6;white-space:nowrap}
+.it .pri.p1{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.it .pri.p2{color:#fff;background:var(--red)}
+.it.pri2{box-shadow:inset 3px 0 0 var(--red)}
+.it.pri1{box-shadow:inset 3px 0 0 var(--warn)}
+#list .gh.prigh > span:first-child{color:var(--red)}
