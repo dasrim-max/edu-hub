@@ -1,0 +1,55 @@
+{
+  "name": "kongi-todo",
+  "productName": "할 일 콩이",
+  "version": "0.1.0",
+  "description": "할 일 콩이 — 바탕화면 할 일 도우미",
+  "main": "main.js",
+  "private": true,
+  "author": "할 일 콩이",
+  "license": "UNLICENSED",
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "start": "node scripts/sync.mjs && electron .",
+    "dist": "./build.sh"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "resedit": "^2.0.3"
+  },
+  "build": {
+    "appId": "kr.kongi.todo",
+    "productName": "할 일 콩이",
+    "directories": {
+      "output": "out",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "build/icon.png",
+      "!node_modules/**/*"
+    ],
+    "afterPack": "scripts/after-pack.cjs",
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "executableName": "KongiTodo",
+      "signAndEditExecutable": false
+    },
+    "compression": "maximum",
+    "electronLanguages": [
+      "ko",
+      "en-US"
+    ]
+  }
+}

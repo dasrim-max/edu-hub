@@ -466,3 +466,9 @@ h3.sub .ver{font-weight:400;color:var(--sub);font-size:0.8rem}
 .prisel{display:inline-flex;margin-right:auto;border-radius:999px;background:var(--fill);padding:2px;gap:2px}
 .prisel button{border:0;background:none;border-radius:999px;min-width:30px;height:28px;padding:0 8px;font:inherit;font-size:0.8rem;color:var(--sub);cursor:pointer}
 .prisel button.on{background:light-dark(#fff,#2b3444);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+/* Windows 프로그램(html.kapp)과 아티팩트에서 다르게 보일 것 */
+html:not(.kapp) .app-only{display:none!important}
+.kapp .web-only{display:none!important}
+.btn.g.filebtn{color:var(--ink)}
+#moveBox .acts.left{flex-wrap:wrap;gap:6px}
+.perm .monpick{display:flex;gap:6px;flex-wrap:wrap;margin:0}
