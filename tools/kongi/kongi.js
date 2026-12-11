@@ -92,8 +92,13 @@ function row(t) {
   tx.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
   const det = detail(t, more); det.querySelector(".detin").append(Object.assign(el("div", "dacts"), {}));
   const fx = el("button", "btn g sm", "고치기"); fx.setAttribute("aria-label", "이 할 일 고치기"); fx.onclick = () => openEdit(t.id);
-  const pb = el("button", "btn g sm", t.pri ? PRI_ICON[t.pri] + " " + PRI_NAME[t.pri] : "❗ 중요 표시"); pb.setAttribute("aria-label", "중요도 바꾸기 (보통 → 중요 → 매우 중요)");
-  pb.onclick = () => { const v = ((t.pri || 0) + 1) % 3; updTodo(t.id, { pri: v || null }); toast(v ? `"${t.title}" ${PRI_NAME[v]}(으)로 표시했어요` : "중요 표시를 뺐어요"); };
+  // 중요도 고르기(수정 63): 누를 때마다 바뀌는 단추 대신 [보통][❗][‼️] 셋 중 하나를 바로 고름 — 지금 상태가 한눈에 보이게
+  const pb = el("span", "prisel"); pb.setAttribute("role", "group"); pb.setAttribute("aria-label", "중요도");
+  [[0, "보통"], [1, PRI_ICON[1]], [2, PRI_ICON[2]]].forEach(([v, label]) => {
+    const b = el("button", (t.pri || 0) === v ? "on" : null, label); b.type = "button"; b.title = v ? PRI_NAME[v] : "보통(중요 표시 없음)"; b.setAttribute("aria-label", b.title); b.setAttribute("aria-pressed", String((t.pri || 0) === v));
+    b.onclick = () => { if ((t.pri || 0) === v) return; updTodo(t.id, { pri: v || null }); openIds.add(t.id); toast(v ? `${PRI_ICON[v]} "${t.title}" ${PRI_NAME[v]}(으)로 표시했어요` : `"${t.title}" 중요 표시를 뺐어요`); };
+    pb.append(b);
+  });
   if (!t.done) det.querySelector(".dacts").append(pb);
   det.querySelector(".dacts").append(fx, x);
   // 완료한 할 일: 오른쪽 끝 꼬리표 자리에 바로 지우는 × (수정 52, 되돌리기 있음)
