@@ -728,7 +728,7 @@ function setQuiet(q, msg) {
 }
 
 /* ----- 모습(스킨): 사진 → 캐릭터 ----- */
-const BOTS = ["cat", "ham", "ghost"], DEFAULT_BOT = "ghost";   // 기본 봇: 컴퓨터 고양이, 햄찌, 쪽지 유령(처음 모습)
+const BOTS = ["cat", "ham", "ghost", "kitty", "witch"], DEFAULT_BOT = "ghost";   // 달력 고양이·마녀 유령 추가(수정 62)   // 기본 봇: 컴퓨터 고양이, 햄찌, 쪽지 유령(처음 모습)
 let skin = null; try { skin = JSON.parse(localStorage.getItem("kongi-skin") || "null"); } catch {}
 let skinDoc = null;
 function applySkin() {
@@ -982,13 +982,19 @@ let look = {}; try { look = JSON.parse(localStorage.getItem(LOOK_KEY) || "{}") |
 function applyLook() {
   const p = $("#panel"); if (!p) return;
   if (look.bg) p.style.setProperty("--pbg", look.bg); else p.style.removeProperty("--pbg");
-  if (look.t != null) { p.style.setProperty("--pa", (100 - look.t) + "%"); p.style.setProperty("--pa2", Math.min(100, 106 - look.t) + "%"); } else { p.style.removeProperty("--pa"); p.style.removeProperty("--pa2"); }
+  if (look.t != null) { p.style.setProperty("--pa", (100 - look.t) + "%"); p.style.setProperty("--pa2", Math.min(100, 106 - look.t) + "%"); p.style.setProperty("--pa3", Math.max(75, 100 - look.t) + "%"); } else ["--pa", "--pa2", "--pa3"].forEach((k) => p.style.removeProperty(k));
   const t = look.t != null ? look.t : document.documentElement.classList.contains("overlay") ? 15 : 0;
   $("#alphaIn").value = t; $("#alphaVal").textContent = t + "%";
-  document.querySelectorAll("#bgChips .chip").forEach((c) => c.classList.toggle("on", (c.dataset.bg || "") === (look.bg || "")));
+  const known = BG_COLORS.some(([v]) => v === (look.bg || ""));
+  document.querySelectorAll("#bgChips .chip:not(.bgpick)").forEach((c) => c.classList.toggle("on", (c.dataset.bg || "") === (look.bg || "")));
+  const bp = $("#bgChips .bgpick"); if (bp) { bp.classList.toggle("on", !known); bp.style.setProperty("--sw", !known ? look.bg : "conic-gradient(#f66,#fd6,#6d6,#6cf,#a7f,#f6c,#f66)"); bp.querySelector("input").value = /^#[0-9a-f]{6}$/i.test(look.bg || "") ? look.bg : "#e6f1ff"; }
 }
 function saveLook() { try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch {} applyLook(); }
 BG_COLORS.forEach(([v, name, sw]) => { const c = el("button", "chip", name); c.type = "button"; c.dataset.bg = v; c.style.setProperty("--sw", sw || v); c.onclick = () => { look.bg = v || null; saveLook(); }; $("#bgChips").append(c); });
+{ // 팔레트에서 직접 고르기
+  const c = el("label", "chip bgpick", "직접 고르기"); const inp = el("input"); inp.type = "color"; inp.setAttribute("aria-label", "목록 칸 바탕색 직접 고르기");
+  inp.addEventListener("input", () => { look.bg = inp.value; saveLook(); }); c.append(inp); $("#bgChips").append(c);
+}
 $("#alphaIn").addEventListener("input", (e) => { look.t = +e.target.value; saveLook(); });
 $("#lookReset").onclick = () => { look = {}; saveLook(); toast("목록 칸 바탕을 처음대로 돌려놓았어요"); };
 applyLook();

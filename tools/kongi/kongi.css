@@ -416,10 +416,48 @@ h3.sub .ver{font-weight:400;color:var(--sub);font-size:0.8rem}
 /* 목록 칸 바탕색·투명도(수정 60): --pbg 바탕색, --pa 진하기 */
 #panel{background:color-mix(in srgb,var(--pbg,var(--card)) var(--pa,100%),transparent)}
 .overlay.dockR #panel.float{background:color-mix(in srgb,var(--pbg,var(--card)) var(--pa,86%),transparent)}
-.overlay.dockR #panel.float:not([data-v="list"]){background:color-mix(in srgb,var(--pbg,var(--card)) 97%,transparent)}
+.overlay.dockR #panel.float:not([data-v="list"]){background:color-mix(in srgb,var(--pbg,var(--card)) var(--pa3,97%),transparent)}
 .overlay.dockR #panel.float .ph,.overlay.dockR #panel.float .pf{background:color-mix(in srgb,var(--pbg,light-dark(#fff,#1f2633)) var(--pa2,92%),transparent)}
 #list .gh.stuck{background:color-mix(in srgb,var(--pbg,light-dark(#fff,#1f2633)) 92%,transparent)}
 #bgChips .chip{display:inline-flex;align-items:center;gap:6px}
 #bgChips .chip::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--sw,#fff);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
 #alphaIn{width:100%;margin:2px 0 4px;accent-color:var(--blue)}
 .linkbtn{border:0;background:none;color:var(--blue);padding:0;font:inherit;cursor:pointer;text-decoration:underline}
+
+/* 마녀 유령(수정 62): 쪽지 유령과 같은 움직임 */
+#pet.left .witch .g-flip{transform:scaleX(-1);transform-origin:50px 50px}
+#pet .witch .g-float{transform-box:view-box;transform-origin:50px 90px;animation:gBob 3.2s ease-in-out infinite}
+#pet.walking .witch .g-float{animation:gBob 1.6s ease-in-out infinite,gSway 3.2s ease-in-out infinite}
+#pet .witch .g-shadow{transform-box:fill-box;transform-origin:center;animation:gShadow 3.2s ease-in-out infinite}
+#pet.walking .witch .g-shadow{animation-duration:1.6s}
+#pet .witch .g-blink,#pet .witch .g-mo{opacity:0}
+#pet .witch .g-open{animation:cHappy 4.6s infinite}
+#pet .witch .g-blink{animation:cBlink 4.6s infinite}
+#pet.talk .witch .g-open{animation:none;transform-box:fill-box;transform-origin:center;transform:scale(1.12)}
+#pet.talk .witch .g-blink{animation:none;opacity:0}
+#pet.talk .witch .g-mouth{opacity:0}
+#pet.talk .witch .g-mo{opacity:1}
+#pet.talk .witch .g-note{transform-box:view-box;transform-origin:85px 56px;animation:gWave .6s ease-in-out infinite}
+#pet.jump .witch .g-note{transform-box:view-box;transform-origin:85px 56px;animation:cNote .55s ease-out}
+#pet .witch *{animation:none!important}}
+/* 달력 고양이(수정 62) */
+#pet.left .kitty .k-flip{transform:scaleX(-1);transform-origin:50px 50px}
+#pet .kitty .k-shadow{transform-box:fill-box;transform-origin:center}
+#pet.walking .kitty .k-bob{animation:kBob .5s ease-in-out infinite}
+#pet.walking .kitty .k-fl{animation:cStep .5s ease-in-out infinite}
+#pet.walking .kitty .k-fr{animation:cStep .5s ease-in-out infinite reverse}
+#pet .kitty .k-tail{transform-box:fill-box;transform-origin:0% 100%;animation:kTail 2.4s ease-in-out infinite}
+#pet .kitty .k-open{animation:cHappy 5s infinite}
+#pet .kitty .k-blink{opacity:0;animation:cBlink 5s infinite}
+#pet .kitty .k-mo{opacity:0}
+#pet.talk .kitty .k-mo{opacity:1}
+#pet.talk .kitty .k-mw{opacity:0}
+#pet.talk .kitty .k-cal{transform-box:view-box;transform-origin:24px 62px;animation:kWave .6s ease-in-out infinite}
+#pet.jump .kitty .k-cal{transform-box:view-box;transform-origin:24px 62px;animation:cNote .55s ease-out}
+@keyframes kBob{0%,100%{translate:0 0}50%{translate:0 -2.5px}}
+@keyframes kTail{0%,100%{rotate:0deg}50%{rotate:-10deg}}
+@keyframes kWave{0%,100%{rotate:6deg}50%{rotate:-10deg}}
+@media (prefers-reduced-motion:reduce){#pet .kitty *,#pet .witch *{animation:none!important}}
+/* 바탕색 직접 고르기(수정 62) */
+#bgChips .bgpick{position:relative;overflow:hidden}
+#bgChips .bgpick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
