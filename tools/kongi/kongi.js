@@ -1,6 +1,9 @@
 {
 /* ===== 할 일 콩이: 앱 코드 (파서 suggestTodo 는 위 스크립트에 있음) ===== */
 const $ = (s, r = document) => r.querySelector(s);
+// Windows 프로그램(tools/kongi-desktop)으로 열렸는지. 프로그램에서는 preload 가 kongiApp 을 준다
+const KAPP = !!window.kongiApp;
+if (KAPP) document.documentElement.classList.add("kapp");
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const WDN = "일월화수목금토";
 const todayYmd = () => ymd(new Date());
@@ -42,7 +45,7 @@ async function initStore() {
     const list = snap.exists && Array.isArray(snap.data()?.items) ? snap.data().items : null;
     const st = snap.exists ? snap.data()?.settings : null;
     if (st && Array.isArray(st.periods) && !store.busy && !store.again) { settings = JSON.parse(JSON.stringify(st)); renderClass(); applyAway(); }
-    if (!snap.metadata.fromCache) { clearTimeout(timer); note("내 Claude 계정에 저장돼요 · 콩이와 할 일 화면이 함께 바뀌어요"); }
+    if (!snap.metadata.fromCache) { clearTimeout(timer); note(KAPP ? "이 컴퓨터에 저장돼요 · 하루 한 번 백업" : "내 Claude 계정에 저장돼요 · 콩이와 할 일 화면이 함께 바뀌어요"); }
     if (first && !list) { first = false; if (store.todos.length && !snap.metadata.fromCache) save(); return; }
     first = false;
     if (list && !store.busy && !store.again) { store.todos = list.map((t) => ({ ...t })); saveLocal(); render(); }
@@ -712,13 +715,13 @@ P.addEventListener("contextmenu", async (e) => {
     { label: "설정 (숨김 시간)", click: () => { togglePanel(true); view("set"); } },
     { label: "사용 안내", click: () => { togglePanel(true); view("help"); } },
     { type: "separator" },
-    { label: "새 판 받기 (콩이 다시 열기)", click: reopenForUpdate },
+    ...(KAPP ? [] : [{ label: "새 판 받기 (콩이 다시 열기)", click: reopenForUpdate }]),
     { label: "다시 읽기 (F5)", click: () => location.reload() },
     { label: DOCK === "right" ? "목록을 콩이 위에 작게" : "목록을 화면 오른쪽에 길게", click: () => setDock(DOCK === "right" ? "pet" : "right") },
     ...(pbox ? [{ label: "목록 칸을 오른쪽 끝 처음 자리로", click: resetPanel }] : []),
     { label: OPEN_AT_START ? "켤 때 목록 열기 끄기" : "켤 때 목록 열어 두기", click: () => setOpenAtStart(!OPEN_AT_START) },
     { label: ON_TOP ? "다른 앱이 위로 오게 (항상 위 끄기)" : "콩이를 늘 맨 위에 (항상 위)", click: () => setOnTop(!ON_TOP) },
-    ...(overlay ? [{ label: "창으로 돌아가기", click: () => switchMode("window") }] : []),
+    ...(overlay && !KAPP ? [{ label: "창으로 돌아가기", click: () => switchMode("window") }] : []),
     { label: "콩이 끄기", click: quitApp },
   ];
   if (D?.Menu) { try { await D.Menu.popup(items); return; } catch {} }
@@ -1082,6 +1085,7 @@ document.addEventListener("paste", (e) => {
 // 빠르게 넣기(수정 40): 쪽지를 붙여 넣으면 확인 화면 없이 바로 할 일에 넣고, 알림에서 되돌리기·고치기.
 // 확인이 필요한 쪽지(할 일이 아닌 안내, 날짜를 골라야 하는 것, 이미 지난 일정)는 지금처럼 제안 화면을 연다
 function quickPut(text) {
+  if (tryImport(text)) return;   // 콩이 '복사하기'로 옮긴 할 일 묶음이면 가져오기
   togglePanel(true); view("paste"); $("#paste").value = text; suggest();
   if (!cur || cur.kind === "choice" || cur.kind === "info" || cur.past) {
     setTimeout(() => $("#sug").scrollIntoView({ block: "start", behavior: "smooth" }), 50); return;
@@ -1181,9 +1185,9 @@ let lastPerms = {};
 function renderPermsAgain() { if (D?.permissions) renderPerms(lastPerms); }
 applyDock();
 // 항상 위: 기본은 끔 → 다른 앱을 고르면 그 앱이 콩이 위로 온다. 알림 때는 콩이가 잠깐 앞으로 나온다.
-const ON_TOP = localStorage.getItem("kongi-top") === "1";
+let ON_TOP = localStorage.getItem("kongi-top") === "1";
 const OVL_OPTS = { dragHeight: 0, frame: false, transparent: true, alwaysOnTop: ON_TOP, resizable: false, hasShadow: false, maximizable: false, fullscreenable: false };
-function setOnTop(v) { try { localStorage.setItem("kongi-top", v ? "1" : "0"); } catch {} if (overlay) D.window.setOptions({ ...OVL_OPTS, alwaysOnTop: v }).catch(() => {}); else toast(v ? "바탕화면에 꺼냈을 때 늘 맨 위에 있어요" : "다른 앱을 고르면 그 앱이 위로 와요"); }
+function setOnTop(v) { ON_TOP = v; if (trayOn) setTray(); try { localStorage.setItem("kongi-top", v ? "1" : "0"); } catch {} if (overlay) D.window.setOptions({ ...OVL_OPTS, alwaysOnTop: v }).catch(() => {}); else toast(v ? "바탕화면에 꺼냈을 때 늘 맨 위에 있어요" : "다른 앱을 고르면 그 앱이 위로 와요"); }
 async function setupDesktop() {
   D.app.dock.setIcon(drawIcon()).catch(() => {});
   let st = {}; try { st = await D.permissions.state(); } catch {}
@@ -1272,7 +1276,7 @@ async function placeStrip(d0) {
     await new Promise((r) => setTimeout(r, 120));
     const top = winB ? Math.round(winB.height - innerHeight) : 0;
     if (top > 4 && top < 80) {
-      await D.window.setBounds({ x: d.workArea.x, y: d.workArea.y - top, width: d.workArea.width, height: H + top });
+      try { await D.window.setBounds({ x: d.workArea.x, y: d.workArea.y - top, width: d.workArea.width, height: H + top }); } catch {}
       winB = await D.window.getBounds().catch(() => winB);
     }
     ignoring = false; await setHit(false); fitPanel();
@@ -1336,11 +1340,11 @@ function setTray() {
       { label: "쪽지 붙여넣기 (Ctrl+Shift+T)", click: openPaste },
       { label: isAway() ? (manualAway ? "콩이 불러오기 (Ctrl+Shift+K)" : "숨김 시간 (자동 숨김)") : "콩이 숨기기 (Ctrl+Shift+K)", enabled: manualAway || !isAway(), click: () => setAway(!manualAway) },
       { label: pet.quiet ? "다시 걸어 다니기" : "이 자리에 고정", click: () => setQuiet(!pet.quiet) },
-      { label: overlay ? "창으로 보기" : "화면에 꺼내기", click: () => switchMode(overlay ? "window" : "overlay") },
+      ...(KAPP ? [] : [{ label: overlay ? "창으로 보기" : "화면에 꺼내기", click: () => switchMode(overlay ? "window" : "overlay") }]),
       { label: ON_TOP ? "항상 위 끄기" : "콩이를 늘 맨 위에", click: () => setOnTop(!ON_TOP) },
-      { label: "새 판 받기 (콩이 다시 열기)", click: reopenForUpdate },
+      ...(KAPP ? [] : [{ label: "새 판 받기 (콩이 다시 열기)", click: reopenForUpdate }]),
       { label: "다시 읽기", click: () => location.reload() },
-      { label: "콩이 끄기", click: quitApp },
+      ...(KAPP ? [] : [{ label: "콩이 끄기", click: quitApp }]),   // 프로그램은 트레이 아래쪽 '끝내기'
     ],
   }).catch(() => {});
 }
@@ -1371,6 +1375,7 @@ function letNoticeClick() {
 }
 // 바탕화면 모드는 테두리·× 단추가 없으므로 끄기를 따로 둔다
 function quitApp() {
+  if (KAPP) { kongiApp.quit(); return; }
   try { window.close(); } catch {}
   setTimeout(() => { D?.window?.hide().catch(() => {}); }, 400);
 }
@@ -1388,6 +1393,7 @@ async function switchMode(m) {
 }
 function renderPerms(st) {
   lastPerms = st || {};
+  if (KAPP) { renderProgramSettings(); return; }
   const box = $("#perms"); box.replaceChildren();
   const rows = [
     ["overlay", overlay ? "창으로 보기" : "화면 아래에 꺼내기", "다른 창 위, 화면 아래를 걸어 다녀요", () => switchMode(overlay ? "window" : "overlay")],
@@ -1408,6 +1414,83 @@ function renderPerms(st) {
   }
 }
 
+/* ----- 할 일 옮기기: 아티팩트 콩이 → Windows 프로그램(내보내기·가져오기) ----- */
+const EXPORT_APP = "kongi-todo";
+function exportText() {
+  return JSON.stringify({ app: EXPORT_APP, v: 1, exportedAt: new Date().toISOString(), todos: store.todos, settings, skin, look, size: sizePick });
+}
+function exportName() { const d = new Date(); return `콩이-할일-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`; }
+$("#expFile").onclick = async () => {
+  const text = exportText();
+  if (KAPP) { const ok = await kongiApp.saveExport(exportName(), text).catch(() => false); if (ok) toast("내보냈어요"); return; }
+  try {
+    const a = el("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = exportName();
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast("'" + exportName() + "' 파일로 내려받았어요. 안 받아졌으면 '복사하기'를 써 주세요", null, null, 7000);
+  } catch { toast("파일로 내보내지 못했어요. '복사하기'를 써 주세요"); }
+};
+$("#expCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText(exportText()); toast(`할 일 ${store.todos.length}개를 복사했어요. 프로그램 콩이를 누르고 Ctrl+V 하면 옮겨져요`, null, null, 8000); }
+  catch { toast("복사하지 못했어요. '파일로 내보내기'를 써 주세요"); }
+};
+$("#impFile").addEventListener("change", async (e) => {
+  const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+  const text = await f.text().catch(() => "");
+  if (!tryImport(text)) toast("콩이에서 내보낸 파일이 아니에요");
+});
+$("#impPaste").onclick = async () => {
+  let text = ""; try { text = await navigator.clipboard.readText(); } catch {}
+  if (!tryImport(text)) toast("복사한 할 일이 없어요. 아티팩트 콩이의 '복사하기'를 먼저 눌러 주세요", null, null, 6000);
+};
+// 내보낸 글이면 할 일을 합쳐 넣고 true. 같은 할 일(id)이 이미 있으면 그대로 둔다
+function tryImport(text) {
+  const t = (text || "").trim();
+  if (!t.startsWith("{") || !t.includes(EXPORT_APP)) return false;
+  let data; try { data = JSON.parse(t); } catch { return false; }
+  if (data?.app !== EXPORT_APP || !Array.isArray(data.todos)) return false;
+  const before = { todos: store.todos.map((x) => ({ ...x })), settings: JSON.parse(JSON.stringify(settings)) };
+  const have = new Set(store.todos.map((x) => x.id));
+  const add = data.todos.filter((x) => x && x.id && x.title != null && !have.has(x.id));
+  store.todos = [...store.todos, ...add.map((x) => ({ ...x }))];
+  if (data.settings && Array.isArray(data.settings.periods) && !settings.periods.length) settings = JSON.parse(JSON.stringify(data.settings));
+  if (data.skin && !skin) saveSkin(data.skin);
+  if (data.look && !Object.keys(look).length) { look = { ...data.look }; saveLook(); }
+  save(); render(); renderClass(); applyAway();
+  togglePanel(true); view("list");
+  const same = data.todos.length - add.length;
+  toast(`할 일 ${add.length}개를 가져왔어요` + (same ? ` · 이미 있던 ${same}개는 그대로` : ""), "되돌리기", () => { store.todos = before.todos; settings = before.settings; save(); render(); renderClass(); applyAway(); }, 8000);
+  return true;
+}
+
+/* ----- Windows 프로그램 설정(아티팩트의 '데스크톱 앱 설정' 자리) ----- */
+async function renderProgramSettings() {
+  const box = $("#perms"); box.replaceChildren();
+  let info = {}, ds = [];
+  try { [info, ds] = await Promise.all([kongiApp.info(), kongiApp.displays()]); } catch {}
+  const row = (label, help, btnText, fn) => {
+    const li = el("li", "perm"); const t = el("span"); t.append(el("b", null, label), el("small", null, help)); li.append(t);
+    if (btnText) { const b = el("button", "btn sm", btnText); b.onclick = fn; li.append(b); }
+    box.append(li); return li;
+  };
+  row(info.autoStart ? "자동 실행 · 켜짐" : "자동 실행 · 꺼짐", "윈도우를 켜면 콩이도 저절로 켜져요", info.autoStart ? "끄기" : "켜기", async () => { await kongiApp.setAutoStart(!info.autoStart).catch(() => {}); renderProgramSettings(); });
+  if (ds.length > 1) {
+    const li = row("콩이를 띄울 모니터", "교사용 모니터를 골라 주세요. 학생이 보는 화면(TV·프로젝터)에는 띄우지 않아요");
+    const ch = el("div", "chips monpick");
+    ds.forEach((d, i) => { const c = el("button", "chip" + (d.current ? " on" : ""), (i + 1) + (d.primary ? " (주)" : "")); c.type = "button"; c.title = d.name; c.onclick = async () => { await kongiApp.chooseDisplay(d.id).catch(() => {}); toast(d.name + "에 띄웠어요"); renderProgramSettings(); }; ch.append(c); });
+    li.append(ch);
+  }
+  row(DOCK === "right" ? "할 일 목록 · 화면 오른쪽" : "할 일 목록 · 콩이 위", DOCK === "right" ? "콩이를 누르면 메모장처럼 화면 오른쪽에 길게 열려요" : "콩이를 누르면 콩이 위에 작게 열려요", DOCK === "right" ? "콩이 위로" : "오른쪽으로", () => setDock(DOCK === "right" ? "pet" : "right"));
+  row(OPEN_AT_START ? "켤 때 목록 열기 · 켜짐" : "켤 때 목록 열기 · 꺼짐", "콩이를 켜면 할 일 목록을 처음부터 열어 둬요", OPEN_AT_START ? "끄기" : "켜기", () => setOpenAtStart(!OPEN_AT_START));
+  row(ON_TOP ? "항상 위 · 켜짐" : "항상 위 · 꺼짐", ON_TOP ? "콩이가 늘 다른 창 위에 있어요" : "다른 창을 고르면 그 창이 콩이 위로 와요. 알림 때는 콩이가 앞으로 나와요", ON_TOP ? "끄기" : "켜기", () => { setOnTop(!ON_TOP); renderProgramSettings(); });
+  row("단축키", "Ctrl+Shift+T 쪽지 붙여넣기 · Ctrl+Shift+K 콩이 숨기기/불러오기");
+  row("저장 폴더", "할 일은 이 컴퓨터의 내 폴더에 저장되고, 하루 한 번 backup 폴더에 복사돼요", "열기", () => kongiApp.openDataDir().catch(() => {}));
+}
+if (KAPP) {
+  kongiApp.onTrayOpen(() => togglePanel(true));
+  kongiApp.onDisplayChanged(() => { if (overlay) placeStrip(); });
+  kongiApp.onProgramChanged(() => { if (!$("#panel").hidden) renderProgramSettings(); });
+}
+
 /* ----- 시작 ----- */
 (async () => {
   requestAnimationFrame(tick);
@@ -1424,6 +1507,7 @@ function renderPerms(st) {
   // 새 판으로 바뀌면 한 번 알려 주기(판 이름은 index.html 의 <html data-ver>)
   const VER = document.documentElement.dataset.ver || "";
   const verEl = document.querySelector(".ver"); if (verEl && VER) verEl.textContent = "· 콩이 판 " + VER;
+  if (KAPP) kongiApp.info().then((i) => { if (verEl) verEl.textContent = `· 프로그램 ${i.version} (콩이 판 ${VER})`; }).catch(() => {});
   let seenVer = ""; try { seenVer = localStorage.getItem("kongi-ver") || ""; localStorage.setItem("kongi-ver", VER); } catch {}
   if (VER && seenVer && seenVer !== VER && !isAway()) setTimeout(() => say(`새 판(${VER})으로 바뀌었어요!`, 5000), 1500);
   if (overlay && OPEN_AT_START && !isAway()) togglePanel(true);

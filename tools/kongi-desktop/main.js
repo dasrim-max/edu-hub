@@ -1,0 +1,221 @@
+// 할 일 콩이 — Windows 프로그램(Electron) 본체.
+// 화면은 tools/kongi 의 아티팩트 코드를 그대로 쓰고(app/ 에 복사), preload.js 가 아티팩트의
+// claude.use("desktop" | "db" | "user") 자리를 이 컴퓨터 기능으로 바꿔 준다.
+"use strict";
+const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, globalShortcut, dialog, shell } = require("electron");
+const path = require("path");
+const fs = require("fs");
+
+// 저장 폴더: %APPDATA%\KongiTodo (한글·빈칸 없는 이름으로 고정)
+app.setPath("userData", path.join(app.getPath("appData"), "KongiTodo"));
+app.setAppUserModelId("kr.kongi.todo");
+
+if (!app.requestSingleInstanceLock()) { app.quit(); return; }
+
+const DATA_DIR = app.getPath("userData");
+const DATA_FILE = path.join(DATA_DIR, "kongi-data.json");      // 할 일·설정·모습
+const CONF_FILE = path.join(DATA_DIR, "kongi-program.json");   // 모니터·자동 실행 같은 프로그램 설정
+const BACKUP_DIR = path.join(DATA_DIR, "backup");
+
+/* ----- 작은 파일 저장(쓰는 중에 꺼져도 깨지지 않게 임시 파일 → 이름 바꾸기) ----- */
+function readJson(file, fallback) { try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch { return fallback; } }
+function writeJson(file, value) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = file + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(value, null, 1), "utf8");
+  fs.renameSync(tmp, file);
+}
+let conf = readJson(CONF_FILE, {});
+function saveConf() { try { writeJson(CONF_FILE, conf); } catch {} }
+
+// 하루 한 번 할 일 파일을 backup 폴더에 복사(최근 14개만 남김)
+function dailyBackup() {
+  try {
+    if (!fs.existsSync(DATA_FILE)) return;
+    fs.mkdirSync(BACKUP_DIR, { recursive: true });
+    const d = new Date(), name = `kongi-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}.json`;
+    const dst = path.join(BACKUP_DIR, name);
+    if (!fs.existsSync(dst)) fs.copyFileSync(DATA_FILE, dst);
+    const old = fs.readdirSync(BACKUP_DIR).filter((f) => /^kongi-\d{4}-\d\d-\d\d\.json$/.test(f)).sort();
+    for (const f of old.slice(0, Math.max(0, old.length - 14))) fs.unlinkSync(path.join(BACKUP_DIR, f));
+  } catch {}
+}
+
+/* ----- 모니터: 고른 모니터(없으면 주 모니터)에만 띄운다 ----- */
+function pickDisplay() {
+  const all = screen.getAllDisplays();
+  return all.find((d) => String(d.id) === String(conf.displayId)) || screen.getPrimaryDisplay();
+}
+function displayInfo(d) {
+  return { id: d.id, bounds: d.bounds, workArea: d.workArea, scaleFactor: d.scaleFactor, primary: d.id === screen.getPrimaryDisplay().id };
+}
+function displayName(d, i) {
+  const p = d.id === screen.getPrimaryDisplay().id ? " (주 모니터)" : "";
+  return `모니터 ${i + 1}${p} · ${d.size.width}×${d.size.height}`;
+}
+
+/* ----- 창: 고른 모니터의 작업 영역 전체를 덮는 투명 창. 콩이·말풍선·목록 위에서만 클릭을 받는다 ----- */
+let win = null, tray = null, quitting = false;
+function createWindow() {
+  const d = pickDisplay();
+  win = new BrowserWindow({
+    ...d.workArea,
+    show: false,
+    frame: false,
+    transparent: true,
+    backgroundColor: "#00000000",
+    hasShadow: false,
+    resizable: false,
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: !!conf.onTop,
+    title: "할 일 콩이",
+    icon: iconImage(256),
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      sandbox: false,
+      nodeIntegration: false,
+      spellcheck: false,
+      backgroundThrottling: false,
+    },
+  });
+  win.setIgnoreMouseEvents(true, { forward: true });
+  win.setMenu(null);
+  win.loadFile(path.join(__dirname, "app", "index.html"));
+  win.once("ready-to-show", () => win.showInactive());
+  win.on("close", (e) => { if (!quitting) { e.preventDefault(); quitApp(); } });
+  // 링크(제출하러 가기 등)는 기본 웹 브라우저로
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: "deny" }; });
+  win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith("file:")) { e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); } });
+}
+function quitApp() { quitting = true; app.quit(); }
+function showWin() { if (!win) return; if (!win.isVisible()) win.showInactive(); win.moveTop(); }
+function toggleWin() { if (!win) return; if (win.isVisible()) win.hide(); else showWin(); refreshTray(); }
+
+/* ----- 아이콘 ----- */
+function iconPath(n) { return path.join(__dirname, "build", n); }
+function iconImage(size) {
+  const img = nativeImage.createFromPath(iconPath("icon.png"));
+  return img.isEmpty() ? img : img.resize({ width: size, height: size, quality: "best" });
+}
+
+/* ----- 트레이: 콩이 쪽 메뉴(preload 로 받음) + 프로그램 메뉴(보이기·숨기기·모니터·자동 실행·끝내기) ----- */
+let pageTray = null;   // { toolTip, menu: [{ label, enabled, type, id }] }
+function send(ch, ...a) { if (win && !win.isDestroyed()) win.webContents.send(ch, ...a); }
+function toTemplate(items, channel) {
+  return (items || []).map((m) => m.type === "separator" ? { type: "separator" } : { label: m.label, enabled: m.enabled !== false, click: () => send(channel, m.id) });
+}
+// 자동 실행: HKCU\...\Run 의 "KongiTodo" 값(관리자 권한 필요 없음). 지울 때 설치 프로그램이 함께 지운다
+const RUN_NAME = "KongiTodo";
+function autoStart() {
+  const s = app.getLoginItemSettings({ path: process.execPath, args: ["--autostart"] });
+  const it = (s.launchItems || []).find((i) => i.name === RUN_NAME);
+  return it ? !!it.enabled : !!s.openAtLogin;
+}
+function setAutoStart(on) {
+  app.setLoginItemSettings({ openAtLogin: on, path: process.execPath, args: ["--autostart"], name: RUN_NAME });
+  conf.autoStartSet = true; saveConf(); refreshTray(); send("kongi:program-changed");
+}
+function setDisplay(id) {
+  conf.displayId = id; saveConf();
+  const d = pickDisplay();
+  if (win) win.setBounds(d.workArea);
+  refreshTray(); send("kongi:display-changed", displayInfo(d));
+}
+function programMenu() {
+  const ds = screen.getAllDisplays(), cur = pickDisplay();
+  return [
+    { label: win && win.isVisible() ? "콩이 창 숨기기" : "콩이 창 보이기", click: toggleWin },
+    { label: "모니터 고르기", enabled: ds.length > 1, submenu: ds.map((d, i) => ({ label: displayName(d, i), type: "radio", checked: d.id === cur.id, click: () => setDisplay(d.id) })) },
+    { label: "윈도우를 켜면 콩이 자동 실행", type: "checkbox", checked: autoStart(), click: (m) => setAutoStart(m.checked) },
+    { label: "저장 폴더 열기", click: () => shell.openPath(DATA_DIR) },
+    { type: "separator" },
+    { label: "끝내기", click: quitApp },
+  ];
+}
+function refreshTray() {
+  if (!tray) return;
+  const page = pageTray ? toTemplate(pageTray.menu, "kongi:tray-click") : [];
+  const tpl = [...page, ...(page.length ? [{ type: "separator" }] : []), ...programMenu()];
+  tray.setContextMenu(Menu.buildFromTemplate(tpl));
+  tray.setToolTip(pageTray?.toolTip || "할 일 콩이");
+}
+function createTray() {
+  tray = new Tray(iconImage(16).isEmpty() ? nativeImage.createEmpty() : iconImage(16));
+  tray.on("click", () => { showWin(); send("kongi:tray-open"); });
+  refreshTray();
+}
+
+/* ----- 화면(preload)이 부르는 것들 ----- */
+const fromWin = (e) => BrowserWindow.fromWebContents(e.sender);
+ipcMain.handle("win:setBounds", (e, b) => { const w = fromWin(e); if (w) w.setBounds({ x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) }); });
+ipcMain.handle("win:getBounds", (e) => fromWin(e)?.getBounds());
+ipcMain.handle("win:ignore", (e, ignore, opts) => { fromWin(e)?.setIgnoreMouseEvents(!!ignore, ignore ? { forward: true, ...(opts || {}) } : undefined); });
+ipcMain.handle("win:show", () => { showWin(); refreshTray(); });
+ipcMain.handle("win:hide", () => { win?.hide(); refreshTray(); });
+ipcMain.handle("win:onTop", (e, on) => { conf.onTop = !!on; saveConf(); win?.setAlwaysOnTop(!!on, "floating"); });
+ipcMain.handle("win:focus", () => { win?.focus(); });
+ipcMain.handle("screen:displays", () => [displayInfo(pickDisplay())]);
+ipcMain.handle("screen:all", () => screen.getAllDisplays().map((d, i) => ({ ...displayInfo(d), name: displayName(d, i), current: d.id === pickDisplay().id })));
+ipcMain.handle("screen:choose", (e, id) => setDisplay(id));
+ipcMain.handle("screen:cursor", () => screen.getCursorScreenPoint());
+ipcMain.handle("tray:set", (e, t) => { pageTray = t; refreshTray(); });
+ipcMain.handle("menu:popup", (e, items) => new Promise((resolve) => {
+  const m = Menu.buildFromTemplate(toTemplate(items, "kongi:menu-click"));
+  m.popup({ window: fromWin(e), callback: () => resolve(true) });
+}));
+const shortcuts = new Map();
+ipcMain.handle("shortcut:register", (e, accel, id) => {
+  if (shortcuts.has(accel)) globalShortcut.unregister(accel);
+  const ok = globalShortcut.register(accel, () => send("kongi:shortcut", id));
+  if (ok) shortcuts.set(accel, id);
+  return ok;
+});
+ipcMain.handle("program:info", () => ({ version: app.getVersion(), autoStart: autoStart(), dataDir: DATA_DIR, displays: screen.getAllDisplays().length }));
+ipcMain.handle("program:autoStart", (e, on) => setAutoStart(!!on));
+ipcMain.handle("program:openDataDir", () => shell.openPath(DATA_DIR));
+ipcMain.handle("program:quit", () => quitApp());
+ipcMain.handle("open:external", (e, url) => { if (/^https?:/i.test(url)) shell.openExternal(url); });
+
+// 할 일 파일(아티팩트의 Claude 저장소 자리)
+ipcMain.handle("data:read", () => readJson(DATA_FILE, {}));
+ipcMain.handle("data:write", (e, key, value) => {
+  const all = readJson(DATA_FILE, {});
+  if (value == null) delete all[key]; else all[key] = value;
+  all._savedAt = new Date().toISOString();
+  writeJson(DATA_FILE, all);
+  return true;
+});
+// 가져오기 파일 고르기
+ipcMain.handle("data:pickImport", async (e) => {
+  const r = await dialog.showOpenDialog(fromWin(e), {
+    title: "콩이 할 일 가져오기", properties: ["openFile"],
+    filters: [{ name: "콩이 할 일 파일", extensions: ["json", "txt"] }, { name: "모든 파일", extensions: ["*"] }],
+  });
+  if (r.canceled || !r.filePaths[0]) return null;
+  try { return fs.readFileSync(r.filePaths[0], "utf8"); } catch { return ""; }
+});
+ipcMain.handle("data:saveExport", async (e, name, text) => {
+  const r = await dialog.showSaveDialog(fromWin(e), { title: "콩이 할 일 내보내기", defaultPath: path.join(app.getPath("documents"), name), filters: [{ name: "콩이 할 일 파일", extensions: ["json"] }] });
+  if (r.canceled || !r.filePath) return false;
+  fs.writeFileSync(r.filePath, text, "utf8");
+  return true;
+});
+
+app.on("second-instance", () => { showWin(); send("kongi:tray-open"); });
+app.on("will-quit", () => globalShortcut.unregisterAll());
+app.on("window-all-closed", () => app.quit());
+
+app.whenReady().then(() => {
+  dailyBackup();
+  // 처음 설치해 켰을 때는 자동 실행을 켜 둔다(트레이에서 끌 수 있음)
+  if (!conf.autoStartSet) setAutoStart(true);
+  createWindow();
+  createTray();
+  // 모니터를 빼거나 꽂으면, 또는 배율이 바뀌면 다시 맞춘다
+  const refit = () => { const d = pickDisplay(); win?.setBounds(d.workArea); refreshTray(); send("kongi:display-changed", displayInfo(d)); };
+  screen.on("display-added", refit); screen.on("display-removed", refit); screen.on("display-metrics-changed", refit);
+});

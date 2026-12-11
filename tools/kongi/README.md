@@ -4,11 +4,12 @@
 이 폴더는 콩이 원본을 보관하는 곳이며, 쌤허브 사이트 배포에는 들어가지 않는다.
 
 - 올린 곳은 둘이다(2026-12-09부터).
-  - **시험판**(만든 교사 혼자 씀, 고치면 바로 여기에): https://claude.ai/artifact/NgECcydGUCWsLYD4LX3nDw (판 12/11-10)
-  - **배포판**(다른 선생님께 나눠 주는 링크, 시험판에서 써 보고 "배포"라고 할 때만 올림): https://claude.ai/artifact/DWCWgeDUJRtnU8Rc9Qye67 (판 12/11-10)
+  - **시험판**(만든 교사 혼자 씀, 고치면 바로 여기에): https://claude.ai/artifact/NgECcydGUCWsLYD4LX3nDw (판 12/11-13)
+  - **배포판**(다른 선생님께 나눠 주는 링크, 시험판에서 써 보고 "배포"라고 할 때만 올림): https://claude.ai/artifact/DWCWgeDUJRtnU8Rc9Qye67 (판 12/11-12)
   - 두 곳은 저장 공간이 따로다. 배포판에 올리면 받은 선생님 모두의 콩이가 그 판으로 바뀌고 '화면 위에 띄우기' 허락을 다시 물으므로 자주 올리지 않는다.
   - 공유 범위(조직 전체·링크)는 만든 교사가 claude.ai 의 공유 메뉴에서 정한다. 조직 밖 계정은 Claude 계정 저장이 안 될 수 있다(그때는 그 컴퓨터에만 저장).
   - 권한 선언은 두 곳이 같다: db(`data/users/{self}` 각자 칸, 만든 사람도 못 읽음), desktop, sample(사진으로 캐릭터 그리기), user.
+- **Windows 프로그램**(Claude 계정 없이, 창 위 안내 띠 없이): `tools/kongi-desktop/`(설치 파일 `dist/`). 같은 `kongi.js`·`index.html` 을 쓰고 다른 곳은 `KAPP`·`web-only`/`app-only` 로 나눈다. 아티팩트 화면을 고치면 프로그램도 `./build.sh` 로 다시 만든다.
 - 쪽지 분석은 서버 없이 브라우저 안에서 규칙으로만 한다(쪽지 글을 밖으로 보내지 않음).
 
 ## 파일

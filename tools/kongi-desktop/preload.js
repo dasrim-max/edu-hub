@@ -1,0 +1,95 @@
+// 아티팩트의 claude.use(...) 를 Windows 프로그램 기능으로 바꿔 주는 다리.
+// 콩이 화면 코드(kongi.js)는 아티팩트와 같은 것을 쓰고, 여기서 주는 것만 다르다.
+//   desktop  → Electron 창·트레이·단축키·메뉴·모니터
+//   db, user → 이 컴퓨터의 파일(%APPDATA%\KongiTodo\kongi-data.json)
+//   dictation, sample → 없음(받아쓰기는 Win+H 안내, 그리기는 이 컴퓨터 스티커만)
+"use strict";
+const { contextBridge, ipcRenderer } = require("electron");
+
+const inv = (ch, ...a) => ipcRenderer.invoke(ch, ...a);
+const listeners = { tray: new Map(), menu: new Map(), shortcut: new Map() };
+let nextId = 1;
+ipcRenderer.on("kongi:tray-click", (e, id) => { try { listeners.tray.get(id)?.(); } catch {} });
+ipcRenderer.on("kongi:menu-click", (e, id) => { try { listeners.menu.get(id)?.(); } catch {} });
+ipcRenderer.on("kongi:shortcut", (e, id) => { try { listeners.shortcut.get(id)?.(); } catch {} });
+
+function strip(items, map) {
+  map.clear();
+  return (items || []).map((m) => {
+    if (m.type === "separator") return { type: "separator" };
+    const id = nextId++;
+    if (typeof m.click === "function") map.set(id, m.click);
+    return { id, label: String(m.label || ""), enabled: m.enabled !== false };
+  });
+}
+
+const desktop = {
+  window: {
+    // 아티팩트는 창 설정을 바꾸면 창을 다시 만들기도 한다. 프로그램은 처음부터 투명한 바탕화면 창이므로 늘 "바로 적용"
+    setOptions: async (o) => { if (o && "alwaysOnTop" in o) await inv("win:onTop", !!o.alwaysOnTop); return { applied: "now" }; },
+    setBounds: (b) => inv("win:setBounds", b),
+    getBounds: () => inv("win:getBounds"),
+    setIgnoreMouseEvents: (ignore, opts) => inv("win:ignore", !!ignore, opts && opts.forward ? { forward: true } : undefined),
+    show: () => inv("win:show"),
+    hide: () => inv("win:hide"),
+  },
+  screen: {
+    getAllDisplays: () => inv("screen:displays"),   // 고른 모니터 하나만 준다(콩이는 그 모니터에만)
+    getCursorScreenPoint: () => inv("screen:cursor"),
+  },
+  permissions: {
+    state: async () => ({ overlay: "granted", shortcuts: "granted", "menu-bar": "granted" }),
+    request: async () => ({ overlay: "granted", shortcuts: "granted", "menu-bar": "granted" }),
+    manage: async () => {},
+  },
+  tray: { set: (t) => inv("tray:set", { toolTip: t && t.toolTip, menu: strip(t && t.menu, listeners.tray) }) },
+  Menu: { popup: (items) => inv("menu:popup", strip(items, listeners.menu)) },
+  globalShortcut: {
+    register: async (accel, cb) => { const id = nextId++; listeners.shortcut.set(id, cb); const ok = await inv("shortcut:register", accel, id); if (!ok) throw new Error("단축키를 다른 프로그램이 쓰고 있어요: " + accel); },
+  },
+  app: { dock: { setIcon: async () => {} } },
+};
+
+// Claude 저장소 자리: 이 컴퓨터 파일. 문서 이름(todos, skin)마다 칸 하나
+let cache = null;
+const readAll = () => (cache ||= inv("data:read").then((v) => v || {}, () => ({})));
+function doc(name) {
+  return {
+    async set(value) { const all = await readAll(); all[name] = value; await inv("data:write", name, value); },
+    async delete() { const all = await readAll(); delete all[name]; await inv("data:write", name, null); },
+    onSnapshot(cb, onErr) {
+      readAll().then((all) => {
+        const v = all[name];
+        cb({ exists: v != null, data: () => (v == null ? undefined : JSON.parse(JSON.stringify(v))), metadata: { fromCache: false } });
+      }, (e) => onErr && onErr(e));
+      return () => {};
+    },
+  };
+}
+const db = { collection: () => ({ doc }) };
+const user = { id: async () => "this-pc" };
+
+contextBridge.exposeInMainWorld("claude", {
+  use: async (name) => {
+    if (name === "desktop") return desktop;
+    if (name === "db") return db;
+    if (name === "user") return user;
+    const e = new Error("이 프로그램에서는 쓸 수 없어요: " + name); e.code = "unavailable"; throw e;
+  },
+});
+
+// 프로그램에만 있는 것(설정 화면의 모니터·자동 실행·가져오기 등)
+contextBridge.exposeInMainWorld("kongiApp", {
+  info: () => inv("program:info"),
+  setAutoStart: (on) => inv("program:autoStart", !!on),
+  displays: () => inv("screen:all"),
+  chooseDisplay: (id) => inv("screen:choose", id),
+  openDataDir: () => inv("program:openDataDir"),
+  pickImport: () => inv("data:pickImport"),
+  saveExport: (name, text) => inv("data:saveExport", name, text),
+  openExternal: (url) => inv("open:external", url),
+  quit: () => inv("program:quit"),
+  onDisplayChanged: (cb) => ipcRenderer.on("kongi:display-changed", (e, d) => cb(d)),
+  onTrayOpen: (cb) => ipcRenderer.on("kongi:tray-open", () => cb()),
+  onProgramChanged: (cb) => ipcRenderer.on("kongi:program-changed", () => cb()),
+});
