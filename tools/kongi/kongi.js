@@ -1267,6 +1267,14 @@ async function placeStrip(d0) {
     const H = d.workArea.height; // 오른쪽 목록 칸이 화면 위아래로 길게 들어가도록 작업 영역 전체(투명한 곳은 클릭이 통과)
     await D.window.setBounds({ x: d.workArea.x, y: d.workArea.y + d.workArea.height - H, width: d.workArea.width, height: H });
     winB = await D.window.getBounds().catch(() => null);
+    // 창 맨 위에 Claude 가 붙이는 안내 띠("콘텐츠는 사용자가 생성한 것으로…")가 있으면 그 높이만큼 창을 화면 위로 올려 띠를 화면 밖으로(수정 64).
+    // 띠 높이 = 창 높이 - 페이지 높이. 띠가 없으면 0 이라 그대로. 윈도우가 막으면 지금처럼 보일 뿐.
+    await new Promise((r) => setTimeout(r, 120));
+    const top = winB ? Math.round(winB.height - innerHeight) : 0;
+    if (top > 4 && top < 80) {
+      await D.window.setBounds({ x: d.workArea.x, y: d.workArea.y - top, width: d.workArea.width, height: H + top });
+      winB = await D.window.getBounds().catch(() => winB);
+    }
     ignoring = false; await setHit(false); fitPanel();
   } catch {}
 }
@@ -1291,7 +1299,8 @@ async function hitPoll() {
   try {
     if (!winB) winB = await D.window.getBounds();
     const c = await D.screen.getCursorScreenPoint();
-    const x = c.x - winB.x, y = c.y - winB.y;
+    const inset = Math.max(0, Math.round(winB.height - innerHeight));   // 창 위 안내 띠만큼 페이지가 아래에서 시작
+    const x = c.x - winB.x, y = c.y - winB.y - inset;
     const inside = x >= 0 && y >= 0 && x < winB.width && y < winB.height;
     if (Date.now() - lastMove < 600) return;  // 마우스가 움직이는 중이면 움직임 알림(정확한 자리)을 믿는다 — 둘이 엇갈려 켜졌다 꺼졌다 하지 않게
     const over = inside && overHit(x, y);
