@@ -44,3 +44,7 @@
 .classmode #list .tx,.classmode #list .det,.classmode .cno small,.classmode .chead b,.classmode #bText,.classmode #toast span{filter:blur(6px)}
 .kapp #count{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kapp .ph{gap:4px}
+/* 한글 양식에 QR 넣기 */
+.hvguide{margin:8px 0;padding-left:1.3em;line-height:1.6;font-size:0.867rem}
+.hvguide li{margin:2px 0}
+.hvmsg{margin-top:10px}.hvmsg.warn{color:var(--red);font-weight:600}

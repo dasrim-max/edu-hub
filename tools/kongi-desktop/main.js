@@ -215,6 +215,15 @@ ipcMain.handle("data:saveExport", async (e, name, text) => {
   return true;
 });
 
+// 만든 파일(한글 QR 양식 등) 저장: 저장 창에서 고른 곳에 바이트 그대로
+ipcMain.handle("file:saveBytes", async (e, name, bytes, kind, ext) => {
+  const r = await dialog.showSaveDialog(fromWin(e), { title: "파일 저장", defaultPath: path.join(app.getPath("documents"), name), filters: [{ name: kind || "파일", extensions: [ext || "bin"] }] });
+  if (r.canceled || !r.filePath) return false;
+  fs.writeFileSync(r.filePath, Buffer.from(bytes));
+  shell.showItemInFolder(r.filePath);
+  return true;
+});
+
 app.on("second-instance", () => { showWin(); send("kongi:tray-open"); });
 app.on("will-quit", () => globalShortcut.unregisterAll());
 app.on("window-all-closed", () => app.quit());

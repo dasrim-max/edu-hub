@@ -17,9 +17,10 @@ html = html.replace(/<script type="application\/json" id="claude-artifacts-manif
 fs.mkdirSync(path.join(dst, "vendor"), { recursive: true });
 fs.copyFileSync(path.join(here, "../node_modules/qrcode-generator/qrcode.js"), path.join(dst, "vendor/qrcode.js"));
 fs.copyFileSync(path.join(here, "../node_modules/jsqr/dist/jsQR.js"), path.join(dst, "vendor/jsQR.js"));
-for (const f of ["collect.js", "collect.css"]) fs.copyFileSync(path.join(here, "../src", f), path.join(dst, f));
+fs.copyFileSync(path.join(here, "../node_modules/fflate/umd/index.js"), path.join(dst, "vendor/fflate.js"));
+for (const f of ["collect.js", "collect.css", "hwpx.js"]) fs.copyFileSync(path.join(here, "../src", f), path.join(dst, f));
 html = html.replace("</head>", '<link rel="stylesheet" href="collect.css">\n</head>')
-  .replace(/(<script src="kongi\.js[^"]*"><\/script>)/, '$1\n<script src="vendor/qrcode.js"></script>\n<script src="vendor/jsQR.js"></script>\n<script src="collect.js"></script>');
+  .replace(/(<script src="kongi\.js[^"]*"><\/script>)/, '$1\n<script src="vendor/qrcode.js"></script>\n<script src="vendor/jsQR.js"></script>\n<script src="vendor/fflate.js"></script>\n<script src="hwpx.js"></script>\n<script src="collect.js"></script>');
 if (!html.includes('src="collect.js"')) throw new Error("index.html 에서 kongi.js 줄을 못 찾음");
 fs.writeFileSync(path.join(dst, "index.html"), html);
 console.log("app/ ←", src);

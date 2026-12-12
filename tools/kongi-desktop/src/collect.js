@@ -59,7 +59,8 @@
       const li = el("li", "perm"), t = el("span"); t.append(el("b", null, c.name), el("small", null, `${c.students.length}명`));
       const e = el("button", "btn g sm", "고치기"); e.onclick = () => openRosterEdit(c.id);
       const p = el("button", "btn g sm", "QR 라벨"); p.title = "바구니·책상에 붙일 영구 QR 라벨 인쇄"; p.onclick = () => openLabels(c.id);
-      li.append(t, e, p); rlist.append(li);
+      const h = el("button", "btn g sm", "한글 양식"); h.title = "한글(hwpx) 양식의 'QR' 칸에 학생별 제출 QR 을 넣어 한 파일로"; h.onclick = () => openHwpx(c.id, "set");
+      li.append(t, e, p, h); rlist.append(li);
     }
   }
 
@@ -81,7 +82,7 @@
     rDel.hidden = !c; rText.dispatchEvent(new Event("input"));
     K.togglePanel(true); K.view("roster"); setTimeout(() => (c ? rText : rName).focus(), 30);
   }
-  rCancel.onclick = () => K.view("set"); K.accOpen?.("rosterBox");
+  rCancel.onclick = () => { K.view("set"); K.accOpen?.("rosterBox"); };
   rSave.onclick = () => {
     const name = rName.value.trim(), students = parseRoster(rText.value);
     if (!name) { rName.focus(); K.toast("학급 이름을 적어 주세요"); return; }
@@ -151,9 +152,10 @@
   const cHead = el("div", "chead"), cTitle = el("b"), cSub = el("small");
   cHead.append(cTitle, cSub);
   const tools = el("div", "ctools");
-  const bScan = el("button", "btn sm", "📷 스캔"), bNames = el("button", "btn g sm"), bCopy = el("button", "btn g sm", "미제출 복사");
-  [bScan, bNames, bCopy].forEach((b) => (b.type = "button"));
-  tools.append(bScan, bNames, bCopy);
+  const bScan = el("button", "btn sm", "📷 스캔"), bNames = el("button", "btn g sm"), bCopy = el("button", "btn g sm", "미제출 복사"), bHwp = el("button", "btn g sm", "📄 한글 양식");
+  [bScan, bNames, bCopy, bHwp].forEach((b) => (b.type = "button"));
+  bHwp.title = "한글(hwpx) 양식의 'QR' 칸에 학생별 제출 QR 을 넣어 한 파일로"; bHwp.onclick = () => { const t = todo(); if (t?.collect?.cls) openHwpx(t.collect.cls, "collect"); };
+  tools.append(bScan, bNames, bCopy, bHwp);
   const grid = el("div", "cgrid"); grid.setAttribute("role", "group"); grid.setAttribute("aria-label", "학생 번호 체크");
   const say = el("div", "quick csay");
   const sayIn = el("input"); sayIn.type = "text"; sayIn.placeholder = '"3번 7번 제출" · "12번 취소"'; sayIn.setAttribute("aria-label", "번호로 체크하기"); sayIn.autocomplete = "off";
@@ -313,40 +315,112 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${px}" height="${px}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
   }
   const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+  // 라벨지(A4, 폼텍·애버리 같은 흔한 규격)에 맞춘 가로형 라벨: 왼쪽 반·번호·이름, 오른쪽 QR
   function labelsHtml(c, opt) {
-    const [cols, rows] = opt.grid;
-    const cells = c.students.map((s) => `<div class="lb"><div class="q">${qrSvg(QR_PREFIX + c.id + "|" + s.no, 200)}</div><div class="t"><b>${s.no}번</b>${opt.names ? `<span>${esc(s.name)}</span>` : ""}<small>${esc(c.name)}</small></div></div>`);
-    const per = cols * rows, pages = [];
+    const [cols, rows] = opt.grid, per = cols * rows;
+    const cells = c.students.map((s) => `<div class="lb"><div class="t"><b>${s.no}번</b>${opt.names && s.name ? `<span>${esc(s.name)}</span>` : ""}<small>${esc(c.name)}</small></div><div class="q">${qrSvg(QR_PREFIX + c.id + "|" + s.no, 200)}</div></div>`);
+    const pages = [];
     for (let i = 0; i < cells.length; i += per) pages.push(`<section class="pg">${cells.slice(i, i + per).join("")}</section>`);
     return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(c.name)} QR 라벨</title><style>
-@page{size:A4;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:"Malgun Gothic",sans-serif;background:#eee}
-.bar{position:sticky;top:0;background:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;border-bottom:1px solid #ccc;font-size:14px}
+@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:"Malgun Gothic",sans-serif;background:#eee}
+.bar{position:sticky;top:0;z-index:1;background:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;border-bottom:1px solid #ccc;font-size:14px}
 .bar button{flex:none;white-space:nowrap;font:inherit;padding:8px 16px;border-radius:999px;border:0;background:#2f7de0;color:#fff;font-weight:700;cursor:pointer}
-.pg{width:190mm;height:277mm;margin:10px auto;background:#fff;display:grid;grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr);gap:2mm;padding:0;page-break-after:always}
-.lb{border:1px dashed #bbb;display:flex;align-items:center;justify-content:center;gap:2mm;padding:2mm;overflow:hidden}
-.q svg{width:${opt.qr}mm;height:${opt.qr}mm;display:block}.t{display:flex;flex-direction:column;line-height:1.15}
-.t b{font-size:${opt.font}pt}.t span{font-size:${Math.round(opt.font * 0.6)}pt}.t small{font-size:7pt;color:#666}
-@media print{body{background:#fff}.bar{display:none}.pg{margin:0}}
-</style></head><body><div class="bar"><button onclick="print()">인쇄</button><span>${esc(c.name)} · ${c.students.length}명 · 칸 ${cols}×${rows}. 인쇄 창에서 'Microsoft Print to PDF'를 고르면 PDF 로 저장돼요. QR 안에는 학급 번호와 학생 번호만 들어 있어요(이름 없음).</span></div>${pages.join("")}</body></html>`;
+.pg{width:210mm;height:297mm;margin:10px auto;background:#fff;overflow:hidden;page-break-after:always;padding:${opt.top}mm 0 0 ${opt.left}mm;
+  display:grid;grid-template-columns:repeat(${cols},${opt.w}mm);grid-auto-rows:${opt.h}mm;column-gap:${opt.gx}mm;row-gap:${opt.gy}mm;align-content:start}
+.lb{outline:1px dashed #bbb;outline-offset:-1px;display:flex;align-items:center;justify-content:space-between;gap:2mm;padding:0 ${opt.pad}mm;overflow:hidden}
+.t{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.t b{font-size:${opt.font}pt}.t span{font-size:${Math.round(opt.font * 0.75)}pt;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t small{font-size:7pt;color:#666}
+.q{flex:none}.q svg{width:${opt.qr}mm;height:${opt.qr}mm;display:block}
+@media print{body{background:#fff}.bar{display:none}.pg{margin:0}.lb{outline:0}}
+</style></head><body><div class="bar"><button onclick="print()">인쇄</button><span>${esc(c.name)} · ${c.students.length}명 · ${opt.name}. 인쇄 창에서 <b>배율 100%(실제 크기)</b>로 뽑아야 라벨 칸에 맞아요. 먼저 보통 종이에 뽑아 라벨지에 겹쳐 보세요. QR 안에는 학급·학생 번호만 있어요(이름 없음).</span></div>${pages.join("")}</body></html>`;
   }
-  const LABEL_KINDS = { s: { grid: [5, 5], qr: 22, font: 12, name: "작게 5×5" }, m: { grid: [3, 7], qr: 26, font: 16, name: "보통 3×7" }, l: { grid: [2, 4], qr: 45, font: 26, name: "크게 2×4" } };
+  // 흔한 A4 라벨지 규격(mm): 칸 크기 w×h, 위·왼쪽 여백, 칸 사이 간격
+  const LABEL_KINDS = {
+    l21: { name: "21칸 (3×7, 63.5×38.1mm)", grid: [3, 7], w: 63.5, h: 38.1, top: 15.15, left: 7.25, gx: 2.5, gy: 0, qr: 30, font: 18, pad: 4 },
+    l16: { name: "16칸 (2×8, 99.1×33.9mm)", grid: [2, 8], w: 99.1, h: 33.9, top: 12.9, left: 4.65, gx: 2.5, gy: 0, qr: 28, font: 22, pad: 6 },
+    l40: { name: "40칸 (4×10, 52.5×29.7mm)", grid: [4, 10], w: 52.5, h: 29.7, top: 0, left: 0, gx: 0, gy: 0, qr: 23, font: 14, pad: 3 },
+  };
   // 라벨 고르기 화면
   const lv = el("div"); lv.dataset.view = "labels"; lv.hidden = true;
   const lvTitle = el("h3", "sub"), lvKinds = el("div", "chips"), lvNames = el("label", "sw"), lvNameCk = el("input");
   lvNameCk.type = "checkbox"; lvNameCk.checked = true; lvNameCk.id = "lvNames"; lvNames.htmlFor = "lvNames"; lvNames.append(lvNameCk, el("b", null, " 라벨에 이름 적기"));
   const lvActs = el("div", "acts"), lvBack = el("button", "btn g", "← 설정"), lvGo = el("button", "btn", "인쇄 화면 열기");
   lvActs.append(lvBack, lvGo);
-  lv.append(lvTitle, el("p", "hint", "학기 초에 한 번 뽑아 개인 제출 바구니나 책상에 붙여 두면, 걷을 때마다 실물화상기에 비춰 체크해요. QR 에는 이름이 들어가지 않아요."), el("span", "lab", "라벨 크기"), lvKinds, lvNames, lvActs);
+  lv.append(lvTitle, el("p", "hint", "왼쪽에 번호·이름, 오른쪽에 QR 이 있는 가로형 라벨이에요. 학기 초에 뽑아 학생에게 나눠 주면, 낼 종이에 붙여 내고 실물화상기에 비춰 체크해요. QR 에는 이름이 들어가지 않아요."), el("span", "lab", "라벨지 (A4)"), lvKinds, lvNames, lvActs);
   $("#panel .pb").append(lv);
-  let lvCls = null, lvKind = localStorage.getItem("kongi-label") || "m";
+  let lvCls = null, lvKind = localStorage.getItem("kongi-label") || "l21"; if (!LABEL_KINDS[lvKind]) lvKind = "l21";
   function paintKinds() { lvKinds.replaceChildren(...Object.entries(LABEL_KINDS).map(([k, v]) => { const b = el("button", "chip" + (k === lvKind ? " on" : ""), v.name); b.type = "button"; b.onclick = () => { lvKind = k; localStorage.setItem("kongi-label", k); paintKinds(); }; return b; })); }
   function openLabels(id) { lvCls = id; const c = cls(id); if (!c) return; lvTitle.textContent = `${c.name} QR 라벨 (${c.students.length}명)`; paintKinds(); K.view("labels"); }
-  lvBack.onclick = () => K.view("set"); K.accOpen?.("rosterBox");
+  lvBack.onclick = () => { K.view("set"); K.accOpen?.("rosterBox"); };
   lvGo.onclick = async () => {
     const c = cls(lvCls); if (!c || !window.qrcode) return;
     const k = LABEL_KINDS[lvKind];
     try { await kongiApp.openPrint(labelsHtml(c, { ...k, names: lvNameCk.checked })); } catch { K.toast("인쇄 화면을 열지 못했어요"); }
   };
+
+  /* ----- 한글(HWPX) 양식에 학생별 QR 넣기: 표 칸에 'QR' 이라고 적은 양식 → 학생 수만큼 쪽, 쪽마다 그 학생 QR ----- */
+  const hv = el("div"); hv.dataset.view = "hwpx"; hv.hidden = true;
+  const hvTitle = el("h3", "sub"), hvFile = el("input"); hvFile.type = "file"; hvFile.accept = ".hwpx";
+  const hvPick = el("label", "btn filebtn", "양식(.hwpx) 고르기"); hvPick.append(hvFile);
+  const hvMsg = el("p", "hint hvmsg"), hvGo = el("button", "btn", "그래도 만들기"); hvGo.type = "button"; hvGo.hidden = true;
+  const hvBack = el("button", "btn g", "← 뒤로"); hvBack.type = "button";
+  const guide = el("ol", "hvguide");
+  [["한글에서 양식을 열고, QR 넣을 ", "표 칸", "에 ", "QR", " 이라고만 적어요."],
+   ["그 칸은 ", "가로 2cm · 세로 2.5cm 이상", "으로 해 주세요. QR(1.5cm 이상) 아래에 반·번호·이름이 10pt 로 들어가요. 작으면 실물화상기로 읽기 어려워요."],
+   ["파일 → 다른 이름으로 저장 → ", "한글 문서(*.hwpx)", "로 저장해요(.hwp 는 안 돼요)."],
+   ["아래 ", "양식 고르기", " → 학생 수만큼 쪽이 생긴 파일 하나를 저장해요. 한 번에 인쇄하면 돼요."]]
+    .forEach((parts) => { const li = el("li"); parts.forEach((x, i) => li.append(i % 2 ? el("b", null, x) : x)); guide.append(li); });
+  const hvActs = el("div", "acts"); hvActs.append(hvBack, hvGo);
+  const hvNames = el("label", "sw"), hvNameCk = el("input"); hvNameCk.type = "checkbox"; hvNameCk.id = "hvNames";
+  hvNameCk.checked = localStorage.getItem("kongi-hwpx-names") !== "0"; hvNameCk.onchange = () => localStorage.setItem("kongi-hwpx-names", hvNameCk.checked ? "1" : "0");
+  hvNames.htmlFor = "hvNames"; hvNames.append(hvNameCk, el("b", null, " QR 아래에 이름도 적기"));
+  hv.append(hvTitle, guide, hvNames, el("p", "hint", "QR 안에는 학급·학생 번호만 들어가요(이름 없음). 이름은 종이에만 찍히고, 만든 파일은 이 컴퓨터에 저장돼요. 다른 그림(학교 로고 등)과 표는 그대로예요."), hvPick, hvMsg, hvActs);
+  $("#panel .pb").append(hv);
+  function kongiHwpxMin() { return window.kongiHwpx?.MIN_MM || 15; }
+  let hvCls = null, hvFrom = "set", hvBytes = null, hvName = "";
+  function openHwpx(id, from) {
+    const c = cls(id); if (!c) { K.toast("이 할 일의 학급 명단이 없어요"); return; }
+    hvCls = id; hvFrom = from; hvBytes = null; hvFile.value = ""; hvGo.hidden = true;
+    hvMsg.textContent = ""; hvMsg.classList.remove("warn");
+    hvTitle.textContent = `한글 양식에 QR 넣기 · ${c.name} (${c.students.length}명)`; K.view("hwpx");
+  }
+  hvBack.onclick = () => { if (hvFrom === "collect") K.view("collect"); else { K.view("set"); K.accOpen?.("rosterBox"); } };
+  function qrPng(text) {   // 칸이 작아도 읽히게 오류 정정 L, 테두리 1칸, 글자 없이 QR 만
+    const q = qrcode(0, "L"); q.addData(text); q.make();
+    const n = q.getModuleCount(), b = 1, px = 12, size = (n + b * 2) * px;
+    const cv = document.createElement("canvas"); cv.width = cv.height = size; const g = cv.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, size, size); g.fillStyle = "#000";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect((c + b) * px, (r + b) * px, px, px);
+    return new Promise((ok) => cv.toBlob(async (bl) => ok({ bytes: new Uint8Array(await bl.arrayBuffer()), w: size, h: size }), "image/png"));
+  }
+  async function hvMake() {
+    const c = cls(hvCls); if (!c || !hvBytes) return;
+    hvGo.hidden = true; hvMsg.classList.remove("warn"); hvMsg.textContent = `${c.students.length}쪽을 만드는 중…`;
+    try {
+      const items = [...c.students].sort((a, b) => a.no - b.no).map((s) => ({ no: s.no, text: QR_PREFIX + c.id + "|" + s.no, lines: [`${c.name} ${s.no}번`, ...(hvNameCk.checked && s.name ? [s.name] : [])] }));
+      const out = await kongiHwpx.make(hvBytes, items, qrPng);
+      const name = hvName.replace(/\.hwpx$/i, "") + `-${c.name}-QR.hwpx`;
+      const saved = await kongiApp.saveBytes(name.replace(/[\\/:*?"<>|]/g, "_"), out, "한글 문서", "hwpx");
+      hvMsg.textContent = saved ? `${items.length}쪽짜리 파일을 저장했어요. 한글에서 열어 인쇄해 주세요.` : "저장을 취소했어요.";
+      if (saved) K.toast(`${c.name} ${items.length}명 QR 양식을 저장했어요`);
+    } catch (e) { hvMsg.classList.add("warn"); hvMsg.textContent = e?.kongi ? e.message : "파일을 만들지 못했어요. 양식을 한글에서 다시 저장해 보세요."; }
+  }
+  hvFile.addEventListener("change", async () => {
+    const f = hvFile.files[0]; hvFile.value = ""; if (!f) return;
+    hvGo.hidden = true; hvMsg.classList.remove("warn");
+    try {
+      hvBytes = new Uint8Array(await f.arrayBuffer()); hvName = f.name;
+      const r = kongiHwpx.inspect(hvBytes);
+      if (r.small) {   // 작으면 알려 주고, 그래도 만들지는 선생님이 고름
+        hvMsg.classList.add("warn");
+        hvMsg.textContent = `QR 칸이 가로 ${r.w}cm · 세로 ${r.h}cm 예요. 글자를 넣으면 QR 이 1.5cm 보다 작아지거나 표가 늘어날 수 있어요. 한글에서 칸을 가로 2cm · 세로 2.5cm 이상으로 키우고 다시 고르거나, 그래도 만들 수 있어요.`;
+        hvGo.hidden = false; return;
+      }
+      hvMsg.textContent = `QR 칸 가로 ${r.w}cm · 세로 ${r.h}cm${r.ok ? "" : " (가로 2cm · 세로 2.5cm 이상이면 더 잘 맞아요)"}.`;
+      await hvMake();
+    } catch (e) { hvBytes = null; hvMsg.classList.add("warn"); hvMsg.textContent = e?.kongi ? e.message : "파일을 읽지 못했어요."; }
+  });
+  hvGo.onclick = hvMake;
 
   loadRoster();
 })();
