@@ -25,7 +25,12 @@ fs.copyFileSync(path.join(here, "../node_modules/fflate/umd/index.js"), path.joi
   const m = vk.match(/WorkerFactory = createBase64WorkerFactory\('([^']+)'[^;]*;/);
   if (!m) throw new Error("vosk.js 작업자 코드를 못 찾음");
   const src = Buffer.from(m[1], "base64").toString("utf8");
-  fs.writeFileSync(path.join(dst, "vendor/vosk-worker.js"), src.substring(src.indexOf("\n", 10) + 1));
+  // 모델은 이미 이 컴퓨터 파일에 있으므로 브라우저 저장소(IndexedDB)에 한 벌 더 두지 않는다(파일 주소 작업자에서는 막히기도 함)
+  let wk = src.substring(src.indexOf("\n", 10) + 1);
+  const n0 = wk.length;
+  wk = wk.replace("this.Vosk.FS.mount(this.Vosk.IDBFS, {}, storagePath);", "").replace(/return this\.Vosk\.syncFilesystem\((true|false)\);/g, "return Promise.resolve();");
+  if (wk.length === n0 || /return this\.Vosk\.syncFilesystem\(/.test(wk)) throw new Error("vosk 작업자 저장소 코드를 못 찾음");
+  fs.writeFileSync(path.join(dst, "vendor/vosk-worker.js"), wk);
   vk = vk.replace(m[0], 'WorkerFactory = function (options) { return new Worker(new URL("vendor/vosk-worker.js", location.href), options); };');
   fs.writeFileSync(path.join(dst, "vendor/vosk.js"), vk);
 }
