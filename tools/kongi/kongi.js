@@ -5,7 +5,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const KAPP = !!window.kongiApp;
 if (KAPP) document.documentElement.classList.add("kapp");
 // 프로그램 전용 기능(학급 수합 트래커, tools/kongi-desktop/src/collect.js)이 끼어드는 자리. 아티팩트에서는 비어 있어 아무 일도 없다
-const hooks = { badge: null, detail: null, addExtra: null, addReset: null, alertExtra: null, group: null, filters: {} };
+const hooks = { badge: null, detail: null, addExtra: null, addReset: null, alertExtra: null, editOpen: null, editSave: null, group: null, filters: {} };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const WDN = "일월화수목금토";
 const todayYmd = () => ymd(new Date());
@@ -81,6 +81,7 @@ function row(t) {
   const ck = el("button", "ck"); ck.setAttribute("aria-label", t.done ? "다시 할 일로" : "완료"); ck.onclick = () => { if (!t.done) { P.classList.remove("jump"); void P.offsetWidth; P.classList.add("jump"); } updTodo(t.id, { done: !t.done, doneAt: Date.now() }); };
   const tx = el("span", "tx");
   if (t.pri && !t.done) { const pi = el("span", "pri p" + t.pri, PRI_ICON[t.pri]); pi.title = PRI_NAME[t.pri]; pi.setAttribute("aria-label", PRI_NAME[t.pri]); tx.append(pi); li.classList.add("pri" + t.pri); }
+  if (!listCat && catOf(t) !== "me") tx.append(el("span", "ctag c-" + catOf(t), CAT_NAME[catOf(t)]));   // 전체 보기: [학교]·[학급] 꼬리표(시안 2026-12-12)
   tx.append(t.title);
   const isOpen = openIds.has(t.id);
   if (isOpen) li.classList.add("open");
@@ -194,15 +195,19 @@ const byPri = (a, b) => (b.pri || 0) - (a.pri || 0) || ((a.due || "9999") + (a.t
 function render() {
   const ul = $("#list"); if (!ul) return;
   ul.replaceChildren();
-  const open = store.todos.filter((t) => !t.done);
+  const mine = store.todos.filter((t) => !listCat || catOf(t) === listCat);   // 분류 탭(전체·개인·학교·학급)
+  document.querySelectorAll(".cats button").forEach((b) => { const on = b.dataset.c === listCat; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+  const open = mine.filter((t) => !t.done);
   const byDue = (a, b) => (a.due + (a.time || "99")).localeCompare(b.due + (b.time || "99"));
-  const isOver = (t) => !t.info && t.due && dayGap(t.due) < 0, isNear = (t) => !t.info && t.due && dayGap(t.due) >= 0 && dayGap(t.due) <= 1, isSoon = (t) => !t.info && t.due && dayGap(t.due) >= 2 && dayGap(t.due) <= 7;
-  const FILT = { near: [isNear, "오늘·내일"], soon: [isSoon, "곧"], over: [isOver, "지난 일정"], ...hooks.filters };   // 프로그램은 '수합·체크' 칸을 더함
+  const isOver = (t) => !t.info && t.due && dayGap(t.due) < 0, isSoon = (t) => !t.info && t.due && dayGap(t.due) >= 2 && dayGap(t.due) <= 7;
+  // 상태 칸(시안 2026-12-12): 오늘 = 오늘 하루, 곧 = 내일부터 7일 안, 미정 = 날짜 없음, 지난 일정
+  const isToday = (t) => !t.info && t.due && dayGap(t.due) === 0, isNext = (t) => !t.info && t.due && dayGap(t.due) >= 1 && dayGap(t.due) <= 7, isNone = (t) => !t.info && !t.due;
+  const FILT = { today: [isToday, "오늘"], soon: [isNext, "곧"], none: [isNone, "미정"], over: [isOver, "지난 일정"], ...hooks.filters };
   const cnt = Object.fromEntries(Object.entries(FILT).map(([k, [f]]) => [k, open.filter(f).length]));
   document.querySelectorAll(".tile").forEach((b) => { b.querySelector("b").textContent = cnt[b.dataset.f]; b.classList.toggle("on", listFilter === b.dataset.f); b.classList.toggle("zero", !cnt[b.dataset.f]); });
   if (listFilter) {
-    const [f, name] = FILT[listFilter] || FILT.near, items = open.filter(f).sort(byPri);
-    const gh = el("li", "gh"); gh.append(el("span", null, name + " "), el("span", "n", String(items.length)));
+    const [f, name] = FILT[listFilter] || FILT.today, items = open.filter(f).sort(byPri);
+    const gh = el("li", "gh"); gh.append(el("span", null, (listCat ? CAT_NAME[listCat] + " · " : "") + name + " "), el("span", "n", String(items.length)));
     const all = el("button", "allbtn", "전체 보기"); all.onclick = () => { listFilter = ""; render(); }; gh.append(all);
     ul.append(gh); items.forEach((t) => ul.append(row(t)));
     if (!items.length) ul.append(el("li", "empty", "해당하는 할 일이 없어요."));
@@ -235,7 +240,7 @@ function render() {
       b.onclick = () => { foldOpen[name] = !foldOpen[name]; render(); }; li.append(b); ul.append(li);
     }
   }
-  const done = store.todos.filter((t) => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  const done = mine.filter((t) => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   if (!n && done.length) { const e = el("li", "empty clear"); e.append(el("b", null, "남은 할 일이 없어요"), el("span", null, "모두 끝냈어요. 새 쪽지가 오면 위 칸에 붙여 넣으세요.")); ul.append(e); }
   if (done.length) {   // 완료: 다른 묶음과 같은 머리줄 + 같은 줄 모양(수정 31)
     const gh = el("li", "gh donegh"); gh.append(el("span", null, "완료 "), el("span", "n", String(done.length)));
@@ -243,13 +248,20 @@ function render() {
     tg.onclick = () => { doneOpen = !doneOpen; render(); }; gh.append(tg); ul.append(gh);
     if (doneOpen) done.slice(0, 30).forEach((t) => ul.append(row(t)));
   }
-  if (!n && !done.length) {
+  if (!n && !done.length && listCat) { const e = el("li", "empty"); e.append(el("b", null, `${CAT_NAME[listCat]} 할 일이 없어요`), el("span", null, listCat === "me" ? "분류를 고르지 않고 넣은 할 일은 개인으로 들어가요." : `할 일을 넣거나 고칠 때 분류에서 '${CAT_NAME[listCat]}'을 고르세요.`)); ul.append(e); }
+  else if (!n && !done.length) {
     const e = el("li", "empty"); e.append(el("b", null, "아직 할 일이 없어요"), el("span", null, "쪽지를 복사해서 위 칸에 붙여 넣거나, 할 일을 적고 Enter 하세요."));
     ul.append(e);
   }
   setCount(open); moreCheck();
 }
 let listFilter = "";
+// 분류(시안 2026-12-12): t.cat = "me"(개인) | "school"(학교) | "class"(학급). 안 고르면 개인. 예전 할 일(분류 없음)은 개인, 수합 할 일은 학급
+const CATS = [["me", "개인"], ["school", "학교"], ["class", "학급"]], CAT_NAME = Object.fromEntries(CATS);
+const catOf = (t) => CAT_NAME[t.cat] ? t.cat : t.collect ? "class" : "me";
+let listCat = CAT_NAME[localStorage.getItem("kongi-cat")] ? localStorage.getItem("kongi-cat") : "";
+const defCat = () => listCat || "me";   // 학교 탭을 보고 있을 때 넣은 할 일은 학교로
+function setCat(c) { listCat = c; try { localStorage.setItem("kongi-cat", c); } catch {} if ($('[data-view="add"]').hidden) mCat.set(defCat()); render(); }
 // 아래에 더 있으면 끝을 흐리게 + "▼ n개 더"(누르면 한 화면 아래로)
 function moreCheck() {
   const ul = $("#list"), b = $("#moreBelow"); if (!ul || !b) return;
@@ -474,7 +486,7 @@ const mPick = makePicker($("#mPick"), (st) => { const p = st; for (const k of ["
 function suggest() {
   const text = $("#paste").value;
   if (!text.trim()) { $("#sug").hidden = true; return; }
-  cur = suggestTodo(text); pickedDate = null; sPri.set(0);
+  cur = suggestTodo(text); pickedDate = null; sPri.set(0); sCat.set(defCat());
   const choice = cur.kind === "choice";
   $("#sug").hidden = false;
   $("#sTitle").value = cur.title;
@@ -537,7 +549,7 @@ function putSuggestion(asInfo, quick) {
 }
 function putSuggestion0(asInfo) {
   const n0 = lastAdded.length; putSuggestion1(asInfo);
-  const pri = sPri.get(); if (pri) lastAdded.slice(n0).forEach((id) => updTodo(id, { pri }));
+  const pri = sPri.get(), cat = sCat.get(); lastAdded.slice(n0).forEach((id) => updTodo(id, { cat, ...(pri ? { pri } : {}) }));
 }
 function putSuggestion1(asInfo) {
   const from = $("#sTitle").value.trim() || "(제목 없음)";
@@ -568,6 +580,16 @@ function priChips(root) {
   set(0); return { get: () => v, set };
 }
 const sPri = priChips($("#sPri")), mPri = priChips($("#mPri")), ePri = priChips($("#ePri"));
+/* ----- 분류 고르기: [개인] [학교] [학급] ----- */
+function catChips(root) {
+  let v = "me"; const fns = [];
+  const bs = CATS.map(([c, name]) => { const b = el("button", null, name); b.type = "button"; b.dataset.c = c; b.onclick = () => { set(c); fns.forEach((f) => f(c)); }; return b; });
+  root.replaceChildren(...bs);
+  function set(c) { v = CAT_NAME[c] ? c : "me"; bs.forEach((b) => { b.classList.toggle("on", b.dataset.c === v); b.setAttribute("aria-pressed", String(b.dataset.c === v)); }); }
+  set("me"); return { get: () => v, set, onPick: (f) => fns.push(f) };
+}
+const sCat = catChips($("#sCat")), mCat = catChips($("#mCat")), eCat = catChips($("#eCat"));
+mCat.set(defCat());
 // 글 앞·뒤의 "중요", "매우 중요"(말로 넣을 때도)를 중요도로 읽고 글에서 뺀다
 function readPri(text) {
   let s = String(text || "").trim(), pri = 0, m;
@@ -594,14 +616,15 @@ function openEdit(id) {
     const d = el("input"); d.type = "date"; d.value = s.due || ""; d.setAttribute("aria-label", "단계 날짜");
     li.append(n, d); ol.append(li);
   });
-  $("#eNote").value = t.note || ""; ePri.set(t.pri || 0);
+  $("#eNote").value = t.note || ""; ePri.set(t.pri || 0); eCat.set(catOf(t));
+  if (hooks.editOpen) hooks.editOpen(t);   // 프로그램: 자료 제출 켜기·끄기
   $("#eMemoBox").hidden = !t.memo; $("#eMemo").value = t.memo || "";
   setTimeout(() => $("#eTitle").focus(), 30);
 }
 function saveEdit() {
   const t = store.todos.find((x) => x.id === editId); if (!t) { view("list"); return; }
   const title = $("#eTitle").value.trim(); if (!title) { $("#eTitle").focus(); return; }
-  const patch = { title, note: $("#eNote").value.trim() || null, pri: ePri.get() || null };
+  const patch = { title, note: $("#eNote").value.trim() || null, pri: ePri.get() || null, cat: eCat.get() };
   if (t.memo) patch.memo = $("#eMemo").value.trim() || null;
   if (t.steps && t.steps.length) {
     const steps = [...$("#eSteps").children].map((li) => { const s = t.steps.find((x) => x.id === li.dataset.id) || {}; const [n, d] = li.querySelectorAll("input"); return { ...s, title: n.value.trim() || s.title, due: d.value || null }; })
@@ -612,7 +635,9 @@ function saveEdit() {
     const p = ePick.get(); Object.assign(patch, { due: p.date || null, time: (p.date && p.time) || null, place: p.place || null });
   }
   if (patch.due !== t.due || patch.time !== t.time) Object.assign(patch, { alerted: [], snooze: null });   // 날짜가 바뀌면 알림을 새로
-  updTodo(t.id, patch); openIds.add(t.id); editId = null; view("list"); toast("고쳤어요");
+  const after = hooks.editSave ? hooks.editSave(t, patch) : null;   // 프로그램: 자료 제출(collect)을 patch 에 넣고, 저장 뒤 할 일(한글 양식 만들기 등)
+  if (after === false) return;
+  updTodo(t.id, patch); openIds.add(t.id); editId = null; view("list"); if (typeof after === "function") after(); else toast("고쳤어요");
 }
 $("#eSave").onclick = saveEdit;
 $("#eCancel").onclick = () => { editId = null; view("list"); };
@@ -640,9 +665,9 @@ function addManual() {
   const note = ($("#mNote")?.value || "").trim();
   if (note && !p.date) { const f2 = readQuick(note); if (f2.date) { p.date = f2.date; if (!p.time && f2.time) p.time = f2.time; } }   // 일정이 비었으면 메모의 날짜로
   const links = findLinks(text + "\n" + note);
-  addTodo({ title: links.length ? title.replace(/\s*(?:https?:\/\/|www\.)\S+/gi, "").trim() || title : title, note: note || null, due: p.date || null, time: (p.date && p.time) || null, place: p.place || null, links: links.length ? links : null, pri: pri || null, ...(hooks.addExtra ? hooks.addExtra() : {}) });
+  addTodo({ title: links.length ? title.replace(/\s*(?:https?:\/\/|www\.)\S+/gi, "").trim() || title : title, note: note || null, due: p.date || null, time: (p.date && p.time) || null, place: p.place || null, links: links.length ? links : null, pri: pri || null, cat: mCat.get(), ...(hooks.addExtra ? hooks.addExtra() : {}) });
   if (hooks.addReset) hooks.addReset();
-  $("#mTitle").value = ""; if ($("#mNote")) $("#mNote").value = ""; mPick.set({}); mPri.set(0); mFound = null; Object.assign(mTouched, { date: false, time: false, place: false }); mAutoVals = { date: "", time: "", place: "" }; $("#mAuto").hidden = true;
+  $("#mTitle").value = ""; if ($("#mNote")) $("#mNote").value = ""; mPick.set({}); mPri.set(0); mCat.set(defCat()); mFound = null; Object.assign(mTouched, { date: false, time: false, place: false }); mAutoVals = { date: "", time: "", place: "" }; $("#mAuto").hidden = true;
   view("list"); say("넣었어요!", 2000);
 }
 
@@ -1063,6 +1088,7 @@ $("#sAdd").onclick = () => putSuggestion($("#sAdd").dataset.kind === "info" && !
 $("#sAlt").onclick = () => { if ($("#sAlt").dataset.mode === "none") { const t = $("#sTitle").value; view("list"); say(`"${t}" 은(는) 넣지 않았어요.`, 3000); } else putSuggestion(false); };
 $("#mAdd").onclick = addManual;
 // 개수 칸: 누르면 그것만, 다시 누르면 전체
+document.querySelectorAll(".cats button").forEach((b) => (b.onclick = () => setCat(b.dataset.c)));
 document.querySelectorAll(".tile").forEach((b) => (b.onclick = () => { listFilter = listFilter === b.dataset.f ? "" : b.dataset.f; render(); }));
 // 한 칸 입력: 쪽지를 붙여 넣으면 쪽지 분석, 짧게 적고 Enter 면 바로 넣기(날짜·시각·장소는 글에서 찾음)
 const qIn = $("#qIn");
@@ -1540,7 +1566,7 @@ if (KAPP) {
 }
 
 /* ----- 프로그램 전용 기능에 넘겨줄 것(아티팩트에서는 쓰는 곳이 없음) ----- */
-window.kongi = { accAdd, accOpen, hooks, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, view, togglePanel, el, $, openIds, setHit, fmtDue };
+window.kongi = { accAdd, accOpen, hooks, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, view, togglePanel, el, $, openIds, setHit, fmtDue };
 
 /* ----- 시작 ----- */
 (async () => {

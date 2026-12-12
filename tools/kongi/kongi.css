@@ -164,11 +164,17 @@ ul{list-style:none;margin:0;padding:0}
 .gh{font-size:0.8rem;font-weight:700;color:var(--sub);padding:12px 2px 4px}
 .gh:first-child{padding-top:2px}
 /* 목록: 한 줄형(제목 + 오른쪽 꼬리표), 위에 개수 칸 */
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+/* 분류 탭 [전체|개인|학교|학급] + 상태 칸 [오늘|곧|미정|지난 일정] (시안 2026-12-12) */
+.cats{display:flex;gap:3px;background:var(--fill);border-radius:12px;padding:3px;margin-bottom:6px}
+.cats button{flex:1;border:0;background:none;border-radius:9px;padding:5px 0;font:inherit;font-size:0.867rem;color:var(--sub);cursor:pointer}
+.cats button.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.ctag{display:inline-block;font-size:0.7rem;font-weight:700;border-radius:999px;padding:0 6px;margin-right:5px;vertical-align:1px;white-space:nowrap}
+.ctag.c-school{background:var(--blue-t);color:var(--blue)}.ctag.c-class{background:var(--warnb);color:var(--warn)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
 .tile{border:0;text-align:left;border-radius:12px;padding:7px 10px;background:var(--row);box-shadow:0 1px 2px rgba(0,0,0,.06);color:var(--ink);display:flex;flex-direction:column;gap:0;min-width:0}
 .tile b{font-size:1.4rem;line-height:1.15}
 .tile span{font-size:0.75rem;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile[data-f="near"] b{color:var(--warn)}.tile[data-f="over"] b{color:var(--red)}.tile.zero b{color:var(--sub);font-weight:500}
+.tile[data-f="today"] b{color:var(--warn)}.tile[data-f="over"] b{color:var(--red)}.tile.zero b{color:var(--sub);font-weight:500}
 .tile.on{box-shadow:0 0 0 2px var(--blue)}
 .quick{display:flex;align-items:center;gap:4px;background:var(--row);border-radius:12px;padding:2px 4px 2px 2px;margin-bottom:6px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .quick input[type=text]{border:0;background:transparent!important;padding:9px 6px;font-size:0.95rem;min-width:0}
@@ -401,6 +407,7 @@ h3.sub .ver{font-weight:400;color:var(--sub);font-size:0.8rem}
 .prich button.on{color:var(--ink);font-weight:700;box-shadow:0 0 0 2px var(--blue)}
 .prich button.on[data-p="1"]{box-shadow:0 0 0 2px var(--warn);color:var(--warn)}
 .prich button.on[data-p="2"]{box-shadow:0 0 0 2px var(--red);color:var(--red)}
+.catch button.on{background:var(--blue);color:#fff;box-shadow:none}
 .it .pri{display:inline-block;margin-right:3px;font-size:0.95em;line-height:1}
 .it.pri2{box-shadow:inset 3px 0 0 var(--red)}
 .it.pri1{box-shadow:inset 3px 0 0 var(--warn)}

@@ -1,4 +1,4 @@
-/* ===== 학급 수합 트래커 (Windows 프로그램 전용, 1단계) =====
+/* ===== 자료 제출(수합) 트래커 (Windows 프로그램 전용) — 명단은 학생·교직원 두 가지(2026-12-12) =====
    - 학급 명단(번호·이름)과 제출 기록은 이 PC 에만 저장한다(%APPDATA%\KongiTodo). 쌤허브·인터넷으로 보내지 않는다.
    - 수합 할 일 = 보통 할 일 + collect: { cls: 학급 id, sub: { "7": 제출한 시각 } }. 할 일에는 번호만, 이름은 명단에서.
    - 영구 QR 라벨(모드 B): QR 안에는 "KONGI1|P|<학급 id>|<번호>" 만(이름 없음).
@@ -23,105 +23,190 @@
   async function saveRoster() { try { await rosterDoc?.set(JSON.parse(JSON.stringify(roster))); } catch { K.toast("명단을 저장하지 못했어요"); } renderRosterBox(); K.render(); }
   const newId = () => Math.random().toString(36).slice(2, 8);
 
-  // "1 김민준", "1<탭>김민준<탭>남…"(엑셀·나이스 복사), 이름만 한 줄씩 모두 받는다
-  function parseRoster(text) {
+  // "1 김민준", "1<탭>김민준<탭>남…"(엑셀·나이스 복사), 이름만 한 줄씩 모두 받는다. 교직원은 이름 뒤 글을 부서로
+  function parseRoster(text, staff) {
     const out = []; let auto = 1;
     for (const raw of String(text).split(/\r?\n/)) {
       const line = raw.trim(); if (!line) continue;
       const parts = line.split(/[\t,]+|\s{2,}|\s+/).map((x) => x.trim()).filter(Boolean);
       if (!parts.some((p) => /\d/.test(p)) && /번호|이름|성명/.test(line)) continue;   // 머리줄
-      let no = null, name = "";
+      let no = null, name = "", dept = "";
       const n = parts.findIndex((p) => /^\d{1,3}(번)?\.?$/.test(p));
-      if (n >= 0) { no = parseInt(parts[n], 10); name = parts.filter((p, i) => i !== n && !/^\d/.test(p) && !/^(남|여|남자|여자)$/.test(p))[0] || ""; }
-      else name = parts.filter((p) => !/^(남|여|남자|여자)$/.test(p))[0] || "";
+      const words = parts.filter((p, i) => i !== n && !(n >= 0 && /^\d/.test(p)) && !/^(남|여|남자|여자)$/.test(p));
+      if (n >= 0) no = parseInt(parts[n], 10);
+      name = words[0] || ""; if (staff) dept = words.slice(1).join(" ").slice(0, 20);
       if (!name && no == null) continue;
       if (no == null) no = auto;
       auto = no + 1;
-      out.push({ no, name: name.slice(0, 20) });
+      out.push({ no, name: name.slice(0, 20), ...(dept ? { dept } : {}) });
     }
     const seen = new Set(); return out.filter((s) => s.no > 0 && s.no < 100 && !seen.has(s.no) && seen.add(s.no)).sort((a, b) => a.no - b.no);
   }
 
-  /* ----- 설정: 학급 명단 칸 ----- */
-  const box = el("section"); box.id = "rosterBox"; box.dataset.acc = "🏫"; box.dataset.accT = "학급 명단";
-  box.append(
-    el("p", "hint", "학생 이름은 이 컴퓨터에만 저장돼요(인터넷으로 보내지 않아요). 할 일을 넣을 때 '학생 제출 체크'를 켜면 번호표로 걷은 것을 체크해요."));
+  /* ----- 설정: 명단 칸 — [학생 | 교직원] 두 가지(2026-12-12) ----- */
+  const KIND = { student: "👦 학생", staff: "👩‍🏫 교직원" };
+  const kindOf = (c) => (c?.kind === "staff" ? "staff" : "student");
+  let rosterTab = "student";
+  const box = el("section"); box.id = "rosterBox"; box.dataset.acc = "📋"; box.dataset.accT = "명단 (학생 · 교직원)";
+  box.append(el("p", "hint", "이름은 이 컴퓨터에만 저장돼요(인터넷으로 보내지 않아요). 할 일에서 '자료 제출'을 켜고 명단을 고르면 걷은 것을 체크해요."));
+  const rseg = el("div", "cats rseg"); rseg.setAttribute("role", "group"); rseg.setAttribute("aria-label", "명단 종류");
+  const rsegB = Object.entries(KIND).map(([k, v]) => { const b = el("button", null, v); b.type = "button"; b.dataset.k = k; b.onclick = () => { rosterTab = k; renderRosterBox(); }; return b; });
+  rseg.append(...rsegB); box.append(rseg);
   const rlist = el("ul", "rlist"); box.append(rlist);
-  const addCls = el("button", "btn g sm", "＋ 학급 명단 넣기"); addCls.type = "button"; addCls.onclick = () => openRosterEdit(null);
+  const addCls = el("button", "btn g sm", ""); addCls.type = "button"; addCls.onclick = () => openRosterEdit(null, rosterTab);
   const camBtn = el("button", "btn g sm", "📷 카메라(실물화상기) 확인"); camBtn.type = "button"; camBtn.onclick = () => openCollect(null);
   const ra = el("div", "acts left"); ra.append(addCls, camBtn); box.append(ra);
   ($("#progBox") || $("#moveBox"))?.before(box);
   K.accAdd?.(box, () => roster.classes.length ? roster.classes.map((c) => c.name).join(", ") : "아직 없음");
   function renderRosterBox() {
+    rsegB.forEach((b) => { const on = b.dataset.k === rosterTab; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    addCls.textContent = rosterTab === "staff" ? "＋ 교직원 명단 넣기" : "＋ 학생 명단 넣기";
     rlist.replaceChildren();
-    if (!roster.classes.length) { rlist.append(el("li", "perm-note", "아직 명단이 없어요.")); return; }
-    for (const c of roster.classes) {
+    const list = roster.classes.filter((c) => kindOf(c) === rosterTab);
+    if (!list.length) { rlist.append(el("li", "perm-note", rosterTab === "staff" ? "아직 교직원 명단이 없어요. 예: 6학년 교사, 전체 교직원" : "아직 학생 명단이 없어요.")); return; }
+    for (const c of list) {
       const li = el("li", "perm"), t = el("span"); t.append(el("b", null, c.name), el("small", null, `${c.students.length}명`));
       const e = el("button", "btn g sm", "고치기"); e.onclick = () => openRosterEdit(c.id);
-      const p = el("button", "btn g sm", "영구 QR 인쇄"); p.title = "학생에게 나눠 줄 영구 QR 라벨 인쇄(낼 종이에 붙여 냄)"; p.onclick = () => openLabels(c.id);
-      li.append(t, e, p); rlist.append(li);
+      li.append(t, e);
+      if (kindOf(c) === "student") { const p = el("button", "btn g sm", "영구 QR 인쇄"); p.title = "학생에게 나눠 줄 영구 QR 라벨 인쇄(낼 종이에 붙여 냄)"; p.onclick = () => openLabels(c.id); li.append(p); }
+      rlist.append(li);
     }
   }
 
   /* ----- 명단 넣기·고치기 화면 ----- */
   const rv = el("div"); rv.dataset.view = "roster"; rv.hidden = true;
-  const rName = el("input"); rName.type = "text"; rName.id = "rName"; rName.placeholder = "예: 3-2, 5학년 1반 과학";
-  const rText = el("textarea", "memo"); rText.id = "rText"; rText.rows = 10; rText.placeholder = "한 줄에 한 명: 1 김민준\n엑셀·나이스에서 번호·이름 칸을 복사해 붙여 넣어도 돼요.";
+  const rKind = el("div", "cats rseg"); rKind.setAttribute("role", "group"); rKind.setAttribute("aria-label", "명단 종류");
+  let rk = "student";
+  const rKindB = Object.entries(KIND).map(([k, v]) => { const b = el("button", null, v); b.type = "button"; b.dataset.k = k; b.onclick = () => setRk(k); return b; });
+  rKind.append(...rKindB);
+  const rName = el("input"); rName.type = "text"; rName.id = "rName";
+  const rText = el("textarea", "memo"); rText.id = "rText"; rText.rows = 10;
   const rPrev = el("p", "hint");
   const rDel = el("button", "btn g", "명단 지우기"), rCancel = el("button", "btn g", "취소"), rSave = el("button", "btn", "저장");
   const rActs = el("div", "acts"); rActs.append(rDel, rCancel, rSave);
   const lab = (f, t) => { const l = el("label", null, t); l.htmlFor = f; return l; };
-  rv.append(lab("rName", "학급 이름"), rName, lab("rText", "학생 (번호 이름)"), rText, rPrev, rActs);
+  const rNameLab = lab("rName", ""), rTextLab = lab("rText", "");
+  rv.append(rKind, rNameLab, rName, rTextLab, rText, rPrev, rActs);
   $("#panel .pb").append(rv);
+  function setRk(k) {
+    rk = k; rKindB.forEach((b) => { const on = b.dataset.k === k; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    const st = k === "staff";
+    rNameLab.textContent = st ? "명단 이름" : "학급 이름";
+    rName.placeholder = st ? "예: 6학년 교사, 전체 교직원" : "예: 3-2, 5학년 1반 과학";
+    rTextLab.textContent = st ? "교직원 (번호 이름 · 부서는 적어도 되고 안 적어도 돼요)" : "학생 (번호 이름)";
+    rText.placeholder = st ? "한 줄에 한 명: 1 김교사 교무부\n이름만 한 줄씩 적으면 번호는 1번부터 저절로 붙어요." : "한 줄에 한 명: 1 김민준\n엑셀·나이스에서 번호·이름 칸을 복사해 붙여 넣어도 돼요.";
+    rText.dispatchEvent(new Event("input"));
+  }
   let editing = null;
-  rText.addEventListener("input", () => { const s = parseRoster(rText.value); rPrev.textContent = s.length ? `${s.length}명 · ${s[0].no}번 ${s[0].name} … ${s[s.length - 1].no}번 ${s[s.length - 1].name}` : ""; });
-  function openRosterEdit(id) {
-    editing = id; const c = id ? cls(id) : null;
-    rName.value = c ? c.name : ""; rText.value = c ? c.students.map((s) => `${s.no} ${s.name}`).join("\n") : "";
-    rDel.hidden = !c; rText.dispatchEvent(new Event("input"));
+  rText.addEventListener("input", () => { const s = parseRoster(rText.value, rk === "staff"); rPrev.textContent = s.length ? `${s.length}명 · ${s[0].no}번 ${s[0].name} … ${s[s.length - 1].no}번 ${s[s.length - 1].name}` : ""; });
+  let rBack = null;   // 할 일 화면의 '＋ 명단 넣기'로 왔으면 저장 뒤 그 화면으로
+  function openRosterEdit(id, kind, back) {
+    editing = id; rBack = back || null; const c = id ? cls(id) : null;
+    rName.value = c ? c.name : ""; rText.value = c ? c.students.map((s) => `${s.no} ${s.name}` + (s.dept ? " " + s.dept : "")).join("\n") : "";
+    rDel.hidden = !c; setRk(c ? kindOf(c) : kind || "student");
     K.togglePanel(true); K.view("roster"); setTimeout(() => (c ? rText : rName).focus(), 30);
   }
-  rCancel.onclick = () => { K.view("set"); K.accOpen?.("rosterBox"); };
+  const rDone = (newId) => { if (rBack) { const f = rBack; rBack = null; f(newId); } else { K.view("set"); K.accOpen?.("rosterBox"); } };
+  rCancel.onclick = () => rDone(null);
   rSave.onclick = () => {
-    const name = rName.value.trim(), students = parseRoster(rText.value);
-    if (!name) { rName.focus(); K.toast("학급 이름을 적어 주세요"); return; }
-    if (!students.length) { rText.focus(); K.toast("학생을 한 명 이상 적어 주세요"); return; }
-    if (editing) Object.assign(cls(editing), { name, students }); else roster.classes.push({ id: newId(), name, students });
-    saveRoster(); K.view("set"); K.accOpen?.("rosterBox"); K.toast(`${name} 명단 ${students.length}명을 저장했어요`);
+    const name = rName.value.trim(), students = parseRoster(rText.value, rk === "staff");
+    if (!name) { rName.focus(); K.toast("명단 이름을 적어 주세요"); return; }
+    if (!students.length) { rText.focus(); K.toast("한 명 이상 적어 주세요"); return; }
+    let id = editing;
+    if (editing) Object.assign(cls(editing), { name, students, kind: rk }); else { id = newId(); roster.classes.push({ id, name, students, kind: rk }); }
+    rosterTab = rk; saveRoster(); rDone(id); K.toast(`${name} 명단 ${students.length}명을 저장했어요`);
   };
   rDel.onclick = () => {
     const c = cls(editing); if (!c) return;
     const before = JSON.parse(JSON.stringify(roster));
-    roster.classes = roster.classes.filter((x) => x.id !== c.id); saveRoster(); K.view("set"); K.accOpen?.("rosterBox");
+    roster.classes = roster.classes.filter((x) => x.id !== c.id); saveRoster(); rDone(null);
     K.toast(`${c.name} 명단을 지웠어요`, "되돌리기", () => { roster = before; saveRoster(); }, 7000);
   };
 
-  /* ----- 할 일 넣기 화면: '학생 제출 체크' ----- */
-  const addRow = el("div", "collectpick"); addRow.hidden = true;
-  const addOn = el("input"); addOn.type = "checkbox"; addOn.id = "cOn";
-  const addSel = el("select"); addSel.id = "cCls"; addSel.setAttribute("aria-label", "학급");
-  const addLab = el("label", "sw"); addLab.htmlFor = "cOn"; addLab.append(addOn, el("b", null, " 학생 제출 체크"));
-  const addFile = el("input"); addFile.type = "file"; addFile.accept = ".hwpx";
-  const addPick = el("label", "btn g sm filebtn", "📄 한글 양식 고르기(선택)"); addPick.append(addFile);
-  const addFileName = el("small", "hint");
-  let addForm = null;   // { bytes, name } — 할 일을 넣으면 바로 학생별 QR 파일을 만든다
-  addFile.addEventListener("change", async () => {
-    const f = addFile.files[0]; addFile.value = ""; if (!f) return;
-    addForm = { bytes: new Uint8Array(await f.arrayBuffer()), name: f.name }; addFileName.textContent = "📄 " + f.name + " — 넣으면 학생별 QR 을 넣은 파일을 만들어요";
-    if (!addOn.checked) { addOn.checked = true; addSel.disabled = false; }
-  });
-  const addFileRow = el("div", "acts left"); addFileRow.append(addPick);
-  addRow.append(addLab, addSel, el("small", "hint", "걷을 것(회신서·학습지·평가지)이면 켜요. 번호표·QR 로 체크해요. 낼 종이가 한글 양식이면 골라 두면 학생별 QR 을 넣어 줘요."), addFileRow, addFileName);
-  $('[data-view="add"] .acts')?.before(addRow);
-  function fillSel(sel) { sel.replaceChildren(...roster.classes.map((c) => Object.assign(el("option", null, c.name), { value: c.id }))); }
+  /* ----- 할 일 넣기·고치기 화면: [자료 제출] 스위치 + 명단 드롭다운(시안 2026-12-12) -----
+     켜면 그 할 일에 체크표가 생긴다(collect). 학생 명단을 고르면 분류는 학급, 교직원 명단이면 학교(선생님이 다시 고칠 수 있음) */
+  function collectBox(where, catPick) {
+    const root = el("div", "cbox");
+    const top = el("label", "cbtop"); const on = el("input"); on.type = "checkbox"; on.setAttribute("role", "switch");
+    const sel = el("select"); sel.setAttribute("aria-label", "명단 고르기");
+    top.append(on, el("i"), el("b", null, "자료 제출"));
+    const head = el("div", "cbhead"); head.append(top, sel);
+    const body = el("div", "cbbody");
+    const info = el("p", "cbinfo");
+    const file = el("input"); file.type = "file"; file.accept = ".hwpx";
+    const pick = el("label", "btn g sm filebtn", "📄 한글 양식 고르기"); pick.append(file);
+    const fname = el("small", "hint");
+    const acts = el("div", "acts left"); acts.append(pick);
+    body.append(info, acts, fname, el("small", "hint", "끄면 그냥 일정이에요. 이미 넣은 일정도 고치기에서 켤 수 있어요. 한글 양식이 없으면 영구 QR 라벨·번호로 체크해요."));
+    root.append(head, body);
+    let form = null, prev = null;
+    function fill(cur) {
+      const groups = Object.entries(KIND).map(([k, v]) => {
+        const g = el("optgroup"); g.label = v;
+        roster.classes.filter((c) => kindOf(c) === k).forEach((c) => g.append(Object.assign(el("option", null, `${c.name} (${c.students.length}명)`), { value: c.id })));
+        return g;
+      }).filter((g) => g.children.length);
+      const add = Object.assign(el("option", null, "＋ 명단 넣기"), { value: "+" });
+      sel.replaceChildren(...groups, add);
+      if (cur && cls(cur)) sel.value = cur; else if (roster.classes[0]) sel.value = roster.classes[0].id;
+      prev = sel.value;
+    }
+    function paint() {
+      const c = cls(sel.value), onv = on.checked;
+      root.classList.toggle("on", onv); body.hidden = !onv; sel.disabled = !onv;
+      info.textContent = c ? `${c.name} ${c.students.length}명 · 체크표가 생겨요` : "명단을 골라 주세요";
+      pick.hidden = !c;
+    }
+    function autoCat() { const c = cls(sel.value); if (c && catPick) catPick.set(kindOf(c) === "staff" ? "school" : "class"); }
+    on.onchange = () => {
+      if (on.checked && !roster.classes.length) { on.checked = false; goAdd(); return; }
+      paint(); if (on.checked) autoCat();
+    };
+    function goAdd() {   // 명단이 없거나 '＋ 명단 넣기' → 명단 화면에 갔다가 저장하면 이 화면으로 돌아옴
+      openRosterEdit(null, "student", (id) => { if (where === "add") addViewKeep(); K.view(where); fill(id || prev); if (id) { on.checked = true; autoCat(); } paint(); });
+    }
+    sel.onchange = () => { if (sel.value === "+") { sel.value = prev; goAdd(); return; } prev = sel.value; paint(); autoCat(); };
+    file.addEventListener("change", async () => {
+      const f = file.files[0]; file.value = ""; if (!f) return;
+      form = { bytes: new Uint8Array(await f.arrayBuffer()), name: f.name }; fname.textContent = "📄 " + f.name + " — 저장하면 명단별 QR 을 넣은 파일을 만들어요";
+    });
+    return {
+      root,
+      reset(collect) { on.checked = !!collect; fill(collect?.cls); form = null; fname.textContent = ""; paint(); },
+      value() { return on.checked && cls(sel.value) ? sel.value : null; },
+      takeForm() { const f = form; form = null; fname.textContent = ""; return f; },
+    };
+  }
+  // 넣기 화면
+  const addBox = collectBox("add", K.cats?.m);
+  $('[data-view="add"] .acts')?.before(addBox.root);
   const addView = $('[data-view="add"]');
-  new MutationObserver(() => { if (!addView.hidden) { addRow.hidden = !roster.classes.length; fillSel(addSel); addSel.disabled = !addOn.checked; } }).observe(addView, { attributes: true, attributeFilter: ["hidden"] });
-  addOn.onchange = () => { addSel.disabled = !addOn.checked; };
-  let addKey = null;
-  K.hooks.addExtra = () => { addKey = null; if (!(addOn.checked && cls(addSel.value))) return {}; addKey = Math.random().toString(36).slice(2); return { collect: { cls: addSel.value, sub: {}, key: addKey } }; };
+  function addViewKeep() { addView.dataset.keep = "1"; }
+  new MutationObserver(() => { if (!addView.hidden && !addView.dataset.keep) addBox.reset(null); delete addView.dataset.keep; }).observe(addView, { attributes: true, attributeFilter: ["hidden"] });
+  let addKey = null, addForm = null;
+  K.hooks.addExtra = () => { addKey = null; addForm = null; const id = addBox.value(); if (!id) return {}; addKey = Math.random().toString(36).slice(2); addForm = addBox.takeForm(); return { collect: { cls: id, sub: {}, key: addKey } }; };
   K.hooks.addReset = () => {
-    const form = addForm, key = addKey; addForm = null; addKey = null; addFileName.textContent = ""; addOn.checked = false; addSel.disabled = true;
+    const form = addForm, key = addKey; addForm = null; addKey = null; addBox.reset(null);
     if (form && key) setTimeout(() => { const t = K.todos.find((x) => x.collect?.key === key); if (t) openHwpx(t.id, "list", form); }, 50);
+  };
+  // 고치기 화면: 이미 넣은 일정에도 켜고 끔
+  const editBox = collectBox("edit", K.cats?.e);
+  $('[data-view="edit"] .acts')?.before(editBox.root);
+  K.hooks.editOpen = (t) => editBox.reset(t.collect);
+  K.hooks.editSave = (t, patch) => {
+    const id = editBox.value(), had = t.collect, form = id ? editBox.takeForm() : null;
+    if (!id && had) {   // 끄기: 체크 기록도 지움(되돌리기)
+      patch.collect = null;
+      const n = Object.keys(had.sub || {}).length;
+      return () => K.toast(n ? `자료 제출을 껐어요 (체크 ${n}명 기록 지움)` : "자료 제출을 껐어요", "되돌리기", () => K.updTodo(t.id, { collect: had }), 7000);
+    }
+    if (id && (!had || had.cls !== id)) {
+      const n = had ? Object.keys(had.sub || {}).length : 0;
+      patch.collect = { cls: id, sub: {}, key: had?.key || Math.random().toString(36).slice(2) };
+      return () => { K.toast(had ? `명단을 바꿨어요${n ? ` (체크 ${n}명 기록은 지움)` : ""}` : "자료 제출을 켰어요. 목록에서 체크표를 열 수 있어요", had ? "되돌리기" : null, () => K.updTodo(t.id, { collect: had }), 7000); if (form) openHwpx(t.id, "list", form); };
+    }
+    if (form) return () => { K.toast("고쳤어요"); openHwpx(t.id, "list", form); };
+    return null;
   };
 
   /* ----- 목록 꼬리표·세부 보기·알림 ----- */
@@ -135,13 +220,6 @@
     if (s.left && !t.done) w.append(el("span", "cchip left", `미제출 ${s.left}`));
     w.title = `${s.c.name} 제출 ${s.n}명 · 미제출 ${s.left}명`; return w;
   };
-  // '학급 수합' 묶음과 '수합·체크' 숫자 칸
-  const isOpenCollect = (t) => !!t.collect && !t.info;
-  K.hooks.group = { name: "학급 수합", test: isOpenCollect };
-  K.hooks.filters.collect = [(t) => isOpenCollect(t) && stat(t).left > 0, "수합·체크"];
-  const tile = el("button", "tile ctile"); tile.dataset.f = "collect"; tile.append(el("b", null, "0"), el("span", null, "수합·체크"));
-  tile.onclick = () => K.setFilter("collect");
-  $(".tiles")?.append(tile);
   /* ----- 수업모드: 목록의 할 일·학생 이름을 흐리게(교실 TV 로 화면이 보일 때) ----- */
   const cm = el("label", "cmode"); const cmIn = el("input"); cmIn.type = "checkbox"; cmIn.setAttribute("aria-label", "수업모드: 할 일과 학생 이름 흐리게");
   cm.title = "수업모드: 할 일과 학생 이름을 흐리게 해요"; cm.append(el("span", null, "수업모드"), cmIn, el("i"));
@@ -152,7 +230,7 @@
   K.hooks.detail = (t) => {
     if (!t.collect) return null;
     const s = stat(t), r = el("div", "drow"), d = el("div", "dv crow");
-    d.append(el("span", null, s.c ? `${s.c.name} 제출 ${s.n}/${s.total}` + (s.left ? ` · 미제출 ${s.left}명` : " · 모두 냈어요") : "학급 명단이 지워졌어요"));
+    d.append(el("span", null, s.c ? `${s.c.name} 제출 ${s.n}/${s.total}` + (s.left ? ` · 미제출 ${s.left}명` : " · 모두 냈어요") : "명단이 지워졌어요"));
     if (s.c) {
       const b = el("button", "btn sm", "체크표 열기"); b.type = "button"; b.onclick = (e) => { e.stopPropagation(); openCollect(t.id); };
       const h = el("button", "btn g sm", t.collect.form ? "📄 한글 양식" : "📄 한글 양식 넣기"); h.type = "button"; h.title = "낼 종이(한글 양식)에 학생별 QR 을 넣어 저장·인쇄";
@@ -201,14 +279,14 @@
     tools.hidden = grid.hidden = say.hidden = !t;
     if (!t) { cTitle.textContent = "카메라 확인"; cSub.textContent = "실물화상기를 USB 로 연결하고 아래에서 골라요. 화면이 보이면 쓸 수 있어요."; return; }
     const s = stat(t);
-    cTitle.textContent = t.title; cSub.textContent = c ? `${c.name} · 제출 ${s.n}/${s.total} · 미제출 ${s.left}명` : "학급 명단이 지워졌어요";
+    cTitle.textContent = t.title; cSub.textContent = c ? `${c.name} · 제출 ${s.n}/${s.total} · 미제출 ${s.left}명` : "명단이 지워졌어요";
     // 한 줄에 번호·이름·상태. 미제출 학생이 위, 낸 학생은 아래(체크하면 바로 아래로 내려감)
     grid.replaceChildren();
     const list = c ? [...c.students].sort((a, b) => a.no - b.no) : [];
     const left = list.filter((st) => !t.collect.sub?.[st.no]), done = list.filter((st) => t.collect.sub?.[st.no]);
     const row = (st, on) => {
       const b = el("button", "cno" + (on ? " on" : "")); b.type = "button";
-      b.append(el("b", null, String(st.no)), el("small", null, st.name || ""), el("i", null, on ? "✓ 냈어요" : "미제출"));
+      b.append(el("b", null, String(st.no)), el("small", null, (st.name || "") + (st.dept ? " · " + st.dept : "")), el("i", null, on ? "✓ 냈어요" : "미제출"));
       b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", `${st.no}번 ${st.name || ""} ${on ? "제출함" : "미제출"}`);
       b.onclick = () => mark([st.no], !on, "tap"); return b;
     };
@@ -314,9 +392,9 @@
     if (!code.startsWith(QR_PREFIX)) { scanMsg.textContent = "콩이 라벨 QR 이 아니에요."; return; }
     const [cid, noS] = code.slice(QR_PREFIX.length).split("|"), no = parseInt(noS, 10), c = cls(cid);
     const t = todo();
-    if (!c) { scanMsg.textContent = "이 컴퓨터에 없는 학급의 라벨이에요."; beep(false); return; }
+    if (!c) { scanMsg.textContent = "이 컴퓨터에 없는 명단의 QR 이에요."; beep(false); return; }
     if (!t) { scanMsg.textContent = `읽었어요: ${c.name} ${no}번` + (showNames ? " " + nameOf(c, no) : ""); beep(true); return; }
-    if (t.collect.cls !== cid) { scanMsg.textContent = `다른 학급(${c.name}) 라벨이에요.`; beep(false); return; }
+    if (t.collect.cls !== cid) { scanMsg.textContent = `다른 명단(${c.name})의 QR 이에요.`; beep(false); return; }
     if (t.collect.sub?.[no]) { scanMsg.textContent = `${no}번은 이미 냈어요.`; beep(true, true); return; }
     beep(true); mark([no], true, "scan"); scanMsg.textContent = `${no}번 제출 ✓`;
   }
@@ -409,7 +487,7 @@
   function showDone(path, label) { hvPath = path || ""; hvDone.hidden = !hvPath; hvOpen.textContent = label || "한글에서 열기(인쇄)"; if (hvPath) hvDir.title = hvPath; }
   function msg(text, warn) { hvMsg.textContent = text; hvMsg.classList.toggle("warn", !!warn); }
   function openHwpx(todoId, from, form) {
-    const t = K.todos.find((x) => x.id === todoId), c = cls(t?.collect?.cls); if (!t || !c) { K.toast("이 할 일의 학급 명단이 없어요"); return; }
+    const t = K.todos.find((x) => x.id === todoId), c = cls(t?.collect?.cls); if (!t || !c) { K.toast("이 할 일의 명단이 없어요"); return; }
     hvTodo = todoId; hvCls = c.id; hvFrom = from; hvBytes = null; hvName = ""; hvFile.value = ""; hvGo.hidden = hvSample.hidden = true;
     const f = t.collect.form; msg(f ? `만든 파일: ${f.file || f.name}` : ""); showDone(f?.path, "한글에서 열기(인쇄)");
     hvTitle.textContent = `${t.title} · ${c.name} (${c.students.length}명)`; K.togglePanel(true); K.view("hwpx");
@@ -437,7 +515,7 @@
     try {
       hvBytes = bytes; hvName = fname;
       const r = kongiHwpx.inspect(bytes, nLines());
-      hvGo.textContent = `학생별 파일 만들기 (${c?.students.length || 0}쪽)`;
+      hvGo.textContent = `${kindOf(c) === "staff" ? "선생님" : "학생"}별 파일 만들기 (${c?.students.length || 0}쪽)`;
       if (r.mode === "sample") {
         if (!r.ok) { msg(`확인본이에요. 견본 QR 이 ${r.qrCm}cm 라 작아요 — 한글에서 1.5cm 이상으로 키워 저장한 뒤 다시 골라 주세요.`, true); return; }
         msg(`확인본이에요(견본 QR ${r.qrCm}cm). 견본 QR 자리·크기 그대로, 〔반·번호〕〔이름〕은 학생 값으로 바꿔 만들어요.` + (r.tokens ? "" : " (글자 자리 〔반·번호〕〔이름〕이 없어 QR 만 넣어요)"));
