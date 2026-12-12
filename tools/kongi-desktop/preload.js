@@ -91,6 +91,8 @@ contextBridge.exposeInMainWorld("kongiApp", {
   openFile: (path, inFolder) => inv("file:open", path, !!inFolder),
   openExternal: (url) => inv("open:external", url),
   openWinSettings: (k) => inv("open:winSettings", String(k)),   // "sound" | "camera" | "mic"
+  focusWin: () => inv("win:focus"),
+  voiceStart: () => inv("voice:start"),   // Win+H(Windows 받아쓰기) 켜기 — 성공하면 true
   openPrint: (html) => inv("print:open", String(html)),   // 인쇄 화면(QR 라벨 등)을 새 창으로
   quit: () => inv("program:quit"),
   onDisplayChanged: (cb) => ipcRenderer.on("kongi:display-changed", (e, d) => cb(d)),

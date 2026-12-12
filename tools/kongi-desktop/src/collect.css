@@ -43,11 +43,11 @@ html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,htm
 .cno i{flex:none;font-style:normal;font-size:0.8rem;font-weight:700;color:var(--red)}
 .cno.on{background:var(--okb)}.cno.on b,.cno.on i{color:var(--ok)}.cno.on small{color:var(--sub)}
 .cno:hover{box-shadow:0 0 0 2px var(--blue)}
-/* 말로 체크 중 띠: 입력칸은 보이지 않음(Win+H 가 글을 넣을 곳) */
-.csay{position:relative;display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:8px 10px;border-radius:12px;background:var(--blue-t);color:var(--ink)}
+/* 말로 체크 띠: 보이는 입력칸(Win+H 받아쓰기가 글을 넣는 곳) + 다시 듣기 + 끝, 아래 안내 한 줄 */
+.csay{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:8px;padding:8px 10px;border-radius:12px;background:var(--blue-t);color:var(--ink)}
 .csay[hidden]{display:none}
-.csayt{flex:1;min-width:0;font-size:0.9rem}
-.csay .csayin{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none}
+.csay .csayin{flex:1 1 100%;min-width:0;width:auto;min-height:36px;padding:4px 10px;border:2px solid var(--blue);border-radius:10px;background:var(--card,#fff);color:var(--ink);font:inherit;font-size:1rem}
+.csayt{flex:1;min-width:0;font-size:0.85rem;color:var(--sub)}
 .cscan{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 .cscan video{width:100%;aspect-ratio:4/3;object-fit:contain;background:#000;border-radius:12px}
 .cscan .hint{margin:0;font-weight:700;color:var(--ink)}

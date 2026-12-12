@@ -157,7 +157,7 @@ ipcMain.handle("win:ignore", (e, ignore, opts) => { fromWin(e)?.setIgnoreMouseEv
 ipcMain.handle("win:show", () => { showWin(); refreshTray(); });
 ipcMain.handle("win:hide", () => { win?.hide(); refreshTray(); });
 ipcMain.handle("win:onTop", (e, on) => { conf.onTop = !!on; saveConf(); win?.setAlwaysOnTop(!!on, "floating"); });
-ipcMain.handle("win:focus", () => { win?.focus(); });
+ipcMain.handle("win:focus", () => { if (win) { win.setIgnoreMouseEvents(false); win.focus(); win.webContents.focus(); } });
 ipcMain.handle("screen:displays", () => [displayInfo(pickDisplay())]);
 ipcMain.handle("screen:all", () => screen.getAllDisplays().map((d, i) => ({ ...displayInfo(d), name: displayName(d, i), current: d.id === pickDisplay().id })));
 ipcMain.handle("screen:choose", (e, id) => setDisplay(id));
@@ -192,6 +192,17 @@ ipcMain.handle("open:external", (e, url) => { if (/^https?:/i.test(url)) shell.o
 // Windows 설정 열기(소리·카메라 개인정보) — 정해 둔 주소만
 const WIN_SETTINGS = { sound: "ms-settings:sound", camera: "ms-settings:privacy-webcam", mic: "ms-settings:privacy-microphone" };
 ipcMain.handle("open:winSettings", (e, k) => { if (WIN_SETTINGS[k]) shell.openExternal(WIN_SETTINGS[k]); });
+// 말로 체크(0.3.12): 콩이 창에 초점을 주고 Win+H(Windows 받아쓰기)를 대신 눌러 준다. 정해진 키만 누르는 고정 명령
+const WINH_PS = "$s='[DllImport(\"user32.dll\")] public static extern void keybd_event(byte b,byte c,uint f,UIntPtr e);';" +
+  "Add-Type -MemberDefinition $s -Name K -Namespace W;" +
+  "[W.K]::keybd_event(0x5B,0,0,[UIntPtr]::Zero);[W.K]::keybd_event(0x48,0,0,[UIntPtr]::Zero);" +
+  "[W.K]::keybd_event(0x48,0,2,[UIntPtr]::Zero);[W.K]::keybd_event(0x5B,0,2,[UIntPtr]::Zero)";
+ipcMain.handle("voice:start", () => new Promise((res) => {
+  if (process.platform !== "win32") return res(false);
+  if (win) { win.setIgnoreMouseEvents(false); win.focus(); win.webContents.focus(); }
+  require("child_process").execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", WINH_PS],
+    { windowsHide: true, timeout: 15000 }, (err) => res(!err));
+}));
 
 // 할 일 파일(아티팩트의 Claude 저장소 자리)
 ipcMain.handle("data:read", () => readJson(DATA_FILE, {}));

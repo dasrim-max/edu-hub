@@ -317,13 +317,14 @@
   [bScan, bSay, bCopy].forEach((b) => (b.type = "button"));
   tools.append(bScan, bSay, bCopy);
   const grid = el("div", "cgrid"); grid.setAttribute("role", "group"); grid.setAttribute("aria-label", "학생 번호 체크");
-  // 말로 체크(2026-12-12): 입력칸은 보이지 않게(Win+H 받아쓰기가 글을 넣을 곳으로만 씀), 들은 말이 들어오면 Enter 없이 바로 체크
+  // 말로 체크(0.3.12): 보이는 입력칸이 있어야 Windows 받아쓰기(Win+H)가 글을 넣는다. [말로 체크]를 누르면 Win+H 를 대신 눌러 줌.
+  // 들은 말(번호나 이름)은 Enter 없이 잠깐 뒤 바로 체크
   const say = el("div", "csay");
-  const sayIn = el("input"); sayIn.type = "text"; sayIn.placeholder = '"3번 7번 제출" · "12번 취소"'; sayIn.setAttribute("aria-label", "번호로 체크하기"); sayIn.autocomplete = "off";
-  const sayMic = el("button", "qmic", "🎤"); sayMic.type = "button"; sayMic.title = "말로 체크(Win+H)"; sayMic.setAttribute("aria-label", "말로 체크");
-  const sayText = el("span", "csayt"), sayEnd = el("button", "btn g sm", "끝"); sayEnd.type = "button";
-  sayIn.className = "csayin"; sayIn.tabIndex = -1;
-  say.append(el("b", null, "🎤"), sayText, sayEnd, sayIn);
+  const sayIn = el("input", "csayin"); sayIn.type = "text"; sayIn.placeholder = "말하면 여기에 글이 들어와요"; sayIn.setAttribute("aria-label", "말로 체크: 번호나 이름"); sayIn.autocomplete = "off";
+  const sayMic = el("button", "btn sm", "🎤 다시 듣기"); sayMic.type = "button";
+  const sayEnd = el("button", "btn g sm", "끝"); sayEnd.type = "button";
+  const sayText = el("small", "csayt");
+  say.append(sayIn, sayText, sayMic, sayEnd);
   // 스캔 칸
   const scan = el("div", "cscan"); scan.hidden = true;
   const camSel = el("select"); camSel.setAttribute("aria-label", "카메라 고르기");
@@ -398,35 +399,57 @@
     for (const m of s.matchAll(/(\d{1,2})\s*(?:번|$|\s|와|과|,|하고)/g)) nos.add(parseInt(m[1], 10));
     for (const m of s.matchAll(/([일이삼사오육칠팔구십]{1,4})\s*번/g)) { const n = koNum(m[1]); if (n) nos.add(n); }
     for (const m of s.matchAll(/(\d{1,2})\s*[~-]\s*(\d{1,2})\s*번?/g)) { const a = +m[1], b = +m[2]; if (b > a && b - a < 40) for (let i = a; i <= b; i++) nos.add(i); }
+    // 이름: "김민준", "김 민준", 성 빼고 "민준"(명단에서 하나뿐일 때)
+    const flat = s.replace(/\s+/g, "");
+    const t = todo(), c = t && cls(t.collect.cls);
+    if (c) for (const st of c.students) {
+      const nm = String(st.name || "").replace(/\s+/g, ""); if (nm.length < 2) continue;
+      if (flat.includes(nm)) { nos.add(st.no); continue; }
+      const given = nm.length >= 3 ? nm.slice(1) : "";
+      if (given && flat.includes(given) && c.students.filter((x) => String(x.name || "").replace(/\s+/g, "").includes(given)).length === 1) nos.add(st.no);
+    }
     return { nos: [...nos].filter((n) => n > 0 && n < 100), on: !off };
   }
-  const SAY_HINT = "Win 키 + H 를 누르고 \"3번 7번\" 처럼 말하세요 (\"3번 취소\"는 취소)";
-  let sayTimer = null;
+  const SAY_HINT = "번호나 이름을 말하세요 (예: \"3번 7번\", \"김민준\", \"3번 취소\")";
+  // 받아쓰기 글은 조각조각 들어오고, 한글은 조합 중일 수 있다 → 0.4초마다 보고, 글이 1.2초 그대로이고 조합이 끝났으면 체크
+  let sayPoll = null, composing = false, lastV = "", heardAt = 0;
   function sayApply(force) {
-    clearTimeout(sayTimer);
     const v = sayIn.value.trim(); if (!v) return;
     const r = parseSay(v);
-    if (!r.nos.length) { if (force) { sayText.textContent = `"${v}" — 번호를 못 찾았어요`; sayIn.value = ""; } return; }
-    mark(r.nos, r.on, "say"); sayIn.value = ""; sayText.textContent = `들었어요: "${v}"`;
+    if (!r.nos.length) { if (force) { sayText.textContent = `"${v}" — 번호나 이름을 못 찾았어요`; sayIn.value = ""; lastV = ""; } return; }
+    mark(r.nos, r.on, "say"); sayIn.value = ""; lastV = ""; sayText.textContent = `들었어요: "${v}"`;
   }
-  // 받아쓰기는 글이 조금씩 들어오므로, 1.2초 동안 더 안 들어오면 체크(Enter 없이). '3번'처럼 '번'이 있어야 바로 체크
-  sayIn.addEventListener("input", () => {
-    const v = sayIn.value.trim(); if (v) sayText.textContent = `듣는 중: "${v}"`;
-    clearTimeout(sayTimer);
-    if (/번/.test(v)) sayTimer = setTimeout(() => sayApply(false), 1200);
-  });
+  function sayTick() {
+    const v = sayIn.value.trim();
+    if (v !== lastV) { lastV = v; heardAt = Date.now(); return; }
+    if (!v || composing || Date.now() - heardAt < 1200) return;
+    if (parseSay(v).nos.length) sayApply(false);
+    else if (Date.now() - heardAt > 4000) sayApply(true);   // 4초 지나도 못 알아들으면 비우고 다시
+  }
+  sayIn.addEventListener("compositionstart", () => { composing = true; });
+  sayIn.addEventListener("compositionend", () => { composing = false; heardAt = Date.now(); });
   sayIn.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); sayApply(true); } });
-  sayIn.addEventListener("compositionend", () => { if (/번/.test(sayIn.value)) { clearTimeout(sayTimer); sayTimer = setTimeout(() => sayApply(false), 1200); } });
+  async function listen() {
+    sayIn.focus();
+    const A = window.kongiApp;
+    if (A?.voiceStart) {
+      sayText.textContent = "받아쓰기를 켜는 중…";
+      const ok = await A.voiceStart().catch(() => false);
+      setTimeout(() => sayIn.focus(), 50);
+      sayText.textContent = ok ? SAY_HINT : "입력칸을 누르고 Win 키 + H 를 눌러 주세요";
+    } else sayText.textContent = "입력칸을 누르고 Win 키 + H 를 눌러 주세요";
+  }
   function sayOn(on) {
     say.hidden = !on; bSay.textContent = on ? "🎤 말로 체크 끝" : "🎤 말로 체크"; bSay.classList.toggle("g", on);
-    if (on) { sayText.textContent = SAY_HINT; sayIn.value = ""; setTimeout(() => sayIn.focus(), 30); K.toast("Win 키 + H 를 누르고 번호를 말하세요. 말하면 바로 체크돼요", null, null, 6000); }
-    else { clearTimeout(sayTimer); sayIn.blur(); }
+    clearInterval(sayPoll); sayPoll = null; composing = false;
+    if (on) { sayIn.value = ""; lastV = ""; sayText.textContent = SAY_HINT; sayPoll = setInterval(sayTick, 400); listen(); }
+    else sayIn.blur();
   }
+  sayMic.onclick = () => listen();
   sayEnd.onclick = () => sayOn(false);
   // 말로 체크 중에 줄을 눌러도 받아쓰기가 계속 들어오게 입력칸으로 다시 초점
   grid.addEventListener("click", () => { if (!say.hidden) setTimeout(() => sayIn.focus(), 0); });
   bSay.onclick = () => { if (say.hidden) { stopScan(); sayOn(true); } else sayOn(false); };
-  sayMic.onclick = () => sayIn.focus();
 
   /* ----- 실물화상기(USB 카메라) QR 스캔 ----- */
   let stream = null, timer = 0, lastCode = "", lastAt = 0;
