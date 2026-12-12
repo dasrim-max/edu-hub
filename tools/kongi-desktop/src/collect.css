@@ -67,3 +67,4 @@ html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,htm
 .hvguide li{margin:2px 0}
 .hvmsg{margin-top:10px}.hvmsg.warn{color:var(--red);font-weight:600}
 .rseg button.on{background:var(--blue);color:#fff;box-shadow:none}
+.crow .cchip{font-size:0.8rem;padding:3px 9px}.crow .crsp{flex:1}

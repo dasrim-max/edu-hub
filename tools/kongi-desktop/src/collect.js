@@ -216,8 +216,8 @@
     if (!t.collect) return null;
     const s = stat(t); if (!s.c) return el("span", "cchip", "명단 없음");
     const w = el("span", "cchips"); w.dataset.side = "right";
-    w.append(el("span", "cchip ok", `${s.n}/${s.total}명`));
-    if (s.left && !t.done) w.append(el("span", "cchip left", `미제출 ${s.left}`));
+    // B안(2026-12-12): 제목 줄엔 미제출 수만 작게 [✗5], 다 내면 [✓]
+    if (s.left && !t.done) w.append(el("span", "cchip left", `✗${s.left}`)); else w.append(el("span", "cchip ok", "✓"));
     w.title = `${s.c.name} 제출 ${s.n}명 · 미제출 ${s.left}명`; return w;
   };
   /* ----- 수업모드: 목록의 할 일·학생 이름을 흐리게(교실 TV 로 화면이 보일 때) ----- */
@@ -230,10 +230,11 @@
   K.hooks.detail = (t) => {
     if (!t.collect) return null;
     const s = stat(t), r = el("div", "drow"), d = el("div", "dv crow");
-    d.append(el("span", null, s.c ? `${s.c.name} 제출 ${s.n}/${s.total}` + (s.left ? ` · 미제출 ${s.left}명` : " · 모두 냈어요") : "명단이 지워졌어요"));
+    if (!s.c) d.append(el("span", null, "명단이 지워졌어요"));
     if (s.c) {
-      // '체크하기' 하나만(2026-12-12): 한글 양식은 고치기 → 자료 제출에서
-      const b = el("button", "btn sm", "체크하기"); b.type = "button"; b.onclick = (e) => { e.stopPropagation(); openCollect(t.id); };
+      // 펼친 곳: 1-1 [✓ 제출 3] [✗ 미제출 2] [제출 확인] (B안 2026-12-12). 한글 양식은 고치기 → 자료 제출에서
+      d.append(el("span", null, s.c.name), el("span", "cchip ok", `✓ 제출 ${s.n}`), el("span", "cchip left", `✗ 미제출 ${s.left}`), el("i", "crsp"));
+      const b = el("button", "btn sm", "제출 확인"); b.type = "button"; b.onclick = (e) => { e.stopPropagation(); openCollect(t.id); };
       d.append(b);
     }
     r.append(el("span", "di", "🧾"), d); return r;
