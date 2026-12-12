@@ -187,7 +187,7 @@ ul{list-style:none;margin:0;padding:0}
 .allbtn{margin-left:auto;border:0;background:none;color:var(--blue);font-size:0.8rem;padding:0 2px}
 .it{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:7px 6px 7px 10px;margin-bottom:4px;border-radius:10px;background:var(--row)}
 .it .tx,.it .dd{cursor:pointer}
-.it .tx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-width:0;font-weight:500}
+.it .tx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;min-width:0;font-weight:500}
 .it.open .tx{-webkit-line-clamp:unset;font-weight:700}
 .it .tx:hover{color:var(--blue)}
 .tx .ind{margin-left:5px;font-size:0.8em;opacity:.75;letter-spacing:1px}
@@ -311,7 +311,8 @@ textarea{min-height:120px;resize:vertical}
 .overlay.dockR #panel.float > *{--card:transparent}
 .overlay.dockR #panel.float :is(input,textarea,select){background-color:color-mix(in srgb,#fff 55%,transparent)}
 /* 좁은 칸: 마감일은 제목 아래 줄로 */
-.overlay.dockR #panel .it{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"ck tx dd" "det det det";column-gap:8px;row-gap:1px}
+.overlay.dockR #panel .it{display:grid;grid-template-columns:auto 1fr auto auto;grid-template-areas:"ck tx cc dd" "det det det det";column-gap:8px;row-gap:1px}
+.overlay.dockR #panel .it .side{grid-area:cc;justify-self:end}   /* 프로그램의 [0/5명][미제출 5] 꼬리표 자리(2026-12-12 줄 깨짐 고침) */
 .overlay.dockR #panel .it .det{grid-area:det}
 .overlay.dockR #panel .it .ck{grid-area:ck}.overlay.dockR #panel .it .tx{grid-area:tx}.overlay.dockR #panel .it .dd{grid-area:dd;justify-self:end}.overlay.dockR #panel .it .del{grid-area:x}
 
@@ -480,7 +481,7 @@ html:not(.kapp) .app-only{display:none!important}
 #moveBox .acts.left{flex-wrap:wrap;gap:6px}
 .perm .monpick{display:flex;gap:6px;flex-wrap:wrap;margin:0}
 /* 설정 화면 펼치기 목록(수정 69, 시안 A안): 칸 이름·지금 값만, 누르면 아래로 펼침(한 번에 하나) */
-.accg{margin:14px 4px 6px;font-size:0.8rem;color:var(--sub)}
+.accg{margin:18px 2px 8px;padding:0 0 0 10px;border-left:4px solid var(--blue);font-size:1.067rem;font-weight:900;line-height:1.2;color:var(--ink)}   /* 묶음 제목(콩이·알림 화면·학급 프로그램)은 칸 이름보다 크게(2026-12-12) */
 .helpbtn+.accg{margin-top:4px}
 .acc{margin:0 0 6px;border-radius:12px;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 1px 2px rgba(0,0,0,.07);overflow:hidden}
 .acch{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;width:100%;padding:11px 12px;cursor:pointer}

@@ -54,8 +54,7 @@
   rseg.append(...rsegB); box.append(rseg);
   const rlist = el("ul", "rlist"); box.append(rlist);
   const addCls = el("button", "btn g sm", ""); addCls.type = "button"; addCls.onclick = () => openRosterEdit(null, rosterTab);
-  const camBtn = el("button", "btn g sm", "📷 카메라(실물화상기) 확인"); camBtn.type = "button"; camBtn.onclick = () => openCollect(null);
-  const ra = el("div", "acts left"); ra.append(addCls, camBtn); box.append(ra);
+  const ra = el("div", "acts left"); ra.append(addCls); box.append(ra);
   ($("#progBox") || $("#moveBox"))?.before(box);
   K.accAdd?.(box, () => roster.classes.length ? roster.classes.map((c) => c.name).join(", ") : "아직 없음");
   function renderRosterBox() {
@@ -72,6 +71,158 @@
       rlist.append(li);
     }
   }
+
+  /* ----- 말로 체크 음성 인식(0.4.0): 콩이 음성 인식(Vosk, 이 컴퓨터 안) 또는 Windows 받아쓰기(Win+H) -----
+     콩이 음성 인식은 그 목록 명단의 이름과 번호 낱말 중에서만 고르게 해서(문법 제한) 정확도를 높인다.
+     모델 파일(약 82MB)은 처음 한 번 받아 이 컴퓨터에 둔다. 소리·이름은 밖으로 보내지 않는다 */
+  const A = window.kongiApp || {};
+  const voiceMode = () => (localStorage.getItem("kongi-voice") === "win" || !A.voiceInfo ? "win" : "vosk");
+  const V = { model: null, loading: null, rec: null, ctx: null, stream: null, node: null, unload: 0 };
+  const NUMWORDS = "일 이 삼 사 오 육 칠 팔 구 십 번 하나 한 둘 두 셋 세 넷 네 다섯 여섯 일곱 여덟 아홉 열 스물 스무 서른 취소 빼 미제출 안 냈어".split(" ");
+  function loadVoskScript() {
+    if (window.Vosk) return Promise.resolve();
+    return new Promise((res, rej) => { const sc = el("script"); sc.src = "vendor/vosk.js"; sc.onload = () => res(); sc.onerror = () => rej(new Error("vosk.js")); document.head.append(sc); });
+  }
+  function voskModel() {
+    clearTimeout(V.unload);
+    if (V.model) return Promise.resolve(V.model);
+    if (V.loading) return V.loading;
+    V.loading = (async () => {
+      const info = await A.voiceInfo();
+      if (!info?.ok) throw Object.assign(new Error("no model"), { nomodel: true });
+      await loadVoskScript();
+      V.model = await window.Vosk.createModel(info.url, -2);
+      return V.model;
+    })().finally(() => { V.loading = null; });
+    return V.loading;
+  }
+  function voskGrammar() {
+    const c = cls(todo()?.collect?.cls), ph = new Set(NUMWORDS);
+    for (const st of c?.students || []) {
+      const n = String(st.name || "").replace(/\s+/g, ""); if (n.length < 2) continue;
+      ph.add(n); if (n.length >= 3) ph.add(n[0] + " " + n.slice(1)); ph.add([...n].join(" "));   // 사전에 없는 이름도 글자 단위로
+    }
+    ph.add("<UNK>");   // 명단 밖 말·잡음은 여기로(엉뚱한 학생이 체크되지 않게)
+    return JSON.stringify([...ph]);
+  }
+  const voskText = (t) => String(t || "").replace(/<UNK>|\[unk\]/gi, " ")
+    .replace(/((?:[일이삼사오육칠팔구십]\s*)+)번/g, (m, a) => a.replace(/\s+/g, "") + "번").replace(/\s+/g, " ").trim();
+  async function voskStart(onText, onPartial) {
+    voskStop();
+    const m = await voskModel();
+    const mic = localStorage.getItem("kongi-mic") || "";
+    V.stream = await navigator.mediaDevices.getUserMedia({ audio: { ...(mic ? { deviceId: { exact: mic } } : {}), echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    V.ctx = new AudioContext();
+    const rec = new m.KaldiRecognizer(V.ctx.sampleRate, voskGrammar());
+    rec.on("result", (msg) => onText(voskText(msg.result?.text)));
+    rec.on("partialresult", (msg) => onPartial(voskText(msg.result?.partial)));
+    const src = V.ctx.createMediaStreamSource(V.stream), node = V.ctx.createScriptProcessor(4096, 1, 1);
+    node.onaudioprocess = (e) => { try { rec.acceptWaveform(e.inputBuffer); } catch {} };
+    src.connect(node); node.connect(V.ctx.destination);
+    V.rec = rec; V.node = node;
+  }
+  function voskStop() {
+    try { V.node?.disconnect(); } catch {}
+    V.stream?.getTracks().forEach((t) => t.stop()); V.ctx?.close().catch(() => {});
+    try { V.rec?.remove(); } catch {}
+    V.rec = V.node = V.stream = V.ctx = null;
+    clearTimeout(V.unload);
+    V.unload = setTimeout(() => { if (!V.rec && V.model) { try { V.model.terminate(); } catch {} V.model = null; } }, 10 * 60 * 1000);   // 10분 안 쓰면 메모리에서 내림
+  }
+  // 모델 받기(진행 표시는 msg 요소에)
+  async function voiceGet(msg, fromFile) {
+    let off = null;
+    if (!fromFile) { msg.textContent = "음성 인식 파일을 받는 중… 0%"; A.onVoiceProgress?.((got, total) => { if (off !== false) msg.textContent = `음성 인식 파일을 받는 중… ${total ? Math.round(got / total * 100) + "%" : Math.round(got / 1048576) + "MB"}`; }); }
+    const r = await (fromFile ? A.voiceImport() : A.voiceDownload()).catch((e) => ({ ok: false, error: String(e) }));
+    off = false;
+    if (r?.ok) { msg.textContent = "✓ 음성 인식 파일을 넣었어요"; return true; }
+    if (!r?.canceled) msg.textContent = fromFile ? "넣지 못했어요: " + (r?.error || "") : `받지 못했어요(${r?.error || "?"}). 학교 인터넷에서 막혔다면 [파일에서 넣기]를 써 주세요 (집에서 받은 zip 파일)`;
+    return false;
+  }
+
+  /* ----- 설정: 🎥 카메라 · 마이크 고르고 시험하기(2026-12-12) -----
+     카메라: 고른 것은 제출 확인의 스캔에 씀(kongi-cam). 마이크: 소리 크기 막대로 들어오는지만 봄(녹음·전송 없음).
+     말로 체크(Win+H)는 Windows 기본 마이크를 쓰므로 [Windows 소리 설정]에서 바꾼다 */
+  const dev = el("section"); dev.id = "devBox"; dev.dataset.acc = "🎥"; dev.dataset.accT = "카메라 · 마이크";
+  const dCam = el("select"), dCamGo = el("button", "btn g sm", "켜 보기"), dVid = el("video", "dvid");
+  dCam.setAttribute("aria-label", "카메라 고르기"); dCamGo.type = "button"; dVid.muted = true; dVid.playsInline = true; dVid.hidden = true;
+  const dMic = el("select"), dMicGo = el("button", "btn g sm", "시험"), dMeter = el("div", "dmeter"), dBar = el("i"), dMicMsg = el("small", "hint");
+  dMic.setAttribute("aria-label", "마이크 고르기"); dMicGo.type = "button"; dMeter.append(dBar); dMeter.hidden = true;
+  const dSnd = el("button", "btn g sm", "Windows 소리 설정"); dSnd.type = "button"; dSnd.onclick = () => kongiApp.openWinSettings?.("sound");
+  const dRow = (...xs) => { const r = el("div", "drowc"); r.append(...xs); return r; };
+  // 말로 체크 방식: 콩이 음성 인식(기본) | Windows 받아쓰기
+  const dVoice = el("div", "cats rseg"); dVoice.setAttribute("role", "group"); dVoice.setAttribute("aria-label", "말로 체크 방식");
+  const dVoiceB = [["vosk", "콩이 음성 인식"], ["win", "Windows 받아쓰기"]].map(([k, t]) => { const b = el("button", null, t); b.type = "button"; b.dataset.k = k; b.onclick = () => { localStorage.setItem("kongi-voice", k); voicePaint(); }; return b; });
+  dVoice.append(...dVoiceB);
+  const dVMsg = el("small", "hint"), dVGet = el("button", "btn sm", "음성 인식 받기 (약 82MB)"), dVImp = el("button", "btn g sm", "파일에서 넣기"), dVDel = el("button", "btn g sm", "지우기");
+  [dVGet, dVImp, dVDel].forEach((b) => (b.type = "button"));
+  const dVRow = dRow(dVGet, dVImp, dVDel);
+  async function voicePaint() {
+    const k = voiceMode();
+    dVoiceB.forEach((b) => { const on = b.dataset.k === k; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    if (!A.voiceInfo) { dVoice.hidden = true; dVRow.hidden = true; dVMsg.textContent = "Win 키 + H 로 말하면 체크돼요."; return; }
+    if (k === "win") { dVRow.hidden = true; dVMsg.textContent = "Windows 받아쓰기는 인터넷으로 인식하고 Windows 기본 마이크를 써요."; return; }
+    const info = await A.voiceInfo().catch(() => ({}));
+    dVRow.hidden = false; dVGet.hidden = !!info.ok; dVImp.hidden = !!info.ok; dVDel.hidden = !info.ok;
+    dVMsg.textContent = info.ok ? `✓ 준비됨 · 이 컴퓨터 안에서만 인식(인터넷 X) · 위에서 고른 마이크를 써요` : "처음 한 번 음성 인식 파일을 받아야 해요(무료 공개 모델). 받은 뒤에는 인터넷 없이 돼요.";
+  }
+  dVGet.onclick = async () => { dVGet.disabled = dVImp.disabled = true; await voiceGet(dVMsg, false); dVGet.disabled = dVImp.disabled = false; setTimeout(voicePaint, 1500); };
+  dVImp.onclick = async () => { dVGet.disabled = dVImp.disabled = true; await voiceGet(dVMsg, true); dVGet.disabled = dVImp.disabled = false; setTimeout(voicePaint, 1500); };
+  dVDel.onclick = async () => { if (V.model) { try { V.model.terminate(); } catch {} V.model = null; } await A.voiceRemove?.(); voicePaint(); };
+  dev.append(el("p", "lab", "📷 카메라 (실물화상기)"), dRow(dCam, dCamGo), dVid, el("p", "lab", "🎤 마이크"), dRow(dMic, dMicGo), dMeter, dMicMsg,
+    el("p", "lab", "🗣 말로 체크"), dVoice, dVMsg, dVRow, dRow(dSnd));
+  box.after(dev);
+  K.accAdd?.(dev, () => { const o = dCam.selectedOptions[0]; return o && o.value ? o.textContent : "고르기 · 시험"; });
+  let camS = null, micS = null, micAc = null, micRaf = 0;
+  async function devFill(ask) {
+    try {
+      let ds = await navigator.mediaDevices.enumerateDevices();
+      if (ask && ds.some((d) => (d.kind === "videoinput" || d.kind === "audioinput") && !d.label)) {   // 장치 이름을 보려면 한 번 켜 봐야 함
+        for (const c of [{ video: true }, { audio: true }]) { const st = await navigator.mediaDevices.getUserMedia(c).catch(() => null); st?.getTracks().forEach((t) => t.stop()); }
+        ds = await navigator.mediaDevices.enumerateDevices();
+      }
+      const cams = ds.filter((d) => d.kind === "videoinput"), mics = ds.filter((d) => d.kind === "audioinput" && d.deviceId !== "communications");
+      const wantC = localStorage.getItem("kongi-cam") || "";
+      dCam.replaceChildren(...(cams.length ? cams.map((d, i) => Object.assign(el("option", null, d.label || `카메라 ${i + 1}`), { value: d.deviceId })) : [Object.assign(el("option", null, "카메라가 없어요"), { value: "" })]));
+      if (cams.some((d) => d.deviceId === wantC)) dCam.value = wantC;
+      const wantM = dMic.value || localStorage.getItem("kongi-mic") || "";
+      dMic.replaceChildren(...(mics.length ? mics.map((d, i) => Object.assign(el("option", null, (d.deviceId === "default" ? "기본: " : "") + (d.label.replace(/^(Default|기본값) - /, "") || `마이크 ${i + 1}`)), { value: d.deviceId })) : [Object.assign(el("option", null, "마이크가 없어요"), { value: "" })]));
+      if (mics.some((d) => d.deviceId === wantM)) dMic.value = wantM;
+      dCamGo.disabled = !cams.length; dMicGo.disabled = !mics.length;
+      if (!mics.length) dMicMsg.textContent = "소리를 받을 장치가 없어요. 마이크가 든 웹캠·실물화상기를 꽂으면 여기에 보여요.";
+    } catch { dMicMsg.textContent = "장치를 읽지 못했어요."; }
+  }
+  function camStop() { camS?.getTracks().forEach((t) => t.stop()); camS = null; dVid.srcObject = null; dVid.hidden = true; dCamGo.textContent = "켜 보기"; }
+  async function camStart() {
+    camStop(); stopScan?.();
+    try { camS = await navigator.mediaDevices.getUserMedia({ video: dCam.value ? { deviceId: { exact: dCam.value } } : true }); dVid.srcObject = camS; dVid.hidden = false; await dVid.play().catch(() => {}); dCamGo.textContent = "끄기"; }
+    catch (e) { K.toast(/NotReadable|TrackStart/i.test(e?.name || "") ? "카메라를 다른 프로그램이 쓰고 있어요" : "카메라를 켜지 못했어요"); }
+  }
+  function micStop() { cancelAnimationFrame(micRaf); micS?.getTracks().forEach((t) => t.stop()); micS = null; micAc?.close().catch(() => {}); micAc = null; dMeter.hidden = true; dMicGo.textContent = "시험"; }
+  async function micStart() {
+    micStop();
+    try {
+      micS = await navigator.mediaDevices.getUserMedia({ audio: dMic.value ? { deviceId: { exact: dMic.value } } : true });
+      micAc = new AudioContext(); const an = micAc.createAnalyser(); an.fftSize = 512; micAc.createMediaStreamSource(micS).connect(an);
+      const buf = new Uint8Array(an.fftSize); let peak = 0, t0 = Date.now();
+      dMeter.hidden = false; dMicGo.textContent = "끄기"; dMicMsg.textContent = "말해 보세요. 막대가 움직이면 들어와요.";
+      const tick = () => {
+        an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128));
+        const lv = Math.min(1, m / 64); peak = Math.max(peak, lv); dBar.style.width = Math.round(lv * 100) + "%";
+        if (Date.now() - t0 > 4000) dMicMsg.textContent = peak > 0.08 ? "✓ 소리가 들어와요." : "소리가 거의 안 들어와요. 다른 마이크를 고르거나 Windows 소리 설정을 봐 주세요.";
+        micRaf = requestAnimationFrame(tick);
+      };
+      tick();
+    } catch { dMicMsg.textContent = "마이크를 켜지 못했어요. Windows 설정 → 개인 정보 → 마이크에서 앱 허용을 확인해 주세요."; }
+  }
+  dCamGo.onclick = () => (camS ? camStop() : camStart());
+  dMicGo.onclick = () => (micS ? micStop() : micStart());
+  dCam.onchange = () => { localStorage.setItem("kongi-cam", dCam.value); if (camS) camStart(); };
+  dMic.onchange = () => { localStorage.setItem("kongi-mic", dMic.value); if (micS) micStart(); };
+  // 칸을 펼치면 장치 목록을 새로, 접거나 설정을 떠나면 카메라·마이크를 끔
+  new MutationObserver(() => { if (dev.classList.contains("open")) { devFill(true); voicePaint(); } else { camStop(); micStop(); } }).observe(dev, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(() => { if ($('[data-view="set"]').hidden) { camStop(); micStop(); } }).observe($('[data-view="set"]'), { attributes: true, attributeFilter: ["hidden"] });
+  navigator.mediaDevices?.addEventListener?.("devicechange", () => { if (dev.classList.contains("open")) devFill(false); });
 
   /* ----- 명단 넣기·고치기 화면 ----- */
   const rv = el("div"); rv.dataset.view = "roster"; rv.hidden = true;
@@ -98,7 +249,8 @@
     rText.dispatchEvent(new Event("input"));
   }
   let editing = null;
-  rText.addEventListener("input", () => { const s = parseRoster(rText.value, rk === "staff"); rPrev.textContent = s.length ? `${s.length}명 · ${s[0].no}번 ${s[0].name} … ${s[s.length - 1].no}번 ${s[s.length - 1].name}` : ""; });
+  rText.addEventListener("input", () => { const s = parseRoster(rText.value, rk === "staff"); rPrev.textContent = s.length ? `${s.length}명 · ${s[0].no}번 ${s[0].name} … ${s[s.length - 1].no}번 ${s[s.length - 1].name}` : "";
+    const sim = similarOf(s).pairs; if (sim.length) rPrev.textContent += ` · ⚠ 비슷한 이름: ${similarText(sim)} — 말로 체크 때 번호로 말하면 정확해요`; });
   let rBack = null;   // 할 일 화면의 '＋ 명단 넣기'로 왔으면 저장 뒤 그 화면으로
   function openRosterEdit(id, kind, back) {
     editing = id; rBack = back || null; const c = id ? cls(id) : null;
@@ -216,8 +368,8 @@
     if (!t.collect) return null;
     const s = stat(t); if (!s.c) return el("span", "cchip", "명단 없음");
     const w = el("span", "cchips"); w.dataset.side = "right";
-    w.append(el("span", "cchip ok", `${s.n}/${s.total}명`));
-    if (s.left && !t.done) w.append(el("span", "cchip left", `미제출 ${s.left}`));
+    // B안(2026-12-12): 제목 줄엔 미제출 수만 작게 [✗5], 다 내면 [✓]
+    if (s.left && !t.done) w.append(el("span", "cchip left", `✗${s.left}`)); else w.append(el("span", "cchip ok", "✓"));
     w.title = `${s.c.name} 제출 ${s.n}명 · 미제출 ${s.left}명`; return w;
   };
   /* ----- 수업모드: 목록의 할 일·학생 이름을 흐리게(교실 TV 로 화면이 보일 때) ----- */
@@ -230,12 +382,12 @@
   K.hooks.detail = (t) => {
     if (!t.collect) return null;
     const s = stat(t), r = el("div", "drow"), d = el("div", "dv crow");
-    d.append(el("span", null, s.c ? `${s.c.name} 제출 ${s.n}/${s.total}` + (s.left ? ` · 미제출 ${s.left}명` : " · 모두 냈어요") : "명단이 지워졌어요"));
+    if (!s.c) d.append(el("span", null, "명단이 지워졌어요"));
     if (s.c) {
-      const b = el("button", "btn sm", "체크표 열기"); b.type = "button"; b.onclick = (e) => { e.stopPropagation(); openCollect(t.id); };
-      const h = el("button", "btn g sm", t.collect.form ? "📄 한글 양식" : "📄 한글 양식 넣기"); h.type = "button"; h.title = "낼 종이(한글 양식)에 학생별 QR 을 넣어 저장·인쇄";
-      h.onclick = (e) => { e.stopPropagation(); openHwpx(t.id, "list"); };
-      d.append(b, h);
+      // 펼친 곳: 1-1 [✓ 제출 3] [✗ 미제출 2] [제출 확인] (B안 2026-12-12). 한글 양식은 고치기 → 자료 제출에서
+      d.append(el("span", null, s.c.name), el("span", "cchip ok", `✓ 제출 ${s.n}`), el("span", "cchip left", `✗ 미제출 ${s.left}`), el("i", "crsp"));
+      const b = el("button", "btn sm", "제출 확인"); b.type = "button"; b.onclick = (e) => { e.stopPropagation(); openCollect(t.id); };
+      d.append(b);
     }
     r.append(el("span", "di", "🧾"), d); return r;
   };
@@ -248,15 +400,24 @@
   const cHead = el("div", "chead"), cTitle = el("b"), cSub = el("small");
   cHead.append(cTitle, cSub);
   const tools = el("div", "ctools");
-  const bScan = el("button", "btn sm", "📷 스캔"), bCopy = el("button", "btn g sm", "미제출 복사"), bHwp = el("button", "btn g sm", "📄 한글 양식");
-  [bScan, bCopy, bHwp].forEach((b) => (b.type = "button"));
-  bHwp.title = "한글(hwpx) 양식의 'QR' 칸에 학생별 제출 QR 을 넣어 한 파일로"; bHwp.onclick = () => { const t = todo(); if (t?.collect?.cls) openHwpx(t.id, "collect"); };
-  tools.append(bScan, bCopy, bHwp);
+  // 체크하기(2026-12-12): [📷 스캔] [🎤 말로 체크] — 줄을 눌러 바로 체크하는 것은 단추 없이 늘 됨. 한글 양식 단추는 뺌
+  const bScan = el("button", "btn sm", "📷 스캔"), bSay = el("button", "btn sm", "🎤 말로 체크"), bCopy = el("button", "btn g sm", "미제출 복사");
+  [bScan, bSay, bCopy].forEach((b) => (b.type = "button"));
+  tools.append(bScan, bSay, bCopy);
   const grid = el("div", "cgrid"); grid.setAttribute("role", "group"); grid.setAttribute("aria-label", "학생 번호 체크");
-  const say = el("div", "quick csay");
-  const sayIn = el("input"); sayIn.type = "text"; sayIn.placeholder = '"3번 7번 제출" · "12번 취소"'; sayIn.setAttribute("aria-label", "번호로 체크하기"); sayIn.autocomplete = "off";
-  const sayMic = el("button", "qmic", "🎤"); sayMic.type = "button"; sayMic.title = "말로 체크(Win+H)"; sayMic.setAttribute("aria-label", "말로 체크");
-  say.append(sayIn, sayMic);
+  // 말로 체크(0.3.12): 보이는 입력칸이 있어야 Windows 받아쓰기(Win+H)가 글을 넣는다. [말로 체크]를 누르면 Win+H 를 대신 눌러 줌.
+  // 들은 말(번호나 이름)은 Enter 없이 잠깐 뒤 바로 체크
+  const say = el("div", "csay");
+  const sayIn = el("input", "csayin"); sayIn.type = "text"; sayIn.placeholder = "말하면 여기에 글이 들어와요"; sayIn.setAttribute("aria-label", "말로 체크: 번호나 이름"); sayIn.autocomplete = "off";
+  const sayMic = el("button", "btn sm", "🎤 다시 듣기"); sayMic.type = "button";
+  const sayEnd = el("button", "btn g sm", "끝"); sayEnd.type = "button";
+  const sayText = el("small", "csayt");
+  const sayGet = el("div", "csayget"); sayGet.hidden = true;
+  const sgGet = el("button", "btn sm", "음성 인식 받기 (약 82MB, 한 번만)"), sgImp = el("button", "btn g sm", "파일에서 넣기"), sgWin = el("button", "btn g sm", "Windows 받아쓰기로");
+  [sgGet, sgImp, sgWin].forEach((b) => (b.type = "button")); sayGet.append(sgGet, sgImp, sgWin);
+  const sayWarn = el("small", "csaywarn"); sayWarn.hidden = true;
+  const sayPick = el("div", "csaypick"); sayPick.hidden = true;
+  say.append(sayIn, sayText, sayMic, sayEnd, sayWarn, sayPick, sayGet);
   // 스캔 칸
   const scan = el("div", "cscan"); scan.hidden = true;
   const camSel = el("select"); camSel.setAttribute("aria-label", "카메라 고르기");
@@ -264,19 +425,20 @@
   const scanMsg = el("p", "hint", "");
   scan.append(camSel, video, scanMsg);
   const back = el("div", "acts"); const bBack = el("button", "btn g", "← 목록"); bBack.type = "button"; back.append(bBack);
-  cv.append(cHead, tools, scan, grid, say, back);
+  say.hidden = true;
+  cv.append(cHead, tools, say, scan, grid, back);
   $("#panel .pb").append(cv);
-  bBack.onclick = () => { stopScan(); K.view("list"); };
-  new MutationObserver(() => { if (cv.hidden) stopScan(); }).observe(cv, { attributes: true, attributeFilter: ["hidden"] });
+  bBack.onclick = () => { stopScan(); sayOn(false); K.view("list"); };
+  new MutationObserver(() => { if (cv.hidden) { stopScan(); if (!say.hidden) sayOn(false); } }).observe(cv, { attributes: true, attributeFilter: ["hidden"] });
 
   const todo = () => K.todos.find((x) => x.id === cur) || null;
   function openCollect(id) {
-    cur = id; K.togglePanel(true); K.view("collect"); paint();
+    cur = id; sayOn(false); K.togglePanel(true); K.view("collect"); paint();
     if (!id) startScan();   // 설정의 '카메라 확인'
   }
   function paint() {
     const t = todo(), c = t ? cls(t.collect?.cls) : null;
-    tools.hidden = grid.hidden = say.hidden = !t;
+    tools.hidden = grid.hidden = !t; if (!t) say.hidden = true;
     if (!t) { cTitle.textContent = "카메라 확인"; cSub.textContent = "실물화상기를 USB 로 연결하고 아래에서 골라요. 화면이 보이면 쓸 수 있어요."; return; }
     const s = stat(t);
     cTitle.textContent = t.title; cSub.textContent = c ? `${c.name} · 제출 ${s.n}/${s.total} · 미제출 ${s.left}명` : "명단이 지워졌어요";
@@ -323,26 +485,188 @@
     for (const ch of w) { if (ch === "십") { n += (cur || 1) * 10; cur = 0; } else cur = NUMW[ch]; }
     return n + cur;
   }
-  function parseSay(text) {
-    const s = String(text).replace(/[.,!?]/g, " ");
-    const off = /(미제출|안\s*냈|안\s*냄|취소|빼|지워)/.test(s);
-    const nos = new Set();
-    for (const m of s.matchAll(/(\d{1,2})\s*(?:번|$|\s|와|과|,|하고)/g)) nos.add(parseInt(m[1], 10));
-    for (const m of s.matchAll(/([일이삼사오육칠팔구십]{1,4})\s*번/g)) { const n = koNum(m[1]); if (n) nos.add(n); }
-    for (const m of s.matchAll(/(\d{1,2})\s*[~-]\s*(\d{1,2})\s*번?/g)) { const a = +m[1], b = +m[2]; if (b > a && b - a < 40) for (let i = a; i <= b; i++) nos.add(i); }
-    return { nos: [...nos].filter((n) => n > 0 && n < 100), on: !off };
+  // 말로 체크 알아듣기(0.3.13): Windows 받아쓰기가 조금 틀리게 적어도 알아듣게
+  //  - 번호: "3번" 외에 잘못 들린 "3분·3반·3본·3변", 한자 수 "삼번", 고유어 수 "세 번·일곱 번·열두 번"
+  //  - 이름: 정확히 같거나, 띄어 써도, 성 뺀 이름, 자모가 조금 다른 이름("김민중"→김민준, 명단에서 가장 가까운 한 명일 때만)
+  const NATIVE = { 한: 1, 하나: 1, 두: 2, 둘: 2, 세: 3, 셋: 3, 서: 3, 네: 4, 넷: 4, 너: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9 };
+  const TENS = { 열: 10, 스물: 20, 스무: 20, 서른: 30 };
+  const BUN = "(?:번|분|반|본|변|뻔|편)";
+  const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", JUNG = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ", JONG = " ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ";
+  function jamo(w) {
+    let o = "";
+    for (const ch of w) {
+      const c = ch.charCodeAt(0) - 0xac00;
+      if (c < 0 || c > 11171) { o += ch; continue; }
+      o += CHO[Math.floor(c / 588)] + JUNG[Math.floor((c % 588) / 28)] + (c % 28 ? JONG[c % 28] : "");
+    }
+    return o;
   }
-  sayIn.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" || e.isComposing) return;
-    const r = parseSay(sayIn.value); if (!r.nos.length) { K.toast('번호를 못 찾았어요. 예: "3번 7번 제출"'); return; }
-    mark(r.nos, r.on, "say"); sayIn.value = "";
-  });
-  sayMic.onclick = () => { sayIn.focus(); K.toast("Win 키 + H 를 누르고 \"3번, 7번 제출\"처럼 말한 뒤 Enter", null, null, 6000); };
+  function dist(a, b) {   // 편집 거리(자모 단위)
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  function parseSay(text, loose) {   // loose: 콩이 음성 인식 결과(명단 글자 중에서만 나오므로 비슷한 이름을 조금 더 너그럽게)
+    const s = String(text).replace(/[.,!?]/g, " ");
+    const off = /(미제출|안\s*냈|안\s*냄|안\s*낸|취소|빼|지워)/.test(s);
+    const nos = new Set(), named = new Set();   // nos: 번호로 들은 것, named: 이름으로 들은 것
+    for (const m of s.matchAll(new RegExp("(\\d{1,2})\\s*(?:" + BUN + "|$|\\s|와|과|,|하고|이랑|랑)", "g"))) nos.add(parseInt(m[1], 10));
+    for (const m of s.matchAll(new RegExp("([일이삼사오육칠팔구십]{1,4})\\s*" + BUN, "g"))) { const n = koNum(m[1]); if (n) nos.add(n); }
+    for (const m of s.matchAll(new RegExp("(열|스물|스무|서른)?\\s*(하나|한|둘|두|셋|세|서|넷|네|너|다섯|여섯|일곱|여덟|아홉)?\\s*" + BUN, "g"))) {
+      if (!m[1] && !m[2]) continue;
+      if (!m[1] && (m[2] === "서" || m[2] === "너") && !/[번]/.test(m[0])) continue;   // "서", "너"는 "번"일 때만
+      const n = (m[1] ? TENS[m[1]] : 0) + (m[2] ? NATIVE[m[2]] : 0); if (n) nos.add(n);
+    }
+    for (const m of s.matchAll(/(\d{1,2})\s*[~-]\s*(\d{1,2})\s*번?/g)) { const a = +m[1], b = +m[2]; if (b > a && b - a < 40) for (let i = a; i <= b; i++) nos.add(i); }
+    const flat = s.replace(/[\s\d]+/g, " ").replace(/(번|분|반)\b/g, " ");
+    const words = flat.replace(/\s+/g, "");
+    const t = todo(), c = t && cls(t.collect.cls);
+    if (c) {
+      const list = c.students.map((st) => ({ st, nm: String(st.name || "").replace(/\s+/g, "") })).filter((x) => x.nm.length >= 2);
+      for (const { st, nm } of list) {
+        if (words.includes(nm)) { named.add(st.no); continue; }
+        const given = nm.length >= 3 ? nm.slice(1) : "";
+        if (given && words.includes(given) && list.filter((x) => x.nm.includes(given)).length === 1) named.add(st.no);
+      }
+      // 비슷한 이름: 들은 글을 이름 길이만큼 잘라 자모 거리로 비교, 가장 가까운 학생이 하나뿐일 때만
+      const syl = [...words];
+      for (let L = 2; L <= 5; L++) for (let i = 0; i + L <= syl.length; i++) {
+        const piece = jamo(syl.slice(i, i + L).join(""));
+        let best = 9, who = [];
+        for (const { st, nm } of list) {
+          if ([...nm].length !== L) continue;
+          const d = dist(piece, jamo(nm));
+          if (d < best) { best = d; who = [st]; } else if (d === best) who.push(st);
+        }
+        const lim = L === 2 ? 1 : loose ? 3 : 2;
+        if (best <= lim && who.length === 1) named.add(who[0].no);
+      }
+    }
+    const num = new Set([...nos].filter((n) => n > 0 && n < 100));
+    return { nos: [...new Set([...num, ...named])], num, named, on: !off };
+  }  // 비슷한 이름 찾기(0.4.1): 이름이 같거나 자모 하나만 다른 학생끼리(이서연·이서현, 김민준·김민중). 번호 → 비슷한 번호들
+  function similarOf(students) {
+    const list = (students || []).map((st) => ({ no: st.no, name: String(st.name || "").replace(/\s+/g, "") })).filter((x) => x.name.length >= 2);
+    const map = new Map(), pairs = [];
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      if (a.name !== b.name && ([...a.name].length !== [...b.name].length || dist(jamo(a.name), jamo(b.name)) > 1)) continue;
+      pairs.push([a, b]);
+      for (const [x, y] of [[a, b], [b, a]]) { if (!map.has(x.no)) map.set(x.no, new Set()); map.get(x.no).add(y.no); }
+    }
+    return { map, pairs };
+  }
+  const similarText = (pairs) => pairs.slice(0, 4).map(([a, b]) => `${a.name}(${a.no}번)·${b.name}(${b.no}번)`).join(", ") + (pairs.length > 4 ? ` 외 ${pairs.length - 4}쌍` : "");
+
+
+  const SAY_HINT = "번호나 이름을 말하세요 (예: \"3번 7번\", \"김민준\", \"3번 취소\")";
+  // 받아쓰기 글은 조각조각 들어오고, 한글은 조합 중일 수 있다 → 0.4초마다 보고, 글이 1.2초 그대로이고 조합이 끝났으면 체크
+  let sayPoll = null, composing = false, lastV = "", heardAt = 0;
+  // 비슷한 이름(0.4.1): 이름만 들었는데 비슷한 이름이 있으면 체크하지 않고 후보 단추를 띄움 → 단추를 누르거나 번호를 말하면 체크.
+  // 번호와 이름을 함께 말하면 번호를 믿고, 이름이 다르면 알려만 줌
+  let pick = null;   // { nos: [후보 번호], on }
+  function clearPick() { pick = null; sayPick.hidden = true; sayPick.replaceChildren(); if (!say.hidden && voiceMode() === "win") setTimeout(() => sayIn.focus(), 0); }
+  function showPick(nos, on, heard) {
+    const c = cls(todo()?.collect?.cls); if (!c) return;
+    pick = { nos, on };
+    sayPick.replaceChildren(el("small", null, `"${heard}" — 비슷한 이름이 있어요. 누구인가요? (번호로 말해도 돼요)`));
+    for (const n of nos) {
+      const b = el("button", "btn sm", `${n}번 ${nameOf(c, n)}`); b.type = "button";
+      b.onclick = () => { clearPick(); mark([n], on, "say"); sayText.textContent = `✓ ${n}번 ${nameOf(c, n)}${on ? "" : " 취소"}`; };
+      sayPick.append(b);
+    }
+    const x = el("button", "btn g sm", "아무도 아님"); x.type = "button"; x.onclick = () => { clearPick(); sayText.textContent = SAY_HINT; };
+    sayPick.append(x); sayPick.hidden = false;
+  }
+  function sayApply(force, text) {
+    const v = (text ?? sayIn.value).trim(); if (!v) return;
+    const r = parseSay(v, text != null);
+    const c = cls(todo()?.collect?.cls);
+    const label = (n) => n + "번 " + nameOf(c, n);
+    const inList = (n) => c?.students.some((x) => x.no === n);
+    // 후보 단추가 떠 있을 때 번호를 말하면 그 학생으로
+    if (pick && r.num.size) {
+      const hit = [...r.num].find((n) => pick.nos.includes(n));
+      if (hit != null) { const on = pick.on; clearPick(); mark([hit], on, "say"); sayIn.value = ""; lastV = ""; sayText.textContent = `"${v}" → ${label(hit)}${on ? "" : " 취소"}`; return; }
+    }
+    if (!r.nos.length) { if (force) { sayText.textContent = `"${v}" — 번호나 이름을 못 찾았어요`; sayIn.value = ""; lastV = ""; } return; }
+    sayIn.value = ""; lastV = "";
+    let use = [], note = "";
+    if (r.num.size) {
+      use = [...r.num];
+      const other = [...r.named].filter((n) => !r.num.has(n));
+      if (other.length && r.num.size === 1 && inList(use[0])) { const nm = nameOf(c, use[0]), ch = nm.charCodeAt(nm.length - 1) - 0xac00; note = ` · ${use[0]}번은 ${nm}${ch >= 0 && ch < 11172 && ch % 28 ? "이에요" : "예요"} (들은 이름: ${other.map((n) => nameOf(c, n)).join(", ")})`; }
+    } else {
+      const sim = similarOf(c?.students).map;
+      const amb = [...r.named].filter((n) => sim.get(n)?.size);
+      use = [...r.named].filter((n) => !sim.get(n)?.size);
+      if (amb.length) { const group = [...new Set(amb.flatMap((n) => [n, ...sim.get(n)]))].sort((x, y) => x - y); showPick(group, r.on, v); }
+    }
+    if (use.length) { clearPick(); mark(use, r.on, "say"); }
+    const who = use.filter(inList).map(label).join(", ");
+    if (use.length || !pick) sayText.textContent = `"${v}" → ${who || "명단에 없음"}${r.on ? "" : " 취소"}${note}`;
+  }
+
+  function sayTick() {
+    const v = sayIn.value.trim();
+    if (v !== lastV) { lastV = v; heardAt = Date.now(); return; }
+    if (!v || composing || Date.now() - heardAt < 1200) return;
+    if (parseSay(v).nos.length) sayApply(false);
+    else if (Date.now() - heardAt > 4000) sayApply(true);   // 4초 지나도 못 알아들으면 비우고 다시
+  }
+  sayIn.addEventListener("compositionstart", () => { composing = true; });
+  sayIn.addEventListener("compositionend", () => { composing = false; heardAt = Date.now(); });
+  sayIn.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); sayApply(true); } });
+  async function listen() {
+    sayIn.focus();
+    const A = window.kongiApp;
+    if (A?.voiceStart) {
+      sayText.textContent = "받아쓰기를 켜는 중…";
+      const ok = await A.voiceStart().catch(() => false);
+      setTimeout(() => sayIn.focus(), 50);
+      sayText.textContent = ok ? SAY_HINT : "입력칸을 누르고 Win 키 + H 를 눌러 주세요";
+    } else sayText.textContent = "입력칸을 누르고 Win 키 + H 를 눌러 주세요";
+  }
+  let sayRun = 0;
+  async function sayOn(on) {
+    say.hidden = !on; bSay.textContent = on ? "🎤 말로 체크 끝" : "🎤 말로 체크"; bSay.classList.toggle("g", on);
+    clearInterval(sayPoll); sayPoll = null; composing = false; voskStop(); sayGet.hidden = true; clearPick();
+    const simP = similarOf(cls(todo()?.collect?.cls)?.students).pairs;
+    sayWarn.hidden = !on || !simP.length; sayWarn.textContent = simP.length ? `⚠ 비슷한 이름: ${similarText(simP)} — 번호로 말하면 정확해요` : "";
+    const run = ++sayRun;
+    if (!on) { sayIn.blur(); return; }
+    sayIn.value = ""; lastV = ""; sayText.textContent = SAY_HINT;
+    if (voiceMode() === "win") { sayMic.hidden = false; sayIn.placeholder = "말하면 여기에 글이 들어와요"; sayPoll = setInterval(sayTick, 400); listen(); return; }
+    // 콩이 음성 인식: 콩이가 마이크로 직접 듣는다(Win+H 없음). 한 마디가 끝나면 바로 체크
+    sayMic.hidden = true; sayIn.placeholder = "들은 말이 여기에 보여요 (직접 써도 돼요)";
+    sayText.textContent = V.model ? "마이크를 켜는 중…" : "음성 인식을 준비하는 중… (처음엔 10초쯤)";
+    try {
+      await voskStart((t) => { if (run !== sayRun) return; sayIn.value = ""; if (t) sayApply(true, t); }, (p) => { if (run === sayRun && p) sayIn.value = p; });
+      if (run !== sayRun) { voskStop(); return; }
+      sayText.textContent = "듣고 있어요 🎤 " + SAY_HINT;
+    } catch (e) {
+      if (run !== sayRun) return;
+      voskStop();
+      if (e?.nomodel) { sayText.textContent = "콩이 음성 인식 파일이 필요해요. 처음 한 번만 받으면 인터넷 없이 돼요."; sayGet.hidden = false; }
+      else if (/NotAllowed|NotFound|NotReadable|Overconstrained/i.test(e?.name || "")) sayText.textContent = "마이크를 켜지 못했어요. 설정 → 카메라 · 마이크에서 마이크를 골라 시험해 주세요.";
+      else { sayText.textContent = "음성 인식을 켜지 못했어요. [Windows 받아쓰기로]를 써 보세요."; sgGet.hidden = sgImp.hidden = true; sayGet.hidden = false; }
+    }
+  }
+  sgGet.onclick = async () => { sgGet.disabled = sgImp.disabled = true; const ok = await voiceGet(sayText, false); sgGet.disabled = sgImp.disabled = false; if (ok && !say.hidden) sayOn(true); };
+  sgImp.onclick = async () => { sgGet.disabled = sgImp.disabled = true; const ok = await voiceGet(sayText, true); sgGet.disabled = sgImp.disabled = false; if (ok && !say.hidden) sayOn(true); };
+  sgWin.onclick = () => { localStorage.setItem("kongi-voice", "win"); sgGet.hidden = sgImp.hidden = false; sayOn(true); };
+  sayMic.onclick = () => listen();
+  sayEnd.onclick = () => sayOn(false);
+  // 말로 체크 중에 줄을 눌러도 받아쓰기가 계속 들어오게 입력칸으로 다시 초점
+  grid.addEventListener("click", () => { if (!say.hidden && voiceMode() === "win") setTimeout(() => sayIn.focus(), 0); });
+  bSay.onclick = () => { if (say.hidden) { stopScan(); sayOn(true); } else sayOn(false); };
 
   /* ----- 실물화상기(USB 카메라) QR 스캔 ----- */
   let stream = null, timer = 0, lastCode = "", lastAt = 0;
   const canvas = document.createElement("canvas"), g2 = canvas.getContext("2d", { willReadFrequently: true });
-  bScan.onclick = () => (stream ? stopScan() : startScan());
+  bScan.onclick = () => { if (stream) stopScan(); else { sayOn(false); startScan(); } };
   camSel.onchange = () => { localStorage.setItem("kongi-cam", camSel.value); startScan(); };
   async function listCams() {
     const ds = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");

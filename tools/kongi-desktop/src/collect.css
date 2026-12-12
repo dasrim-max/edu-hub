@@ -5,7 +5,7 @@
 html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,html.kapp select{font-family:"CookieRun","Malgun Gothic",sans-serif}
 /* 학급 수합 트래커(Windows 프로그램 전용). 색은 kongi.css 의 변수만 쓴다 */
 /* 목록 줄의 [21/25명] [미제출 4] */
-.cchips{display:inline-flex;gap:4px;flex:none;align-items:center}
+.cchips{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;flex:none;align-items:center}
 .cchips .cchip{font-size:0.8rem;padding:3px 9px}
 .cchip{font-size:0.75em;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap;background:var(--fill);color:var(--sub)}
 .cchip.ok{background:var(--okb);color:var(--ok)}
@@ -43,8 +43,11 @@ html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,htm
 .cno i{flex:none;font-style:normal;font-size:0.8rem;font-weight:700;color:var(--red)}
 .cno.on{background:var(--okb)}.cno.on b,.cno.on i{color:var(--ok)}.cno.on small{color:var(--sub)}
 .cno:hover{box-shadow:0 0 0 2px var(--blue)}
-.csay{margin-bottom:6px}
-.csay input{flex:1;min-width:0;border:0;background:none;font:inherit;color:var(--ink);padding:8px 10px;outline:none}
+/* 말로 체크 띠: 보이는 입력칸(Win+H 받아쓰기가 글을 넣는 곳) + 다시 듣기 + 끝, 아래 안내 한 줄 */
+.csay{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:8px;padding:8px 10px;border-radius:12px;background:var(--blue-t);color:var(--ink)}
+.csay[hidden]{display:none}
+.csay .csayin{flex:1 1 100%;min-width:0;width:auto;min-height:36px;padding:4px 10px;border:2px solid var(--blue);border-radius:10px;background:var(--card,#fff);color:var(--ink);font:inherit;font-size:1rem}
+.csayt{flex:1;min-width:0;font-size:0.85rem;color:var(--sub)}
 .cscan{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 .cscan video{width:100%;aspect-ratio:4/3;object-fit:contain;background:#000;border-radius:12px}
 .cscan .hint{margin:0;font-weight:700;color:var(--ink)}
@@ -67,3 +70,23 @@ html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,htm
 .hvguide li{margin:2px 0}
 .hvmsg{margin-top:10px}.hvmsg.warn{color:var(--red);font-weight:600}
 .rseg button.on{background:var(--blue);color:#fff;box-shadow:none}
+.crow .cchip{font-size:0.8rem;padding:3px 9px}.crow .crsp{flex:1}
+/* 설정: 카메라 · 마이크 시험 */
+.drowc{display:flex;gap:6px;align-items:center;margin:0 0 6px}
+.drowc select{flex:1;min-width:0;font:inherit;padding:5px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.dvid{width:100%;aspect-ratio:4/3;object-fit:contain;background:#000;border-radius:12px;margin:0 0 8px}
+.dvid[hidden]{display:none}
+.dmeter{height:12px;border-radius:999px;background:var(--fill);overflow:hidden;margin:2px 0 6px}
+.dmeter[hidden]{display:none}
+.dmeter i{display:block;height:100%;width:0;background:var(--ok);border-radius:999px;transition:width .08s}
+#devBox .lab{margin:6px 0 4px}
+#devBox small.hint{display:block;margin:0 0 6px}
+/* 말로 체크: 음성 인식 파일이 없을 때 받기 단추 줄 */
+.csayget{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
+.csayget[hidden]{display:none}
+#devBox .rseg{margin:4px 0}
+/* 말로 체크: 비슷한 이름 안내 · 후보 고르기(0.4.1) */
+.csaywarn{flex-basis:100%;font-size:0.85rem;font-weight:700;color:var(--warn,#b25000)}
+.csaywarn[hidden],.csaypick[hidden]{display:none}
+.csaypick{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px;border-radius:10px;background:var(--card,#fff)}
+.csaypick small{flex-basis:100%;font-weight:700;color:var(--ink)}

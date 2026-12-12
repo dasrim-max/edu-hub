@@ -157,7 +157,7 @@ ipcMain.handle("win:ignore", (e, ignore, opts) => { fromWin(e)?.setIgnoreMouseEv
 ipcMain.handle("win:show", () => { showWin(); refreshTray(); });
 ipcMain.handle("win:hide", () => { win?.hide(); refreshTray(); });
 ipcMain.handle("win:onTop", (e, on) => { conf.onTop = !!on; saveConf(); win?.setAlwaysOnTop(!!on, "floating"); });
-ipcMain.handle("win:focus", () => { win?.focus(); });
+ipcMain.handle("win:focus", () => { if (win) { win.setIgnoreMouseEvents(false); win.focus(); win.webContents.focus(); } });
 ipcMain.handle("screen:displays", () => [displayInfo(pickDisplay())]);
 ipcMain.handle("screen:all", () => screen.getAllDisplays().map((d, i) => ({ ...displayInfo(d), name: displayName(d, i), current: d.id === pickDisplay().id })));
 ipcMain.handle("screen:choose", (e, id) => setDisplay(id));
@@ -189,6 +189,20 @@ ipcMain.handle("print:open", (e, html) => {
   pw.loadFile(file);
 });
 ipcMain.handle("open:external", (e, url) => { if (/^https?:/i.test(url)) shell.openExternal(url); });
+// Windows 설정 열기(소리·카메라 개인정보) — 정해 둔 주소만
+const WIN_SETTINGS = { sound: "ms-settings:sound", camera: "ms-settings:privacy-webcam", mic: "ms-settings:privacy-microphone" };
+ipcMain.handle("open:winSettings", (e, k) => { if (WIN_SETTINGS[k]) shell.openExternal(WIN_SETTINGS[k]); });
+// 말로 체크(0.3.12): 콩이 창에 초점을 주고 Win+H(Windows 받아쓰기)를 대신 눌러 준다. 정해진 키만 누르는 고정 명령
+const WINH_PS = "$s='[DllImport(\"user32.dll\")] public static extern void keybd_event(byte b,byte c,uint f,UIntPtr e);';" +
+  "Add-Type -MemberDefinition $s -Name K -Namespace W;" +
+  "[W.K]::keybd_event(0x5B,0,0,[UIntPtr]::Zero);[W.K]::keybd_event(0x48,0,0,[UIntPtr]::Zero);" +
+  "[W.K]::keybd_event(0x48,0,2,[UIntPtr]::Zero);[W.K]::keybd_event(0x5B,0,2,[UIntPtr]::Zero)";
+ipcMain.handle("voice:start", () => new Promise((res) => {
+  if (process.platform !== "win32") return res(false);
+  if (win) { win.setIgnoreMouseEvents(false); win.focus(); win.webContents.focus(); }
+  require("child_process").execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", WINH_PS],
+    { windowsHide: true, timeout: 15000 }, (err) => res(!err));
+}));
 
 // 할 일 파일(아티팩트의 Claude 저장소 자리)
 ipcMain.handle("data:read", () => readJson(DATA_FILE, {}));
@@ -234,10 +248,10 @@ app.on("will-quit", () => globalShortcut.unregisterAll());
 app.on("window-all-closed", () => app.quit());
 
 app.whenReady().then(() => {
-  // 권한: 카메라(실물화상기 스캔)와 클립보드만 허락
+  // 권한: 카메라(실물화상기 스캔)·마이크(설정의 마이크 시험 — 소리 크기만 보고 녹음·전송 안 함)와 클립보드만 허락
   const { session } = require("electron");
   const OK = new Set(["media", "clipboard-read", "clipboard-sanitized-write"]);
-  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) => cb(OK.has(perm) && (perm !== "media" || !(details.mediaTypes || []).includes("audio"))));
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(OK.has(perm)));
   session.defaultSession.setPermissionCheckHandler((wc, perm) => OK.has(perm));
   dailyBackup();
   // 처음 설치해 켰을 때는 자동 실행을 켜 둔다(트레이에서 끌 수 있음)
@@ -248,3 +262,71 @@ app.whenReady().then(() => {
   const refit = () => { const d = pickDisplay(); win?.setBounds(d.workArea); refreshTray(); send("kongi:display-changed", displayInfo(d)); };
   screen.on("display-added", refit); screen.on("display-removed", refit); screen.on("display-metrics-changed", refit);
 });
+
+/* ----- 말로 체크 음성 인식(Vosk, 0.4.0) -----
+   한국어 음성 모델(공개, Apache 2.0)을 처음 한 번만 받아 이 컴퓨터에 둔다(설치 파일에 넣으면 너무 커짐).
+   인식은 콩이 화면 안(WASM)에서 이 컴퓨터만으로 하고, 소리·이름은 밖으로 보내지 않는다. */
+const VOICE_DIR = path.join(DATA_DIR, "voice");
+const VOICE_FILE = path.join(VOICE_DIR, "ko-small-0.22.tar.gz");
+const VOICE_URL = "https://alphacephei.com/vosk/models/vosk-model-small-ko-0.22.zip";
+let voiceBusy = false;
+function voiceInfo() {
+  try { const st = fs.statSync(VOICE_FILE); return { ok: true, url: require("url").pathToFileURL(VOICE_FILE).href, size: st.size }; }
+  catch { return { ok: false }; }
+}
+// zip(모델 누리집 형태) → tar.gz(콩이 음성 인식이 읽는 형태)
+function zipToTarGz(zipBuf) {
+  const { unzipSync } = require(path.join(__dirname, "app", "vendor", "fflate.js"));
+  const files = unzipSync(new Uint8Array(zipBuf));
+  const names = Object.keys(files).filter((n) => !n.endsWith("/"));
+  if (!names.some((n) => /(^|\/)am\/final\.mdl$/.test(n)) || !names.some((n) => /(^|\/)conf\/model\.conf$/.test(n))) throw new Error("음성 모델 파일이 아니에요");
+  const parts = [];
+  const oct = (n, len) => n.toString(8).padStart(len - 1, "0") + "\0";
+  const now = Math.floor(Date.now() / 1000);
+  function entry(n, data, dir) {
+    const name = Buffer.from(n, "utf8");
+    if (name.length > 99) throw new Error("파일 이름이 너무 길어요: " + n);
+    const h = Buffer.alloc(512), size = dir ? 0 : data.length;
+    name.copy(h, 0); h.write(oct(dir ? 0o755 : 0o644, 8), 100); h.write(oct(0, 8), 108); h.write(oct(0, 8), 116);
+    h.write(oct(size, 12), 124); h.write(oct(now, 12), 136);
+    h.write("        ", 148); h.write(dir ? "5" : "0", 156); h.write("ustar\0", 257); h.write("00", 263);
+    let sum = 0; for (const b of h) sum += b; h.write(oct(sum, 7) + " ", 148);
+    parts.push(h);
+    if (dir) return;
+    parts.push(Buffer.from(data.buffer, data.byteOffset, data.length));
+    const pad = (512 - (data.length % 512)) % 512; if (pad) parts.push(Buffer.alloc(pad));
+  }
+  // 폴더 항목을 먼저(풀 때 폴더가 있어야 파일을 넣을 수 있음)
+  const dirs = new Set();
+  for (const n of names) { const p = n.split("/"); for (let i = 1; i < p.length; i++) dirs.add(p.slice(0, i).join("/") + "/"); }
+  for (const d of [...dirs].sort()) entry(d, null, true);
+  for (const n of names) entry(n, files[n], false);
+  parts.push(Buffer.alloc(1024));
+  return require("zlib").gzipSync(Buffer.concat(parts), { level: 1 });
+}
+function voiceSave(zipBuf) {
+  const gz = zipToTarGz(zipBuf);
+  fs.mkdirSync(VOICE_DIR, { recursive: true });
+  const tmp = VOICE_FILE + ".part"; fs.writeFileSync(tmp, gz); fs.renameSync(tmp, VOICE_FILE);
+  return voiceInfo();
+}
+ipcMain.handle("voice:info", () => voiceInfo());
+ipcMain.handle("voice:download", async () => {
+  if (voiceBusy) return { ok: false, error: "받는 중이에요" };
+  voiceBusy = true;
+  try {
+    const r = await require("electron").net.fetch(VOICE_URL);   // 크롬과 같은 네트워크(학교 프록시 설정을 따름)
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const total = +r.headers.get("content-length") || 0, chunks = []; let got = 0, last = 0;
+    for await (const c of r.body) { chunks.push(Buffer.from(c)); got += c.length; if (Date.now() - last > 300) { last = Date.now(); send("kongi:voice-progress", got, total); } }
+    send("kongi:voice-progress", got, total);
+    return voiceSave(Buffer.concat(chunks));
+  } catch (e) { return { ok: false, error: String(e?.message || e) }; }
+  finally { voiceBusy = false; }
+});
+ipcMain.handle("voice:import", async () => {
+  const r = await dialog.showOpenDialog(win, { title: "음성 모델 파일 고르기 (vosk-model-small-ko-0.22.zip)", filters: [{ name: "음성 모델(zip)", extensions: ["zip"] }], properties: ["openFile"] });
+  if (r.canceled || !r.filePaths[0]) return { ok: false, canceled: true };
+  try { return voiceSave(fs.readFileSync(r.filePaths[0])); } catch (e) { return { ok: false, error: String(e?.message || e) }; }
+});
+ipcMain.handle("voice:remove", () => { try { fs.rmSync(VOICE_DIR, { recursive: true, force: true }); } catch {} return voiceInfo(); });
