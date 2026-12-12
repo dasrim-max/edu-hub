@@ -392,24 +392,68 @@
     for (const ch of w) { if (ch === "십") { n += (cur || 1) * 10; cur = 0; } else cur = NUMW[ch]; }
     return n + cur;
   }
+  // 말로 체크 알아듣기(0.3.13): Windows 받아쓰기가 조금 틀리게 적어도 알아듣게
+  //  - 번호: "3번" 외에 잘못 들린 "3분·3반·3본·3변", 한자 수 "삼번", 고유어 수 "세 번·일곱 번·열두 번"
+  //  - 이름: 정확히 같거나, 띄어 써도, 성 뺀 이름, 자모가 조금 다른 이름("김민중"→김민준, 명단에서 가장 가까운 한 명일 때만)
+  const NATIVE = { 한: 1, 하나: 1, 두: 2, 둘: 2, 세: 3, 셋: 3, 서: 3, 네: 4, 넷: 4, 너: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9 };
+  const TENS = { 열: 10, 스물: 20, 스무: 20, 서른: 30 };
+  const BUN = "(?:번|분|반|본|변|뻔|편)";
+  const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", JUNG = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ", JONG = " ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ";
+  function jamo(w) {
+    let o = "";
+    for (const ch of w) {
+      const c = ch.charCodeAt(0) - 0xac00;
+      if (c < 0 || c > 11171) { o += ch; continue; }
+      o += CHO[Math.floor(c / 588)] + JUNG[Math.floor((c % 588) / 28)] + (c % 28 ? JONG[c % 28] : "");
+    }
+    return o;
+  }
+  function dist(a, b) {   // 편집 거리(자모 단위)
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
   function parseSay(text) {
     const s = String(text).replace(/[.,!?]/g, " ");
-    const off = /(미제출|안\s*냈|안\s*냄|취소|빼|지워)/.test(s);
+    const off = /(미제출|안\s*냈|안\s*냄|안\s*낸|취소|빼|지워)/.test(s);
     const nos = new Set();
-    for (const m of s.matchAll(/(\d{1,2})\s*(?:번|$|\s|와|과|,|하고)/g)) nos.add(parseInt(m[1], 10));
-    for (const m of s.matchAll(/([일이삼사오육칠팔구십]{1,4})\s*번/g)) { const n = koNum(m[1]); if (n) nos.add(n); }
+    for (const m of s.matchAll(new RegExp("(\\d{1,2})\\s*(?:" + BUN + "|$|\\s|와|과|,|하고|이랑|랑)", "g"))) nos.add(parseInt(m[1], 10));
+    for (const m of s.matchAll(new RegExp("([일이삼사오육칠팔구십]{1,4})\\s*" + BUN, "g"))) { const n = koNum(m[1]); if (n) nos.add(n); }
+    for (const m of s.matchAll(new RegExp("(열|스물|스무|서른)?\\s*(하나|한|둘|두|셋|세|서|넷|네|너|다섯|여섯|일곱|여덟|아홉)?\\s*" + BUN, "g"))) {
+      if (!m[1] && !m[2]) continue;
+      if (!m[1] && (m[2] === "서" || m[2] === "너") && !/[번]/.test(m[0])) continue;   // "서", "너"는 "번"일 때만
+      const n = (m[1] ? TENS[m[1]] : 0) + (m[2] ? NATIVE[m[2]] : 0); if (n) nos.add(n);
+    }
     for (const m of s.matchAll(/(\d{1,2})\s*[~-]\s*(\d{1,2})\s*번?/g)) { const a = +m[1], b = +m[2]; if (b > a && b - a < 40) for (let i = a; i <= b; i++) nos.add(i); }
-    // 이름: "김민준", "김 민준", 성 빼고 "민준"(명단에서 하나뿐일 때)
-    const flat = s.replace(/\s+/g, "");
+    const flat = s.replace(/[\s\d]+/g, " ").replace(/(번|분|반)\b/g, " ");
+    const words = flat.replace(/\s+/g, "");
     const t = todo(), c = t && cls(t.collect.cls);
-    if (c) for (const st of c.students) {
-      const nm = String(st.name || "").replace(/\s+/g, ""); if (nm.length < 2) continue;
-      if (flat.includes(nm)) { nos.add(st.no); continue; }
-      const given = nm.length >= 3 ? nm.slice(1) : "";
-      if (given && flat.includes(given) && c.students.filter((x) => String(x.name || "").replace(/\s+/g, "").includes(given)).length === 1) nos.add(st.no);
+    if (c) {
+      const list = c.students.map((st) => ({ st, nm: String(st.name || "").replace(/\s+/g, "") })).filter((x) => x.nm.length >= 2);
+      for (const { st, nm } of list) {
+        if (words.includes(nm)) { nos.add(st.no); continue; }
+        const given = nm.length >= 3 ? nm.slice(1) : "";
+        if (given && words.includes(given) && list.filter((x) => x.nm.includes(given)).length === 1) nos.add(st.no);
+      }
+      // 비슷한 이름: 들은 글을 이름 길이만큼 잘라 자모 거리로 비교, 가장 가까운 학생이 하나뿐일 때만
+      const syl = [...words];
+      for (let L = 2; L <= 5; L++) for (let i = 0; i + L <= syl.length; i++) {
+        const piece = jamo(syl.slice(i, i + L).join(""));
+        let best = 9, who = [];
+        for (const { st, nm } of list) {
+          if ([...nm].length !== L) continue;
+          const d = dist(piece, jamo(nm));
+          if (d < best) { best = d; who = [st]; } else if (d === best) who.push(st);
+        }
+        const lim = L === 2 ? 1 : 2;
+        if (best <= lim && who.length === 1) nos.add(who[0].no);
+      }
     }
     return { nos: [...nos].filter((n) => n > 0 && n < 100), on: !off };
   }
+
   const SAY_HINT = "번호나 이름을 말하세요 (예: \"3번 7번\", \"김민준\", \"3번 취소\")";
   // 받아쓰기 글은 조각조각 들어오고, 한글은 조합 중일 수 있다 → 0.4초마다 보고, 글이 1.2초 그대로이고 조합이 끝났으면 체크
   let sayPoll = null, composing = false, lastV = "", heardAt = 0;
@@ -417,7 +461,9 @@
     const v = sayIn.value.trim(); if (!v) return;
     const r = parseSay(v);
     if (!r.nos.length) { if (force) { sayText.textContent = `"${v}" — 번호나 이름을 못 찾았어요`; sayIn.value = ""; lastV = ""; } return; }
-    mark(r.nos, r.on, "say"); sayIn.value = ""; lastV = ""; sayText.textContent = `들었어요: "${v}"`;
+    const c = cls(todo()?.collect?.cls);
+    const who = r.nos.filter((n) => c?.students.some((x) => x.no === n)).map((n) => n + "번 " + nameOf(c, n)).join(", ");
+    mark(r.nos, r.on, "say"); sayIn.value = ""; lastV = ""; sayText.textContent = `"${v}" → ${who || "명단에 없음"}${r.on ? "" : " 취소"}`;
   }
   function sayTick() {
     const v = sayIn.value.trim();
