@@ -232,10 +232,9 @@
     const s = stat(t), r = el("div", "drow"), d = el("div", "dv crow");
     d.append(el("span", null, s.c ? `${s.c.name} 제출 ${s.n}/${s.total}` + (s.left ? ` · 미제출 ${s.left}명` : " · 모두 냈어요") : "명단이 지워졌어요"));
     if (s.c) {
-      const b = el("button", "btn sm", "체크표 열기"); b.type = "button"; b.onclick = (e) => { e.stopPropagation(); openCollect(t.id); };
-      const h = el("button", "btn g sm", t.collect.form ? "📄 한글 양식" : "📄 한글 양식 넣기"); h.type = "button"; h.title = "낼 종이(한글 양식)에 학생별 QR 을 넣어 저장·인쇄";
-      h.onclick = (e) => { e.stopPropagation(); openHwpx(t.id, "list"); };
-      d.append(b, h);
+      // '체크하기' 하나만(2026-12-12): 한글 양식은 고치기 → 자료 제출에서
+      const b = el("button", "btn sm", "체크하기"); b.type = "button"; b.onclick = (e) => { e.stopPropagation(); openCollect(t.id); };
+      d.append(b);
     }
     r.append(el("span", "di", "🧾"), d); return r;
   };
@@ -248,10 +247,10 @@
   const cHead = el("div", "chead"), cTitle = el("b"), cSub = el("small");
   cHead.append(cTitle, cSub);
   const tools = el("div", "ctools");
-  const bScan = el("button", "btn sm", "📷 스캔"), bCopy = el("button", "btn g sm", "미제출 복사"), bHwp = el("button", "btn g sm", "📄 한글 양식");
-  [bScan, bCopy, bHwp].forEach((b) => (b.type = "button"));
-  bHwp.title = "한글(hwpx) 양식의 'QR' 칸에 학생별 제출 QR 을 넣어 한 파일로"; bHwp.onclick = () => { const t = todo(); if (t?.collect?.cls) openHwpx(t.id, "collect"); };
-  tools.append(bScan, bCopy, bHwp);
+  // 체크하기(2026-12-12): [📷 스캔] [🎤 말로 체크] — 줄을 눌러 바로 체크하는 것은 단추 없이 늘 됨. 한글 양식 단추는 뺌
+  const bScan = el("button", "btn sm", "📷 스캔"), bSay = el("button", "btn sm", "🎤 말로 체크"), bCopy = el("button", "btn g sm", "미제출 복사");
+  [bScan, bSay, bCopy].forEach((b) => (b.type = "button"));
+  tools.append(bScan, bSay, bCopy);
   const grid = el("div", "cgrid"); grid.setAttribute("role", "group"); grid.setAttribute("aria-label", "학생 번호 체크");
   const say = el("div", "quick csay");
   const sayIn = el("input"); sayIn.type = "text"; sayIn.placeholder = '"3번 7번 제출" · "12번 취소"'; sayIn.setAttribute("aria-label", "번호로 체크하기"); sayIn.autocomplete = "off";
@@ -264,19 +263,20 @@
   const scanMsg = el("p", "hint", "");
   scan.append(camSel, video, scanMsg);
   const back = el("div", "acts"); const bBack = el("button", "btn g", "← 목록"); bBack.type = "button"; back.append(bBack);
-  cv.append(cHead, tools, scan, grid, say, back);
+  say.hidden = true;
+  cv.append(cHead, tools, say, scan, grid, back);
   $("#panel .pb").append(cv);
   bBack.onclick = () => { stopScan(); K.view("list"); };
   new MutationObserver(() => { if (cv.hidden) stopScan(); }).observe(cv, { attributes: true, attributeFilter: ["hidden"] });
 
   const todo = () => K.todos.find((x) => x.id === cur) || null;
   function openCollect(id) {
-    cur = id; K.togglePanel(true); K.view("collect"); paint();
+    cur = id; say.hidden = true; sayIn.value = ""; K.togglePanel(true); K.view("collect"); paint();
     if (!id) startScan();   // 설정의 '카메라 확인'
   }
   function paint() {
     const t = todo(), c = t ? cls(t.collect?.cls) : null;
-    tools.hidden = grid.hidden = say.hidden = !t;
+    tools.hidden = grid.hidden = !t; if (!t) say.hidden = true;
     if (!t) { cTitle.textContent = "카메라 확인"; cSub.textContent = "실물화상기를 USB 로 연결하고 아래에서 골라요. 화면이 보이면 쓸 수 있어요."; return; }
     const s = stat(t);
     cTitle.textContent = t.title; cSub.textContent = c ? `${c.name} · 제출 ${s.n}/${s.total} · 미제출 ${s.left}명` : "명단이 지워졌어요";
@@ -337,6 +337,7 @@
     const r = parseSay(sayIn.value); if (!r.nos.length) { K.toast('번호를 못 찾았어요. 예: "3번 7번 제출"'); return; }
     mark(r.nos, r.on, "say"); sayIn.value = "";
   });
+  bSay.onclick = () => { stopScan(); say.hidden = false; sayMic.onclick(); };
   sayMic.onclick = () => { sayIn.focus(); K.toast("Win 키 + H 를 누르고 \"3번, 7번 제출\"처럼 말한 뒤 Enter", null, null, 6000); };
 
   /* ----- 실물화상기(USB 카메라) QR 스캔 ----- */
