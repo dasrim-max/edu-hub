@@ -253,10 +253,13 @@
   [bScan, bSay, bCopy].forEach((b) => (b.type = "button"));
   tools.append(bScan, bSay, bCopy);
   const grid = el("div", "cgrid"); grid.setAttribute("role", "group"); grid.setAttribute("aria-label", "학생 번호 체크");
-  const say = el("div", "quick csay");
+  // 말로 체크(2026-12-12): 입력칸은 보이지 않게(Win+H 받아쓰기가 글을 넣을 곳으로만 씀), 들은 말이 들어오면 Enter 없이 바로 체크
+  const say = el("div", "csay");
   const sayIn = el("input"); sayIn.type = "text"; sayIn.placeholder = '"3번 7번 제출" · "12번 취소"'; sayIn.setAttribute("aria-label", "번호로 체크하기"); sayIn.autocomplete = "off";
   const sayMic = el("button", "qmic", "🎤"); sayMic.type = "button"; sayMic.title = "말로 체크(Win+H)"; sayMic.setAttribute("aria-label", "말로 체크");
-  say.append(sayIn, sayMic);
+  const sayText = el("span", "csayt"), sayEnd = el("button", "btn g sm", "끝"); sayEnd.type = "button";
+  sayIn.className = "csayin"; sayIn.tabIndex = -1;
+  say.append(el("b", null, "🎤"), sayText, sayEnd, sayIn);
   // 스캔 칸
   const scan = el("div", "cscan"); scan.hidden = true;
   const camSel = el("select"); camSel.setAttribute("aria-label", "카메라 고르기");
@@ -272,7 +275,7 @@
 
   const todo = () => K.todos.find((x) => x.id === cur) || null;
   function openCollect(id) {
-    cur = id; say.hidden = true; sayIn.value = ""; K.togglePanel(true); K.view("collect"); paint();
+    cur = id; sayOn(false); K.togglePanel(true); K.view("collect"); paint();
     if (!id) startScan();   // 설정의 '카메라 확인'
   }
   function paint() {
@@ -333,18 +336,38 @@
     for (const m of s.matchAll(/(\d{1,2})\s*[~-]\s*(\d{1,2})\s*번?/g)) { const a = +m[1], b = +m[2]; if (b > a && b - a < 40) for (let i = a; i <= b; i++) nos.add(i); }
     return { nos: [...nos].filter((n) => n > 0 && n < 100), on: !off };
   }
-  sayIn.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" || e.isComposing) return;
-    const r = parseSay(sayIn.value); if (!r.nos.length) { K.toast('번호를 못 찾았어요. 예: "3번 7번 제출"'); return; }
-    mark(r.nos, r.on, "say"); sayIn.value = "";
+  const SAY_HINT = "Win 키 + H 를 누르고 \"3번 7번\" 처럼 말하세요 (\"3번 취소\"는 취소)";
+  let sayTimer = null;
+  function sayApply(force) {
+    clearTimeout(sayTimer);
+    const v = sayIn.value.trim(); if (!v) return;
+    const r = parseSay(v);
+    if (!r.nos.length) { if (force) { sayText.textContent = `"${v}" — 번호를 못 찾았어요`; sayIn.value = ""; } return; }
+    mark(r.nos, r.on, "say"); sayIn.value = ""; sayText.textContent = `들었어요: "${v}"`;
+  }
+  // 받아쓰기는 글이 조금씩 들어오므로, 1.2초 동안 더 안 들어오면 체크(Enter 없이). '3번'처럼 '번'이 있어야 바로 체크
+  sayIn.addEventListener("input", () => {
+    const v = sayIn.value.trim(); if (v) sayText.textContent = `듣는 중: "${v}"`;
+    clearTimeout(sayTimer);
+    if (/번/.test(v)) sayTimer = setTimeout(() => sayApply(false), 1200);
   });
-  bSay.onclick = () => { stopScan(); say.hidden = false; sayMic.onclick(); };
-  sayMic.onclick = () => { sayIn.focus(); K.toast("Win 키 + H 를 누르고 \"3번, 7번 제출\"처럼 말한 뒤 Enter", null, null, 6000); };
+  sayIn.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); sayApply(true); } });
+  sayIn.addEventListener("compositionend", () => { if (/번/.test(sayIn.value)) { clearTimeout(sayTimer); sayTimer = setTimeout(() => sayApply(false), 1200); } });
+  function sayOn(on) {
+    say.hidden = !on; bSay.textContent = on ? "🎤 말로 체크 끝" : "🎤 말로 체크"; bSay.classList.toggle("g", on);
+    if (on) { sayText.textContent = SAY_HINT; sayIn.value = ""; setTimeout(() => sayIn.focus(), 30); K.toast("Win 키 + H 를 누르고 번호를 말하세요. 말하면 바로 체크돼요", null, null, 6000); }
+    else { clearTimeout(sayTimer); sayIn.blur(); }
+  }
+  sayEnd.onclick = () => sayOn(false);
+  // 말로 체크 중에 줄을 눌러도 받아쓰기가 계속 들어오게 입력칸으로 다시 초점
+  grid.addEventListener("click", () => { if (!say.hidden) setTimeout(() => sayIn.focus(), 0); });
+  bSay.onclick = () => { if (say.hidden) { stopScan(); sayOn(true); } else sayOn(false); };
+  sayMic.onclick = () => sayIn.focus();
 
   /* ----- 실물화상기(USB 카메라) QR 스캔 ----- */
   let stream = null, timer = 0, lastCode = "", lastAt = 0;
   const canvas = document.createElement("canvas"), g2 = canvas.getContext("2d", { willReadFrequently: true });
-  bScan.onclick = () => (stream ? stopScan() : startScan());
+  bScan.onclick = () => { if (stream) stopScan(); else { sayOn(false); startScan(); } };
   camSel.onchange = () => { localStorage.setItem("kongi-cam", camSel.value); startScan(); };
   async function listCams() {
     const ds = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");

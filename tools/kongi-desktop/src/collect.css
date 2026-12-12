@@ -43,8 +43,11 @@ html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,htm
 .cno i{flex:none;font-style:normal;font-size:0.8rem;font-weight:700;color:var(--red)}
 .cno.on{background:var(--okb)}.cno.on b,.cno.on i{color:var(--ok)}.cno.on small{color:var(--sub)}
 .cno:hover{box-shadow:0 0 0 2px var(--blue)}
-.csay{margin-bottom:6px}
-.csay input{flex:1;min-width:0;border:0;background:none;font:inherit;color:var(--ink);padding:8px 10px;outline:none}
+/* 말로 체크 중 띠: 입력칸은 보이지 않음(Win+H 가 글을 넣을 곳) */
+.csay{position:relative;display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:8px 10px;border-radius:12px;background:var(--blue-t);color:var(--ink)}
+.csay[hidden]{display:none}
+.csayt{flex:1;min-width:0;font-size:0.9rem}
+.csay .csayin{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none}
 .cscan{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 .cscan video{width:100%;aspect-ratio:4/3;object-fit:contain;background:#000;border-radius:12px}
 .cscan .hint{margin:0;font-weight:700;color:var(--ink)}
