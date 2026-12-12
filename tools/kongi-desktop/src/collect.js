@@ -505,7 +505,7 @@
       d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
     return d[a.length][b.length];
   }
-  function parseSay(text) {
+  function parseSay(text, loose) {   // loose: 콩이 음성 인식 결과(명단 글자 중에서만 나오므로 비슷한 이름을 조금 더 너그럽게)
     const s = String(text).replace(/[.,!?]/g, " ");
     const off = /(미제출|안\s*냈|안\s*냄|안\s*낸|취소|빼|지워)/.test(s);
     const nos = new Set();
@@ -537,7 +537,7 @@
           const d = dist(piece, jamo(nm));
           if (d < best) { best = d; who = [st]; } else if (d === best) who.push(st);
         }
-        const lim = L === 2 ? 1 : 2;
+        const lim = L === 2 ? 1 : loose ? 3 : 2;
         if (best <= lim && who.length === 1) nos.add(who[0].no);
       }
     }
@@ -549,7 +549,7 @@
   let sayPoll = null, composing = false, lastV = "", heardAt = 0;
   function sayApply(force, text) {
     const v = (text ?? sayIn.value).trim(); if (!v) return;
-    const r = parseSay(v);
+    const r = parseSay(v, text != null);
     if (!r.nos.length) { if (force) { sayText.textContent = `"${v}" — 번호나 이름을 못 찾았어요`; sayIn.value = ""; lastV = ""; } return; }
     const c = cls(todo()?.collect?.cls);
     const who = r.nos.filter((n) => c?.students.some((x) => x.no === n)).map((n) => n + "번 " + nameOf(c, n)).join(", ");
