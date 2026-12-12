@@ -481,7 +481,7 @@ html:not(.kapp) .app-only{display:none!important}
 #moveBox .acts.left{flex-wrap:wrap;gap:6px}
 .perm .monpick{display:flex;gap:6px;flex-wrap:wrap;margin:0}
 /* 설정 화면 펼치기 목록(수정 69, 시안 A안): 칸 이름·지금 값만, 누르면 아래로 펼침(한 번에 하나) */
-.accg{margin:14px 4px 6px;font-size:0.8rem;color:var(--sub)}
+.accg{margin:18px 2px 8px;padding:0 0 0 10px;border-left:4px solid var(--blue);font-size:1.067rem;font-weight:900;line-height:1.2;color:var(--ink)}   /* 묶음 제목(콩이·알림 화면·학급 프로그램)은 칸 이름보다 크게(2026-12-12) */
 .helpbtn+.accg{margin-top:4px}
 .acc{margin:0 0 6px;border-radius:12px;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 1px 2px rgba(0,0,0,.07);overflow:hidden}
 .acch{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;width:100%;padding:11px 12px;cursor:pointer}
