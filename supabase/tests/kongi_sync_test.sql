@@ -1,4 +1,4 @@
--- 할 일 콩이 동기화 DB 시험(kongi_devices·kongi_items·kongi_inbox·kongi_link, kongi_push, kongi_cleanup). 마이그레이션 20261212090000 적용 뒤 실행.
+-- 할 일 콩이 동기화 DB 시험(kongi_devices·kongi_items·kongi_inbox·kongi_link, kongi_push, kongi_cleanup). 마이그레이션 20261212112502 적용 뒤 실행.
 -- 한 트랜잭션 안에서 실행하고 마지막에 롤백한다 → 가짜 데이터는 남지 않음. 실행: SQL Editor 또는 MCP execute_sql
 begin;
 set local search_path = public;
