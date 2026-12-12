@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>콩이 메모</title>
+  <script src="/shared/ui/js/theme.js"></script>
+  <link rel="stylesheet" href="/shared/ui/css/tokens.css">
+  <link rel="stylesheet" href="/shared/ui/css/components.css">
+  <link rel="stylesheet" href="/shared/ui/css/app-window.css">
+  <link rel="stylesheet" href="css/kongi-memo.css">
+  <link rel="stylesheet" href="/shared/ui/css/fonts.css">
+  <link rel="stylesheet" href="/shared/ui/css/skin-apple.css">
+  <!-- 웹앱 설치(아이콘으로 앱처럼 열기) + 화면 파일 저장(sw.js) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#f5f5f7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="콩이 메모">
+  <link rel="icon" href="img/icon-192.png">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <script src="/shared/ui/js/ui.js" defer></script>
+  <script>
+    /* 안드로이드 크롬이 "설치할 수 있어요"를 알려 주면 잡아 두었다가 [📲 앱으로 설치] 단추로 띄운다(js/app.js) */
+    addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.__kmInstall = e; document.dispatchEvent(new Event("km:installable")); });
+  </script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body class="ss-appwin km">
+  <!-- 앱 화면에는 앱 이름을 따로 넣지 않는다(쌤허브가 띄운 창은 왼쪽 위 앱 이름표가 보여 줌). 폰에서는 위쪽 줄에 버튼만 -->
+  <header class="km-bar">
+    <span class="km-bar__sp"></span>
+    <button class="ss-appbtn km-bar__btn" type="button" data-km-install hidden>📲 앱으로 설치</button>
+    <button class="ss-appbtn km-bar__btn" type="button" data-km-ios hidden>홈 화면에 추가</button>
+    <button class="ss-appbtn km-bar__btn" type="button" data-km-menu hidden aria-label="이 폰 연결 정보">⋯</button>
+  </header>
+
+  <main class="km-main" aria-live="polite">
+    <!-- 불러오는 중 -->
+    <section class="km-view" data-view="loading">
+      <div class="ss-loading"><span class="ss-spinner" aria-hidden="true"></span><span>콩이 메모를 여는 중이에요</span></div>
+    </section>
+
+    <!-- 오류 -->
+    <section class="km-view" data-view="fatal" hidden>
+      <div class="ss-alert ss-alert--error ss-errbox" role="alert">
+        <span class="ss-errbox__text" data-km-fatal>콩이 메모를 열지 못했어요.</span>
+        <button class="ss-btn ss-btn--sm" type="button" data-km-reload>다시 시도</button>
+      </div>
+    </section>
+
+    <!-- 폰: 아직 연결 전 -->
+    <section class="km-view km-connect" data-view="connect" hidden>
+      <h1 class="km-connect__title" data-km-connect-title>이 폰을 연결해 주세요</h1>
+      <p class="km-connect__text" data-km-connect-text></p>
+      <ol class="km-steps" data-km-connect-steps hidden>
+        <li>PC 에서 쌤허브 앱 <b>콩이 메모</b>를 열거나, PC 콩이 설정에서 <b>[폰 연결]</b>을 누르세요.</li>
+        <li>PC 화면의 QR 을 이 폰 카메라로 찍으세요.</li>
+        <li>처음 한 번만 쌤허브(카카오)로 로그인하면 끝나요.</li>
+      </ol>
+      <div class="ss-alert ss-alert--error" role="alert" data-km-connect-error hidden></div>
+      <button class="ss-btn ss-btn--main ss-btn--lg km-wide" type="button" data-km-login hidden>쌤허브 로그인으로 연결</button>
+    </section>
+
+    <!-- 폰: 한 줄 넣기 + 내 할 일 -->
+    <section class="km-view km-phone" data-view="phone" hidden>
+      <form class="km-add" data-km-form autocomplete="off">
+        <label class="km-sr" for="km-text">할 일 한 줄</label>
+        <div class="km-add__row">
+          <input class="ss-input km-add__input" id="km-text" name="text" type="text" maxlength="200" enterkeyhint="send" placeholder="예: 내일 3시 학년협의회" data-km-text>
+          <button class="ss-btn km-add__mic" type="button" data-km-mic hidden aria-label="말로 넣기">🎤</button>
+        </div>
+        <p class="km-add__hint" data-km-preview>날짜·시각을 함께 적으면 알아서 찾아요.</p>
+        <div class="km-add__row">
+          <div class="km-cats" role="group" aria-label="분류" data-km-cats>
+            <button class="ss-pill" type="button" data-cat="me" aria-pressed="true">개인</button>
+            <button class="ss-pill" type="button" data-cat="school" aria-pressed="false">학교</button>
+            <button class="ss-pill" type="button" data-cat="class" aria-pressed="false">학급</button>
+          </div>
+          <button class="ss-btn ss-btn--main km-add__go" type="submit" data-km-add>넣기</button>
+        </div>
+      </form>
+      <div class="ss-alert ss-alert--warn" role="status" data-km-pending hidden></div>
+      <div class="km-list" data-km-list></div>
+    </section>
+
+    <!-- PC(넓은 화면): 폰 연결 QR + 연결된 기기 -->
+    <section class="km-view km-pc" data-view="pc" hidden>
+      <div class="km-pc__qr ss-panel">
+        <h2 class="km-pc__title">폰 연결</h2>
+        <div class="km-qrbox" data-km-qr></div>
+        <p class="km-pc__note" data-km-qr-note>폰 카메라로 찍으세요</p>
+        <p class="km-pc__sub" data-km-qr-sub>찍으면 폰에 콩이 메모가 열려요. 처음 한 번만 쌤허브로 로그인하고, [앱으로 설치](아이폰은 홈 화면에 추가)를 누르면 다음부터 아이콘으로 바로 열려요.</p>
+        <button class="ss-btn ss-btn--sm ss-btn--ghost" type="button" data-km-forget hidden>이 브라우저의 열쇠 지우기</button>
+      </div>
+      <div class="km-pc__dev ss-panel">
+        <h2 class="km-pc__title">연결된 기기</h2>
+        <div data-km-devices></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
