@@ -7,8 +7,16 @@
 (function (root) {
   const HWPUNIT_PER_MM = 7200 / 25.4;
   const MIN_MM = 15, GOOD_MM = 20;   // QR 최소 1.5cm(실물화상기로 A4 한 장을 비출 때 읽히는 크기), 2cm 권장
-  const CAP_PT = 10, CAP_LINE = 1100;  // QR 아래 글자(반·번호·이름) 10pt, 한 줄 높이(HWPUNIT, 줄 간격 110%)
+  const CAP_PT = 10, CAP_LINE = 1000;  // QR 아래 글자(반·번호·이름) 10pt, 한 줄 높이(HWPUNIT, 줄 간격 100%)
+  const SAFE = 200;                    // 칸 안 여유(HWPUNIT, 약 0.7mm)
   const NEED_W = 20, NEED_H = 25;      // 안내: QR 칸은 가로 2cm · 세로 2.5cm 이상(QR 1.5cm + 글자 두 줄)
+  // 편집이 바뀌지 않게: QR·글자는 칸의 지금 크기 안에만 넣는다(칸을 키우지 않음). QR 이 1.5cm 보다 작아지면 만들지 않고 칸을 키우라고 안내.
+  function fit(c, nLines) {
+    const S = Math.floor(Math.min(c.w - SAFE, c.h - nLines * CAP_LINE - SAFE));
+    const min = MIN_MM * HWPUNIT_PER_MM, cm = (u) => Math.ceil(u / HWPUNIT_PER_MM) / 10;
+    return { S, ok: S >= min, qrCm: Math.floor(Math.max(0, S) / HWPUNIT_PER_MM) / 10,
+      needW: cm(min + SAFE + c.mw), needH: cm(min + nLines * CAP_LINE + SAFE + c.mh) };
+  }
   const xmlEsc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const CELL_RE = /<hp:tc\b(?:(?!<\/hp:tc>)[\s\S])*?<hp:run charPrIDRef="(\d+)"><hp:t>\s*QR(?:\s*코드)?\s*<\/hp:t><\/hp:run>(?:(?!<\/hp:tc>)[\s\S])*?<\/hp:tc>/i;
   const RUN_RE = /<hp:run charPrIDRef="(\d+)"><hp:t>\s*QR(?:\s*코드)?\s*<\/hp:t><\/hp:run>/i;
@@ -32,17 +40,16 @@
     const sz = tc.match(/<hp:cellSz width="(\d+)" height="(\d+)"\/>/), mg = tc.match(/<hp:cellMargin left="(\d+)" right="(\d+)" top="(\d+)" bottom="(\d+)"\/>/);
     if (!sz) return null;
     const w = +sz[1] - (mg ? +mg[1] + +mg[2] : 1020), h = +sz[2] - (mg ? +mg[3] + +mg[4] : 282);
-    return { w, h, mm: Math.min(w, h) / HWPUNIT_PER_MM, cellMm: Math.min(+sz[1], +sz[2]) / HWPUNIT_PER_MM };
+    return { w, h, mw: +sz[1] - w, mh: +sz[2] - h, wMm: +sz[1] / HWPUNIT_PER_MM, hMm: +sz[2] / HWPUNIT_PER_MM };
   }
   // 고르기만 하고 검사: QR 칸이 있는지, 크기가 얼마인지
-  function inspect(bytes) {
+  // 고르기만 하고 검사: QR 칸이 있는지, 지금 칸 크기에 QR(1.5cm 이상)과 글자 nLines 줄이 들어가는지
+  function inspect(bytes, nLines = 2) {
     const d = open(bytes), m = d.body.match(CELL_RE);
     if (!m) throw err("양식에서 'QR' 칸을 못 찾았어요. 한글에서 QR 넣을 표 칸에 QR 이라고만 적고 다시 저장해 주세요.");
     const c = cellInfo(m[0]); if (!c) throw err("QR 칸의 크기를 읽지 못했어요.");
-    const wMm = +m[0].match(/<hp:cellSz width="(\d+)"/)[1] / HWPUNIT_PER_MM, hMm = +m[0].match(/<hp:cellSz width="\d+" height="(\d+)"/)[1] / HWPUNIT_PER_MM;
-    const qrMm = Math.min(c.w, c.h - 2 * CAP_LINE) / HWPUNIT_PER_MM;   // 글자 두 줄을 빼고 남는 QR 크기
-    return { w: Math.round(wMm) / 10, h: Math.round(hMm) / 10, qrCm: Math.round(Math.max(0, qrMm)) / 10,
-      small: qrMm < MIN_MM - 0.5, ok: wMm >= NEED_W - 0.5 && hMm >= NEED_H - 0.5 };
+    const f = fit(c, nLines);
+    return { w: Math.round(c.wMm) / 10, h: Math.round(c.hMm) / 10, qrCm: f.qrCm, ok: f.ok, needW: f.needW, needH: f.needH };
   }
   function picXml(bid, img, S) {
     return `<hp:pic id="${rid()}" zOrder="2" numberingType="PICTURE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" href="" groupLevel="0" instid="${rid()}" reverse="0">`
@@ -65,12 +72,13 @@
       return String(id);
     };
     const c = add("charProperties", "charPr", cp, (x) => x.replace(/ height="\d+"/, ` height="${CAP_PT * 100}"`));
-    const p = add("paraProperties", "paraPr", pp, (x) => x.replace(/<hh:align horizontal="[A-Z]+"/g, '<hh:align horizontal="CENTER"').replace(/(<hh:lineSpacing type=")[A-Z_]+(" value=")\d+"/g, '$1PERCENT$2110"'));
+    const p = add("paraProperties", "paraPr", pp, (x) => x.replace(/<hh:align horizontal="[A-Z]+"/g, '<hh:align horizontal="CENTER"').replace(/(<hh:lineSpacing type=")[A-Z_]+(" value=")\d+"/g, '$1PERCENT$2100"').replace(/<hc:(prev|next) value="-?\d+"/g, '<hc:$1 value="0"'));
     d.files["Contents/header.xml"] = te.encode(h); return { c, p };
   }
   function putInCell(part, bid, img, lines, st) {
     const m = part.match(CELL_RE), c = cellInfo(m[0]);
-    const S = Math.floor(Math.min(c.w * 0.94, Math.max(MIN_MM * HWPUNIT_PER_MM, (c.h - lines.length * CAP_LINE) * 0.94)));
+    const f = fit(c, lines.length); if (!f.ok) throw err(`QR 칸이 작아요. 한글에서 칸을 가로 ${f.needW}cm · 세로 ${f.needH}cm 이상으로 키운 뒤 다시 골라 주세요.`);
+    const S = f.S;
     const cap = lines.map((t) => `<hp:p id="2147483648" paraPrIDRef="${st.p}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="${st.c}"><hp:t>${xmlEsc(t)}</hp:t></hp:run></hp:p>`).join("");
     const tc = m[0].replace(RUN_RE, (_, cp) => `<hp:run charPrIDRef="${cp}">${picXml(bid, img, S)}<hp:t/></hp:run>`)
       .replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, "")   // 줄 배치는 한글이 다시 계산
@@ -98,6 +106,6 @@
     for (const [n, v] of Object.entries(d.files)) if (n !== "mimetype") out[n] = v;
     return ff().zipSync(out, { level: 6 });
   }
-  const api = { inspect, make, MIN_MM, GOOD_MM, NEED_W, NEED_H };
+  const api = { inspect, make, MIN_MM, GOOD_MM, NEED_W, NEED_H };   // make 는 칸이 작으면 만들지 않고 오류
   if (typeof module === "object" && module.exports) module.exports = api; else root.kongiHwpx = api;
 })(typeof window !== "undefined" ? window : globalThis);

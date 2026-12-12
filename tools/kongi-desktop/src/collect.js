@@ -362,25 +362,24 @@
   const hv = el("div"); hv.dataset.view = "hwpx"; hv.hidden = true;
   const hvTitle = el("h3", "sub"), hvFile = el("input"); hvFile.type = "file"; hvFile.accept = ".hwpx";
   const hvPick = el("label", "btn filebtn", "양식(.hwpx) 고르기"); hvPick.append(hvFile);
-  const hvMsg = el("p", "hint hvmsg"), hvGo = el("button", "btn", "그래도 만들기"); hvGo.type = "button"; hvGo.hidden = true;
+  const hvMsg = el("p", "hint hvmsg");
   const hvBack = el("button", "btn g", "← 뒤로"); hvBack.type = "button";
   const guide = el("ol", "hvguide");
   [["한글에서 양식을 열고, QR 넣을 ", "표 칸", "에 ", "QR", " 이라고만 적어요."],
-   ["그 칸은 ", "가로 2cm · 세로 2.5cm 이상", "으로 해 주세요. QR(1.5cm 이상) 아래에 반·번호·이름이 10pt 로 들어가요. 작으면 실물화상기로 읽기 어려워요."],
+   ["그 칸은 ", "가로 2cm · 세로 2.5cm 이상", "(이름을 빼면 세로 2.2cm)으로 해 주세요. QR(1.5cm 이상)과 그 아래 반·번호·이름(10pt)이 그 칸 안에만 들어가고, 칸 크기와 쪽 배치는 바뀌지 않아요. 칸이 작으면 만들지 않고 알려 드려요."],
    ["파일 → 다른 이름으로 저장 → ", "한글 문서(*.hwpx)", "로 저장해요(.hwp 는 안 돼요)."],
    ["아래 ", "양식 고르기", " → 학생 수만큼 쪽이 생긴 파일 하나를 저장해요. 한 번에 인쇄하면 돼요."]]
     .forEach((parts) => { const li = el("li"); parts.forEach((x, i) => li.append(i % 2 ? el("b", null, x) : x)); guide.append(li); });
-  const hvActs = el("div", "acts"); hvActs.append(hvBack, hvGo);
+  const hvActs = el("div", "acts"); hvActs.append(hvBack);
   const hvNames = el("label", "sw"), hvNameCk = el("input"); hvNameCk.type = "checkbox"; hvNameCk.id = "hvNames";
   hvNameCk.checked = localStorage.getItem("kongi-hwpx-names") !== "0"; hvNameCk.onchange = () => localStorage.setItem("kongi-hwpx-names", hvNameCk.checked ? "1" : "0");
   hvNames.htmlFor = "hvNames"; hvNames.append(hvNameCk, el("b", null, " QR 아래에 이름도 적기"));
   hv.append(hvTitle, guide, hvNames, el("p", "hint", "QR 안에는 학급·학생 번호만 들어가요(이름 없음). 이름은 종이에만 찍히고, 만든 파일은 이 컴퓨터에 저장돼요. 다른 그림(학교 로고 등)과 표는 그대로예요."), hvPick, hvMsg, hvActs);
   $("#panel .pb").append(hv);
-  function kongiHwpxMin() { return window.kongiHwpx?.MIN_MM || 15; }
   let hvCls = null, hvFrom = "set", hvBytes = null, hvName = "";
   function openHwpx(id, from) {
     const c = cls(id); if (!c) { K.toast("이 할 일의 학급 명단이 없어요"); return; }
-    hvCls = id; hvFrom = from; hvBytes = null; hvFile.value = ""; hvGo.hidden = true;
+    hvCls = id; hvFrom = from; hvBytes = null; hvFile.value = "";
     hvMsg.textContent = ""; hvMsg.classList.remove("warn");
     hvTitle.textContent = `한글 양식에 QR 넣기 · ${c.name} (${c.students.length}명)`; K.view("hwpx");
   }
@@ -395,7 +394,7 @@
   }
   async function hvMake() {
     const c = cls(hvCls); if (!c || !hvBytes) return;
-    hvGo.hidden = true; hvMsg.classList.remove("warn"); hvMsg.textContent = `${c.students.length}쪽을 만드는 중…`;
+    hvMsg.classList.remove("warn"); hvMsg.textContent = `${c.students.length}쪽을 만드는 중…`;
     try {
       const items = [...c.students].sort((a, b) => a.no - b.no).map((s) => ({ no: s.no, text: QR_PREFIX + c.id + "|" + s.no, lines: [`${c.name} ${s.no}번`, ...(hvNameCk.checked && s.name ? [s.name] : [])] }));
       const out = await kongiHwpx.make(hvBytes, items, qrPng);
@@ -405,22 +404,24 @@
       if (saved) K.toast(`${c.name} ${items.length}명 QR 양식을 저장했어요`);
     } catch (e) { hvMsg.classList.add("warn"); hvMsg.textContent = e?.kongi ? e.message : "파일을 만들지 못했어요. 양식을 한글에서 다시 저장해 보세요."; }
   }
+  const nLines = () => (hvNameCk.checked ? 2 : 1);
   hvFile.addEventListener("change", async () => {
     const f = hvFile.files[0]; hvFile.value = ""; if (!f) return;
-    hvGo.hidden = true; hvMsg.classList.remove("warn");
+    hvMsg.classList.remove("warn");
     try {
       hvBytes = new Uint8Array(await f.arrayBuffer()); hvName = f.name;
-      const r = kongiHwpx.inspect(hvBytes);
-      if (r.small) {   // 작으면 알려 주고, 그래도 만들지는 선생님이 고름
+      const r = kongiHwpx.inspect(hvBytes, nLines());
+      if (!r.ok) {   // 편집이 바뀌지 않게: 칸이 작으면 만들지 않고 키울 크기를 알려 준다
+        const r1 = hvNameCk.checked ? kongiHwpx.inspect(hvBytes, 1) : null;
         hvMsg.classList.add("warn");
-        hvMsg.textContent = `QR 칸이 가로 ${r.w}cm · 세로 ${r.h}cm 예요. 글자를 넣으면 QR 이 1.5cm 보다 작아지거나 표가 늘어날 수 있어요. 한글에서 칸을 가로 2cm · 세로 2.5cm 이상으로 키우고 다시 고르거나, 그래도 만들 수 있어요.`;
-        hvGo.hidden = false; return;
+        hvMsg.textContent = `QR 칸이 작아요(지금 가로 ${r.w}cm · 세로 ${r.h}cm, QR 은 1.5cm 이상이어야 읽혀요). 한글에서 QR 칸을 가로 ${r.needW}cm · 세로 ${r.needH}cm 이상으로 키운 뒤 다시 저장해서 골라 주세요.`
+          + (r1?.ok ? " ('QR 아래에 이름도 적기'를 끄면 지금 칸에도 들어가요.)" : "");
+        hvBytes = null; return;
       }
-      hvMsg.textContent = `QR 칸 가로 ${r.w}cm · 세로 ${r.h}cm${r.ok ? "" : " (가로 2cm · 세로 2.5cm 이상이면 더 잘 맞아요)"}.`;
+      hvMsg.textContent = `QR 칸 가로 ${r.w}cm · 세로 ${r.h}cm → QR ${r.qrCm}cm.`;
       await hvMake();
     } catch (e) { hvBytes = null; hvMsg.classList.add("warn"); hvMsg.textContent = e?.kongi ? e.message : "파일을 읽지 못했어요."; }
   });
-  hvGo.onclick = hvMake;
 
   loadRoster();
 })();
