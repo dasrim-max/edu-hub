@@ -1,5 +1,5 @@
 // 배포용 폴더(dist)를 만든다: 한 사이트·경로 통합.
-//   apps/portal → /   packages/shared → /shared   (이 저장소 안의 앱: weathercast 기상캐스터 스튜디오 등)
+//   apps/portal → /   packages/shared → /shared   (이 저장소 안의 앱: weathercast 기상캐스터 스튜디오, kongi-memo 콩이 메모 등)
 //   apps.external.json 에 적힌 앱은 앱별 저장소를 내려받아 합친다 (예: weather → /games/weather)
 // 앱 저장소가 비공개면 빌드 환경 변수 APPS_GITHUB_TOKEN(읽기 전용 토큰)이 필요하다.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
@@ -12,6 +12,10 @@ const MAP = [
   ["apps/poll", "dist/poll"],
   ["apps/sample", "dist/sample"],
   ["apps/weathercast", "dist/weathercast"],
+  ["apps/kongi-memo", "dist/kongi-memo"],
+  // 콩이 메모(폰)는 PC 할 일 콩이와 같은 한 줄 읽기 코드를 쓴다(원본은 tools/kongi)
+  ["tools/kongi/deadline.mjs", "dist/kongi-memo/js/deadline.mjs"],
+  ["tools/kongi/quick.mjs", "dist/kongi-memo/js/quick.mjs"],
   ["packages/shared", "dist/shared"],
 ];
 const keep = (p) => !p.endsWith(".gitkeep") && !/\.test\.m?js$/.test(p);
