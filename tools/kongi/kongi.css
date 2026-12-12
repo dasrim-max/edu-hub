@@ -311,7 +311,8 @@ textarea{min-height:120px;resize:vertical}
 .overlay.dockR #panel.float > *{--card:transparent}
 .overlay.dockR #panel.float :is(input,textarea,select){background-color:color-mix(in srgb,#fff 55%,transparent)}
 /* 좁은 칸: 마감일은 제목 아래 줄로 */
-.overlay.dockR #panel .it{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"ck tx dd" "det det det";column-gap:8px;row-gap:1px}
+.overlay.dockR #panel .it{display:grid;grid-template-columns:auto 1fr auto auto;grid-template-areas:"ck tx cc dd" "det det det det";column-gap:8px;row-gap:1px}
+.overlay.dockR #panel .it .side{grid-area:cc;justify-self:end}   /* 프로그램의 [0/5명][미제출 5] 꼬리표 자리(2026-12-12 줄 깨짐 고침) */
 .overlay.dockR #panel .it .det{grid-area:det}
 .overlay.dockR #panel .it .ck{grid-area:ck}.overlay.dockR #panel .it .tx{grid-area:tx}.overlay.dockR #panel .it .dd{grid-area:dd;justify-self:end}.overlay.dockR #panel .it .del{grid-area:x}
 

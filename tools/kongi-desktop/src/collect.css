@@ -5,7 +5,7 @@
 html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,html.kapp select{font-family:"CookieRun","Malgun Gothic",sans-serif}
 /* 학급 수합 트래커(Windows 프로그램 전용). 색은 kongi.css 의 변수만 쓴다 */
 /* 목록 줄의 [21/25명] [미제출 4] */
-.cchips{display:inline-flex;gap:4px;flex:none;align-items:center}
+.cchips{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;flex:none;align-items:center}
 .cchips .cchip{font-size:0.8rem;padding:3px 9px}
 .cchip{font-size:0.75em;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap;background:var(--fill);color:var(--sub)}
 .cchip.ok{background:var(--okb);color:var(--ok)}

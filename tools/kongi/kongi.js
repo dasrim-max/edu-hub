@@ -90,6 +90,7 @@ function row(t) {
   if (t.steps && t.steps.length) tx.append(el("span", "prog", `${t.steps.filter((s) => s.done).length}/${t.steps.length}`));
   const hb = hooks.badge ? hooks.badge(t) : null;   // 프로그램: 수합 [21/25명][미제출 4] 는 오른쪽 꼬리표 자리에
   if (hb && hb.dataset.side !== "right") tx.append(hb);
+  if (hb && hb.dataset.side === "right") hb.classList.add("side");
   if (ind) tx.append(el("span", "ind", ind));
   const dd = el("span", "dd " + pillTone(t), pillText(t));
   const x = el("button", "btn g sm delb", "지우기"); x.setAttribute("aria-label", "이 할 일 지우기");
