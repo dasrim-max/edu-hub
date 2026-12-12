@@ -43,14 +43,15 @@
   }
 
   /* ----- 설정: 학급 명단 칸 ----- */
-  const box = el("section"); box.id = "rosterBox";
-  box.append(el("h3", "sub", "학급 명단 · 수합 체크"),
+  const box = el("section"); box.id = "rosterBox"; box.dataset.acc = "🏫"; box.dataset.accT = "학급 명단";
+  box.append(
     el("p", "hint", "학생 이름은 이 컴퓨터에만 저장돼요(인터넷으로 보내지 않아요). 할 일을 넣을 때 '학생 제출 체크'를 켜면 번호표로 걷은 것을 체크해요."));
   const rlist = el("ul", "rlist"); box.append(rlist);
   const addCls = el("button", "btn g sm", "＋ 학급 명단 넣기"); addCls.type = "button"; addCls.onclick = () => openRosterEdit(null);
   const camBtn = el("button", "btn g sm", "📷 카메라(실물화상기) 확인"); camBtn.type = "button"; camBtn.onclick = () => openCollect(null);
   const ra = el("div", "acts left"); ra.append(addCls, camBtn); box.append(ra);
-  $("#moveBox")?.before(box);
+  ($("#progBox") || $("#moveBox"))?.before(box);
+  K.accAdd?.(box, () => roster.classes.length ? roster.classes.map((c) => c.name).join(", ") : "아직 없음");
   function renderRosterBox() {
     rlist.replaceChildren();
     if (!roster.classes.length) { rlist.append(el("li", "perm-note", "아직 명단이 없어요.")); return; }
@@ -80,18 +81,18 @@
     rDel.hidden = !c; rText.dispatchEvent(new Event("input"));
     K.togglePanel(true); K.view("roster"); setTimeout(() => (c ? rText : rName).focus(), 30);
   }
-  rCancel.onclick = () => K.view("set");
+  rCancel.onclick = () => K.view("set"); K.accOpen?.("rosterBox");
   rSave.onclick = () => {
     const name = rName.value.trim(), students = parseRoster(rText.value);
     if (!name) { rName.focus(); K.toast("학급 이름을 적어 주세요"); return; }
     if (!students.length) { rText.focus(); K.toast("학생을 한 명 이상 적어 주세요"); return; }
     if (editing) Object.assign(cls(editing), { name, students }); else roster.classes.push({ id: newId(), name, students });
-    saveRoster(); K.view("set"); K.toast(`${name} 명단 ${students.length}명을 저장했어요`);
+    saveRoster(); K.view("set"); K.accOpen?.("rosterBox"); K.toast(`${name} 명단 ${students.length}명을 저장했어요`);
   };
   rDel.onclick = () => {
     const c = cls(editing); if (!c) return;
     const before = JSON.parse(JSON.stringify(roster));
-    roster.classes = roster.classes.filter((x) => x.id !== c.id); saveRoster(); K.view("set");
+    roster.classes = roster.classes.filter((x) => x.id !== c.id); saveRoster(); K.view("set"); K.accOpen?.("rosterBox");
     K.toast(`${c.name} 명단을 지웠어요`, "되돌리기", () => { roster = before; saveRoster(); }, 7000);
   };
 
@@ -340,7 +341,7 @@
   let lvCls = null, lvKind = localStorage.getItem("kongi-label") || "m";
   function paintKinds() { lvKinds.replaceChildren(...Object.entries(LABEL_KINDS).map(([k, v]) => { const b = el("button", "chip" + (k === lvKind ? " on" : ""), v.name); b.type = "button"; b.onclick = () => { lvKind = k; localStorage.setItem("kongi-label", k); paintKinds(); }; return b; })); }
   function openLabels(id) { lvCls = id; const c = cls(id); if (!c) return; lvTitle.textContent = `${c.name} QR 라벨 (${c.students.length}명)`; paintKinds(); K.view("labels"); }
-  lvBack.onclick = () => K.view("set");
+  lvBack.onclick = () => K.view("set"); K.accOpen?.("rosterBox");
   lvGo.onclick = async () => {
     const c = cls(lvCls); if (!c || !window.qrcode) return;
     const k = LABEL_KINDS[lvKind];

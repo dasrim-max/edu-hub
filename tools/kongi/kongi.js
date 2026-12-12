@@ -279,6 +279,45 @@ function view(name) {
   $("#panel").dataset.v = name;
   if (name === "paste") { $("#paste").value = ""; $("#sug").hidden = true; setTimeout(() => $("#paste").focus(), 30); }
   if (name === "add") setTimeout(() => $("#mTitle").focus(), 30);
+  if (name === "set") { accRefresh(); if (!accKeep) accOpen(null); }
+  accKeep = false;
+}
+
+/* ----- 설정 화면: 펼치기 목록(수정 69, 시안 A안) — 칸 이름과 지금 값만 보이고, 누르면 아래로 펼친다(한 번에 하나) -----
+   <section data-acc="그림" data-acc-t="이름"> 을 칸으로 바꾼다. 프로그램 전용 칸은 window.kongi.accAdd(section, 요약 함수)로 더한다. */
+const ACC = new Map();   // section → 지금 값 요약 함수
+let accKeep = false;
+function accAdd(sec, sum) {
+  if (ACC.has(sec)) return;
+  const t = (!KAPP && sec.dataset.accTw) || sec.dataset.accT || "";
+  const head = el("button", "acch"); head.type = "button"; head.setAttribute("aria-expanded", "false");
+  head.append(el("span", "acce", sec.dataset.acc || "•"), el("b", null, t), el("span", "accs"), el("span", "acca", "›"));
+  const body = el("div", "accb"), inner = el("div", "acci");
+  inner.append(...sec.childNodes); body.append(inner); body.inert = true;
+  sec.classList.add("acc"); sec.replaceChildren(head, body);
+  head.onclick = () => accOpen(sec.classList.contains("open") ? null : sec.id);
+  ACC.set(sec, sum || (() => ""));
+}
+function accOpen(id) {
+  accKeep = !!id;
+  for (const sec of ACC.keys()) {
+    const on = !!id && sec.id === id; sec.classList.toggle("open", on);
+    sec.querySelector(".acch").setAttribute("aria-expanded", on ? "true" : "false"); sec.querySelector(".accb").inert = !on;
+    if (on) setTimeout(() => sec.scrollIntoView({ block: "nearest", behavior: "smooth" }), 300);
+  }
+}
+function accRefresh() { for (const [sec, sum] of ACC) { let v = ""; try { v = sum() || ""; } catch {} sec.querySelector(".accs").textContent = v; } }
+{ // 설정 칸 요약(지금 값)
+  const S = (id, f) => { const x = document.getElementById(id); if (x) accAdd(x, f); };
+  S("skinBox", () => skin?.img ? "내 사진" : ($("#botPick .botbtn.on")?.textContent || ""));
+  S("classBox", () => !settings.autoHide ? "꺼짐" : classNow() ? "지금 숨는 중" : settings.periods.length ? `숨김 시간 ${settings.periods.length}개` : "숨김 시간 없음");
+  S("snzBox", () => settings.snoozeOn === false ? "다시 알림 꺼짐" : "다시 알림 켜짐");
+  S("sizeBox", () => SIZE_NAME[sizePick]);
+  S("lookBox", () => { const c = BG_COLORS.find(([v]) => v === (look.bg || "")); return (c ? c[1] : "직접 고른 색") + " · 투명 " + ($("#alphaIn").value || 0) + "%"; });
+  S("progBox", () => KAPP ? "자동 실행 · 모니터" : "단축키 · 트레이");
+  S("moveBox", () => "내보내기 · 가져오기");
+  $("[data-view=set]").addEventListener("click", () => setTimeout(accRefresh, 0));
+  $("[data-view=set]").addEventListener("input", () => setTimeout(accRefresh, 0));
 }
 
 /* ----- 일정 고르기: [📅 날짜] [🕑 시각] [📍 장소] 단추, 누르면 작은 창 ----- */
@@ -719,9 +758,9 @@ P.addEventListener("contextmenu", async (e) => {
     { label: "할 일 목록", click: () => togglePanel(true) },
     { type: "separator" },
     { label: pet.quiet ? "다시 걸어 다니기" : "이 자리에 고정 (끌어서 옮겨도 고정돼요)", click: () => setQuiet(!pet.quiet) },
-    { label: "모습 바꾸기 (사진 스킨)", click: () => { togglePanel(true); view("set"); setTimeout(() => $("#skinBox").scrollIntoView({ block: "start" }), 50); } },
+    { label: "모습 바꾸기 (사진 스킨)", click: () => { togglePanel(true); view("set"); accOpen("skinBox"); } },
     { label: "수업 시작 · 콩이 숨기기", click: () => setAway(true) },
-    { label: "설정 (숨김 시간)", click: () => { togglePanel(true); view("set"); } },
+    { label: "설정 (숨김 시간)", click: () => { togglePanel(true); view("set"); accOpen("classBox"); } },
     { label: "사용 안내", click: () => { togglePanel(true); view("help"); } },
     { type: "separator" },
     ...(KAPP ? [] : [{ label: "새 판 받기 (콩이 다시 열기)", click: reopenForUpdate }]),
@@ -1501,7 +1540,7 @@ if (KAPP) {
 }
 
 /* ----- 프로그램 전용 기능에 넘겨줄 것(아티팩트에서는 쓰는 곳이 없음) ----- */
-window.kongi = { hooks, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, view, togglePanel, el, $, openIds, setHit, fmtDue };
+window.kongi = { accAdd, accOpen, hooks, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, view, togglePanel, el, $, openIds, setHit, fmtDue };
 
 /* ----- 시작 ----- */
 (async () => {
@@ -1518,8 +1557,8 @@ window.kongi = { hooks, get todos() { return store.todos; }, setFilter: (f) => {
   P.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); P.click(); } });
   // 새 판으로 바뀌면 한 번 알려 주기(판 이름은 index.html 의 <html data-ver>)
   const VER = document.documentElement.dataset.ver || "";
-  const verEl = document.querySelector(".ver"); if (verEl && VER) verEl.textContent = "· 콩이 판 " + VER;
-  if (KAPP) kongiApp.info().then((i) => { if (verEl) verEl.textContent = `· 프로그램 ${i.version} (콩이 판 ${VER})`; }).catch(() => {});
+  const verEl = document.querySelector(".ver"); if (verEl && VER) verEl.textContent = "콩이 판 " + VER;
+  if (KAPP) kongiApp.info().then((i) => { if (verEl) verEl.textContent = `프로그램 ${i.version} (콩이 판 ${VER})`; }).catch(() => {});
   let seenVer = ""; try { seenVer = localStorage.getItem("kongi-ver") || ""; localStorage.setItem("kongi-ver", VER); } catch {}
   if (VER && seenVer && seenVer !== VER && !isAway()) setTimeout(() => say(`새 판(${VER})으로 바뀌었어요!`, 5000), 1500);
   if (overlay && OPEN_AT_START && !isAway()) togglePanel(true);

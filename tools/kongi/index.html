@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="12/11-13">
+<html lang="ko" data-ver="12/12-14">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -130,19 +130,8 @@
       </div>
       <div data-view="set" hidden>
         <button class="btn g helpbtn" data-go="help">📖 사용 안내</button>
-        <section id="classBox">
-          <label class="sw"><input type="checkbox" id="autoHide"> <b>콩이 숨기기</b></label>
-          <p class="hint">정한 요일·시간에는 콩이가 사라지고, 할 일 알림은 숨김 시간이 끝난 뒤에 알려요. <span id="classNow"></span></p>
-          <div class="scroll"><table class="tt"><thead><tr><th>숨김 시간</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th></th></tr></thead><tbody id="periods"></tbody></table></div>
-          <p class="hint" id="periodsHint">체크한 요일의 그 시간에 콩이가 숨어요.</p>
-          <div class="acts"><button class="btn g sm" id="addPeriod">＋ 숨김 시간 더하기</button><button class="btn sm" id="awayNow">지금 숨기기</button></div>
-        </section>
-        <section id="snzBox">
-          <label class="sw"><input type="checkbox" id="snoozeOn"> <b>다시 알림 쓰기</b></label>
-          <p class="hint">켜면 알림 말풍선에 '다시 알림 ▾'이 있어 30분·1시간·3시간 뒤나 내일 이 시간에 다시 알려 줘요. 끄면 그 단추가 없어져요.</p>
-        </section>
-        <section id="skinBox">
-          <h3 class="sub">콩이 모습 · 자리</h3>
+        <p class="accg">콩이</p>
+        <section id="skinBox" data-acc="🎨" data-acc-t="모습 · 자리">
           <div class="acts left"><button class="btn g sm" id="quietBtn">이 자리에 고정</button></div>
           <p class="hint">콩이를 끌어서 원하는 곳에 놓으면 그 자리에 고정돼요.</p>
           <span class="lab">기본 모습</span>
@@ -159,28 +148,40 @@
             <p class="hint web-only">'Claude에게 그려 달라기'를 누르면 고른 사진이 Claude로 보내져요. 만든 모습만 저장하고 사진은 저장하지 않아요.</p>
           </div>
         </section>
-        <section id="sizeBox">
-          <h3 class="sub">글자 크기</h3>
+        <section id="classBox" data-acc="🙈" data-acc-t="콩이 숨기기">
+          <label class="sw"><input type="checkbox" id="autoHide"> <b>콩이 숨기기</b></label>
+          <p class="hint">정한 요일·시간에는 콩이가 사라지고, 할 일 알림은 숨김 시간이 끝난 뒤에 알려요. <span id="classNow"></span></p>
+          <div class="scroll"><table class="tt"><thead><tr><th>숨김 시간</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th></th></tr></thead><tbody id="periods"></tbody></table></div>
+          <p class="hint" id="periodsHint">체크한 요일의 그 시간에 콩이가 숨어요.</p>
+          <div class="acts"><button class="btn g sm" id="addPeriod">＋ 숨김 시간 더하기</button><button class="btn sm" id="awayNow">지금 숨기기</button></div>
+        </section>
+        <p class="accg">알림 · 화면</p>
+        <section id="snzBox" data-acc="🔔" data-acc-t="알림">
+          <label class="sw"><input type="checkbox" id="snoozeOn"> <b>다시 알림 쓰기</b></label>
+          <p class="hint">켜면 알림 말풍선에 '다시 알림 ▾'이 있어 30분·1시간·3시간 뒤나 내일 이 시간에 다시 알려 줘요. 끄면 그 단추가 없어져요.</p>
+          <p class="hint">알림: 시각이 있으면 1시간 전·10분 전·제시간, 날짜만 있으면 전날 오후 3시·당일 아침 8시 30분에 말풍선으로 알려요.</p>
+        </section>
+        <section id="sizeBox" data-acc="🔤" data-acc-t="글자 크기">
           <div class="chips" id="sizeChips"><button class="chip" data-size="auto">자동</button><button class="chip" data-size="s">작게</button><button class="chip" data-size="m">보통</button><button class="chip" data-size="l">크게</button></div>
           <p class="hint" id="sizeNote"></p>
         </section>
-        <section id="lookBox">
-          <h3 class="sub">목록 칸 바탕</h3>
+        <section id="lookBox" data-acc="🪟" data-acc-t="목록 칸 바탕">
           <div class="chips" id="bgChips"></div>
           <label class="lab" for="alphaIn">투명도 <b id="alphaVal"></b></label>
           <input type="range" id="alphaIn" min="0" max="70" step="5" aria-label="목록 칸 투명도">
           <p class="hint">오른쪽으로 갈수록 뒤의 바탕화면이 더 비쳐요. 이 컴퓨터에만 저장돼요. <button class="linkbtn" id="lookReset" type="button">처음대로</button></p>
         </section>
-        <section id="moveBox">
-          <h3 class="sub">할 일 옮기기</h3>
+        <p class="accg"><span class="web-only">앱 · 옮기기</span><span class="app-only">학급 · 프로그램</span></p>
+        <section id="progBox" data-acc="⚙️" data-acc-t="프로그램" data-acc-tw="데스크톱 앱">
+          <ul id="perms"></ul>
+          <p class="hint"><small class="ver"></small></p>
+        </section>
+        <section id="moveBox" data-acc="📦" data-acc-t="할 일 옮기기">
           <p class="hint web-only">Windows 프로그램 '할 일 콩이'로 옮길 때 써요. '복사하기'를 누른 뒤 프로그램 콩이를 누르고 Ctrl+V, 또는 '파일로 내보내기'한 파일을 프로그램의 '파일에서 가져오기'로 넣어요.</p>
           <p class="hint app-only">Claude 앱의 콩이에서 설정 → '할 일 옮기기' → '복사하기'를 누른 뒤, 여기서 '붙여 넣어 가져오기'(또는 콩이를 누르고 Ctrl+V). 파일로 내보냈다면 '파일에서 가져오기'. 같은 할 일은 두 번 들어가지 않아요.</p>
           <div class="acts left"><button class="btn sm" id="expFile" type="button">파일로 내보내기</button><button class="btn g sm" id="expCopy" type="button">복사하기</button></div>
           <div class="acts left"><label class="btn g sm filebtn">파일에서 가져오기<input type="file" id="impFile" accept=".json,.txt,application/json"></label><button class="btn g sm" id="impPaste" type="button">붙여 넣어 가져오기</button></div>
         </section>
-        <h3 class="sub"><span class="web-only">데스크톱 앱 설정</span><span class="app-only">프로그램 설정</span> <small class="ver"></small></h3>
-        <ul id="perms"></ul>
-        <p class="hint" style="margin-top:12px">알림: 시각이 있으면 1시간 전·10분 전·제시간, 날짜만 있으면 전날 오후 3시·당일 아침 8시 30분에 말풍선으로 알려요.</p>
         <div class="acts"><button class="btn g" data-go="list">← 목록</button></div>
       </div>
     </div>
@@ -328,6 +329,6 @@
 </div>
 <div id="toast" hidden></div>
 <script src="deadline.js?v=45"></script>
-<script src="kongi.js?v=45"></script>
+<script src="kongi.js?v=46"></script>
 </body>
 </html>
