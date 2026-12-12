@@ -72,6 +72,74 @@
     }
   }
 
+  /* ----- 말로 체크 음성 인식(0.4.0): 콩이 음성 인식(Vosk, 이 컴퓨터 안) 또는 Windows 받아쓰기(Win+H) -----
+     콩이 음성 인식은 그 목록 명단의 이름과 번호 낱말 중에서만 고르게 해서(문법 제한) 정확도를 높인다.
+     모델 파일(약 82MB)은 처음 한 번 받아 이 컴퓨터에 둔다. 소리·이름은 밖으로 보내지 않는다 */
+  const A = window.kongiApp || {};
+  const voiceMode = () => (localStorage.getItem("kongi-voice") === "win" || !A.voiceInfo ? "win" : "vosk");
+  const V = { model: null, loading: null, rec: null, ctx: null, stream: null, node: null, unload: 0 };
+  const NUMWORDS = "일 이 삼 사 오 육 칠 팔 구 십 번 하나 한 둘 두 셋 세 넷 네 다섯 여섯 일곱 여덟 아홉 열 스물 스무 서른 취소 빼 미제출 안 냈어".split(" ");
+  function loadVoskScript() {
+    if (window.Vosk) return Promise.resolve();
+    return new Promise((res, rej) => { const sc = el("script"); sc.src = "vendor/vosk.js"; sc.onload = () => res(); sc.onerror = () => rej(new Error("vosk.js")); document.head.append(sc); });
+  }
+  function voskModel() {
+    clearTimeout(V.unload);
+    if (V.model) return Promise.resolve(V.model);
+    if (V.loading) return V.loading;
+    V.loading = (async () => {
+      const info = await A.voiceInfo();
+      if (!info?.ok) throw Object.assign(new Error("no model"), { nomodel: true });
+      await loadVoskScript();
+      V.model = await window.Vosk.createModel(info.url, -2);
+      return V.model;
+    })().finally(() => { V.loading = null; });
+    return V.loading;
+  }
+  function voskGrammar() {
+    const c = cls(todo()?.collect?.cls), ph = new Set(NUMWORDS);
+    for (const st of c?.students || []) {
+      const n = String(st.name || "").replace(/\s+/g, ""); if (n.length < 2) continue;
+      ph.add(n); if (n.length >= 3) ph.add(n[0] + " " + n.slice(1)); ph.add([...n].join(" "));   // 사전에 없는 이름도 글자 단위로
+    }
+    ph.add("<UNK>");   // 명단 밖 말·잡음은 여기로(엉뚱한 학생이 체크되지 않게)
+    return JSON.stringify([...ph]);
+  }
+  const voskText = (t) => String(t || "").replace(/<UNK>|\[unk\]/gi, " ")
+    .replace(/((?:[일이삼사오육칠팔구십]\s*)+)번/g, (m, a) => a.replace(/\s+/g, "") + "번").replace(/\s+/g, " ").trim();
+  async function voskStart(onText, onPartial) {
+    voskStop();
+    const m = await voskModel();
+    const mic = localStorage.getItem("kongi-mic") || "";
+    V.stream = await navigator.mediaDevices.getUserMedia({ audio: { ...(mic ? { deviceId: { exact: mic } } : {}), echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    V.ctx = new AudioContext();
+    const rec = new m.KaldiRecognizer(V.ctx.sampleRate, voskGrammar());
+    rec.on("result", (msg) => onText(voskText(msg.result?.text)));
+    rec.on("partialresult", (msg) => onPartial(voskText(msg.result?.partial)));
+    const src = V.ctx.createMediaStreamSource(V.stream), node = V.ctx.createScriptProcessor(4096, 1, 1);
+    node.onaudioprocess = (e) => { try { rec.acceptWaveform(e.inputBuffer); } catch {} };
+    src.connect(node); node.connect(V.ctx.destination);
+    V.rec = rec; V.node = node;
+  }
+  function voskStop() {
+    try { V.node?.disconnect(); } catch {}
+    V.stream?.getTracks().forEach((t) => t.stop()); V.ctx?.close().catch(() => {});
+    try { V.rec?.remove(); } catch {}
+    V.rec = V.node = V.stream = V.ctx = null;
+    clearTimeout(V.unload);
+    V.unload = setTimeout(() => { if (!V.rec && V.model) { try { V.model.terminate(); } catch {} V.model = null; } }, 10 * 60 * 1000);   // 10분 안 쓰면 메모리에서 내림
+  }
+  // 모델 받기(진행 표시는 msg 요소에)
+  async function voiceGet(msg, fromFile) {
+    let off = null;
+    if (!fromFile) { msg.textContent = "음성 인식 파일을 받는 중… 0%"; A.onVoiceProgress?.((got, total) => { if (off !== false) msg.textContent = `음성 인식 파일을 받는 중… ${total ? Math.round(got / total * 100) + "%" : Math.round(got / 1048576) + "MB"}`; }); }
+    const r = await (fromFile ? A.voiceImport() : A.voiceDownload()).catch((e) => ({ ok: false, error: String(e) }));
+    off = false;
+    if (r?.ok) { msg.textContent = "✓ 음성 인식 파일을 넣었어요"; return true; }
+    if (!r?.canceled) msg.textContent = fromFile ? "넣지 못했어요: " + (r?.error || "") : `받지 못했어요(${r?.error || "?"}). 학교 인터넷에서 막혔다면 [파일에서 넣기]를 써 주세요 (집에서 받은 zip 파일)`;
+    return false;
+  }
+
   /* ----- 설정: 🎥 카메라 · 마이크 고르고 시험하기(2026-12-12) -----
      카메라: 고른 것은 제출 확인의 스캔에 씀(kongi-cam). 마이크: 소리 크기 막대로 들어오는지만 봄(녹음·전송 없음).
      말로 체크(Win+H)는 Windows 기본 마이크를 쓰므로 [Windows 소리 설정]에서 바꾼다 */
@@ -82,8 +150,27 @@
   dMic.setAttribute("aria-label", "마이크 고르기"); dMicGo.type = "button"; dMeter.append(dBar); dMeter.hidden = true;
   const dSnd = el("button", "btn g sm", "Windows 소리 설정"); dSnd.type = "button"; dSnd.onclick = () => kongiApp.openWinSettings?.("sound");
   const dRow = (...xs) => { const r = el("div", "drowc"); r.append(...xs); return r; };
+  // 말로 체크 방식: 콩이 음성 인식(기본) | Windows 받아쓰기
+  const dVoice = el("div", "cats rseg"); dVoice.setAttribute("role", "group"); dVoice.setAttribute("aria-label", "말로 체크 방식");
+  const dVoiceB = [["vosk", "콩이 음성 인식"], ["win", "Windows 받아쓰기"]].map(([k, t]) => { const b = el("button", null, t); b.type = "button"; b.dataset.k = k; b.onclick = () => { localStorage.setItem("kongi-voice", k); voicePaint(); }; return b; });
+  dVoice.append(...dVoiceB);
+  const dVMsg = el("small", "hint"), dVGet = el("button", "btn sm", "음성 인식 받기 (약 82MB)"), dVImp = el("button", "btn g sm", "파일에서 넣기"), dVDel = el("button", "btn g sm", "지우기");
+  [dVGet, dVImp, dVDel].forEach((b) => (b.type = "button"));
+  const dVRow = dRow(dVGet, dVImp, dVDel);
+  async function voicePaint() {
+    const k = voiceMode();
+    dVoiceB.forEach((b) => { const on = b.dataset.k === k; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    if (!A.voiceInfo) { dVoice.hidden = true; dVRow.hidden = true; dVMsg.textContent = "Win 키 + H 로 말하면 체크돼요."; return; }
+    if (k === "win") { dVRow.hidden = true; dVMsg.textContent = "Windows 받아쓰기는 인터넷으로 인식하고 Windows 기본 마이크를 써요."; return; }
+    const info = await A.voiceInfo().catch(() => ({}));
+    dVRow.hidden = false; dVGet.hidden = !!info.ok; dVImp.hidden = !!info.ok; dVDel.hidden = !info.ok;
+    dVMsg.textContent = info.ok ? `✓ 준비됨 · 이 컴퓨터 안에서만 인식(인터넷 X) · 위에서 고른 마이크를 써요` : "처음 한 번 음성 인식 파일을 받아야 해요(무료 공개 모델). 받은 뒤에는 인터넷 없이 돼요.";
+  }
+  dVGet.onclick = async () => { dVGet.disabled = dVImp.disabled = true; await voiceGet(dVMsg, false); dVGet.disabled = dVImp.disabled = false; setTimeout(voicePaint, 1500); };
+  dVImp.onclick = async () => { dVGet.disabled = dVImp.disabled = true; await voiceGet(dVMsg, true); dVGet.disabled = dVImp.disabled = false; setTimeout(voicePaint, 1500); };
+  dVDel.onclick = async () => { if (V.model) { try { V.model.terminate(); } catch {} V.model = null; } await A.voiceRemove?.(); voicePaint(); };
   dev.append(el("p", "lab", "📷 카메라 (실물화상기)"), dRow(dCam, dCamGo), dVid, el("p", "lab", "🎤 마이크"), dRow(dMic, dMicGo), dMeter, dMicMsg,
-    el("small", "hint", "말로 체크(Win+H)는 Windows 기본 마이크를 써요."), dRow(dSnd));
+    el("p", "lab", "🗣 말로 체크"), dVoice, dVMsg, dVRow, dRow(dSnd));
   box.after(dev);
   K.accAdd?.(dev, () => { const o = dCam.selectedOptions[0]; return o && o.value ? o.textContent : "고르기 · 시험"; });
   let camS = null, micS = null, micAc = null, micRaf = 0;
@@ -98,7 +185,7 @@
       const wantC = localStorage.getItem("kongi-cam") || "";
       dCam.replaceChildren(...(cams.length ? cams.map((d, i) => Object.assign(el("option", null, d.label || `카메라 ${i + 1}`), { value: d.deviceId })) : [Object.assign(el("option", null, "카메라가 없어요"), { value: "" })]));
       if (cams.some((d) => d.deviceId === wantC)) dCam.value = wantC;
-      const wantM = dMic.value;
+      const wantM = dMic.value || localStorage.getItem("kongi-mic") || "";
       dMic.replaceChildren(...(mics.length ? mics.map((d, i) => Object.assign(el("option", null, (d.deviceId === "default" ? "기본: " : "") + (d.label.replace(/^(Default|기본값) - /, "") || `마이크 ${i + 1}`)), { value: d.deviceId })) : [Object.assign(el("option", null, "마이크가 없어요"), { value: "" })]));
       if (mics.some((d) => d.deviceId === wantM)) dMic.value = wantM;
       dCamGo.disabled = !cams.length; dMicGo.disabled = !mics.length;
@@ -131,9 +218,9 @@
   dCamGo.onclick = () => (camS ? camStop() : camStart());
   dMicGo.onclick = () => (micS ? micStop() : micStart());
   dCam.onchange = () => { localStorage.setItem("kongi-cam", dCam.value); if (camS) camStart(); };
-  dMic.onchange = () => { if (micS) micStart(); };
+  dMic.onchange = () => { localStorage.setItem("kongi-mic", dMic.value); if (micS) micStart(); };
   // 칸을 펼치면 장치 목록을 새로, 접거나 설정을 떠나면 카메라·마이크를 끔
-  new MutationObserver(() => { if (dev.classList.contains("open")) devFill(true); else { camStop(); micStop(); } }).observe(dev, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(() => { if (dev.classList.contains("open")) { devFill(true); voicePaint(); } else { camStop(); micStop(); } }).observe(dev, { attributes: true, attributeFilter: ["class"] });
   new MutationObserver(() => { if ($('[data-view="set"]').hidden) { camStop(); micStop(); } }).observe($('[data-view="set"]'), { attributes: true, attributeFilter: ["hidden"] });
   navigator.mediaDevices?.addEventListener?.("devicechange", () => { if (dev.classList.contains("open")) devFill(false); });
 
@@ -324,7 +411,10 @@
   const sayMic = el("button", "btn sm", "🎤 다시 듣기"); sayMic.type = "button";
   const sayEnd = el("button", "btn g sm", "끝"); sayEnd.type = "button";
   const sayText = el("small", "csayt");
-  say.append(sayIn, sayText, sayMic, sayEnd);
+  const sayGet = el("div", "csayget"); sayGet.hidden = true;
+  const sgGet = el("button", "btn sm", "음성 인식 받기 (약 82MB, 한 번만)"), sgImp = el("button", "btn g sm", "파일에서 넣기"), sgWin = el("button", "btn g sm", "Windows 받아쓰기로");
+  [sgGet, sgImp, sgWin].forEach((b) => (b.type = "button")); sayGet.append(sgGet, sgImp, sgWin);
+  say.append(sayIn, sayText, sayMic, sayEnd, sayGet);
   // 스캔 칸
   const scan = el("div", "cscan"); scan.hidden = true;
   const camSel = el("select"); camSel.setAttribute("aria-label", "카메라 고르기");
@@ -335,8 +425,8 @@
   say.hidden = true;
   cv.append(cHead, tools, say, scan, grid, back);
   $("#panel .pb").append(cv);
-  bBack.onclick = () => { stopScan(); K.view("list"); };
-  new MutationObserver(() => { if (cv.hidden) stopScan(); }).observe(cv, { attributes: true, attributeFilter: ["hidden"] });
+  bBack.onclick = () => { stopScan(); sayOn(false); K.view("list"); };
+  new MutationObserver(() => { if (cv.hidden) { stopScan(); if (!say.hidden) sayOn(false); } }).observe(cv, { attributes: true, attributeFilter: ["hidden"] });
 
   const todo = () => K.todos.find((x) => x.id === cur) || null;
   function openCollect(id) {
@@ -457,8 +547,8 @@
   const SAY_HINT = "번호나 이름을 말하세요 (예: \"3번 7번\", \"김민준\", \"3번 취소\")";
   // 받아쓰기 글은 조각조각 들어오고, 한글은 조합 중일 수 있다 → 0.4초마다 보고, 글이 1.2초 그대로이고 조합이 끝났으면 체크
   let sayPoll = null, composing = false, lastV = "", heardAt = 0;
-  function sayApply(force) {
-    const v = sayIn.value.trim(); if (!v) return;
+  function sayApply(force, text) {
+    const v = (text ?? sayIn.value).trim(); if (!v) return;
     const r = parseSay(v);
     if (!r.nos.length) { if (force) { sayText.textContent = `"${v}" — 번호나 이름을 못 찾았어요`; sayIn.value = ""; lastV = ""; } return; }
     const c = cls(todo()?.collect?.cls);
@@ -485,16 +575,36 @@
       sayText.textContent = ok ? SAY_HINT : "입력칸을 누르고 Win 키 + H 를 눌러 주세요";
     } else sayText.textContent = "입력칸을 누르고 Win 키 + H 를 눌러 주세요";
   }
-  function sayOn(on) {
+  let sayRun = 0;
+  async function sayOn(on) {
     say.hidden = !on; bSay.textContent = on ? "🎤 말로 체크 끝" : "🎤 말로 체크"; bSay.classList.toggle("g", on);
-    clearInterval(sayPoll); sayPoll = null; composing = false;
-    if (on) { sayIn.value = ""; lastV = ""; sayText.textContent = SAY_HINT; sayPoll = setInterval(sayTick, 400); listen(); }
-    else sayIn.blur();
+    clearInterval(sayPoll); sayPoll = null; composing = false; voskStop(); sayGet.hidden = true;
+    const run = ++sayRun;
+    if (!on) { sayIn.blur(); return; }
+    sayIn.value = ""; lastV = ""; sayText.textContent = SAY_HINT;
+    if (voiceMode() === "win") { sayMic.hidden = false; sayIn.placeholder = "말하면 여기에 글이 들어와요"; sayPoll = setInterval(sayTick, 400); listen(); return; }
+    // 콩이 음성 인식: 콩이가 마이크로 직접 듣는다(Win+H 없음). 한 마디가 끝나면 바로 체크
+    sayMic.hidden = true; sayIn.placeholder = "들은 말이 여기에 보여요 (직접 써도 돼요)";
+    sayText.textContent = V.model ? "마이크를 켜는 중…" : "음성 인식을 준비하는 중… (처음엔 10초쯤)";
+    try {
+      await voskStart((t) => { if (run !== sayRun) return; sayIn.value = ""; if (t) sayApply(true, t); }, (p) => { if (run === sayRun && p) sayIn.value = p; });
+      if (run !== sayRun) { voskStop(); return; }
+      sayText.textContent = "듣고 있어요 🎤 " + SAY_HINT;
+    } catch (e) {
+      if (run !== sayRun) return;
+      voskStop();
+      if (e?.nomodel) { sayText.textContent = "콩이 음성 인식 파일이 필요해요. 처음 한 번만 받으면 인터넷 없이 돼요."; sayGet.hidden = false; }
+      else if (/NotAllowed|NotFound|NotReadable|Overconstrained/i.test(e?.name || "")) sayText.textContent = "마이크를 켜지 못했어요. 설정 → 카메라 · 마이크에서 마이크를 골라 시험해 주세요.";
+      else { sayText.textContent = "음성 인식을 켜지 못했어요. [Windows 받아쓰기로]를 써 보세요."; sgGet.hidden = sgImp.hidden = true; sayGet.hidden = false; }
+    }
   }
+  sgGet.onclick = async () => { sgGet.disabled = sgImp.disabled = true; const ok = await voiceGet(sayText, false); sgGet.disabled = sgImp.disabled = false; if (ok && !say.hidden) sayOn(true); };
+  sgImp.onclick = async () => { sgGet.disabled = sgImp.disabled = true; const ok = await voiceGet(sayText, true); sgGet.disabled = sgImp.disabled = false; if (ok && !say.hidden) sayOn(true); };
+  sgWin.onclick = () => { localStorage.setItem("kongi-voice", "win"); sgGet.hidden = sgImp.hidden = false; sayOn(true); };
   sayMic.onclick = () => listen();
   sayEnd.onclick = () => sayOn(false);
   // 말로 체크 중에 줄을 눌러도 받아쓰기가 계속 들어오게 입력칸으로 다시 초점
-  grid.addEventListener("click", () => { if (!say.hidden) setTimeout(() => sayIn.focus(), 0); });
+  grid.addEventListener("click", () => { if (!say.hidden && voiceMode() === "win") setTimeout(() => sayIn.focus(), 0); });
   bSay.onclick = () => { if (say.hidden) { stopScan(); sayOn(true); } else sayOn(false); };
 
   /* ----- 실물화상기(USB 카메라) QR 스캔 ----- */

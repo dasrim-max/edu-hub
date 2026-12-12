@@ -93,6 +93,12 @@ contextBridge.exposeInMainWorld("kongiApp", {
   openWinSettings: (k) => inv("open:winSettings", String(k)),   // "sound" | "camera" | "mic"
   focusWin: () => inv("win:focus"),
   voiceStart: () => inv("voice:start"),   // Win+H(Windows 받아쓰기) 켜기 — 성공하면 true
+  // 콩이 음성 인식(Vosk): 모델 정보·받기·파일에서 넣기·지우기
+  voiceInfo: () => inv("voice:info"),
+  voiceDownload: () => inv("voice:download"),
+  voiceImport: () => inv("voice:import"),
+  voiceRemove: () => inv("voice:remove"),
+  onVoiceProgress: (cb) => ipcRenderer.on("kongi:voice-progress", (e, got, total) => cb(got, total)),
   openPrint: (html) => inv("print:open", String(html)),   // 인쇄 화면(QR 라벨 등)을 새 창으로
   quit: () => inv("program:quit"),
   onDisplayChanged: (cb) => ipcRenderer.on("kongi:display-changed", (e, d) => cb(d)),

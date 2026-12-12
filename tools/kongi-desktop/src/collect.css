@@ -81,3 +81,7 @@ html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,htm
 .dmeter i{display:block;height:100%;width:0;background:var(--ok);border-radius:999px;transition:width .08s}
 #devBox .lab{margin:6px 0 4px}
 #devBox small.hint{display:block;margin:0 0 6px}
+/* 말로 체크: 음성 인식 파일이 없을 때 받기 단추 줄 */
+.csayget{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
+.csayget[hidden]{display:none}
+#devBox .rseg{margin:4px 0}
