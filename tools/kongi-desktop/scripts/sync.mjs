@@ -12,14 +12,23 @@ let html = fs.readFileSync(path.join(src, "index.html"), "utf8");
 // 아티팩트 전용 줄을 빼고, 이 컴퓨터 파일만 읽게 막는다(CSP)
 html = html.replace(/<script type="application\/json" id="claude-artifacts-manifest">[\s\S]*?<\/script>\n?/, "")
   .replace(/<meta name="claude:search"[^>]*>\n?/, "")
-  .replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' data: blob: file:; media-src 'self' blob: mediastream:\">");
+  .replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' data: blob: file:; media-src 'self' blob: mediastream:\">");
 // 프로그램 전용(학급 수합 트래커)과 QR 라이브러리(이 PC 안에서만, 인터넷 없이)
 fs.mkdirSync(path.join(dst, "vendor"), { recursive: true });
 fs.copyFileSync(path.join(here, "../node_modules/qrcode-generator/qrcode.js"), path.join(dst, "vendor/qrcode.js"));
 fs.copyFileSync(path.join(here, "../node_modules/jsqr/dist/jsQR.js"), path.join(dst, "vendor/jsQR.js"));
 fs.copyFileSync(path.join(here, "../node_modules/fflate/umd/index.js"), path.join(dst, "vendor/fflate.js"));
 // 말로 체크 음성 인식(Vosk WASM, Apache 2.0) — 말로 체크를 처음 켤 때만 불러옴
-fs.copyFileSync(path.join(here, "../node_modules/vosk-browser/dist/vosk.js"), path.join(dst, "vendor/vosk.js"));
+// 화면 보안 규칙(CSP)을 낮추지 않게, 라이브러리 안에 묻힌 작업자(worker, eval 을 씀)를 별도 파일로 꺼내 그 파일로 띄운다
+{
+  let vk = fs.readFileSync(path.join(here, "../node_modules/vosk-browser/dist/vosk.js"), "utf8");
+  const m = vk.match(/WorkerFactory = createBase64WorkerFactory\('([^']+)'[^;]*;/);
+  if (!m) throw new Error("vosk.js 작업자 코드를 못 찾음");
+  const src = Buffer.from(m[1], "base64").toString("utf8");
+  fs.writeFileSync(path.join(dst, "vendor/vosk-worker.js"), src.substring(src.indexOf("\n", 10) + 1));
+  vk = vk.replace(m[0], 'WorkerFactory = function (options) { return new Worker(new URL("vendor/vosk-worker.js", location.href), options); };');
+  fs.writeFileSync(path.join(dst, "vendor/vosk.js"), vk);
+}
 // 쿠키런 글꼴(프로그램 화면 글꼴, 쌤허브와 같은 파일)
 fs.mkdirSync(path.join(dst, "fonts"), { recursive: true });
 for (const w of ["Regular", "Bold", "Black"]) fs.copyFileSync(path.join(here, "../../../packages/shared/ui/fonts", `CookieRun-${w}.woff2`), path.join(dst, "fonts", `CookieRun-${w}.woff2`));
