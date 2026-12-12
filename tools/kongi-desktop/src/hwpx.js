@@ -42,14 +42,39 @@
     const w = +sz[1] - (mg ? +mg[1] + +mg[2] : 1020), h = +sz[2] - (mg ? +mg[3] + +mg[4] : 282);
     return { w, h, mw: +sz[1] - w, mh: +sz[2] - h, wMm: +sz[1] / HWPUNIT_PER_MM, hMm: +sz[2] / HWPUNIT_PER_MM };
   }
-  // 고르기만 하고 검사: QR 칸이 있는지, 크기가 얼마인지
-  // 고르기만 하고 검사: QR 칸이 있는지, 지금 칸 크기에 QR(1.5cm 이상)과 글자 nLines 줄이 들어가는지
+  /* ----- 확인본(QR 1개 넣어 보기): 원본의 'QR' 칸에 견본 QR 1개와 글자 자리 〔반·번호〕〔이름〕을 넣은 1쪽짜리 파일.
+     선생님이 한글에서 열어 칸·쪽 배치를 맞추고(견본 QR 크기·위치를 바꿔도 됨) 저장한 뒤 다시 고르면, 그 견본 자리·크기 그대로 학생별 QR 이 들어간다.
+     견본 QR 그림은 PNG 안의 표시(tEXt "KONGI-QR-SAMPLE")로 알아본다. 글자 자리 〔반·번호〕〔이름〕은 문서 어디에 있어도 학생 값으로 바뀐다. */
+  const SAMPLE_TAG = "KONGI-QR-SAMPLE", TOK_NO = "〔반·번호〕", TOK_NAME = "〔이름〕";
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = (u) => { let c = 0xffffffff; for (const x of u) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  function tagPng(png) {   // IHDR 뒤에 tEXt 조각 하나
+    const body = te.encode("Comment\0" + SAMPLE_TAG), ch = new Uint8Array(12 + body.length), dv = new DataView(ch.buffer);
+    dv.setUint32(0, body.length); ch.set(te.encode("tEXt"), 4); ch.set(body, 8); dv.setUint32(8 + body.length, crc32(ch.subarray(4, 8 + body.length)));
+    const at = 8 + 25; const out = new Uint8Array(png.length + ch.length); out.set(png.subarray(0, at)); out.set(ch, at); out.set(png.subarray(at), at + ch.length); return out;
+  }
+  const hasTag = (u) => { const t = te.encode(SAMPLE_TAG); outer: for (let i = 0; i + t.length <= u.length; i++) { for (let j = 0; j < t.length; j++) if (u[i + j] !== t[j]) continue outer; return true; } return false; };
+  function findSample(d) {   // 견본 QR 그림 → { id(바이너리 id), pic(본문의 hp:pic) }
+    const hpf = td.decode(d.files["Contents/content.hpf"]);
+    for (const m of hpf.matchAll(/<opf:item id="([^"]+)" href="([^"]+)"[^>]*\/>/g)) {
+      const f = d.files[m[2]]; if (!f || !hasTag(f)) continue;
+      const pic = d.body.match(new RegExp(`<hp:pic\\b(?:(?!<\\/hp:pic>)[\\s\\S])*?binaryItemIDRef="${m[1]}"[\\s\\S]*?<\\/hp:pic>`));
+      if (pic) return { id: m[1], pic: pic[0] };
+    }
+    return null;
+  }
+  // 고르기만 하고 검사 → { mode: "cell"(QR 이라고 적은 칸) | "sample"(확인본), ok, 크기 }
   function inspect(bytes, nLines = 2) {
-    const d = open(bytes), m = d.body.match(CELL_RE);
-    if (!m) throw err("양식에서 'QR' 칸을 못 찾았어요. 한글에서 QR 넣을 표 칸에 QR 이라고만 적고 다시 저장해 주세요.");
+    const d = open(bytes), sm = findSample(d);
+    if (sm) {
+      const sz = sm.pic.match(/<hp:sz width="(\d+)"[^>]*height="(\d+)"/), mm = sz ? Math.min(+sz[1], +sz[2]) / HWPUNIT_PER_MM : 0;
+      return { mode: "sample", qrCm: Math.floor(mm) / 10, ok: mm >= MIN_MM - 0.3, tokens: d.body.includes(TOK_NO) || d.body.includes(TOK_NAME) };
+    }
+    const m = d.body.match(CELL_RE);
+    if (!m) throw err("양식에서 'QR' 칸을 못 찾았어요. 한글에서 QR 넣을 표 칸에 QR 이라고만 적고 다시 저장해 주세요(확인본이면 견본 QR 그림을 지우지 말아 주세요).");
     const c = cellInfo(m[0]); if (!c) throw err("QR 칸의 크기를 읽지 못했어요.");
     const f = fit(c, nLines);
-    return { w: Math.round(c.wMm) / 10, h: Math.round(c.hMm) / 10, qrCm: f.qrCm, ok: f.ok, needW: f.needW, needH: f.needH };
+    return { mode: "cell", w: Math.round(c.wMm) / 10, h: Math.round(c.hMm) / 10, qrCm: f.qrCm, ok: f.ok, needW: f.needW, needH: f.needH };
   }
   function picXml(bid, img, S) {
     return `<hp:pic id="${rid()}" zOrder="2" numberingType="PICTURE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" href="" groupLevel="0" instid="${rid()}" reverse="0">`
@@ -75,10 +100,10 @@
     const p = add("paraProperties", "paraPr", pp, (x) => x.replace(/<hh:align horizontal="[A-Z]+"/g, '<hh:align horizontal="CENTER"').replace(/(<hh:lineSpacing type=")[A-Z_]+(" value=")\d+"/g, '$1PERCENT$2100"').replace(/<hc:(prev|next) value="-?\d+"/g, '<hc:$1 value="0"'));
     d.files["Contents/header.xml"] = te.encode(h); return { c, p };
   }
-  function putInCell(part, bid, img, lines, st) {
+  function putInCell(part, bid, img, lines, st, force) {
     const m = part.match(CELL_RE), c = cellInfo(m[0]);
-    const f = fit(c, lines.length); if (!f.ok) throw err(`QR 칸이 작아요. 한글에서 칸을 가로 ${f.needW}cm · 세로 ${f.needH}cm 이상으로 키운 뒤 다시 골라 주세요.`);
-    const S = f.S;
+    const f = fit(c, lines.length); if (!f.ok && !force) throw err(`QR 칸이 작아요. 한글에서 칸을 가로 ${f.needW}cm · 세로 ${f.needH}cm 이상으로 키운 뒤 다시 골라 주세요.`);
+    const S = f.ok ? f.S : Math.ceil(MIN_MM * HWPUNIT_PER_MM);
     const cap = lines.map((t) => `<hp:p id="2147483648" paraPrIDRef="${st.p}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="${st.c}"><hp:t>${xmlEsc(t)}</hp:t></hp:run></hp:p>`).join("");
     const tc = m[0].replace(RUN_RE, (_, cp) => `<hp:run charPrIDRef="${cp}">${picXml(bid, img, S)}<hp:t/></hp:run>`)
       .replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, "")   // 줄 배치는 한글이 다시 계산
@@ -86,26 +111,47 @@
       .replace(/<\/hp:subList>/, cap + "</hp:subList>");
     return part.slice(0, m.index) + tc + part.slice(m.index + m[0].length);
   }
-  // 만들기: items = [{ no, text, lines: ["3-2 7번", "이름"] }], qrImg(text) → { bytes(PNG), w, h } (async 가능)
-  async function make(bytes, items, qrImg) {
-    const d = open(bytes), cm = d.body.match(CELL_RE); if (!cm) throw err("양식에서 'QR' 칸을 못 찾았어요.");
-    const st = addStyles(d, cm[1], (cm[0].match(/<hp:p\b[^>]*?paraPrIDRef="(\d+)"(?:(?!<\/hp:p>)[\s\S])*?<hp:t>\s*QR/i) || [, "0"])[1]);
-    let copy = d.body.replace(/<hp:secPr\b[\s\S]*?<\/hp:secPr>/g, "").replace(/<hp:ctrl>\s*<hp:colPr\b[^>]*\/>\s*<\/hp:ctrl>/g, "");
-    copy = copy.replace(/<hp:p\b([^>]*?)pageBreak="0"/, '<hp:p$1pageBreak="1"');   // 학생마다 새 쪽
-    const pages = [], man = [];
-    for (let k = 0; k < items.length; k++) {
-      const it = items[k], bid = "KQR" + String(it.no).padStart(3, "0") + "_" + k, fn = `BinData/${bid}.png`;
-      const img = await qrImg(it.text); d.files[fn] = img.bytes;
-      man.push(`<opf:item id="${bid}" href="${fn}" media-type="image/png" isEmbeded="1"/>`);
-      let part = k ? copy.replace(/(<hp:(?:tbl|pic|rect|line|ellipse|arc|polygon|curve|container|equation|textart)\b[^>]*>)/g, (t) => t.replace(/\b(id|instid)="\d+"/g, (_, a) => `${a}="${rid()}"`)) : d.body;
-      pages.push(putInCell(part, bid, img, it.lines || [], st));
-    }
-    d.files[d.sec] = te.encode(d.head + pages.join("") + d.tail);
-    d.files["Contents/content.hpf"] = te.encode(td.decode(d.files["Contents/content.hpf"]).replace("</opf:manifest>", man.join("") + "</opf:manifest>"));
+  const styleFor = (d, cm) => addStyles(d, cm[1], (cm[0].match(/<hp:p\b[^>]*?paraPrIDRef="(\d+)"(?:(?!<\/hp:p>)[\s\S])*?<hp:t>\s*QR/i) || [, "0"])[1]);
+  const fillTokens = (part, it) => part.split(TOK_NO).join(xmlEsc(it.label || "")).split(TOK_NAME).join(xmlEsc(it.name || ""));
+  function pack(d) {
     const out = {}; out.mimetype = [d.files.mimetype || te.encode("application/hwp+zip"), { level: 0 }];   // mimetype 은 맨 앞, 압축 없이
     for (const [n, v] of Object.entries(d.files)) if (n !== "mimetype") out[n] = v;
     return ff().zipSync(out, { level: 6 });
   }
-  const api = { inspect, make, MIN_MM, GOOD_MM, NEED_W, NEED_H };   // make 는 칸이 작으면 만들지 않고 오류
+  const addBin = (d, man, bid, bytes) => { const fn = `BinData/${bid}.png`; d.files[fn] = bytes; man.push(`<opf:item id="${bid}" href="${fn}" media-type="image/png" isEmbeded="1"/>`); };
+  const putMan = (d, man) => { d.files["Contents/content.hpf"] = te.encode(td.decode(d.files["Contents/content.hpf"]).replace("</opf:manifest>", man.join("") + "</opf:manifest>")); };
+  // 확인본: 'QR' 칸에 견본 QR(칸이 작아도 1.5cm)과 글자 자리를 넣은 1쪽. 이미 확인본이면 그대로 돌려줌
+  async function makeSample(bytes, sampleImg, nLines = 2) {
+    const d = open(bytes); if (findSample(d)) return bytes;
+    const cm = d.body.match(CELL_RE); if (!cm) throw err("양식에서 'QR' 칸을 못 찾았어요. 한글에서 QR 넣을 표 칸에 QR 이라고만 적고 다시 저장해 주세요.");
+    const st = styleFor(d, cm), img = await sampleImg(), man = [];
+    addBin(d, man, "KQRSAMPLE", tagPng(img.bytes));
+    d.body = putInCell(d.body, "KQRSAMPLE", img, nLines > 1 ? [TOK_NO, TOK_NAME] : [TOK_NO], st, true);
+    d.files[d.sec] = te.encode(d.head + d.body + d.tail); putMan(d, man); return pack(d);
+  }
+  // 만들기: items = [{ no, text, label: "3-2 7번", name, lines: [...] }], qrImg(text) → { bytes(PNG), w, h } (async 가능)
+  async function make(bytes, items, qrImg) {
+    const d = open(bytes), sm = findSample(d), cm = sm ? null : d.body.match(CELL_RE);
+    if (!sm && !cm) throw err("양식에서 'QR' 칸을 못 찾았어요.");
+    if (sm) { const r = inspect(bytes); if (!r.ok) throw err(`확인본의 QR 이 ${r.qrCm}cm 예요. 1.5cm 이상으로 키운 뒤 저장해서 다시 골라 주세요.`); }
+    const st = cm ? styleFor(d, cm) : null;
+    let copy = d.body.replace(/<hp:secPr\b[\s\S]*?<\/hp:secPr>/g, "").replace(/<hp:ctrl>\s*<hp:colPr\b[^>]*\/>\s*<\/hp:ctrl>/g, "");
+    copy = copy.replace(/<hp:p\b([^>]*?)pageBreak="0"/, '<hp:p$1pageBreak="1"');   // 학생마다 새 쪽
+    const pages = [], man = [];
+    for (let k = 0; k < items.length; k++) {
+      const it = items[k], bid = "KQR" + String(it.no).padStart(3, "0") + "_" + k;
+      const img = await qrImg(it.text); addBin(d, man, bid, img.bytes);
+      let part = k ? copy.replace(/(<hp:(?:tbl|pic|rect|line|ellipse|arc|polygon|curve|container|equation|textart)\b[^>]*>)/g, (t) => t.replace(/\b(id|instid)="\d+"/g, (_, a) => `${a}="${rid()}"`)) : d.body;
+      if (sm) {   // 견본 QR 자리·크기 그대로 그림만 바꿈
+        part = part.replace(new RegExp(`(<hp:pic\\b(?:(?!<\\/hp:pic>)[\\s\\S])*?)binaryItemIDRef="${sm.id}"([\\s\\S]*?<\\/hp:pic>)`), (_, a, b) => (a + `binaryItemIDRef="${bid}"` + b)
+          .replace(/<hp:imgClip left="0" right="\d+" top="0" bottom="\d+"\/>/, `<hp:imgClip left="0" right="${img.w * 75}" top="0" bottom="${img.h * 75}"/>`)
+          .replace(/<hp:imgDim dimwidth="\d+" dimheight="\d+"\/>/, `<hp:imgDim dimwidth="${img.w * 75}" dimheight="${img.h * 75}"/>`));
+      } else part = putInCell(part, bid, img, it.lines || [], st);
+      pages.push(fillTokens(part, it));
+    }
+    d.files[d.sec] = te.encode(d.head + pages.join("") + d.tail); putMan(d, man);
+    return pack(d);
+  }
+  const api = { inspect, make, makeSample, MIN_MM, GOOD_MM, NEED_W, NEED_H, TOK_NO, TOK_NAME };   // make 는 칸이 작으면 만들지 않고 오류
   if (typeof module === "object" && module.exports) module.exports = api; else root.kongiHwpx = api;
 })(typeof window !== "undefined" ? window : globalThis);

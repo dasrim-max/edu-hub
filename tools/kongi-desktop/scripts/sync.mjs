@@ -18,6 +18,9 @@ fs.mkdirSync(path.join(dst, "vendor"), { recursive: true });
 fs.copyFileSync(path.join(here, "../node_modules/qrcode-generator/qrcode.js"), path.join(dst, "vendor/qrcode.js"));
 fs.copyFileSync(path.join(here, "../node_modules/jsqr/dist/jsQR.js"), path.join(dst, "vendor/jsQR.js"));
 fs.copyFileSync(path.join(here, "../node_modules/fflate/umd/index.js"), path.join(dst, "vendor/fflate.js"));
+// 쿠키런 글꼴(프로그램 화면 글꼴, 쌤허브와 같은 파일)
+fs.mkdirSync(path.join(dst, "fonts"), { recursive: true });
+for (const w of ["Regular", "Bold", "Black"]) fs.copyFileSync(path.join(here, "../../../packages/shared/ui/fonts", `CookieRun-${w}.woff2`), path.join(dst, "fonts", `CookieRun-${w}.woff2`));
 for (const f of ["collect.js", "collect.css", "hwpx.js"]) fs.copyFileSync(path.join(here, "../src", f), path.join(dst, f));
 html = html.replace("</head>", '<link rel="stylesheet" href="collect.css">\n</head>')
   .replace(/(<script src="kongi\.js[^"]*"><\/script>)/, '$1\n<script src="vendor/qrcode.js"></script>\n<script src="vendor/jsQR.js"></script>\n<script src="vendor/fflate.js"></script>\n<script src="hwpx.js"></script>\n<script src="collect.js"></script>');

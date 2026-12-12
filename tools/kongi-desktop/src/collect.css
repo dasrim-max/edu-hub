@@ -1,3 +1,8 @@
+/* 프로그램 글꼴: 쿠키런(CookieRun, © Devsisters — 쌤허브와 같은 파일, sync.mjs 가 app/fonts 로 복사). 크기는 그대로(Windows 글자 크기·콩이 글자 크기 설정) */
+@font-face{font-family:"CookieRun";src:url("fonts/CookieRun-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"CookieRun";src:url("fonts/CookieRun-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"CookieRun";src:url("fonts/CookieRun-Black.woff2") format("woff2");font-weight:900;font-display:swap}
+html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,html.kapp select{font-family:"CookieRun","Malgun Gothic",sans-serif}
 /* 학급 수합 트래커(Windows 프로그램 전용). 색은 kongi.css 의 변수만 쓴다 */
 .kapp .tiles{grid-template-columns:repeat(4,1fr)}
 .tile[data-f="collect"] b{color:var(--ok)}
@@ -18,12 +23,13 @@
 .chead{display:flex;flex-direction:column;gap:2px;margin:0 0 8px}
 .chead b{font-size:1.05rem}.chead small{color:var(--sub);font-size:0.8rem}
 .ctools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
-.cgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
-.cno{border:0;border-radius:12px;min-height:46px;padding:4px 2px;background:light-dark(#ffe5e7,rgba(255,105,97,.18));color:var(--red);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;cursor:pointer;min-width:0}
-.cno b{font-size:1.05rem}
-.cno small{font-size:0.7rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cno.on{background:var(--okb);color:var(--ok)}
-.cno.on b::after{content:" ✓"}
+.cgrid{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.csec{margin:6px 2px 2px;font-size:0.8rem;font-weight:700;color:var(--red)}.csec.ok{color:var(--ok)}
+.cno{border:0;border-radius:10px;min-height:40px;padding:6px 12px;background:light-dark(#ffe5e7,rgba(255,105,97,.18));color:var(--ink);display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0;text-align:left;font:inherit}
+.cno b{flex:none;min-width:2.2em;font-size:1rem;color:var(--red)}
+.cno small{flex:1;font-size:0.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cno i{flex:none;font-style:normal;font-size:0.8rem;font-weight:700;color:var(--red)}
+.cno.on{background:var(--okb)}.cno.on b,.cno.on i{color:var(--ok)}.cno.on small{color:var(--sub)}
 .cno:hover{box-shadow:0 0 0 2px var(--blue)}
 .csay{margin-bottom:6px}
 .csay input{flex:1;min-width:0;border:0;background:none;font:inherit;color:var(--ink);padding:8px 10px;outline:none}
