@@ -13,7 +13,7 @@ html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,htm
 .cchip.ok{background:var(--okb);color:var(--ok)}
 .cchip.left{background:light-dark(#ffe5e7,rgba(255,105,97,.2));color:var(--red)}
 /* 세부 보기 한 줄 */
-.crow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.crow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 /* 할 일 넣기: 학생 제출 체크 */
 .collectpick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 4px}
 .collectpick .sw{margin:0}
