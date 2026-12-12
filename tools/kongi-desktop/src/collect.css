@@ -85,3 +85,8 @@ html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,htm
 .csayget{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
 .csayget[hidden]{display:none}
 #devBox .rseg{margin:4px 0}
+/* 말로 체크: 비슷한 이름 안내 · 후보 고르기(0.4.1) */
+.csaywarn{flex-basis:100%;font-size:0.85rem;font-weight:700;color:var(--warn,#b25000)}
+.csaywarn[hidden],.csaypick[hidden]{display:none}
+.csaypick{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px;border-radius:10px;background:var(--card,#fff)}
+.csaypick small{flex-basis:100%;font-weight:700;color:var(--ink)}

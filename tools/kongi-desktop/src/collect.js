@@ -249,7 +249,8 @@
     rText.dispatchEvent(new Event("input"));
   }
   let editing = null;
-  rText.addEventListener("input", () => { const s = parseRoster(rText.value, rk === "staff"); rPrev.textContent = s.length ? `${s.length}명 · ${s[0].no}번 ${s[0].name} … ${s[s.length - 1].no}번 ${s[s.length - 1].name}` : ""; });
+  rText.addEventListener("input", () => { const s = parseRoster(rText.value, rk === "staff"); rPrev.textContent = s.length ? `${s.length}명 · ${s[0].no}번 ${s[0].name} … ${s[s.length - 1].no}번 ${s[s.length - 1].name}` : "";
+    const sim = similarOf(s).pairs; if (sim.length) rPrev.textContent += ` · ⚠ 비슷한 이름: ${similarText(sim)} — 말로 체크 때 번호로 말하면 정확해요`; });
   let rBack = null;   // 할 일 화면의 '＋ 명단 넣기'로 왔으면 저장 뒤 그 화면으로
   function openRosterEdit(id, kind, back) {
     editing = id; rBack = back || null; const c = id ? cls(id) : null;
@@ -414,7 +415,9 @@
   const sayGet = el("div", "csayget"); sayGet.hidden = true;
   const sgGet = el("button", "btn sm", "음성 인식 받기 (약 82MB, 한 번만)"), sgImp = el("button", "btn g sm", "파일에서 넣기"), sgWin = el("button", "btn g sm", "Windows 받아쓰기로");
   [sgGet, sgImp, sgWin].forEach((b) => (b.type = "button")); sayGet.append(sgGet, sgImp, sgWin);
-  say.append(sayIn, sayText, sayMic, sayEnd, sayGet);
+  const sayWarn = el("small", "csaywarn"); sayWarn.hidden = true;
+  const sayPick = el("div", "csaypick"); sayPick.hidden = true;
+  say.append(sayIn, sayText, sayMic, sayEnd, sayWarn, sayPick, sayGet);
   // 스캔 칸
   const scan = el("div", "cscan"); scan.hidden = true;
   const camSel = el("select"); camSel.setAttribute("aria-label", "카메라 고르기");
@@ -508,7 +511,7 @@
   function parseSay(text, loose) {   // loose: 콩이 음성 인식 결과(명단 글자 중에서만 나오므로 비슷한 이름을 조금 더 너그럽게)
     const s = String(text).replace(/[.,!?]/g, " ");
     const off = /(미제출|안\s*냈|안\s*냄|안\s*낸|취소|빼|지워)/.test(s);
-    const nos = new Set();
+    const nos = new Set(), named = new Set();   // nos: 번호로 들은 것, named: 이름으로 들은 것
     for (const m of s.matchAll(new RegExp("(\\d{1,2})\\s*(?:" + BUN + "|$|\\s|와|과|,|하고|이랑|랑)", "g"))) nos.add(parseInt(m[1], 10));
     for (const m of s.matchAll(new RegExp("([일이삼사오육칠팔구십]{1,4})\\s*" + BUN, "g"))) { const n = koNum(m[1]); if (n) nos.add(n); }
     for (const m of s.matchAll(new RegExp("(열|스물|스무|서른)?\\s*(하나|한|둘|두|셋|세|서|넷|네|너|다섯|여섯|일곱|여덟|아홉)?\\s*" + BUN, "g"))) {
@@ -523,9 +526,9 @@
     if (c) {
       const list = c.students.map((st) => ({ st, nm: String(st.name || "").replace(/\s+/g, "") })).filter((x) => x.nm.length >= 2);
       for (const { st, nm } of list) {
-        if (words.includes(nm)) { nos.add(st.no); continue; }
+        if (words.includes(nm)) { named.add(st.no); continue; }
         const given = nm.length >= 3 ? nm.slice(1) : "";
-        if (given && words.includes(given) && list.filter((x) => x.nm.includes(given)).length === 1) nos.add(st.no);
+        if (given && words.includes(given) && list.filter((x) => x.nm.includes(given)).length === 1) named.add(st.no);
       }
       // 비슷한 이름: 들은 글을 이름 길이만큼 잘라 자모 거리로 비교, 가장 가까운 학생이 하나뿐일 때만
       const syl = [...words];
@@ -538,23 +541,74 @@
           if (d < best) { best = d; who = [st]; } else if (d === best) who.push(st);
         }
         const lim = L === 2 ? 1 : loose ? 3 : 2;
-        if (best <= lim && who.length === 1) nos.add(who[0].no);
+        if (best <= lim && who.length === 1) named.add(who[0].no);
       }
     }
-    return { nos: [...nos].filter((n) => n > 0 && n < 100), on: !off };
+    const num = new Set([...nos].filter((n) => n > 0 && n < 100));
+    return { nos: [...new Set([...num, ...named])], num, named, on: !off };
+  }  // 비슷한 이름 찾기(0.4.1): 이름이 같거나 자모 하나만 다른 학생끼리(이서연·이서현, 김민준·김민중). 번호 → 비슷한 번호들
+  function similarOf(students) {
+    const list = (students || []).map((st) => ({ no: st.no, name: String(st.name || "").replace(/\s+/g, "") })).filter((x) => x.name.length >= 2);
+    const map = new Map(), pairs = [];
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      if (a.name !== b.name && ([...a.name].length !== [...b.name].length || dist(jamo(a.name), jamo(b.name)) > 1)) continue;
+      pairs.push([a, b]);
+      for (const [x, y] of [[a, b], [b, a]]) { if (!map.has(x.no)) map.set(x.no, new Set()); map.get(x.no).add(y.no); }
+    }
+    return { map, pairs };
   }
+  const similarText = (pairs) => pairs.slice(0, 4).map(([a, b]) => `${a.name}(${a.no}번)·${b.name}(${b.no}번)`).join(", ") + (pairs.length > 4 ? ` 외 ${pairs.length - 4}쌍` : "");
+
 
   const SAY_HINT = "번호나 이름을 말하세요 (예: \"3번 7번\", \"김민준\", \"3번 취소\")";
   // 받아쓰기 글은 조각조각 들어오고, 한글은 조합 중일 수 있다 → 0.4초마다 보고, 글이 1.2초 그대로이고 조합이 끝났으면 체크
   let sayPoll = null, composing = false, lastV = "", heardAt = 0;
+  // 비슷한 이름(0.4.1): 이름만 들었는데 비슷한 이름이 있으면 체크하지 않고 후보 단추를 띄움 → 단추를 누르거나 번호를 말하면 체크.
+  // 번호와 이름을 함께 말하면 번호를 믿고, 이름이 다르면 알려만 줌
+  let pick = null;   // { nos: [후보 번호], on }
+  function clearPick() { pick = null; sayPick.hidden = true; sayPick.replaceChildren(); if (!say.hidden && voiceMode() === "win") setTimeout(() => sayIn.focus(), 0); }
+  function showPick(nos, on, heard) {
+    const c = cls(todo()?.collect?.cls); if (!c) return;
+    pick = { nos, on };
+    sayPick.replaceChildren(el("small", null, `"${heard}" — 비슷한 이름이 있어요. 누구인가요? (번호로 말해도 돼요)`));
+    for (const n of nos) {
+      const b = el("button", "btn sm", `${n}번 ${nameOf(c, n)}`); b.type = "button";
+      b.onclick = () => { clearPick(); mark([n], on, "say"); sayText.textContent = `✓ ${n}번 ${nameOf(c, n)}${on ? "" : " 취소"}`; };
+      sayPick.append(b);
+    }
+    const x = el("button", "btn g sm", "아무도 아님"); x.type = "button"; x.onclick = () => { clearPick(); sayText.textContent = SAY_HINT; };
+    sayPick.append(x); sayPick.hidden = false;
+  }
   function sayApply(force, text) {
     const v = (text ?? sayIn.value).trim(); if (!v) return;
     const r = parseSay(v, text != null);
-    if (!r.nos.length) { if (force) { sayText.textContent = `"${v}" — 번호나 이름을 못 찾았어요`; sayIn.value = ""; lastV = ""; } return; }
     const c = cls(todo()?.collect?.cls);
-    const who = r.nos.filter((n) => c?.students.some((x) => x.no === n)).map((n) => n + "번 " + nameOf(c, n)).join(", ");
-    mark(r.nos, r.on, "say"); sayIn.value = ""; lastV = ""; sayText.textContent = `"${v}" → ${who || "명단에 없음"}${r.on ? "" : " 취소"}`;
+    const label = (n) => n + "번 " + nameOf(c, n);
+    const inList = (n) => c?.students.some((x) => x.no === n);
+    // 후보 단추가 떠 있을 때 번호를 말하면 그 학생으로
+    if (pick && r.num.size) {
+      const hit = [...r.num].find((n) => pick.nos.includes(n));
+      if (hit != null) { const on = pick.on; clearPick(); mark([hit], on, "say"); sayIn.value = ""; lastV = ""; sayText.textContent = `"${v}" → ${label(hit)}${on ? "" : " 취소"}`; return; }
+    }
+    if (!r.nos.length) { if (force) { sayText.textContent = `"${v}" — 번호나 이름을 못 찾았어요`; sayIn.value = ""; lastV = ""; } return; }
+    sayIn.value = ""; lastV = "";
+    let use = [], note = "";
+    if (r.num.size) {
+      use = [...r.num];
+      const other = [...r.named].filter((n) => !r.num.has(n));
+      if (other.length && r.num.size === 1 && inList(use[0])) { const nm = nameOf(c, use[0]), ch = nm.charCodeAt(nm.length - 1) - 0xac00; note = ` · ${use[0]}번은 ${nm}${ch >= 0 && ch < 11172 && ch % 28 ? "이에요" : "예요"} (들은 이름: ${other.map((n) => nameOf(c, n)).join(", ")})`; }
+    } else {
+      const sim = similarOf(c?.students).map;
+      const amb = [...r.named].filter((n) => sim.get(n)?.size);
+      use = [...r.named].filter((n) => !sim.get(n)?.size);
+      if (amb.length) { const group = [...new Set(amb.flatMap((n) => [n, ...sim.get(n)]))].sort((x, y) => x - y); showPick(group, r.on, v); }
+    }
+    if (use.length) { clearPick(); mark(use, r.on, "say"); }
+    const who = use.filter(inList).map(label).join(", ");
+    if (use.length || !pick) sayText.textContent = `"${v}" → ${who || "명단에 없음"}${r.on ? "" : " 취소"}${note}`;
   }
+
   function sayTick() {
     const v = sayIn.value.trim();
     if (v !== lastV) { lastV = v; heardAt = Date.now(); return; }
@@ -578,7 +632,9 @@
   let sayRun = 0;
   async function sayOn(on) {
     say.hidden = !on; bSay.textContent = on ? "🎤 말로 체크 끝" : "🎤 말로 체크"; bSay.classList.toggle("g", on);
-    clearInterval(sayPoll); sayPoll = null; composing = false; voskStop(); sayGet.hidden = true;
+    clearInterval(sayPoll); sayPoll = null; composing = false; voskStop(); sayGet.hidden = true; clearPick();
+    const simP = similarOf(cls(todo()?.collect?.cls)?.students).pairs;
+    sayWarn.hidden = !on || !simP.length; sayWarn.textContent = simP.length ? `⚠ 비슷한 이름: ${similarText(simP)} — 번호로 말하면 정확해요` : "";
     const run = ++sayRun;
     if (!on) { sayIn.blur(); return; }
     sayIn.value = ""; lastV = ""; sayText.textContent = SAY_HINT;
