@@ -13,7 +13,7 @@ import { seal, open as unseal, aadItem, AAD_INBOX, isKeyText } from "./kcrypto.j
 import { quickTodo } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
-export const APP_VERSION = "1.0";   // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크)
+export const APP_VERSION = "1.1";   // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 맨 위 "휴대폰·태블릿에서 적는 앱" 안내
 
 const store = local(APP_SLUG);
 const $ = (s) => document.querySelector(s);
