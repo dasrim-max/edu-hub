@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="12/11-13">
+<html lang="ko" data-ver="12/12-18">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>할 일 콩이</title>
 <meta name="claude:search" content="교사용 데스크톱 할 일 펫 앱. 작은 하늘색 캐릭터가 화면 아래를 걸어 다니고, 업무 메신저 쪽지를 붙여 넣으면 마감일과 요청을 찾아 할 일로 넣어 주며, 마감이 가까워지면 말풍선으로 알려 준다. 데스크톱 펫, 투두 위젯, 마감 알리미.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "shortcuts", "menu-bar"]}</script>
-<link rel="stylesheet" href="kongi.css?v=45">
+<link rel="stylesheet" href="kongi.css?v=46">
 </head>
 <body>
 <header class="intro">
@@ -44,6 +44,7 @@
     <h2>처음 쓰는 법</h2>
     <ol class="gsteps">
       <li class="app-only"><b>켜기</b> 바탕화면이나 시작 메뉴의 <b>'할 일 콩이'</b>. 윈도우를 켜면 저절로 켜져요(작업 표시줄 오른쪽 트레이 아이콘에서 끌 수 있어요). 모니터가 둘이면 설정 → <b>'콩이를 띄울 모니터'</b>에서 교사용 모니터를 골라요.</li>
+      <li class="app-only"><b>학생 제출 체크</b> 설정 → <b>'학급 명단 넣기'</b>(엑셀·나이스 번호·이름 복사해 붙여 넣기). 할 일을 ＋로 넣을 때 <b>'학생 제출 체크'</b>를 켜면 '학급 수합'에 들어가요. 펼쳐서 <b>체크표 열기</b> → 번호를 누르거나 "3번 7번 제출"처럼 적기(Win+H 로 말하기), 또는 <b>📷 스캔</b>으로 실물화상기에 QR 을 비추면 제출로 체크돼요. 낼 종이가 한글 양식이면 할 일을 넣을 때 <b>'📄 한글 양식 고르기'</b>(나중엔 할 일을 펼쳐 <b>'📄 한글 양식'</b>)로 학생별 QR 을 넣은 파일을 만들어 <b>한글에서 열기</b>로 인쇄해요. 학생에게 나눠 줄 영구 QR 라벨은 설정 → 학급 명단의 <b>'영구 QR 인쇄'</b>. 교실 TV 로 화면이 보일 땐 제목 옆 <b>수업모드</b>를 켜면 할 일과 이름이 흐려져요.</li>
       <li class="app-only"><b>전에 쓰던 할 일 옮기기</b> Claude 앱의 콩이에서 설정 → <b>'할 일 옮기기'</b> → <b>'복사하기'</b> → 이 콩이를 누르고 <b>Ctrl+V</b>.</li>
       <li class="web-only"><b>설치</b> Claude <b>데스크톱 앱</b>을 깔고(claude.ai/download), 앱에서 이 페이지를 열어 <b>'데스크톱 앱으로 설치'</b>를 눌러요. (웹 브라우저에서는 이 페이지 안에서만 걸어 다녀요)</li>
       <li class="web-only"><b>바탕화면에 꺼내기</b> 처음 열면 작은 창이 떠요. 창을 한 번 누르고 <b>'화면 위에 띄우기' 허용</b>을 고르면 콩이가 바탕화면 아래쪽을 걸어 다녀요. 새 판이 나오면 허락을 한 번 더 물어요.</li>
@@ -62,6 +63,7 @@
       <li class="web-only">콩이는 한 선생님이 Claude 로 만들어 나눈 앱이에요. Anthropic(Claude 회사)이 만들거나 검사한 앱이 아니에요.</li>
       <li class="app-only">콩이는 한 선생님이 만들어 나눈 프로그램이에요. Microsoft·Anthropic 이 만들거나 검사한 프로그램이 아니에요.</li>
       <li class="web-only">말로 넣을 때는 받아쓰기 기능(Win+H 는 Microsoft, 🎤 는 Claude)이 말소리를 글로 바꿔요. 콩이는 바뀐 글만 받아요.</li>
+      <li class="app-only">학급 명단(학생 이름)과 제출 체크 기록은 <b>이 컴퓨터에만</b> 저장돼요. QR 라벨 안에는 학급·학생 번호만 들어 있고 이름은 없어요.</li>
       <li class="app-only">말로 넣을 때는 윈도우 받아쓰기(Win+H, Microsoft)가 말소리를 글로 바꿔요. 콩이는 바뀐 글만 받아요.</li>
       <li class="web-only">모습 바꾸기의 'Claude에게 캐릭터로 그려 달라기'만 Claude에게 사진을 보내고, 내 Claude 사용량을 써요.</li>
       <li class="web-only">같은 조직 안에서는 이 앱을 만든 사람이 누가 언제 열었는지 볼 수 있어요.</li>
@@ -81,7 +83,8 @@
     <div class="ph"><b>할 일</b><span id="count"></span><button class="icon" data-go="set" aria-label="설정">⚙</button><button class="icon" id="close" aria-label="닫기">✕</button></div>
     <div class="pb">
       <div data-view="list">
-        <div class="tiles"><button class="tile" data-f="near"><b>0</b><span>오늘·내일</span></button><button class="tile" data-f="soon"><b>0</b><span>곧</span></button><button class="tile" data-f="over"><b>0</b><span>지난 일정</span></button></div>
+        <div class="cats" role="group" aria-label="분류"><button type="button" data-c="">전체</button><button type="button" data-c="me">개인</button><button type="button" data-c="school">학교</button><button type="button" data-c="class">학급</button></div>
+        <div class="tiles"><button class="tile" data-f="today"><b>0</b><span>오늘</span></button><button class="tile" data-f="soon"><b>0</b><span>곧</span></button><button class="tile" data-f="none"><b>0</b><span>미정</span></button><button class="tile" data-f="over"><b>0</b><span>지난 일정</span></button></div>
         <div class="quick"><button class="qplus" id="qPlus" aria-label="날짜·장소 골라서 넣기" title="날짜·장소 골라서 넣기">＋</button><input type="text" id="qIn" placeholder="쪽지 붙여넣기 · 할 일 적기" aria-label="쪽지 붙여넣기 또는 할 일 적기" autocomplete="off"><button type="button" class="qmic" id="qMic" aria-label="말로 할 일 넣기" title="말로 할 일 넣기">🎤</button></div>
         <ul id="list"></ul>
         <button type="button" id="moreBelow" class="morebelow" hidden></button>
@@ -97,8 +100,9 @@
           <div class="chips" id="sChips"></div>
           <span class="lab" id="sPickLab">일정</span>
           <div class="pick" id="sPick"></div>
-          <label for="sMemo">메모 <small>· 준비할 것, 다른 날짜</small></label>
+          <label for="sMemo">메모</label>
           <textarea id="sMemo" class="memo" rows="2" placeholder="(안 적어도 돼요)"></textarea>
+          <span class="lab">분류</span><div class="prich catch" id="sCat"></div>
           <span class="lab">중요도</span><div class="prich" id="sPri"></div>
           <div class="acts"><button class="btn g" id="sAlt">넣지 않기</button><button class="btn" id="sAdd">할 일에 넣기</button></div>
         </div>
@@ -106,18 +110,20 @@
       </div>
       <div data-view="add" hidden>
         <label for="mTitle">할 일</label><input type="text" id="mTitle" placeholder="예: 연수 16일 오후 2시 과학실">
-        <label for="mNote">메모 <small>· 안 적어도 돼요</small></label><textarea id="mNote" class="memo" rows="3" placeholder="준비할 것, 연락할 사람, 참고할 내용"></textarea>
+        <label for="mNote">메모</label><textarea id="mNote" class="memo" rows="3" placeholder="준비할 것, 연락할 사람, 참고할 내용"></textarea>
         <p class="hint auto" id="mAuto" hidden></p>
-        <span class="lab">일정 <small>· 이름에 날짜를 적으면 저절로 채워져요</small></span>
+        <span class="lab">일정</span>
         <div class="pick" id="mPick"></div>
-        <span class="lab">중요도 <small>· "중요", "매우 중요"라고 적거나 말해도 돼요</small></span><div class="prich" id="mPri"></div>
+        <span class="lab">분류</span><div class="prich catch" id="mCat"></div>
+        <span class="lab">중요도</span><div class="prich" id="mPri"></div>
         <div class="acts"><button class="btn g" data-go="list">← 목록</button><button class="btn" id="mAdd">넣기 (Enter)</button></div>
       </div>
       <div data-view="edit" hidden>
         <label for="eTitle">할 일</label><input type="text" id="eTitle">
         <div id="eWhenBox"><span class="lab">일정</span><div class="pick" id="ePick"></div></div>
+        <span class="lab">분류</span><div class="prich catch" id="eCat"></div>
         <span class="lab">중요도</span><div class="prich" id="ePri"></div>
-        <div id="eStepsBox" hidden><span class="lab">단계 <small>· 단계마다 이름과 날짜를 고칠 수 있어요</small></span><ol class="esteps" id="eSteps"></ol></div>
+        <div id="eStepsBox" hidden><span class="lab">단계</span><ol class="esteps" id="eSteps"></ol></div>
         <label for="eNote">메모</label><textarea id="eNote" class="memo" rows="3" placeholder="준비할 것, 연락할 사람, 참고할 내용"></textarea>
         <div id="eMemoBox" hidden><label for="eMemo">쪽지에서 찾은 메모</label><textarea id="eMemo" class="memo" rows="3"></textarea></div>
         <div class="acts"><button class="btn g" id="eCancel">취소</button><button class="btn" id="eSave">저장</button></div>
@@ -128,19 +134,8 @@
       </div>
       <div data-view="set" hidden>
         <button class="btn g helpbtn" data-go="help">📖 사용 안내</button>
-        <section id="classBox">
-          <label class="sw"><input type="checkbox" id="autoHide"> <b>콩이 숨기기</b></label>
-          <p class="hint">정한 요일·시간에는 콩이가 사라지고, 할 일 알림은 숨김 시간이 끝난 뒤에 알려요. <span id="classNow"></span></p>
-          <div class="scroll"><table class="tt"><thead><tr><th>숨김 시간</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th></th></tr></thead><tbody id="periods"></tbody></table></div>
-          <p class="hint" id="periodsHint">체크한 요일의 그 시간에 콩이가 숨어요.</p>
-          <div class="acts"><button class="btn g sm" id="addPeriod">＋ 숨김 시간 더하기</button><button class="btn sm" id="awayNow">지금 숨기기</button></div>
-        </section>
-        <section id="snzBox">
-          <label class="sw"><input type="checkbox" id="snoozeOn"> <b>다시 알림 쓰기</b></label>
-          <p class="hint">켜면 알림 말풍선에 '다시 알림 ▾'이 있어 30분·1시간·3시간 뒤나 내일 이 시간에 다시 알려 줘요. 끄면 그 단추가 없어져요.</p>
-        </section>
-        <section id="skinBox">
-          <h3 class="sub">콩이 모습 · 자리</h3>
+        <p class="accg">콩이</p>
+        <section id="skinBox" data-acc="🎨" data-acc-t="모습 · 자리">
           <div class="acts left"><button class="btn g sm" id="quietBtn">이 자리에 고정</button></div>
           <p class="hint">콩이를 끌어서 원하는 곳에 놓으면 그 자리에 고정돼요.</p>
           <span class="lab">기본 모습</span>
@@ -157,28 +152,40 @@
             <p class="hint web-only">'Claude에게 그려 달라기'를 누르면 고른 사진이 Claude로 보내져요. 만든 모습만 저장하고 사진은 저장하지 않아요.</p>
           </div>
         </section>
-        <section id="sizeBox">
-          <h3 class="sub">글자 크기</h3>
+        <section id="classBox" data-acc="🙈" data-acc-t="콩이 숨기기">
+          <label class="sw"><input type="checkbox" id="autoHide"> <b>콩이 숨기기</b></label>
+          <p class="hint">정한 요일·시간에는 콩이가 사라지고, 할 일 알림은 숨김 시간이 끝난 뒤에 알려요. <span id="classNow"></span></p>
+          <div class="scroll"><table class="tt"><thead><tr><th>숨김 시간</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th></th></tr></thead><tbody id="periods"></tbody></table></div>
+          <p class="hint" id="periodsHint">체크한 요일의 그 시간에 콩이가 숨어요.</p>
+          <div class="acts"><button class="btn g sm" id="addPeriod">＋ 숨김 시간 더하기</button><button class="btn sm" id="awayNow">지금 숨기기</button></div>
+        </section>
+        <p class="accg">알림 · 화면</p>
+        <section id="snzBox" data-acc="🔔" data-acc-t="알림">
+          <label class="sw"><input type="checkbox" id="snoozeOn"> <b>다시 알림 쓰기</b></label>
+          <p class="hint">켜면 알림 말풍선에 '다시 알림 ▾'이 있어 30분·1시간·3시간 뒤나 내일 이 시간에 다시 알려 줘요. 끄면 그 단추가 없어져요.</p>
+          <p class="hint">알림: 시각이 있으면 1시간 전·10분 전·제시간, 날짜만 있으면 전날 오후 3시·당일 아침 8시 30분에 말풍선으로 알려요.</p>
+        </section>
+        <section id="sizeBox" data-acc="🔤" data-acc-t="글자 크기">
           <div class="chips" id="sizeChips"><button class="chip" data-size="auto">자동</button><button class="chip" data-size="s">작게</button><button class="chip" data-size="m">보통</button><button class="chip" data-size="l">크게</button></div>
           <p class="hint" id="sizeNote"></p>
         </section>
-        <section id="lookBox">
-          <h3 class="sub">목록 칸 바탕</h3>
+        <section id="lookBox" data-acc="🪟" data-acc-t="목록 칸 바탕">
           <div class="chips" id="bgChips"></div>
           <label class="lab" for="alphaIn">투명도 <b id="alphaVal"></b></label>
           <input type="range" id="alphaIn" min="0" max="70" step="5" aria-label="목록 칸 투명도">
           <p class="hint">오른쪽으로 갈수록 뒤의 바탕화면이 더 비쳐요. 이 컴퓨터에만 저장돼요. <button class="linkbtn" id="lookReset" type="button">처음대로</button></p>
         </section>
-        <section id="moveBox">
-          <h3 class="sub">할 일 옮기기</h3>
+        <p class="accg"><span class="web-only">앱 · 옮기기</span><span class="app-only">학급 · 프로그램</span></p>
+        <section id="progBox" data-acc="⚙️" data-acc-t="프로그램" data-acc-tw="데스크톱 앱">
+          <ul id="perms"></ul>
+          <p class="hint"><small class="ver"></small></p>
+        </section>
+        <section id="moveBox" data-acc="📦" data-acc-t="할 일 옮기기">
           <p class="hint web-only">Windows 프로그램 '할 일 콩이'로 옮길 때 써요. '복사하기'를 누른 뒤 프로그램 콩이를 누르고 Ctrl+V, 또는 '파일로 내보내기'한 파일을 프로그램의 '파일에서 가져오기'로 넣어요.</p>
           <p class="hint app-only">Claude 앱의 콩이에서 설정 → '할 일 옮기기' → '복사하기'를 누른 뒤, 여기서 '붙여 넣어 가져오기'(또는 콩이를 누르고 Ctrl+V). 파일로 내보냈다면 '파일에서 가져오기'. 같은 할 일은 두 번 들어가지 않아요.</p>
           <div class="acts left"><button class="btn sm" id="expFile" type="button">파일로 내보내기</button><button class="btn g sm" id="expCopy" type="button">복사하기</button></div>
           <div class="acts left"><label class="btn g sm filebtn">파일에서 가져오기<input type="file" id="impFile" accept=".json,.txt,application/json"></label><button class="btn g sm" id="impPaste" type="button">붙여 넣어 가져오기</button></div>
         </section>
-        <h3 class="sub"><span class="web-only">데스크톱 앱 설정</span><span class="app-only">프로그램 설정</span> <small class="ver"></small></h3>
-        <ul id="perms"></ul>
-        <p class="hint" style="margin-top:12px">알림: 시각이 있으면 1시간 전·10분 전·제시간, 날짜만 있으면 전날 오후 3시·당일 아침 8시 30분에 말풍선으로 알려요.</p>
         <div class="acts"><button class="btn g" data-go="list">← 목록</button></div>
       </div>
     </div>
@@ -326,6 +333,6 @@
 </div>
 <div id="toast" hidden></div>
 <script src="deadline.js?v=45"></script>
-<script src="kongi.js?v=45"></script>
+<script src="kongi.js?v=47"></script>
 </body>
 </html>

@@ -87,7 +87,10 @@ contextBridge.exposeInMainWorld("kongiApp", {
   openDataDir: () => inv("program:openDataDir"),
   pickImport: () => inv("data:pickImport"),
   saveExport: (name, text) => inv("data:saveExport", name, text),
+  saveBytes: (name, bytes, kind, ext) => inv("file:saveBytes", name, bytes, kind, ext),
+  openFile: (path, inFolder) => inv("file:open", path, !!inFolder),
   openExternal: (url) => inv("open:external", url),
+  openPrint: (html) => inv("print:open", String(html)),   // 인쇄 화면(QR 라벨 등)을 새 창으로
   quit: () => inv("program:quit"),
   onDisplayChanged: (cb) => ipcRenderer.on("kongi:display-changed", (e, d) => cb(d)),
   onTrayOpen: (cb) => ipcRenderer.on("kongi:tray-open", () => cb()),

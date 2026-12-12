@@ -1,0 +1,69 @@
+/* 프로그램 글꼴: 쿠키런(CookieRun, © Devsisters — 쌤허브와 같은 파일, sync.mjs 가 app/fonts 로 복사). 크기는 그대로(Windows 글자 크기·콩이 글자 크기 설정) */
+@font-face{font-family:"CookieRun";src:url("fonts/CookieRun-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"CookieRun";src:url("fonts/CookieRun-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"CookieRun";src:url("fonts/CookieRun-Black.woff2") format("woff2");font-weight:900;font-display:swap}
+html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,html.kapp select{font-family:"CookieRun","Malgun Gothic",sans-serif}
+/* 학급 수합 트래커(Windows 프로그램 전용). 색은 kongi.css 의 변수만 쓴다 */
+/* 목록 줄의 [21/25명] [미제출 4] */
+.cchips{display:inline-flex;gap:4px;flex:none;align-items:center}
+.cchips .cchip{font-size:0.8rem;padding:3px 9px}
+.cchip{font-size:0.75em;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap;background:var(--fill);color:var(--sub)}
+.cchip.ok{background:var(--okb);color:var(--ok)}
+.cchip.left{background:light-dark(#ffe5e7,rgba(255,105,97,.2));color:var(--red)}
+/* 세부 보기 한 줄 */
+.crow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+/* 할 일 넣기·고치기: [자료 제출] 스위치 + 명단 드롭다운 */
+.cbox{background:var(--row);border-radius:12px;margin:10px 0 6px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.cbhead{display:flex;align-items:center;gap:8px;padding:8px 10px}
+.cbtop{flex:1;display:flex;align-items:center;gap:8px;cursor:pointer;position:relative;min-width:0}
+.cbtop input{position:absolute;opacity:0;width:1px;height:1px}
+.cbtop i{flex:none;width:36px;height:21px;border-radius:999px;background:var(--fill);position:relative;transition:background .2s}
+.cbtop i::after{content:"";position:absolute;left:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .2s}
+.cbtop input:checked + i{background:var(--ok)}
+.cbtop input:checked + i::after{left:17px}
+.cbtop:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+.cbox:not(.on) .cbtop b{color:var(--sub)}
+.cbhead select,.cscan select{font:inherit;padding:5px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:58%}
+.cbox.on .cbhead select{border-color:var(--blue);color:var(--blue);font-weight:700;background:var(--blue-t)}
+.cbhead select:disabled{opacity:.5}
+.cbbody{border-top:1px dashed var(--line);padding:8px 10px 10px}
+.cbbody .acts{margin:6px 0 0}
+.cbbody small{display:block;margin:4px 0 0}
+.cbinfo{margin:0;font-weight:700}
+.rseg{margin:6px 0 8px}
+/* 체크표 */
+.chead{display:flex;flex-direction:column;gap:2px;margin:0 0 8px}
+.chead b{font-size:1.05rem}.chead small{color:var(--sub);font-size:0.8rem}
+.ctools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.cgrid{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.csec{margin:6px 2px 2px;font-size:0.8rem;font-weight:700;color:var(--red)}.csec.ok{color:var(--ok)}
+.cno{border:0;border-radius:10px;min-height:40px;padding:6px 12px;background:light-dark(#ffe5e7,rgba(255,105,97,.18));color:var(--ink);display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0;text-align:left;font:inherit}
+.cno b{flex:none;min-width:2.2em;font-size:1rem;color:var(--red)}
+.cno small{flex:1;font-size:0.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cno i{flex:none;font-style:normal;font-size:0.8rem;font-weight:700;color:var(--red)}
+.cno.on{background:var(--okb)}.cno.on b,.cno.on i{color:var(--ok)}.cno.on small{color:var(--sub)}
+.cno:hover{box-shadow:0 0 0 2px var(--blue)}
+.csay{margin-bottom:6px}
+.csay input{flex:1;min-width:0;border:0;background:none;font:inherit;color:var(--ink);padding:8px 10px;outline:none}
+.cscan{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.cscan video{width:100%;aspect-ratio:4/3;object-fit:contain;background:#000;border-radius:12px}
+.cscan .hint{margin:0;font-weight:700;color:var(--ink)}
+.rlist{list-style:none;margin:0;padding:0}
+/* 수업모드 단추(머리줄 제목 옆) */
+.kapp .ph b{flex:0 0 auto}
+.cmode{flex:none;position:relative;display:inline-flex;align-items:center;gap:5px;margin-right:auto;padding:2px 4px 2px 8px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;color:var(--sub);cursor:pointer;white-space:nowrap}
+.cmode input{position:absolute;opacity:0;width:1px;height:1px}
+.cmode i{width:30px;height:18px;border-radius:999px;background:var(--fill);position:relative;transition:background .2s}
+.cmode i::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .2s}
+.cmode input:checked + i{background:var(--ok)}
+.cmode input:checked + i::after{left:14px}
+.cmode:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+/* 수업모드: 할 일 이름·세부·학생 이름 흐리게 */
+.classmode #list .tx,.classmode #list .det,.classmode .cno small,.classmode .chead b,.classmode #bText,.classmode #toast span{filter:blur(6px)}
+.kapp #count{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kapp .ph{gap:4px}
+/* 한글 양식에 QR 넣기 */
+.hvguide{margin:8px 0;padding-left:1.3em;line-height:1.6;font-size:0.867rem}
+.hvguide li{margin:2px 0}
+.hvmsg{margin-top:10px}.hvmsg.warn{color:var(--red);font-weight:600}
+.rseg button.on{background:var(--blue);color:#fff;box-shadow:none}

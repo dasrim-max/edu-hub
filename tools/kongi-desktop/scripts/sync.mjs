@@ -12,6 +12,18 @@ let html = fs.readFileSync(path.join(src, "index.html"), "utf8");
 // 아티팩트 전용 줄을 빼고, 이 컴퓨터 파일만 읽게 막는다(CSP)
 html = html.replace(/<script type="application\/json" id="claude-artifacts-manifest">[\s\S]*?<\/script>\n?/, "")
   .replace(/<meta name="claude:search"[^>]*>\n?/, "")
-  .replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' data: blob:\">");
+  .replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' data: blob:; media-src 'self' blob: mediastream:\">");
+// 프로그램 전용(학급 수합 트래커)과 QR 라이브러리(이 PC 안에서만, 인터넷 없이)
+fs.mkdirSync(path.join(dst, "vendor"), { recursive: true });
+fs.copyFileSync(path.join(here, "../node_modules/qrcode-generator/qrcode.js"), path.join(dst, "vendor/qrcode.js"));
+fs.copyFileSync(path.join(here, "../node_modules/jsqr/dist/jsQR.js"), path.join(dst, "vendor/jsQR.js"));
+fs.copyFileSync(path.join(here, "../node_modules/fflate/umd/index.js"), path.join(dst, "vendor/fflate.js"));
+// 쿠키런 글꼴(프로그램 화면 글꼴, 쌤허브와 같은 파일)
+fs.mkdirSync(path.join(dst, "fonts"), { recursive: true });
+for (const w of ["Regular", "Bold", "Black"]) fs.copyFileSync(path.join(here, "../../../packages/shared/ui/fonts", `CookieRun-${w}.woff2`), path.join(dst, "fonts", `CookieRun-${w}.woff2`));
+for (const f of ["collect.js", "collect.css", "hwpx.js"]) fs.copyFileSync(path.join(here, "../src", f), path.join(dst, f));
+html = html.replace("</head>", '<link rel="stylesheet" href="collect.css">\n</head>')
+  .replace(/(<script src="kongi\.js[^"]*"><\/script>)/, '$1\n<script src="vendor/qrcode.js"></script>\n<script src="vendor/jsQR.js"></script>\n<script src="vendor/fflate.js"></script>\n<script src="hwpx.js"></script>\n<script src="collect.js"></script>');
+if (!html.includes('src="collect.js"')) throw new Error("index.html 에서 kongi.js 줄을 못 찾음");
 fs.writeFileSync(path.join(dst, "index.html"), html);
 console.log("app/ ←", src);

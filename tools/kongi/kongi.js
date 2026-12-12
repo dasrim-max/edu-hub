@@ -4,6 +4,8 @@ const $ = (s, r = document) => r.querySelector(s);
 // Windows 프로그램(tools/kongi-desktop)으로 열렸는지. 프로그램에서는 preload 가 kongiApp 을 준다
 const KAPP = !!window.kongiApp;
 if (KAPP) document.documentElement.classList.add("kapp");
+// 프로그램 전용 기능(학급 수합 트래커, tools/kongi-desktop/src/collect.js)이 끼어드는 자리. 아티팩트에서는 비어 있어 아무 일도 없다
+const hooks = { badge: null, detail: null, addExtra: null, addReset: null, alertExtra: null, editOpen: null, editSave: null, group: null, filters: {} };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const WDN = "일월화수목금토";
 const todayYmd = () => ymd(new Date());
@@ -79,12 +81,15 @@ function row(t) {
   const ck = el("button", "ck"); ck.setAttribute("aria-label", t.done ? "다시 할 일로" : "완료"); ck.onclick = () => { if (!t.done) { P.classList.remove("jump"); void P.offsetWidth; P.classList.add("jump"); } updTodo(t.id, { done: !t.done, doneAt: Date.now() }); };
   const tx = el("span", "tx");
   if (t.pri && !t.done) { const pi = el("span", "pri p" + t.pri, PRI_ICON[t.pri]); pi.title = PRI_NAME[t.pri]; pi.setAttribute("aria-label", PRI_NAME[t.pri]); tx.append(pi); li.classList.add("pri" + t.pri); }
+  if (!listCat && catOf(t) !== "me") tx.append(el("span", "ctag c-" + catOf(t), CAT_NAME[catOf(t)]));   // 전체 보기: [학교]·[학급] 꼬리표(시안 2026-12-12)
   tx.append(t.title);
   const isOpen = openIds.has(t.id);
   if (isOpen) li.classList.add("open");
-  const more = !!((t.steps && t.steps.length) || t.note || t.memo || t.place || (t.links && t.links.length) || t.src || (t.from && t.from !== t.title));
+  const more = !!(t.collect || (t.steps && t.steps.length) || t.note || t.memo || t.place || (t.links && t.links.length) || t.src || (t.from && t.from !== t.title));
   const ind = (t.links && t.links.length ? "🔗" : "") + (t.place ? (/(입력|제출|회신|등록|신청|작성)/.test(t.title) ? "📤" : "📍") : "") + (t.memo || t.note ? "📝" : "");
   if (t.steps && t.steps.length) tx.append(el("span", "prog", `${t.steps.filter((s) => s.done).length}/${t.steps.length}`));
+  const hb = hooks.badge ? hooks.badge(t) : null;   // 프로그램: 수합 [21/25명][미제출 4] 는 오른쪽 꼬리표 자리에
+  if (hb && hb.dataset.side !== "right") tx.append(hb);
   if (ind) tx.append(el("span", "ind", ind));
   const dd = el("span", "dd " + pillTone(t), pillText(t));
   const x = el("button", "btn g sm delb", "지우기"); x.setAttribute("aria-label", "이 할 일 지우기");
@@ -106,7 +111,7 @@ function row(t) {
   det.querySelector(".dacts").append(fx, x);
   // 완료한 할 일: 오른쪽 끝 꼬리표 자리에 바로 지우는 × (수정 52, 되돌리기 있음)
   if (t.done) { const rx = el("button", "dd rowdel", "×"); rx.setAttribute("aria-label", "완료한 할 일 지우기"); rx.title = "지우기"; rx.onclick = (e) => { e.stopPropagation(); x.onclick(); }; li.append(ck, tx, rx, det); }
-  else li.append(ck, tx, dd, det);
+  else li.append(ck, tx, ...(hb && hb.dataset.side === "right" ? [hb] : []), ...(pillText(t) || !hb ? [dd] : []), det);
   return li;
 }
 // 오른쪽 꼬리표: 지남(빨강) · 오늘·내일(주황) · 나머지 D-n(회색)
@@ -131,6 +136,7 @@ function detail(t, more) {
   box.append(el("div", "dline"));   // 제목과 세부 내용 사이 연한 줄(수정 26)
   const nx = nextStep(t);
   box.append(line("📅", fmtLong(t) + (nx && t.due ? " · 다음 단계" : ""), "when"));   // 첫 줄은 늘 일정(마감·제출)(수정 28)
+  if (hooks.detail) { const r = hooks.detail(t, line); if (r) box.append(r); }
   if (t.steps && t.steps.length) {   // 하위 단계: 하나씩 체크(수정 32)
     const r = el("div", "drow"), ol = el("ol", "dv steps");
     t.steps.forEach((s) => {
@@ -189,21 +195,27 @@ const byPri = (a, b) => (b.pri || 0) - (a.pri || 0) || ((a.due || "9999") + (a.t
 function render() {
   const ul = $("#list"); if (!ul) return;
   ul.replaceChildren();
-  const open = store.todos.filter((t) => !t.done);
+  const mine = store.todos.filter((t) => !listCat || catOf(t) === listCat);   // 분류 탭(전체·개인·학교·학급)
+  document.querySelectorAll(".cats button").forEach((b) => { const on = b.dataset.c === listCat; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+  const open = mine.filter((t) => !t.done);
   const byDue = (a, b) => (a.due + (a.time || "99")).localeCompare(b.due + (b.time || "99"));
-  const isOver = (t) => !t.info && t.due && dayGap(t.due) < 0, isNear = (t) => !t.info && t.due && dayGap(t.due) >= 0 && dayGap(t.due) <= 1, isSoon = (t) => !t.info && t.due && dayGap(t.due) >= 2 && dayGap(t.due) <= 7;
-  const cnt = { near: open.filter(isNear).length, soon: open.filter(isSoon).length, over: open.filter(isOver).length };
+  const isOver = (t) => !t.info && t.due && dayGap(t.due) < 0, isSoon = (t) => !t.info && t.due && dayGap(t.due) >= 2 && dayGap(t.due) <= 7;
+  // 상태 칸(시안 2026-12-12): 오늘 = 오늘 하루, 곧 = 내일부터 7일 안, 미정 = 날짜 없음, 지난 일정
+  const isToday = (t) => !t.info && t.due && dayGap(t.due) === 0, isNext = (t) => !t.info && t.due && dayGap(t.due) >= 1 && dayGap(t.due) <= 7, isNone = (t) => !t.info && !t.due;
+  const FILT = { today: [isToday, "오늘"], soon: [isNext, "곧"], none: [isNone, "미정"], over: [isOver, "지난 일정"], ...hooks.filters };
+  const cnt = Object.fromEntries(Object.entries(FILT).map(([k, [f]]) => [k, open.filter(f).length]));
   document.querySelectorAll(".tile").forEach((b) => { b.querySelector("b").textContent = cnt[b.dataset.f]; b.classList.toggle("on", listFilter === b.dataset.f); b.classList.toggle("zero", !cnt[b.dataset.f]); });
   if (listFilter) {
-    const f = { near: isNear, soon: isSoon, over: isOver }[listFilter], items = open.filter(f).sort(byPri);
-    const name = { near: "오늘·내일", soon: "곧", over: "지난 일정" }[listFilter];
-    const gh = el("li", "gh"); gh.append(el("span", null, name + " "), el("span", "n", String(items.length)));
+    const [f, name] = FILT[listFilter] || FILT.today, items = open.filter(f).sort(byPri);
+    const gh = el("li", "gh"); gh.append(el("span", null, (listCat ? CAT_NAME[listCat] + " · " : "") + name + " "), el("span", "n", String(items.length)));
     const all = el("button", "allbtn", "전체 보기"); all.onclick = () => { listFilter = ""; render(); }; gh.append(all);
     ul.append(gh); items.forEach((t) => ul.append(row(t)));
     if (!items.length) ul.append(el("li", "empty", "해당하는 할 일이 없어요."));
     setCount(open); moreCheck(); return;
   }
-  const imp = (t) => !t.info && t.pri > 0, rest = open.filter((t) => !imp(t));
+  const imp = (t) => !t.info && t.pri > 0;
+  const own = hooks.group ? open.filter((t) => !imp(t) && hooks.group.test(t)) : [];   // 프로그램: '학급 수합' 묶음
+  const rest = open.filter((t) => !imp(t) && !own.includes(t));
   const groups = [
     ["중요", open.filter(imp).sort(byPri)],
     ["지난 일정", rest.filter(isOver).sort(byDue)],
@@ -211,6 +223,7 @@ function render() {
     ["내일", rest.filter((t) => !t.info && t.due && dayGap(t.due) === 1).sort(byDue)],
     ["곧", rest.filter(isSoon).sort(byDue)],
     ["나중", rest.filter((t) => !t.info && t.due && dayGap(t.due) > 7).sort(byDue)],
+    ...(hooks.group ? [[hooks.group.name, own.sort(byPri)]] : []),
     ["일정 없음", rest.filter((t) => !t.info && !t.due)],
     ["참고", open.filter((t) => t.info)],
   ];
@@ -227,7 +240,7 @@ function render() {
       b.onclick = () => { foldOpen[name] = !foldOpen[name]; render(); }; li.append(b); ul.append(li);
     }
   }
-  const done = store.todos.filter((t) => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  const done = mine.filter((t) => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
   if (!n && done.length) { const e = el("li", "empty clear"); e.append(el("b", null, "남은 할 일이 없어요"), el("span", null, "모두 끝냈어요. 새 쪽지가 오면 위 칸에 붙여 넣으세요.")); ul.append(e); }
   if (done.length) {   // 완료: 다른 묶음과 같은 머리줄 + 같은 줄 모양(수정 31)
     const gh = el("li", "gh donegh"); gh.append(el("span", null, "완료 "), el("span", "n", String(done.length)));
@@ -235,13 +248,20 @@ function render() {
     tg.onclick = () => { doneOpen = !doneOpen; render(); }; gh.append(tg); ul.append(gh);
     if (doneOpen) done.slice(0, 30).forEach((t) => ul.append(row(t)));
   }
-  if (!n && !done.length) {
+  if (!n && !done.length && listCat) { const e = el("li", "empty"); e.append(el("b", null, `${CAT_NAME[listCat]} 할 일이 없어요`), el("span", null, listCat === "me" ? "분류를 고르지 않고 넣은 할 일은 개인으로 들어가요." : `할 일을 넣거나 고칠 때 분류에서 '${CAT_NAME[listCat]}'을 고르세요.`)); ul.append(e); }
+  else if (!n && !done.length) {
     const e = el("li", "empty"); e.append(el("b", null, "아직 할 일이 없어요"), el("span", null, "쪽지를 복사해서 위 칸에 붙여 넣거나, 할 일을 적고 Enter 하세요."));
     ul.append(e);
   }
   setCount(open); moreCheck();
 }
 let listFilter = "";
+// 분류(시안 2026-12-12): t.cat = "me"(개인) | "school"(학교) | "class"(학급). 안 고르면 개인. 예전 할 일(분류 없음)은 개인, 수합 할 일은 학급
+const CATS = [["me", "개인"], ["school", "학교"], ["class", "학급"]], CAT_NAME = Object.fromEntries(CATS);
+const catOf = (t) => CAT_NAME[t.cat] ? t.cat : t.collect ? "class" : "me";
+let listCat = CAT_NAME[localStorage.getItem("kongi-cat")] ? localStorage.getItem("kongi-cat") : "";
+const defCat = () => listCat || "me";   // 학교 탭을 보고 있을 때 넣은 할 일은 학교로
+function setCat(c) { listCat = c; try { localStorage.setItem("kongi-cat", c); } catch {} if ($('[data-view="add"]').hidden) mCat.set(defCat()); render(); }
 // 아래에 더 있으면 끝을 흐리게 + "▼ n개 더"(누르면 한 화면 아래로)
 function moreCheck() {
   const ul = $("#list"), b = $("#moreBelow"); if (!ul || !b) return;
@@ -271,6 +291,45 @@ function view(name) {
   $("#panel").dataset.v = name;
   if (name === "paste") { $("#paste").value = ""; $("#sug").hidden = true; setTimeout(() => $("#paste").focus(), 30); }
   if (name === "add") setTimeout(() => $("#mTitle").focus(), 30);
+  if (name === "set") { accRefresh(); if (!accKeep) accOpen(null); }
+  accKeep = false;
+}
+
+/* ----- 설정 화면: 펼치기 목록(수정 69, 시안 A안) — 칸 이름과 지금 값만 보이고, 누르면 아래로 펼친다(한 번에 하나) -----
+   <section data-acc="그림" data-acc-t="이름"> 을 칸으로 바꾼다. 프로그램 전용 칸은 window.kongi.accAdd(section, 요약 함수)로 더한다. */
+const ACC = new Map();   // section → 지금 값 요약 함수
+let accKeep = false;
+function accAdd(sec, sum) {
+  if (ACC.has(sec)) return;
+  const t = (!KAPP && sec.dataset.accTw) || sec.dataset.accT || "";
+  const head = el("button", "acch"); head.type = "button"; head.setAttribute("aria-expanded", "false");
+  head.append(el("span", "acce", sec.dataset.acc || "•"), el("b", null, t), el("span", "accs"), el("span", "acca", "›"));
+  const body = el("div", "accb"), inner = el("div", "acci");
+  inner.append(...sec.childNodes); body.append(inner); body.inert = true;
+  sec.classList.add("acc"); sec.replaceChildren(head, body);
+  head.onclick = () => accOpen(sec.classList.contains("open") ? null : sec.id);
+  ACC.set(sec, sum || (() => ""));
+}
+function accOpen(id) {
+  accKeep = !!id;
+  for (const sec of ACC.keys()) {
+    const on = !!id && sec.id === id; sec.classList.toggle("open", on);
+    sec.querySelector(".acch").setAttribute("aria-expanded", on ? "true" : "false"); sec.querySelector(".accb").inert = !on;
+    if (on) setTimeout(() => sec.scrollIntoView({ block: "nearest", behavior: "smooth" }), 300);
+  }
+}
+function accRefresh() { for (const [sec, sum] of ACC) { let v = ""; try { v = sum() || ""; } catch {} sec.querySelector(".accs").textContent = v; } }
+{ // 설정 칸 요약(지금 값)
+  const S = (id, f) => { const x = document.getElementById(id); if (x) accAdd(x, f); };
+  S("skinBox", () => skin?.img ? "내 사진" : ($("#botPick .botbtn.on")?.textContent || ""));
+  S("classBox", () => !settings.autoHide ? "꺼짐" : classNow() ? "지금 숨는 중" : settings.periods.length ? `숨김 시간 ${settings.periods.length}개` : "숨김 시간 없음");
+  S("snzBox", () => settings.snoozeOn === false ? "다시 알림 꺼짐" : "다시 알림 켜짐");
+  S("sizeBox", () => SIZE_NAME[sizePick]);
+  S("lookBox", () => { const c = BG_COLORS.find(([v]) => v === (look.bg || "")); return (c ? c[1] : "직접 고른 색") + " · 투명 " + ($("#alphaIn").value || 0) + "%"; });
+  S("progBox", () => KAPP ? "자동 실행 · 모니터" : "단축키 · 트레이");
+  S("moveBox", () => "내보내기 · 가져오기");
+  $("[data-view=set]").addEventListener("click", () => setTimeout(accRefresh, 0));
+  $("[data-view=set]").addEventListener("input", () => setTimeout(accRefresh, 0));
 }
 
 /* ----- 일정 고르기: [📅 날짜] [🕑 시각] [📍 장소] 단추, 누르면 작은 창 ----- */
@@ -427,7 +486,7 @@ const mPick = makePicker($("#mPick"), (st) => { const p = st; for (const k of ["
 function suggest() {
   const text = $("#paste").value;
   if (!text.trim()) { $("#sug").hidden = true; return; }
-  cur = suggestTodo(text); pickedDate = null; sPri.set(0);
+  cur = suggestTodo(text); pickedDate = null; sPri.set(0); sCat.set(defCat());
   const choice = cur.kind === "choice";
   $("#sug").hidden = false;
   $("#sTitle").value = cur.title;
@@ -490,7 +549,7 @@ function putSuggestion(asInfo, quick) {
 }
 function putSuggestion0(asInfo) {
   const n0 = lastAdded.length; putSuggestion1(asInfo);
-  const pri = sPri.get(); if (pri) lastAdded.slice(n0).forEach((id) => updTodo(id, { pri }));
+  const pri = sPri.get(), cat = sCat.get(); lastAdded.slice(n0).forEach((id) => updTodo(id, { cat, ...(pri ? { pri } : {}) }));
 }
 function putSuggestion1(asInfo) {
   const from = $("#sTitle").value.trim() || "(제목 없음)";
@@ -521,6 +580,16 @@ function priChips(root) {
   set(0); return { get: () => v, set };
 }
 const sPri = priChips($("#sPri")), mPri = priChips($("#mPri")), ePri = priChips($("#ePri"));
+/* ----- 분류 고르기: [개인] [학교] [학급] ----- */
+function catChips(root) {
+  let v = "me"; const fns = [];
+  const bs = CATS.map(([c, name]) => { const b = el("button", null, name); b.type = "button"; b.dataset.c = c; b.onclick = () => { set(c); fns.forEach((f) => f(c)); }; return b; });
+  root.replaceChildren(...bs);
+  function set(c) { v = CAT_NAME[c] ? c : "me"; bs.forEach((b) => { b.classList.toggle("on", b.dataset.c === v); b.setAttribute("aria-pressed", String(b.dataset.c === v)); }); }
+  set("me"); return { get: () => v, set, onPick: (f) => fns.push(f) };
+}
+const sCat = catChips($("#sCat")), mCat = catChips($("#mCat")), eCat = catChips($("#eCat"));
+mCat.set(defCat());
 // 글 앞·뒤의 "중요", "매우 중요"(말로 넣을 때도)를 중요도로 읽고 글에서 뺀다
 function readPri(text) {
   let s = String(text || "").trim(), pri = 0, m;
@@ -547,14 +616,15 @@ function openEdit(id) {
     const d = el("input"); d.type = "date"; d.value = s.due || ""; d.setAttribute("aria-label", "단계 날짜");
     li.append(n, d); ol.append(li);
   });
-  $("#eNote").value = t.note || ""; ePri.set(t.pri || 0);
+  $("#eNote").value = t.note || ""; ePri.set(t.pri || 0); eCat.set(catOf(t));
+  if (hooks.editOpen) hooks.editOpen(t);   // 프로그램: 자료 제출 켜기·끄기
   $("#eMemoBox").hidden = !t.memo; $("#eMemo").value = t.memo || "";
   setTimeout(() => $("#eTitle").focus(), 30);
 }
 function saveEdit() {
   const t = store.todos.find((x) => x.id === editId); if (!t) { view("list"); return; }
   const title = $("#eTitle").value.trim(); if (!title) { $("#eTitle").focus(); return; }
-  const patch = { title, note: $("#eNote").value.trim() || null, pri: ePri.get() || null };
+  const patch = { title, note: $("#eNote").value.trim() || null, pri: ePri.get() || null, cat: eCat.get() };
   if (t.memo) patch.memo = $("#eMemo").value.trim() || null;
   if (t.steps && t.steps.length) {
     const steps = [...$("#eSteps").children].map((li) => { const s = t.steps.find((x) => x.id === li.dataset.id) || {}; const [n, d] = li.querySelectorAll("input"); return { ...s, title: n.value.trim() || s.title, due: d.value || null }; })
@@ -565,7 +635,9 @@ function saveEdit() {
     const p = ePick.get(); Object.assign(patch, { due: p.date || null, time: (p.date && p.time) || null, place: p.place || null });
   }
   if (patch.due !== t.due || patch.time !== t.time) Object.assign(patch, { alerted: [], snooze: null });   // 날짜가 바뀌면 알림을 새로
-  updTodo(t.id, patch); openIds.add(t.id); editId = null; view("list"); toast("고쳤어요");
+  const after = hooks.editSave ? hooks.editSave(t, patch) : null;   // 프로그램: 자료 제출(collect)을 patch 에 넣고, 저장 뒤 할 일(한글 양식 만들기 등)
+  if (after === false) return;
+  updTodo(t.id, patch); openIds.add(t.id); editId = null; view("list"); if (typeof after === "function") after(); else toast("고쳤어요");
 }
 $("#eSave").onclick = saveEdit;
 $("#eCancel").onclick = () => { editId = null; view("list"); };
@@ -578,11 +650,11 @@ function mAuto() {
   const text = $("#mTitle").value; mFound = readQuick(text);
   const p = mPick.get(), patch = {};
   for (const k of ["date", "time", "place"]) if (!mTouched[k] || p[k] === mAutoVals[k]) { patch[k] = mFound[k]; mTouched[k] = false; }
-  patch.hint = mFound.time ? "" : mFound.hint;
+  patch.hint = "";   // 설명 칸 빼기(2026-12-12)
   mAutoVals = { date: patch.date ?? p.date, time: patch.time ?? p.time, place: patch.place ?? p.place };
   mPick.patch(patch);
   const name = cleanTitle(text, mFound.cut), got = mFound.date || mFound.time || mFound.place;
-  $("#mAuto").hidden = !got || name === text.trim();
+  $("#mAuto").hidden = true;   // 설명 문구는 빼기(2026-12-12)
   $("#mAuto").textContent = got ? `적은 글에서 일정을 찾아 채웠어요 · 넣을 이름: ${name}` : "";
 }
 function addManual() {
@@ -593,8 +665,9 @@ function addManual() {
   const note = ($("#mNote")?.value || "").trim();
   if (note && !p.date) { const f2 = readQuick(note); if (f2.date) { p.date = f2.date; if (!p.time && f2.time) p.time = f2.time; } }   // 일정이 비었으면 메모의 날짜로
   const links = findLinks(text + "\n" + note);
-  addTodo({ title: links.length ? title.replace(/\s*(?:https?:\/\/|www\.)\S+/gi, "").trim() || title : title, note: note || null, due: p.date || null, time: (p.date && p.time) || null, place: p.place || null, links: links.length ? links : null, pri: pri || null });
-  $("#mTitle").value = ""; if ($("#mNote")) $("#mNote").value = ""; mPick.set({}); mPri.set(0); mFound = null; Object.assign(mTouched, { date: false, time: false, place: false }); mAutoVals = { date: "", time: "", place: "" }; $("#mAuto").hidden = true;
+  addTodo({ title: links.length ? title.replace(/\s*(?:https?:\/\/|www\.)\S+/gi, "").trim() || title : title, note: note || null, due: p.date || null, time: (p.date && p.time) || null, place: p.place || null, links: links.length ? links : null, pri: pri || null, cat: mCat.get(), ...(hooks.addExtra ? hooks.addExtra() : {}) });
+  if (hooks.addReset) hooks.addReset();
+  $("#mTitle").value = ""; if ($("#mNote")) $("#mNote").value = ""; mPick.set({}); mPri.set(0); mCat.set(defCat()); mFound = null; Object.assign(mTouched, { date: false, time: false, place: false }); mAutoVals = { date: "", time: "", place: "" }; $("#mAuto").hidden = true;
   view("list"); say("넣었어요!", 2000);
 }
 
@@ -710,9 +783,9 @@ P.addEventListener("contextmenu", async (e) => {
     { label: "할 일 목록", click: () => togglePanel(true) },
     { type: "separator" },
     { label: pet.quiet ? "다시 걸어 다니기" : "이 자리에 고정 (끌어서 옮겨도 고정돼요)", click: () => setQuiet(!pet.quiet) },
-    { label: "모습 바꾸기 (사진 스킨)", click: () => { togglePanel(true); view("set"); setTimeout(() => $("#skinBox").scrollIntoView({ block: "start" }), 50); } },
+    { label: "모습 바꾸기 (사진 스킨)", click: () => { togglePanel(true); view("set"); accOpen("skinBox"); } },
     { label: "수업 시작 · 콩이 숨기기", click: () => setAway(true) },
-    { label: "설정 (숨김 시간)", click: () => { togglePanel(true); view("set"); } },
+    { label: "설정 (숨김 시간)", click: () => { togglePanel(true); view("set"); accOpen("classBox"); } },
     { label: "사용 안내", click: () => { togglePanel(true); view("help"); } },
     { type: "separator" },
     ...(KAPP ? [] : [{ label: "새 판 받기 (콩이 다시 열기)", click: reopenForUpdate }]),
@@ -912,7 +985,7 @@ $("#awayBack").onclick = () => setAway(false);
 /* ----- 마감 알림: 말풍선 ----- */
 function alertsFor(t) {
   const out = [], at = dueAt(t); if (!at || t.done || t.info) return out;
-  const where = t.place ? ` (📍${t.place})` : "";
+  const where = (t.place ? ` (📍${t.place})` : "") + (hooks.alertExtra ? hooks.alertExtra(t) : "");
   const day = parseDay(t.due);
   // 다가오는 일정(수정 46): 이틀 전·하루 전 오후 3시에 한 번씩(시각이 있는 일정도)
   const d2 = addDays(day, -2); d2.setHours(15, 0);
@@ -1015,6 +1088,7 @@ $("#sAdd").onclick = () => putSuggestion($("#sAdd").dataset.kind === "info" && !
 $("#sAlt").onclick = () => { if ($("#sAlt").dataset.mode === "none") { const t = $("#sTitle").value; view("list"); say(`"${t}" 은(는) 넣지 않았어요.`, 3000); } else putSuggestion(false); };
 $("#mAdd").onclick = addManual;
 // 개수 칸: 누르면 그것만, 다시 누르면 전체
+document.querySelectorAll(".cats button").forEach((b) => (b.onclick = () => setCat(b.dataset.c)));
 document.querySelectorAll(".tile").forEach((b) => (b.onclick = () => { listFilter = listFilter === b.dataset.f ? "" : b.dataset.f; render(); }));
 // 한 칸 입력: 쪽지를 붙여 넣으면 쪽지 분석, 짧게 적고 Enter 면 바로 넣기(날짜·시각·장소는 글에서 찾음)
 const qIn = $("#qIn");
@@ -1491,6 +1565,9 @@ if (KAPP) {
   kongiApp.onProgramChanged(() => { if (!$("#panel").hidden) renderProgramSettings(); });
 }
 
+/* ----- 프로그램 전용 기능에 넘겨줄 것(아티팩트에서는 쓰는 곳이 없음) ----- */
+window.kongi = { accAdd, accOpen, hooks, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, view, togglePanel, el, $, openIds, setHit, fmtDue };
+
 /* ----- 시작 ----- */
 (async () => {
   requestAnimationFrame(tick);
@@ -1506,8 +1583,8 @@ if (KAPP) {
   P.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); P.click(); } });
   // 새 판으로 바뀌면 한 번 알려 주기(판 이름은 index.html 의 <html data-ver>)
   const VER = document.documentElement.dataset.ver || "";
-  const verEl = document.querySelector(".ver"); if (verEl && VER) verEl.textContent = "· 콩이 판 " + VER;
-  if (KAPP) kongiApp.info().then((i) => { if (verEl) verEl.textContent = `· 프로그램 ${i.version} (콩이 판 ${VER})`; }).catch(() => {});
+  const verEl = document.querySelector(".ver"); if (verEl && VER) verEl.textContent = "콩이 판 " + VER;
+  if (KAPP) kongiApp.info().then((i) => { if (verEl) verEl.textContent = `프로그램 ${i.version} (콩이 판 ${VER})`; }).catch(() => {});
   let seenVer = ""; try { seenVer = localStorage.getItem("kongi-ver") || ""; localStorage.setItem("kongi-ver", VER); } catch {}
   if (VER && seenVer && seenVer !== VER && !isAway()) setTimeout(() => say(`새 판(${VER})으로 바뀌었어요!`, 5000), 1500);
   if (overlay && OPEN_AT_START && !isAway()) togglePanel(true);

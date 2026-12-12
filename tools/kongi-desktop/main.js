@@ -178,6 +178,16 @@ ipcMain.handle("program:info", () => ({ version: app.getVersion(), autoStart: au
 ipcMain.handle("program:autoStart", (e, on) => setAutoStart(!!on));
 ipcMain.handle("program:openDataDir", () => shell.openPath(DATA_DIR));
 ipcMain.handle("program:quit", () => quitApp());
+// 인쇄 화면: 받은 HTML 을 저장 폴더의 print.html 로 두고 보통 창(테두리 있음)으로 연다. 인쇄 창에서 'Microsoft Print to PDF' 로 PDF 저장도 됨
+ipcMain.handle("print:open", (e, html) => {
+  const file = path.join(DATA_DIR, "print.html");
+  fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(file, html, "utf8");
+  const pw = new BrowserWindow({ width: 900, height: 1000, title: "콩이 인쇄", icon: iconImage(256), autoHideMenuBar: true, webPreferences: { contextIsolation: true, sandbox: true, javascript: true } });
+  pw.setMenu(null);
+  pw.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  pw.webContents.on("will-navigate", (ev) => ev.preventDefault());
+  pw.loadFile(file);
+});
 ipcMain.handle("open:external", (e, url) => { if (/^https?:/i.test(url)) shell.openExternal(url); });
 
 // 할 일 파일(아티팩트의 Claude 저장소 자리)
@@ -205,11 +215,30 @@ ipcMain.handle("data:saveExport", async (e, name, text) => {
   return true;
 });
 
+// 만든 파일(한글 QR 양식 등) 저장: 저장 창에서 고른 곳에 바이트 그대로
+ipcMain.handle("file:saveBytes", async (e, name, bytes, kind, ext) => {
+  const r = await dialog.showSaveDialog(fromWin(e), { title: "파일 저장", defaultPath: path.join(app.getPath("documents"), name), filters: [{ name: kind || "파일", extensions: [ext || "bin"] }] });
+  if (r.canceled || !r.filePath) return false;
+  fs.writeFileSync(r.filePath, Buffer.from(bytes));
+  return r.filePath;
+});
+// 저장한 파일을 기본 프로그램(한글)으로 열기 · 폴더에서 보기 — 콩이가 저장한 .hwpx 만
+ipcMain.handle("file:open", async (e, p, inFolder) => {
+  if (typeof p !== "string" || !/\.hwpx$/i.test(p) || !fs.existsSync(p)) return "없음";
+  if (inFolder) { shell.showItemInFolder(p); return ""; }
+  return await shell.openPath(p);
+});
+
 app.on("second-instance", () => { showWin(); send("kongi:tray-open"); });
 app.on("will-quit", () => globalShortcut.unregisterAll());
 app.on("window-all-closed", () => app.quit());
 
 app.whenReady().then(() => {
+  // 권한: 카메라(실물화상기 스캔)와 클립보드만 허락
+  const { session } = require("electron");
+  const OK = new Set(["media", "clipboard-read", "clipboard-sanitized-write"]);
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) => cb(OK.has(perm) && (perm !== "media" || !(details.mediaTypes || []).includes("audio"))));
+  session.defaultSession.setPermissionCheckHandler((wc, perm) => OK.has(perm));
   dailyBackup();
   // 처음 설치해 켰을 때는 자동 실행을 켜 둔다(트레이에서 끌 수 있음)
   if (!conf.autoStartSet) setAutoStart(true);
