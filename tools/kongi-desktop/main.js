@@ -220,8 +220,13 @@ ipcMain.handle("file:saveBytes", async (e, name, bytes, kind, ext) => {
   const r = await dialog.showSaveDialog(fromWin(e), { title: "파일 저장", defaultPath: path.join(app.getPath("documents"), name), filters: [{ name: kind || "파일", extensions: [ext || "bin"] }] });
   if (r.canceled || !r.filePath) return false;
   fs.writeFileSync(r.filePath, Buffer.from(bytes));
-  shell.showItemInFolder(r.filePath);
-  return true;
+  return r.filePath;
+});
+// 저장한 파일을 기본 프로그램(한글)으로 열기 · 폴더에서 보기 — 콩이가 저장한 .hwpx 만
+ipcMain.handle("file:open", async (e, p, inFolder) => {
+  if (typeof p !== "string" || !/\.hwpx$/i.test(p) || !fs.existsSync(p)) return "없음";
+  if (inFolder) { shell.showItemInFolder(p); return ""; }
+  return await shell.openPath(p);
 });
 
 app.on("second-instance", () => { showWin(); send("kongi:tray-open"); });
