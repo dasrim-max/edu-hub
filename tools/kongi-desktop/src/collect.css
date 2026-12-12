@@ -1,0 +1,46 @@
+/* 학급 수합 트래커(Windows 프로그램 전용). 색은 kongi.css 의 변수만 쓴다 */
+.kapp .tiles{grid-template-columns:repeat(4,1fr)}
+.tile[data-f="collect"] b{color:var(--ok)}
+/* 목록 줄의 [21/25명] [미제출 4] */
+.cchips{display:inline-flex;gap:4px;flex:none;align-items:center}
+.cchips .cchip{font-size:0.8rem;padding:3px 9px}
+.cchip{font-size:0.75em;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap;background:var(--fill);color:var(--sub)}
+.cchip.ok{background:var(--okb);color:var(--ok)}
+.cchip.left{background:light-dark(#ffe5e7,rgba(255,105,97,.2));color:var(--red)}
+/* 세부 보기 한 줄 */
+.crow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* 할 일 넣기: 학생 제출 체크 */
+.collectpick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 4px}
+.collectpick .sw{margin:0}
+.collectpick select,.cscan select{font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.collectpick small{flex-basis:100%;margin:0}
+/* 체크표 */
+.chead{display:flex;flex-direction:column;gap:2px;margin:0 0 8px}
+.chead b{font-size:1.05rem}.chead small{color:var(--sub);font-size:0.8rem}
+.ctools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.cgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+.cno{border:0;border-radius:12px;min-height:46px;padding:4px 2px;background:light-dark(#ffe5e7,rgba(255,105,97,.18));color:var(--red);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;cursor:pointer;min-width:0}
+.cno b{font-size:1.05rem}
+.cno small{font-size:0.7rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cno.on{background:var(--okb);color:var(--ok)}
+.cno.on b::after{content:" ✓"}
+.cno:hover{box-shadow:0 0 0 2px var(--blue)}
+.csay{margin-bottom:6px}
+.csay input{flex:1;min-width:0;border:0;background:none;font:inherit;color:var(--ink);padding:8px 10px;outline:none}
+.cscan{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.cscan video{width:100%;aspect-ratio:4/3;object-fit:contain;background:#000;border-radius:12px}
+.cscan .hint{margin:0;font-weight:700;color:var(--ink)}
+.rlist{list-style:none;margin:0;padding:0}
+/* 수업모드 단추(머리줄 제목 옆) */
+.kapp .ph b{flex:0 0 auto}
+.cmode{flex:none;position:relative;display:inline-flex;align-items:center;gap:5px;margin-right:auto;padding:2px 4px 2px 8px;border:1px solid var(--line);border-radius:999px;font-size:0.8rem;color:var(--sub);cursor:pointer;white-space:nowrap}
+.cmode input{position:absolute;opacity:0;width:1px;height:1px}
+.cmode i{width:30px;height:18px;border-radius:999px;background:var(--fill);position:relative;transition:background .2s}
+.cmode i::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .2s}
+.cmode input:checked + i{background:var(--ok)}
+.cmode input:checked + i::after{left:14px}
+.cmode:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+/* 수업모드: 할 일 이름·세부·학생 이름 흐리게 */
+.classmode #list .tx,.classmode #list .det,.classmode .cno small,.classmode .chead b,.classmode #bText,.classmode #toast span{filter:blur(6px)}
+.kapp #count{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kapp .ph{gap:4px}

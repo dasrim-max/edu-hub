@@ -178,6 +178,16 @@ ipcMain.handle("program:info", () => ({ version: app.getVersion(), autoStart: au
 ipcMain.handle("program:autoStart", (e, on) => setAutoStart(!!on));
 ipcMain.handle("program:openDataDir", () => shell.openPath(DATA_DIR));
 ipcMain.handle("program:quit", () => quitApp());
+// 인쇄 화면: 받은 HTML 을 저장 폴더의 print.html 로 두고 보통 창(테두리 있음)으로 연다. 인쇄 창에서 'Microsoft Print to PDF' 로 PDF 저장도 됨
+ipcMain.handle("print:open", (e, html) => {
+  const file = path.join(DATA_DIR, "print.html");
+  fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(file, html, "utf8");
+  const pw = new BrowserWindow({ width: 900, height: 1000, title: "콩이 인쇄", icon: iconImage(256), autoHideMenuBar: true, webPreferences: { contextIsolation: true, sandbox: true, javascript: true } });
+  pw.setMenu(null);
+  pw.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  pw.webContents.on("will-navigate", (ev) => ev.preventDefault());
+  pw.loadFile(file);
+});
 ipcMain.handle("open:external", (e, url) => { if (/^https?:/i.test(url)) shell.openExternal(url); });
 
 // 할 일 파일(아티팩트의 Claude 저장소 자리)
@@ -210,6 +220,11 @@ app.on("will-quit", () => globalShortcut.unregisterAll());
 app.on("window-all-closed", () => app.quit());
 
 app.whenReady().then(() => {
+  // 권한: 카메라(실물화상기 스캔)와 클립보드만 허락
+  const { session } = require("electron");
+  const OK = new Set(["media", "clipboard-read", "clipboard-sanitized-write"]);
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) => cb(OK.has(perm) && (perm !== "media" || !(details.mediaTypes || []).includes("audio"))));
+  session.defaultSession.setPermissionCheckHandler((wc, perm) => OK.has(perm));
   dailyBackup();
   // 처음 설치해 켰을 때는 자동 실행을 켜 둔다(트레이에서 끌 수 있음)
   if (!conf.autoStartSet) setAutoStart(true);

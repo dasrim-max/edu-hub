@@ -4,6 +4,8 @@ const $ = (s, r = document) => r.querySelector(s);
 // Windows 프로그램(tools/kongi-desktop)으로 열렸는지. 프로그램에서는 preload 가 kongiApp 을 준다
 const KAPP = !!window.kongiApp;
 if (KAPP) document.documentElement.classList.add("kapp");
+// 프로그램 전용 기능(학급 수합 트래커, tools/kongi-desktop/src/collect.js)이 끼어드는 자리. 아티팩트에서는 비어 있어 아무 일도 없다
+const hooks = { badge: null, detail: null, addExtra: null, addReset: null, alertExtra: null, group: null, filters: {} };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const WDN = "일월화수목금토";
 const todayYmd = () => ymd(new Date());
@@ -82,9 +84,11 @@ function row(t) {
   tx.append(t.title);
   const isOpen = openIds.has(t.id);
   if (isOpen) li.classList.add("open");
-  const more = !!((t.steps && t.steps.length) || t.note || t.memo || t.place || (t.links && t.links.length) || t.src || (t.from && t.from !== t.title));
+  const more = !!(t.collect || (t.steps && t.steps.length) || t.note || t.memo || t.place || (t.links && t.links.length) || t.src || (t.from && t.from !== t.title));
   const ind = (t.links && t.links.length ? "🔗" : "") + (t.place ? (/(입력|제출|회신|등록|신청|작성)/.test(t.title) ? "📤" : "📍") : "") + (t.memo || t.note ? "📝" : "");
   if (t.steps && t.steps.length) tx.append(el("span", "prog", `${t.steps.filter((s) => s.done).length}/${t.steps.length}`));
+  const hb = hooks.badge ? hooks.badge(t) : null;   // 프로그램: 수합 [21/25명][미제출 4] 는 오른쪽 꼬리표 자리에
+  if (hb && hb.dataset.side !== "right") tx.append(hb);
   if (ind) tx.append(el("span", "ind", ind));
   const dd = el("span", "dd " + pillTone(t), pillText(t));
   const x = el("button", "btn g sm delb", "지우기"); x.setAttribute("aria-label", "이 할 일 지우기");
@@ -106,7 +110,7 @@ function row(t) {
   det.querySelector(".dacts").append(fx, x);
   // 완료한 할 일: 오른쪽 끝 꼬리표 자리에 바로 지우는 × (수정 52, 되돌리기 있음)
   if (t.done) { const rx = el("button", "dd rowdel", "×"); rx.setAttribute("aria-label", "완료한 할 일 지우기"); rx.title = "지우기"; rx.onclick = (e) => { e.stopPropagation(); x.onclick(); }; li.append(ck, tx, rx, det); }
-  else li.append(ck, tx, dd, det);
+  else li.append(ck, tx, ...(hb && hb.dataset.side === "right" ? [hb] : []), ...(pillText(t) || !hb ? [dd] : []), det);
   return li;
 }
 // 오른쪽 꼬리표: 지남(빨강) · 오늘·내일(주황) · 나머지 D-n(회색)
@@ -131,6 +135,7 @@ function detail(t, more) {
   box.append(el("div", "dline"));   // 제목과 세부 내용 사이 연한 줄(수정 26)
   const nx = nextStep(t);
   box.append(line("📅", fmtLong(t) + (nx && t.due ? " · 다음 단계" : ""), "when"));   // 첫 줄은 늘 일정(마감·제출)(수정 28)
+  if (hooks.detail) { const r = hooks.detail(t, line); if (r) box.append(r); }
   if (t.steps && t.steps.length) {   // 하위 단계: 하나씩 체크(수정 32)
     const r = el("div", "drow"), ol = el("ol", "dv steps");
     t.steps.forEach((s) => {
@@ -192,18 +197,20 @@ function render() {
   const open = store.todos.filter((t) => !t.done);
   const byDue = (a, b) => (a.due + (a.time || "99")).localeCompare(b.due + (b.time || "99"));
   const isOver = (t) => !t.info && t.due && dayGap(t.due) < 0, isNear = (t) => !t.info && t.due && dayGap(t.due) >= 0 && dayGap(t.due) <= 1, isSoon = (t) => !t.info && t.due && dayGap(t.due) >= 2 && dayGap(t.due) <= 7;
-  const cnt = { near: open.filter(isNear).length, soon: open.filter(isSoon).length, over: open.filter(isOver).length };
+  const FILT = { near: [isNear, "오늘·내일"], soon: [isSoon, "곧"], over: [isOver, "지난 일정"], ...hooks.filters };   // 프로그램은 '수합·체크' 칸을 더함
+  const cnt = Object.fromEntries(Object.entries(FILT).map(([k, [f]]) => [k, open.filter(f).length]));
   document.querySelectorAll(".tile").forEach((b) => { b.querySelector("b").textContent = cnt[b.dataset.f]; b.classList.toggle("on", listFilter === b.dataset.f); b.classList.toggle("zero", !cnt[b.dataset.f]); });
   if (listFilter) {
-    const f = { near: isNear, soon: isSoon, over: isOver }[listFilter], items = open.filter(f).sort(byPri);
-    const name = { near: "오늘·내일", soon: "곧", over: "지난 일정" }[listFilter];
+    const [f, name] = FILT[listFilter] || FILT.near, items = open.filter(f).sort(byPri);
     const gh = el("li", "gh"); gh.append(el("span", null, name + " "), el("span", "n", String(items.length)));
     const all = el("button", "allbtn", "전체 보기"); all.onclick = () => { listFilter = ""; render(); }; gh.append(all);
     ul.append(gh); items.forEach((t) => ul.append(row(t)));
     if (!items.length) ul.append(el("li", "empty", "해당하는 할 일이 없어요."));
     setCount(open); moreCheck(); return;
   }
-  const imp = (t) => !t.info && t.pri > 0, rest = open.filter((t) => !imp(t));
+  const imp = (t) => !t.info && t.pri > 0;
+  const own = hooks.group ? open.filter((t) => !imp(t) && hooks.group.test(t)) : [];   // 프로그램: '학급 수합' 묶음
+  const rest = open.filter((t) => !imp(t) && !own.includes(t));
   const groups = [
     ["중요", open.filter(imp).sort(byPri)],
     ["지난 일정", rest.filter(isOver).sort(byDue)],
@@ -211,6 +218,7 @@ function render() {
     ["내일", rest.filter((t) => !t.info && t.due && dayGap(t.due) === 1).sort(byDue)],
     ["곧", rest.filter(isSoon).sort(byDue)],
     ["나중", rest.filter((t) => !t.info && t.due && dayGap(t.due) > 7).sort(byDue)],
+    ...(hooks.group ? [[hooks.group.name, own.sort(byPri)]] : []),
     ["일정 없음", rest.filter((t) => !t.info && !t.due)],
     ["참고", open.filter((t) => t.info)],
   ];
@@ -593,7 +601,8 @@ function addManual() {
   const note = ($("#mNote")?.value || "").trim();
   if (note && !p.date) { const f2 = readQuick(note); if (f2.date) { p.date = f2.date; if (!p.time && f2.time) p.time = f2.time; } }   // 일정이 비었으면 메모의 날짜로
   const links = findLinks(text + "\n" + note);
-  addTodo({ title: links.length ? title.replace(/\s*(?:https?:\/\/|www\.)\S+/gi, "").trim() || title : title, note: note || null, due: p.date || null, time: (p.date && p.time) || null, place: p.place || null, links: links.length ? links : null, pri: pri || null });
+  addTodo({ title: links.length ? title.replace(/\s*(?:https?:\/\/|www\.)\S+/gi, "").trim() || title : title, note: note || null, due: p.date || null, time: (p.date && p.time) || null, place: p.place || null, links: links.length ? links : null, pri: pri || null, ...(hooks.addExtra ? hooks.addExtra() : {}) });
+  if (hooks.addReset) hooks.addReset();
   $("#mTitle").value = ""; if ($("#mNote")) $("#mNote").value = ""; mPick.set({}); mPri.set(0); mFound = null; Object.assign(mTouched, { date: false, time: false, place: false }); mAutoVals = { date: "", time: "", place: "" }; $("#mAuto").hidden = true;
   view("list"); say("넣었어요!", 2000);
 }
@@ -912,7 +921,7 @@ $("#awayBack").onclick = () => setAway(false);
 /* ----- 마감 알림: 말풍선 ----- */
 function alertsFor(t) {
   const out = [], at = dueAt(t); if (!at || t.done || t.info) return out;
-  const where = t.place ? ` (📍${t.place})` : "";
+  const where = (t.place ? ` (📍${t.place})` : "") + (hooks.alertExtra ? hooks.alertExtra(t) : "");
   const day = parseDay(t.due);
   // 다가오는 일정(수정 46): 이틀 전·하루 전 오후 3시에 한 번씩(시각이 있는 일정도)
   const d2 = addDays(day, -2); d2.setHours(15, 0);
@@ -1490,6 +1499,9 @@ if (KAPP) {
   kongiApp.onDisplayChanged(() => { if (overlay) placeStrip(); });
   kongiApp.onProgramChanged(() => { if (!$("#panel").hidden) renderProgramSettings(); });
 }
+
+/* ----- 프로그램 전용 기능에 넘겨줄 것(아티팩트에서는 쓰는 곳이 없음) ----- */
+window.kongi = { hooks, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, view, togglePanel, el, $, openIds, setHit, fmtDue };
 
 /* ----- 시작 ----- */
 (async () => {

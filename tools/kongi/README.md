@@ -9,7 +9,7 @@
   - 두 곳은 저장 공간이 따로다. 배포판에 올리면 받은 선생님 모두의 콩이가 그 판으로 바뀌고 '화면 위에 띄우기' 허락을 다시 물으므로 자주 올리지 않는다.
   - 공유 범위(조직 전체·링크)는 만든 교사가 claude.ai 의 공유 메뉴에서 정한다. 조직 밖 계정은 Claude 계정 저장이 안 될 수 있다(그때는 그 컴퓨터에만 저장).
   - 권한 선언은 두 곳이 같다: db(`data/users/{self}` 각자 칸, 만든 사람도 못 읽음), desktop, sample(사진으로 캐릭터 그리기), user.
-- **Windows 프로그램**(Claude 계정 없이, 창 위 안내 띠 없이): `tools/kongi-desktop/`(설치 파일 `dist/`). 같은 `kongi.js`·`index.html` 을 쓰고 다른 곳은 `KAPP`·`web-only`/`app-only` 로 나눈다. 아티팩트 화면을 고치면 프로그램도 `./build.sh` 로 다시 만든다.
+- **Windows 프로그램**(Claude 계정 없이, 창 위 안내 띠 없이): `tools/kongi-desktop/`(설치 파일 `dist/`). 같은 `kongi.js`·`index.html` 을 쓰고 다른 곳은 `KAPP`·`web-only`/`app-only` 로 나눈다. 학급 수합 트래커(학생 명단)는 프로그램에만 있다(`tools/kongi-desktop/src/collect.js`, `kongi.js` 의 `hooks` 로 끼어듦 — 아티팩트에서는 `hooks` 가 비어 있어 아무 일도 없음). 아티팩트 화면을 고치면 프로그램도 `./build.sh` 로 다시 만든다.
 - 쪽지 분석은 서버 없이 브라우저 안에서 규칙으로만 한다(쪽지 글을 밖으로 보내지 않음).
 
 ## 파일
