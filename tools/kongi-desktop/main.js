@@ -282,17 +282,25 @@ function zipToTarGz(zipBuf) {
   if (!names.some((n) => /(^|\/)am\/final\.mdl$/.test(n)) || !names.some((n) => /(^|\/)conf\/model\.conf$/.test(n))) throw new Error("음성 모델 파일이 아니에요");
   const parts = [];
   const oct = (n, len) => n.toString(8).padStart(len - 1, "0") + "\0";
-  for (const n of names) {
-    const data = files[n], name = Buffer.from(n, "utf8");
+  const now = Math.floor(Date.now() / 1000);
+  function entry(n, data, dir) {
+    const name = Buffer.from(n, "utf8");
     if (name.length > 99) throw new Error("파일 이름이 너무 길어요: " + n);
-    const h = Buffer.alloc(512);
-    name.copy(h, 0); h.write(oct(0o644, 8), 100); h.write(oct(0, 8), 108); h.write(oct(0, 8), 116);
-    h.write(oct(data.length, 12), 124); h.write(oct(Math.floor(Date.now() / 1000), 12), 136);
-    h.write("        ", 148); h.write("0", 156); h.write("ustar\0", 257); h.write("00", 263);
+    const h = Buffer.alloc(512), size = dir ? 0 : data.length;
+    name.copy(h, 0); h.write(oct(dir ? 0o755 : 0o644, 8), 100); h.write(oct(0, 8), 108); h.write(oct(0, 8), 116);
+    h.write(oct(size, 12), 124); h.write(oct(now, 12), 136);
+    h.write("        ", 148); h.write(dir ? "5" : "0", 156); h.write("ustar\0", 257); h.write("00", 263);
     let sum = 0; for (const b of h) sum += b; h.write(oct(sum, 7) + " ", 148);
-    parts.push(h, Buffer.from(data.buffer, data.byteOffset, data.length));
+    parts.push(h);
+    if (dir) return;
+    parts.push(Buffer.from(data.buffer, data.byteOffset, data.length));
     const pad = (512 - (data.length % 512)) % 512; if (pad) parts.push(Buffer.alloc(pad));
   }
+  // 폴더 항목을 먼저(풀 때 폴더가 있어야 파일을 넣을 수 있음)
+  const dirs = new Set();
+  for (const n of names) { const p = n.split("/"); for (let i = 1; i < p.length; i++) dirs.add(p.slice(0, i).join("/") + "/"); }
+  for (const d of [...dirs].sort()) entry(d, null, true);
+  for (const n of names) entry(n, files[n], false);
   parts.push(Buffer.alloc(1024));
   return require("zlib").gzipSync(Buffer.concat(parts), { level: 1 });
 }
