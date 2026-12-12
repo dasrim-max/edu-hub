@@ -189,6 +189,9 @@ ipcMain.handle("print:open", (e, html) => {
   pw.loadFile(file);
 });
 ipcMain.handle("open:external", (e, url) => { if (/^https?:/i.test(url)) shell.openExternal(url); });
+// Windows 설정 열기(소리·카메라 개인정보) — 정해 둔 주소만
+const WIN_SETTINGS = { sound: "ms-settings:sound", camera: "ms-settings:privacy-webcam", mic: "ms-settings:privacy-microphone" };
+ipcMain.handle("open:winSettings", (e, k) => { if (WIN_SETTINGS[k]) shell.openExternal(WIN_SETTINGS[k]); });
 
 // 할 일 파일(아티팩트의 Claude 저장소 자리)
 ipcMain.handle("data:read", () => readJson(DATA_FILE, {}));
@@ -234,10 +237,10 @@ app.on("will-quit", () => globalShortcut.unregisterAll());
 app.on("window-all-closed", () => app.quit());
 
 app.whenReady().then(() => {
-  // 권한: 카메라(실물화상기 스캔)와 클립보드만 허락
+  // 권한: 카메라(실물화상기 스캔)·마이크(설정의 마이크 시험 — 소리 크기만 보고 녹음·전송 안 함)와 클립보드만 허락
   const { session } = require("electron");
   const OK = new Set(["media", "clipboard-read", "clipboard-sanitized-write"]);
-  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) => cb(OK.has(perm) && (perm !== "media" || !(details.mediaTypes || []).includes("audio"))));
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(OK.has(perm)));
   session.defaultSession.setPermissionCheckHandler((wc, perm) => OK.has(perm));
   dailyBackup();
   // 처음 설치해 켰을 때는 자동 실행을 켜 둔다(트레이에서 끌 수 있음)

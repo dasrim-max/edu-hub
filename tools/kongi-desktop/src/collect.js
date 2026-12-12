@@ -54,8 +54,7 @@
   rseg.append(...rsegB); box.append(rseg);
   const rlist = el("ul", "rlist"); box.append(rlist);
   const addCls = el("button", "btn g sm", ""); addCls.type = "button"; addCls.onclick = () => openRosterEdit(null, rosterTab);
-  const camBtn = el("button", "btn g sm", "📷 카메라(실물화상기) 확인"); camBtn.type = "button"; camBtn.onclick = () => openCollect(null);
-  const ra = el("div", "acts left"); ra.append(addCls, camBtn); box.append(ra);
+  const ra = el("div", "acts left"); ra.append(addCls); box.append(ra);
   ($("#progBox") || $("#moveBox"))?.before(box);
   K.accAdd?.(box, () => roster.classes.length ? roster.classes.map((c) => c.name).join(", ") : "아직 없음");
   function renderRosterBox() {
@@ -72,6 +71,71 @@
       rlist.append(li);
     }
   }
+
+  /* ----- 설정: 🎥 카메라 · 마이크 고르고 시험하기(2026-12-12) -----
+     카메라: 고른 것은 제출 확인의 스캔에 씀(kongi-cam). 마이크: 소리 크기 막대로 들어오는지만 봄(녹음·전송 없음).
+     말로 체크(Win+H)는 Windows 기본 마이크를 쓰므로 [Windows 소리 설정]에서 바꾼다 */
+  const dev = el("section"); dev.id = "devBox"; dev.dataset.acc = "🎥"; dev.dataset.accT = "카메라 · 마이크";
+  const dCam = el("select"), dCamGo = el("button", "btn g sm", "켜 보기"), dVid = el("video", "dvid");
+  dCam.setAttribute("aria-label", "카메라 고르기"); dCamGo.type = "button"; dVid.muted = true; dVid.playsInline = true; dVid.hidden = true;
+  const dMic = el("select"), dMicGo = el("button", "btn g sm", "시험"), dMeter = el("div", "dmeter"), dBar = el("i"), dMicMsg = el("small", "hint");
+  dMic.setAttribute("aria-label", "마이크 고르기"); dMicGo.type = "button"; dMeter.append(dBar); dMeter.hidden = true;
+  const dSnd = el("button", "btn g sm", "Windows 소리 설정"); dSnd.type = "button"; dSnd.onclick = () => kongiApp.openWinSettings?.("sound");
+  const dRow = (...xs) => { const r = el("div", "drowc"); r.append(...xs); return r; };
+  dev.append(el("p", "lab", "📷 카메라 (실물화상기)"), dRow(dCam, dCamGo), dVid, el("p", "lab", "🎤 마이크"), dRow(dMic, dMicGo), dMeter, dMicMsg,
+    el("small", "hint", "말로 체크(Win+H)는 Windows 기본 마이크를 써요."), dRow(dSnd));
+  box.after(dev);
+  K.accAdd?.(dev, () => { const o = dCam.selectedOptions[0]; return o && o.value ? o.textContent : "고르기 · 시험"; });
+  let camS = null, micS = null, micAc = null, micRaf = 0;
+  async function devFill(ask) {
+    try {
+      let ds = await navigator.mediaDevices.enumerateDevices();
+      if (ask && ds.some((d) => (d.kind === "videoinput" || d.kind === "audioinput") && !d.label)) {   // 장치 이름을 보려면 한 번 켜 봐야 함
+        for (const c of [{ video: true }, { audio: true }]) { const st = await navigator.mediaDevices.getUserMedia(c).catch(() => null); st?.getTracks().forEach((t) => t.stop()); }
+        ds = await navigator.mediaDevices.enumerateDevices();
+      }
+      const cams = ds.filter((d) => d.kind === "videoinput"), mics = ds.filter((d) => d.kind === "audioinput" && d.deviceId !== "communications");
+      const wantC = localStorage.getItem("kongi-cam") || "";
+      dCam.replaceChildren(...(cams.length ? cams.map((d, i) => Object.assign(el("option", null, d.label || `카메라 ${i + 1}`), { value: d.deviceId })) : [Object.assign(el("option", null, "카메라가 없어요"), { value: "" })]));
+      if (cams.some((d) => d.deviceId === wantC)) dCam.value = wantC;
+      const wantM = dMic.value;
+      dMic.replaceChildren(...(mics.length ? mics.map((d, i) => Object.assign(el("option", null, (d.deviceId === "default" ? "기본: " : "") + (d.label.replace(/^(Default|기본값) - /, "") || `마이크 ${i + 1}`)), { value: d.deviceId })) : [Object.assign(el("option", null, "마이크가 없어요"), { value: "" })]));
+      if (mics.some((d) => d.deviceId === wantM)) dMic.value = wantM;
+      dCamGo.disabled = !cams.length; dMicGo.disabled = !mics.length;
+      if (!mics.length) dMicMsg.textContent = "소리를 받을 장치가 없어요. 마이크가 든 웹캠·실물화상기를 꽂으면 여기에 보여요.";
+    } catch { dMicMsg.textContent = "장치를 읽지 못했어요."; }
+  }
+  function camStop() { camS?.getTracks().forEach((t) => t.stop()); camS = null; dVid.srcObject = null; dVid.hidden = true; dCamGo.textContent = "켜 보기"; }
+  async function camStart() {
+    camStop(); stopScan?.();
+    try { camS = await navigator.mediaDevices.getUserMedia({ video: dCam.value ? { deviceId: { exact: dCam.value } } : true }); dVid.srcObject = camS; dVid.hidden = false; await dVid.play().catch(() => {}); dCamGo.textContent = "끄기"; }
+    catch (e) { K.toast(/NotReadable|TrackStart/i.test(e?.name || "") ? "카메라를 다른 프로그램이 쓰고 있어요" : "카메라를 켜지 못했어요"); }
+  }
+  function micStop() { cancelAnimationFrame(micRaf); micS?.getTracks().forEach((t) => t.stop()); micS = null; micAc?.close().catch(() => {}); micAc = null; dMeter.hidden = true; dMicGo.textContent = "시험"; }
+  async function micStart() {
+    micStop();
+    try {
+      micS = await navigator.mediaDevices.getUserMedia({ audio: dMic.value ? { deviceId: { exact: dMic.value } } : true });
+      micAc = new AudioContext(); const an = micAc.createAnalyser(); an.fftSize = 512; micAc.createMediaStreamSource(micS).connect(an);
+      const buf = new Uint8Array(an.fftSize); let peak = 0, t0 = Date.now();
+      dMeter.hidden = false; dMicGo.textContent = "끄기"; dMicMsg.textContent = "말해 보세요. 막대가 움직이면 들어와요.";
+      const tick = () => {
+        an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128));
+        const lv = Math.min(1, m / 64); peak = Math.max(peak, lv); dBar.style.width = Math.round(lv * 100) + "%";
+        if (Date.now() - t0 > 4000) dMicMsg.textContent = peak > 0.08 ? "✓ 소리가 들어와요." : "소리가 거의 안 들어와요. 다른 마이크를 고르거나 Windows 소리 설정을 봐 주세요.";
+        micRaf = requestAnimationFrame(tick);
+      };
+      tick();
+    } catch { dMicMsg.textContent = "마이크를 켜지 못했어요. Windows 설정 → 개인 정보 → 마이크에서 앱 허용을 확인해 주세요."; }
+  }
+  dCamGo.onclick = () => (camS ? camStop() : camStart());
+  dMicGo.onclick = () => (micS ? micStop() : micStart());
+  dCam.onchange = () => { localStorage.setItem("kongi-cam", dCam.value); if (camS) camStart(); };
+  dMic.onchange = () => { if (micS) micStart(); };
+  // 칸을 펼치면 장치 목록을 새로, 접거나 설정을 떠나면 카메라·마이크를 끔
+  new MutationObserver(() => { if (dev.classList.contains("open")) devFill(true); else { camStop(); micStop(); } }).observe(dev, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(() => { if ($('[data-view="set"]').hidden) { camStop(); micStop(); } }).observe($('[data-view="set"]'), { attributes: true, attributeFilter: ["hidden"] });
+  navigator.mediaDevices?.addEventListener?.("devicechange", () => { if (dev.classList.contains("open")) devFill(false); });
 
   /* ----- 명단 넣기·고치기 화면 ----- */
   const rv = el("div"); rv.dataset.view = "roster"; rv.hidden = true;
