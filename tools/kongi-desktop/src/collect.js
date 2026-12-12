@@ -137,7 +137,7 @@
     const pick = el("label", "btn g sm filebtn", "📄 한글 양식 고르기"); pick.append(file);
     const fname = el("small", "hint");
     const acts = el("div", "acts left"); acts.append(pick);
-    body.append(info, acts, fname, el("small", "hint", "끄면 그냥 일정이에요. 이미 넣은 일정도 고치기에서 켤 수 있어요. 한글 양식이 없으면 영구 QR 라벨·번호로 체크해요."));
+    body.append(info, acts, fname);
     root.append(head, body);
     let form = null, prev = null;
     function fill(cur) {
@@ -154,7 +154,7 @@
     function paint() {
       const c = cls(sel.value), onv = on.checked;
       root.classList.toggle("on", onv); body.hidden = !onv; sel.disabled = !onv;
-      info.textContent = c ? `${c.name} ${c.students.length}명 · 체크표가 생겨요` : "명단을 골라 주세요";
+      info.textContent = c ? `${c.name} ${c.students.length}명` : "명단을 골라 주세요";
       pick.hidden = !c;
     }
     function autoCat() { const c = cls(sel.value); if (c && catPick) catPick.set(kindOf(c) === "staff" ? "school" : "class"); }
@@ -168,7 +168,7 @@
     sel.onchange = () => { if (sel.value === "+") { sel.value = prev; goAdd(); return; } prev = sel.value; paint(); autoCat(); };
     file.addEventListener("change", async () => {
       const f = file.files[0]; file.value = ""; if (!f) return;
-      form = { bytes: new Uint8Array(await f.arrayBuffer()), name: f.name }; fname.textContent = "📄 " + f.name + " — 저장하면 명단별 QR 을 넣은 파일을 만들어요";
+      form = { bytes: new Uint8Array(await f.arrayBuffer()), name: f.name }; fname.textContent = "📄 " + f.name;
     });
     return {
       root,

@@ -650,11 +650,11 @@ function mAuto() {
   const text = $("#mTitle").value; mFound = readQuick(text);
   const p = mPick.get(), patch = {};
   for (const k of ["date", "time", "place"]) if (!mTouched[k] || p[k] === mAutoVals[k]) { patch[k] = mFound[k]; mTouched[k] = false; }
-  patch.hint = mFound.time ? "" : mFound.hint;
+  patch.hint = "";   // 설명 칸 빼기(2026-12-12)
   mAutoVals = { date: patch.date ?? p.date, time: patch.time ?? p.time, place: patch.place ?? p.place };
   mPick.patch(patch);
   const name = cleanTitle(text, mFound.cut), got = mFound.date || mFound.time || mFound.place;
-  $("#mAuto").hidden = !got || name === text.trim();
+  $("#mAuto").hidden = true;   // 설명 문구는 빼기(2026-12-12)
   $("#mAuto").textContent = got ? `적은 글에서 일정을 찾아 채웠어요 · 넣을 이름: ${name}` : "";
 }
 function addManual() {
