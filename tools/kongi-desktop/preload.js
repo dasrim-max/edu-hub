@@ -98,6 +98,11 @@ contextBridge.exposeInMainWorld("kongiApp", {
   voiceDownload: () => inv("voice:download"),
   voiceImport: () => inv("voice:import"),
   voiceRemove: () => inv("voice:remove"),
+  // 📱 폰 · 동기화(쌤허브 kongi-sync). 출입증은 프로그램 안에만, 화면은 상태·열쇠만 받음
+  syncState: () => inv("sync:state"),
+  syncCall: (body) => inv("sync:call", body),
+  syncSetKey: (key) => inv("sync:setKey", key),
+  syncForget: (what) => inv("sync:forget", what),
   onVoiceProgress: (cb) => ipcRenderer.on("kongi:voice-progress", (e, got, total) => cb(got, total)),
   openPrint: (html) => inv("print:open", String(html)),   // 인쇄 화면(QR 라벨 등)을 새 창으로
   quit: () => inv("program:quit"),

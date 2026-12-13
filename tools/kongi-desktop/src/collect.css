@@ -90,3 +90,13 @@ html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,htm
 .csaywarn[hidden],.csaypick[hidden]{display:none}
 .csaypick{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px;border-radius:10px;background:var(--card,#fff)}
 .csaypick small{flex-basis:100%;font-weight:700;color:var(--ink)}
+/* 📱 폰 · 동기화(0.5.0) */
+.sybody{display:flex;flex-direction:column;gap:8px}
+.syrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.syok{margin:0;font-weight:700;color:var(--ok)}
+.symsg{margin:0;font-size:0.9rem;font-weight:700;color:var(--warn)}
+.sycode{margin:4px 0;padding:10px;border-radius:10px;background:var(--card,#fff);border:2px dashed var(--blue);font:700 1.15rem/1.4 ui-monospace,Consolas,monospace;letter-spacing:1px;text-align:center;user-select:all}
+.syqr{display:flex;justify-content:center;padding:8px;background:#fff;border-radius:12px}
+.syswitch{display:flex;align-items:center;gap:6px;font-weight:700;cursor:pointer}
+.syask{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:var(--blue-t)}
+#syncBox .sybody input[type=text]{width:100%}

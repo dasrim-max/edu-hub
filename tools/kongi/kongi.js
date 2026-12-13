@@ -5,7 +5,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const KAPP = !!window.kongiApp;
 if (KAPP) document.documentElement.classList.add("kapp");
 // 프로그램 전용 기능(학급 수합 트래커, tools/kongi-desktop/src/collect.js)이 끼어드는 자리. 아티팩트에서는 비어 있어 아무 일도 없다
-const hooks = { badge: null, detail: null, addExtra: null, addReset: null, alertExtra: null, editOpen: null, editSave: null, group: null, filters: {} };
+const hooks = { saved: null, badge: null, detail: null, addExtra: null, addReset: null, alertExtra: null, editOpen: null, editSave: null, group: null, filters: {} };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const WDN = "일월화수목금토";
 const todayYmd = () => ymd(new Date());
@@ -55,6 +55,7 @@ async function initStore() {
 }
 async function save() {
   saveLocal();
+  if (hooks.saved) { try { hooks.saved(); } catch {} }   // 프로그램: 폰 · 동기화가 바뀐 할 일을 올림
   if (store.mode !== "db") return;
   if (store.busy) { store.again = true; return; }
   store.busy = true;
@@ -1567,7 +1568,7 @@ if (KAPP) {
 }
 
 /* ----- 프로그램 전용 기능에 넘겨줄 것(아티팩트에서는 쓰는 곳이 없음) ----- */
-window.kongi = { accAdd, accOpen, hooks, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, view, togglePanel, el, $, openIds, setHit, fmtDue };
+window.kongi = { accAdd, accOpen, hooks, add: addTodo, setTodos: (list) => { store.todos = list; save(); render(); }, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, view, togglePanel, el, $, openIds, setHit, fmtDue };
 
 /* ----- 시작 ----- */
 (async () => {
