@@ -100,3 +100,6 @@ html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,htm
 .syswitch{display:flex;align-items:center;gap:6px;font-weight:700;cursor:pointer}
 .syask{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:var(--blue-t)}
 #syncBox .sybody input[type=text]{width:100%}
+.syseg{display:flex;gap:6px}
+.systeps{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:4px;font-size:0.92rem;line-height:1.45}
+.systeps li.on{color:var(--ok);font-weight:700}

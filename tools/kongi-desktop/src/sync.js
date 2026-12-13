@@ -175,7 +175,7 @@
       return;
     }
     body.append(el("p", "syok", `✓ 쌤허브에 연결됨 · ${st.name || "이 PC"}`));
-    const ph = btn("📱 폰 연결"); ph.onclick = () => { view = "phone"; paint(); };
+    const ph = btn("📱 폰 연결"); ph.onclick = () => { stopWatch(); view = "phone"; paint(); };
     const now = btn("지금 맞추기", "btn g sm"); now.onclick = () => { now.disabled = true; cycle().finally(() => { now.disabled = false; }); };
     body.append(row(ph, now));
     const sw = el("label", "syswitch"), cb = el("input"); cb.type = "checkbox"; cb.checked = !!meta.on;
@@ -282,6 +282,9 @@
     setTimeout(() => inp.focus(), 50);
   }
   // 폰 연결 QR: 주소의 # 뒤 열쇠는 서버로 가지 않는다
+  // 순서를 번호로 보여 주고, 폰이 쌤허브 로그인까지 마치면(기기 목록에 새 폰이 생기면) "✓ 연결됐어요" 로 바꾼다
+  let phoneOs = localStorage.getItem("kongi-phone-os") || "android", phoneWatch = null;
+  function stopWatch() { if (phoneWatch) { clearInterval(phoneWatch.t); phoneWatch = null; } }
   function paintPhone() {
     const url = `${SITE}/kongi-memo/#k=${st.key}`;
     const box = el("div", "syqr");
@@ -291,10 +294,49 @@
       for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
       box.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="220" height="220" shape-rendering="crispEdges" role="img" aria-label="콩이 메모 폰 연결 QR"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
     } catch { box.textContent = "QR 을 만들지 못했어요."; }
-    body.append(el("p", "hint", "폰 카메라로 찍으면 \"콩이 메모\"가 열려요. 처음 한 번 쌤허브에 로그인하면, 그다음부터는 폰에서 적은 할 일이 이 PC 로 와요."), box,
-      el("small", "hint", "이 QR 에는 잠금 열쇠가 들어 있어요. 다른 사람에게 보여 주지 마세요. 이미 폰을 연결했는데 메모가 안 오면, 폰 ⋯ 메뉴에서 연결을 끊고 이 QR 로 다시 연결해 주세요."));
-    const back = btn("닫기", "btn g sm"); back.onclick = () => { view = "main"; paint(); };
+
+    // 안드로이드 | 아이폰
+    const seg = el("div", "syseg");
+    for (const [k, t] of [["android", "안드로이드"], ["iphone", "아이폰"]]) {
+      const b = btn(t, "btn sm" + (phoneOs === k ? "" : " g")); b.setAttribute("aria-pressed", String(phoneOs === k));
+      b.onclick = () => { phoneOs = k; localStorage.setItem("kongi-phone-os", k); paint(); };
+      seg.append(b);
+    }
+    const got = phoneWatch?.got;
+    const steps = el("ol", "systeps");
+    const step = (txt, done) => { const li = el("li", done ? "on" : null, (done ? "✓ " : "") + txt); steps.append(li); };
+    step("폰 기본 카메라로 위 QR 을 찍어요 → \"콩이 메모\"가 열려요(미리 열어 둘 필요 없어요)", !!got);
+    step("[쌤허브 로그인으로 연결] 을 눌러 로그인해요(처음 한 번만)", !!got);
+    if (phoneOs === "android") {
+      step("연결되면 콩이 메모 위쪽의 [📲 앱으로 설치] 를 눌러요", false);
+      step("다음부터는 폰 홈 화면의 콩이 메모 아이콘만 누르면 돼요(로그인·QR 다시 없음)", false);
+    } else {
+      step("연결된 사파리 화면에서 그대로 써요. 공유 → [책갈피 추가] 해 두면 다음에 바로 열려요", false);
+      step("아이폰은 \"홈 화면에 추가\" 하면 사파리와 저장 공간이 따로라 연결이 비어 있어요. 앱 안에서 QR 을 찍는 기능이 들어오면 홈 화면 앱으로 쓸 수 있어요", false);
+    }
+    body.append(seg, box, steps);
+    if (got) body.append(el("p", "syok", `✓ ${got} 연결됐어요! ` + (phoneOs === "android" ? "이제 [📲 앱으로 설치] 를 눌러 주세요." : "")));
+    else body.append(el("small", "hint", "폰에서 로그인까지 마치면 여기에 \"✓ 연결됐어요\" 가 떠요."));
+    body.append(el("small", "hint", "폰에서 적은 할 일은 1분 안에 이 PC 로 와요(콩이 창을 열면 바로). 이 QR 에는 잠금 열쇠가 들어 있어요 — 다른 사람에게 보여 주지 마세요."),
+      el("small", "hint", "이미 연결했는데 메모가 안 오면: 안드로이드는 이 QR 을 다시 찍으면 되고, 아이폰은 사파리에서 콩이 메모 ⋯ → 연결 끊기 후 다시 찍어요."));
+    const back = btn("닫기", "btn g sm"); back.onclick = () => { stopWatch(); view = "main"; devs = null; paint(); };
     body.append(row(back));
+
+    // 새 폰이 생기는지 3초마다(5분까지) 본다
+    if (!phoneWatch) {
+      phoneWatch = { base: null, got: "", n: 0, t: 0 };
+      const tick = async () => {
+        const w = phoneWatch; if (!w) return;
+        if (view !== "phone" || ++w.n > 100) return stopWatch();
+        let list; try { list = (await call({ action: "devices" })).devices || []; } catch { return; }
+        if (phoneWatch !== w) return;
+        const phones = list.filter((d) => d.kind === "phone");
+        if (!w.base) { w.base = new Set(phones.map((d) => d.id)); return; }
+        const fresh = phones.find((d) => !w.base.has(d.id));
+        if (fresh) { w.got = fresh.name; stopWatch(); phoneWatch = { got: fresh.name }; K.toast(`📱 ${fresh.name} 연결됐어요`); if (view === "phone") paint(); }
+      };
+      phoneWatch.t = setInterval(tick, 3000); tick();
+    }
   }
   // 고르기 상자(공통 확인 창 대신 콩이 화면 안에서): 고른 번호를 돌려줌, 닫으면 -1
   function askBox(title, text, opts) {
