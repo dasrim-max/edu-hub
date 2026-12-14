@@ -5,11 +5,13 @@ Claude 계정 없이 쓰고, 아티팩트 창 위쪽 안내 띠가 없다. 쌤�
 
 ## 내려받기
 
-**[최신 설치 파일 받기 (KongiTodo-Setup.exe)](https://github.com/dasrim-max/edu-hub/releases/latest/download/KongiTodo-Setup.exe)** (약 75MB) — 누르면 바로 내려받아요. 판마다의 파일과 바뀐 것: **[릴리즈 목록](https://github.com/dasrim-max/edu-hub/releases)**(`kongi-v<판>`).
+**[최신 설치 파일 받기 (KongiTodo-Setup.exe)](https://github.com/dasrim-max/kongi-download/releases/latest/download/KongiTodo-Setup.exe)** (약 75MB) — 누르면 바로 내려받아요. 판마다의 파일과 바뀐 것: **[릴리즈 목록](https://github.com/dasrim-max/kongi-download/releases)**(공개 저장소 `kongi-download`, 태그 `v<판>`). 쌤허브 콩이 메모 PC 화면의 [⬇ 할 일 콩이 Windows 받기] 도 같은 파일.
 
-- **릴리즈 자동(2026-12-14)**: `package.json` 의 `version` 을 올린 PR 이 main 에 합쳐지면 GitHub Actions(`.github/workflows/kongi-release.yml`)가 설치 파일을 만들어 릴리즈 `kongi-v<판>` 에 올린다(5분쯤, 설명은 아래 기록 표에서 지난 릴리즈 뒤의 줄들). 같은 판이 이미 있으면 건너뜀, Actions 화면에서 수동 실행도 됨. **설치 파일(exe)은 저장소에 올리지 않는다**(저장소가 판마다 75MB 씩 커지지 않게).
+- **릴리즈 자동(2026-12-14)**: `package.json` 의 `version` 을 올린 PR 이 main 에 합쳐지면 GitHub Actions(`.github/workflows/kongi-release.yml`)가 설치 파일을 만들어 **공개 저장소 `dasrim-max/kongi-download` 의 릴리즈 `v<판>`** 에 `KongiTodo-Setup.exe` 로 올린다(5분쯤, 설명은 아래 기록 표에서 지난 릴리즈 뒤의 줄들). 이 저장소(edu-hub)는 비공개라 여기 릴리즈는 선생님들이 못 받는다. 같은 판이 이미 있으면 건너뜀, Actions 화면에서 수동 실행도 됨. **설치 파일(exe)은 저장소에 올리지 않는다**(판마다 75MB 씩 커지지 않게).
+  - 처음 한 번: edu-hub → Settings → Secrets and variables → Actions 에 **`KONGI_RELEASE_TOKEN`**(kongi-download 저장소만, Contents 읽기·쓰기 권한의 fine-grained 토큰). 없으면 만들기만 하고 Actions 실행 화면의 Artifacts 에 파일을 남긴다.
+  - 올린 뒤: 쌤허브 관리자 화면 "할 일 콩이 Windows 받기 링크"에 버전과 `…/kongi-download/releases/download/v<판>/KongiTodo-Setup.exe` 를 저장(지난 버전 보기용, Actions 요약에 링크가 나옴).
 
-- **나눠 주기(2026-12-12 결정)**: 다 만든 설치 파일은 만든 선생님이 교사 커뮤니티에 필요할 때 **직접 올려** 나눈다. 쌤허브 받기 화면·인증 받기는 만들지 않는다.
+- **나눠 주기**: 교사 커뮤니티에는 만든 선생님이 필요할 때 위 받기 링크를 올려 나눈다(2026-12-12 결정). 쌤허브에는 콩이 메모 v1.3 PC 화면에 받기 단추가 있다(2026-12-14, 포털 세션).
 
 - 두 번 누르면 바로 설치되고 콩이가 켜진다. **관리자 권한 필요 없음**: `%LOCALAPPDATA%\Programs\KongiTodo` 에 설치, 시작 메뉴·바탕화면에 "할 일 콩이".
 - 서명하지 않은 프로그램이라 처음에 "Windows의 PC 보호" 창이 뜰 수 있다 → **추가 정보** → **실행**.

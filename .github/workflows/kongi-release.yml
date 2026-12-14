@@ -1,7 +1,8 @@
 # 할 일 콩이 Windows 설치 파일 자동 릴리즈
 # tools/kongi-desktop/package.json 의 version 이 바뀐 채로 main 에 합쳐지면(또는 수동 실행) 설치 파일을 만들어
-# GitHub 릴리즈 "kongi-v<판>" 에 올린다. 같은 판 릴리즈가 이미 있으면 건너뛴다.
-# 받는 주소(늘 최신): https://github.com/dasrim-max/edu-hub/releases/latest/download/KongiTodo-Setup.exe
+# 공개 저장소 dasrim-max/kongi-download 의 릴리즈 "v<판>" 에 KongiTodo-Setup.exe 로 올린다(이 저장소는 비공개라 여기 릴리즈는 선생님들이 못 받음).
+# 같은 판 릴리즈가 이미 있으면 건너뛴다. 받는 주소(늘 최신): https://github.com/dasrim-max/kongi-download/releases/latest/download/KongiTodo-Setup.exe
+# 필요한 GitHub 비밀 값: KONGI_RELEASE_TOKEN (kongi-download 저장소의 Contents 읽기·쓰기 권한만 준 fine-grained 토큰). 없으면 만들기만 하고 올리지 않는다.
 name: kongi-release
 on:
   push:
@@ -9,7 +10,7 @@ on:
     paths: ["tools/kongi-desktop/package.json"]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: kongi-release
   cancel-in-progress: false
@@ -17,7 +18,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      GH_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ secrets.KONGI_RELEASE_TOKEN }}
+      DL_REPO: dasrim-max/kongi-download
     defaults:
       run:
         working-directory: tools/kongi-desktop
@@ -28,9 +30,11 @@ jobs:
         run: |
           V=$(node -p "require('./package.json').version")
           echo "version=$V" >> "$GITHUB_OUTPUT"
-          if gh release view "kongi-v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "kongi-v$V 릴리즈가 이미 있어 건너뜁니다."; echo "skip=1" >> "$GITHUB_OUTPUT"
-          fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::KONGI_RELEASE_TOKEN 비밀 값이 없어 설치 파일을 만들기만 하고 올리지 않습니다."; echo "upload=0" >> "$GITHUB_OUTPUT"
+          elif gh release view "v$V" --repo "$DL_REPO" >/dev/null 2>&1; then
+            echo "$DL_REPO 에 v$V 릴리즈가 이미 있어 건너뜁니다."; echo "skip=1" >> "$GITHUB_OUTPUT"
+          else echo "upload=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-node@v4
         if: steps.v.outputs.skip != '1'
         with:
@@ -45,15 +49,21 @@ jobs:
       - name: 설치 파일 만들기
         if: steps.v.outputs.skip != '1'
         run: ./build.sh
+      - name: 만든 파일 보관(토큰이 없을 때 Actions 화면에서 받기)
+        if: steps.v.outputs.skip != '1' && steps.v.outputs.upload != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: KongiTodo-Setup-${{ steps.v.outputs.version }}
+          path: tools/kongi-desktop/dist/KongiTodo-Setup-${{ steps.v.outputs.version }}.exe
       - name: 릴리즈 올리기
-        if: steps.v.outputs.skip != '1'
+        if: steps.v.outputs.upload == '1'
         run: |
           V="${{ steps.v.outputs.version }}"
           F="dist/KongiTodo-Setup-$V.exe"
           test -f "$F"
-          cp "$F" dist/KongiTodo-Setup.exe
+          cp "$F" dist/KongiTodo-Setup.exe   # kongi-download 는 판마다 같은 이름(콩이 메모 받기 단추·관리자 링크가 이 이름을 씀)
           # README 기록 표에서 지난 릴리즈 판 다음부터 이번 판까지의 줄을 릴리즈 설명으로
-          PREV=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 --json tagName --jq '[.[].tagName | select(startswith("kongi-v"))][0] // ""' | sed 's/^kongi-v//')
+          PREV=$(gh release list --repo "$DL_REPO" --limit 1 --exclude-drafts --json tagName --jq '.[0].tagName // ""' | sed 's/^v//')
           V="$V" PREV="$PREV" node -e '
             const fs = require("fs"); const { V, PREV } = process.env;
             const num = (v) => v.split(".").map(Number).reduce((a, x) => a * 1000 + x, 0);
@@ -66,10 +76,11 @@ jobs:
             }
             out.sort((x, y) => y[0] - x[0]);
             const head = `## 할 일 콩이 ${V}\n\n`;
-            const tail = `\n\n**설치**: 아래 \`KongiTodo-Setup-${V}.exe\` 를 받아 두 번 누르세요(관리자 권한 필요 없음, 할 일은 그대로).\n처음 실행하면 파란 "Windows의 PC 보호" 창이 떠요 → **추가 정보** → **실행**.`;
+            const tail = `\n\n**설치**: 아래 \`KongiTodo-Setup.exe\` 를 받아 두 번 누르세요(관리자 권한 필요 없음, 할 일은 그대로).\n처음 실행하면 파란 "Windows의 PC 보호" 창이 떠요 → **추가 정보** → **실행**.`;
             fs.writeFileSync("notes.md", head + (out.map((x) => x[1]).join("\n") || "바뀐 것은 tools/kongi-desktop/README.md 의 기록 표를 보세요.") + tail);
           '
           cat notes.md
-          gh release create "kongi-v$V" "$F" dist/KongiTodo-Setup.exe \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "v$V" dist/KongiTodo-Setup.exe --repo "$DL_REPO" \
             --title "할 일 콩이 $V (Windows)" --notes-file notes.md --latest
+          echo "올림: https://github.com/$DL_REPO/releases/tag/v$V"
+          echo "쌤허브 관리자 화면 '할 일 콩이 Windows 받기 링크'에 $V 와 https://github.com/$DL_REPO/releases/download/v$V/KongiTodo-Setup.exe 를 저장하세요." >> "$GITHUB_STEP_SUMMARY"
