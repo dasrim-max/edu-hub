@@ -1389,7 +1389,7 @@ function fitPanel() {
 function resetPanel() { pbox = null; try { localStorage.removeItem("kongi-panel"); } catch {} fitPanel(); toast("목록 칸을 오른쪽 끝으로 돌려놓았어요"); }
 function startPanelDrag(e, mode) {
   if (!overlay || DOCK !== "right" || e.button !== 0) return;
-  if (mode === "move" && e.target.closest("button, input, textarea, select, a")) return;
+  if (mode === "move" && e.target.closest("button, input, textarea, select, a, label")) return;   // label: 수업모드 스위치(수정 99)
   const p = $("#panel"), b = p.getBoundingClientRect();
   pdrag = { mode, sx: e.clientX, sy: e.clientY, r: innerWidth - b.right, t: b.top, w: b.width, h: b.height };
   e.currentTarget.setPointerCapture(e.pointerId); e.preventDefault(); setHit(true);

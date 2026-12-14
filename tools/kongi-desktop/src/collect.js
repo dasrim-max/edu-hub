@@ -48,7 +48,7 @@
   const kindOf = (c) => (c?.kind === "staff" ? "staff" : "student");
   let rosterTab = "student";
   const box = el("section"); box.id = "rosterBox"; box.dataset.acc = "📋"; box.dataset.accT = "명단 (학생 · 교직원)";
-  box.append(el("p", "hint", "이름은 이 컴퓨터에만 저장돼요(인터넷으로 보내지 않아요). 할 일에서 '자료 제출'을 켜고 명단을 고르면 걷은 것을 체크해요."));
+  box.append(el("p", "hint", "이름은 이 컴퓨터에만 저장돼요(인터넷으로 보내지 않아요). 할 일에서 '자료제출 모드'를 켜고 명단을 고르면 걷은 것을 체크해요."));
   const rseg = el("div", "cats rseg"); rseg.setAttribute("role", "group"); rseg.setAttribute("aria-label", "명단 종류");
   const rsegB = Object.entries(KIND).map(([k, v]) => { const b = el("button", null, v); b.type = "button"; b.dataset.k = k; b.onclick = () => { rosterTab = k; renderRosterBox(); }; return b; });
   rseg.append(...rsegB); box.append(rseg);
@@ -281,7 +281,7 @@
     const root = el("div", "cbox");
     const top = el("label", "cbtop"); const on = el("input"); on.type = "checkbox"; on.setAttribute("role", "switch");
     const sel = el("select"); sel.setAttribute("aria-label", "명단 고르기");
-    top.append(on, el("i"), el("b", null, "자료 제출"));
+    top.append(on, el("i"), el("b", null, "자료제출 모드 켜기"));
     const head = el("div", "cbhead"); head.append(top, sel);
     const body = el("div", "cbbody");
     const info = el("p", "cbinfo");
@@ -350,12 +350,12 @@
     if (!id && had) {   // 끄기: 체크 기록도 지움(되돌리기)
       patch.collect = null;
       const n = Object.keys(had.sub || {}).length;
-      return () => K.toast(n ? `자료 제출을 껐어요 (체크 ${n}명 기록 지움)` : "자료 제출을 껐어요", "되돌리기", () => K.updTodo(t.id, { collect: had }), 7000);
+      return () => K.toast(n ? `자료제출 모드를 껐어요 (체크 ${n}명 기록 지움)` : "자료제출 모드를 껐어요", "되돌리기", () => K.updTodo(t.id, { collect: had }), 7000);
     }
     if (id && (!had || had.cls !== id)) {
       const n = had ? Object.keys(had.sub || {}).length : 0;
       patch.collect = { cls: id, sub: {}, key: had?.key || Math.random().toString(36).slice(2) };
-      return () => { K.toast(had ? `명단을 바꿨어요${n ? ` (체크 ${n}명 기록은 지움)` : ""}` : "자료 제출을 켰어요. 목록에서 체크표를 열 수 있어요", had ? "되돌리기" : null, () => K.updTodo(t.id, { collect: had }), 7000); if (form) openHwpx(t.id, "list", form); };
+      return () => { K.toast(had ? `명단을 바꿨어요${n ? ` (체크 ${n}명 기록은 지움)` : ""}` : "자료제출 모드를 켰어요. 목록에서 체크표를 열 수 있어요", had ? "되돌리기" : null, () => K.updTodo(t.id, { collect: had }), 7000); if (form) openHwpx(t.id, "list", form); };
     }
     if (form) return () => { K.toast("고쳤어요"); openHwpx(t.id, "list", form); };
     return null;
