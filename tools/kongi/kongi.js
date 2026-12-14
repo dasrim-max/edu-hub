@@ -521,6 +521,37 @@ function submitLine(place, title) {
 const halfDay = (text) => { const m = String(text || "").match(/(오전|오후)(?!\s*[0-9])/); return m ? m[1] : ""; };
 // 직접 넣기: 적은 글에서 날짜·시각·장소를 찾는다(쪽지 분석과 같은 규칙 + 짧은 말 "16일", "내일", "다음 주 화")
 function readQuick(text, today = new Date()) {
+  // 수정 103: 쉼표로 나눠 적으면 날짜·시각·장소·받는 사람만 있는 칸은 정보로, 나머지 칸은 그대로 이름으로(순서 상관없음)
+  // 예: "2-1 음악이 흐르는 교실 방송, 내일 3시, 방송실" → 이름 "2-1 음악이 흐르는 교실 방송" · 내일 15:00 · 장소 방송실
+  const segs = String(text || "").split(/[,，]/);
+  if (segs.length > 1) {
+    const field = (seg) => {
+      const t = seg.trim(); if (!t) return null;
+      const who = t.match(new RegExp("^(" + WHO + "|" + DEPT + "|" + PLACE_WORD.source + ")\\s*(?:으로|로|에게|께|한테|에서|에)?$"));
+      if (who && okTo(who[1]) && (who[1].trim().length >= 3 || isPerson(who[1]) || new RegExp("^" + PLACE_WORD.source + "$").test(who[1].trim()))) return { date: "", time: "", hint: "", place: who[1].trim(), cut: [t] };
+      const r = readQuick1(t, today);
+      let rest = t; for (const w of r.cut.filter(Boolean).sort((x, y) => y.length - x.length)) rest = rest.replace(w, " ");
+      rest = rest.replace(/장\s*소\s*[:：]?|제출\s*처\s*[:：]?|(?:에서|까지|부터|에게|께|한테|으로|로|에)(?=\s|$)|[.。!~·:：\s]/g, "");
+      return rest ? null : { ...r, cut: [t] };
+    };
+    const fs = segs.map(field);
+    if (fs.some(Boolean)) {
+      const out = { date: "", time: "", place: "", hint: "", cut: [] };
+      segs.forEach((seg, i) => {
+        const f = fs[i];
+        if (f) { for (const k of ["date", "time", "place", "hint"]) if (!out[k] && f[k]) out[k] = f[k]; out.cut.push(seg.trim()); return; }
+        if (!seg.trim()) return;
+        const r = readQuick1(seg, today);   // 이름 칸: 날짜·시각만 꺼내고 장소·받는 사람은 그대로 둠
+        if (r.date && !out.date) { out.date = r.date; if (r.time && !out.time) out.time = r.time; out.cut.push(...r.cut.filter((w) => w && w !== r.place)); }
+        else if (r.time && !out.time) { out.time = r.time; out.cut.push(...r.cut.filter((w) => w && w !== r.place)); }
+      });
+      if (out.time) out.hint = "";
+      return out;
+    }
+  }
+  return readQuick1(text, today);
+}
+function readQuick1(text, today = new Date()) {
   const s = normVerb(text); const out = { date: "", time: "", place: "", hint: "", cut: [] };
   const c = findDeadlines(s, today).sort((a, b) => b.score - a.score)[0];
   if (c) { out.date = c.date; out.time = c.time || ""; out.cut.push(c.match); }
@@ -567,6 +598,7 @@ function readQuick(text, today = new Date()) {
 function cleanTitle(text, cut) {
   let s = " " + normVerb(text) + " ";
   for (const w of cut.filter(Boolean).sort((a, b) => b.length - a.length)) s = s.replace(w, " ");
+  s = s.replace(/\s*[,，](?:\s*[,，])+/g, ",").replace(/^\s*[,，]+|[,，]+\s*$/g, "").replace(/\s*[,，]\s*/g, ", ");   // 쉼표 칸을 뺀 자리 정리(수정 103)
   s = s.replace(/장\s*소\s*[:：]/g, " ").replace(/[.。!?！？~]+(?=\s)/g, " ").replace(/\s*(?:에서|까지|에)(?=\s)/g, " ").replace(/\s+/g, " ").trim();
   s = spokenTail(s);
   // 수정 96: 내는 말은 끝으로 "제출 계획서" → "계획서 제출", 받는 곳 조사 빼기 "교무실로 제출" → "교무실 제출"
