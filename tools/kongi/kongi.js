@@ -104,7 +104,7 @@ function row(t) {
   const isOpen = openIds.has(t.id);
   if (isOpen) li.classList.add("open");
   const more = !!(t.collect || (t.steps && t.steps.length) || t.note || t.memo || t.place || (t.links && t.links.length) || t.src || (t.from && t.from !== t.title));
-  const ind = (t.links && t.links.length ? "🔗" : "") + (t.place ? (/(입력|제출|회신|등록|신청|작성)/.test(t.title) ? "📤" : "📍") : "") + (t.memo || t.note ? "📝" : "");
+  const ind = (t.links && t.links.length ? "🔗" : "") + (t.place ? (submitLine(t.place, t.title) || /(입력|제출|회신|등록|신청|작성)/.test(t.title) ? "📤" : "📍") : "") + (t.memo || t.note ? "📝" : "");
   if (t.steps && t.steps.length) tx.append(el("span", "prog", `${t.steps.filter((s) => s.done).length}/${t.steps.length}`));
   if (nx0) { const nl = el("small", "nextl"); nl.append(el("em", null, "다음"), " " + nx0.title); tx.append(nl); }   // 접혀 있을 때는 다음 단계 한 줄만
   const hb = hooks.badge ? hooks.badge(t) : null;   // 프로그램: 수합 [21/25명][미제출 4] 는 오른쪽 꼬리표 자리에
