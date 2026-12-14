@@ -1032,11 +1032,20 @@ function checkAlerts() {
 }
 $("#bDone").onclick = () => { if (bubbleTodo) updTodo(bubbleTodo.id, { done: true, doneAt: Date.now() }); hush(); say("수고하셨어요!", 2000); };
 $("#bLater").onclick = () => { $("#bSnz").hidden = !$("#bSnz").hidden; clearTimeout(bubbleTimer); placeFloat(); };
-document.querySelectorAll("#bSnz [data-snz]").forEach((b) => (b.onclick = () => {
-  const t = bubbleTodo; if (!t) return; const m = +b.dataset.snz;
+function snoozeFor(m) {
+  const t = bubbleTodo; if (!t || !(m > 0)) return;
   updTodo(t.id, { snooze: new Date(Date.now() + m * 60e3).toISOString() });
   hush(); say(m >= 1440 ? "내일 이 시간에 다시 알려 드릴게요" : `${m >= 60 ? m / 60 + "시간" : m + "분"} 뒤에 다시 알려 드릴게요`, 2500);
-}));
+}
+document.querySelectorAll("#bSnz [data-snz]").forEach((b) => (b.onclick = () => snoozeFor(+b.dataset.snz)));
+$("#snzH").onchange = (e) => { const m = +e.target.value; e.target.value = ""; snoozeFor(m); };   // 1~12시간 뒤(수정 85)
+$("#snzH").onfocus = () => clearTimeout(bubbleTimer);
+// 이 일 알림 끄기: 지금 있는 알림 시점을 모두 '알림 함'으로 → 날짜·시각을 바꾸면 다시 알림(수정 85)
+$("#snzOff").onclick = () => {
+  const t = bubbleTodo; if (!t) return;
+  updTodo(t.id, { snooze: null, alerted: [...new Set([...(t.alerted || []), ...alertsFor(t).map((a) => a.key)])] });
+  hush(); say("이 일은 더 알리지 않을게요", 2500);
+};
 $("#bOpen").onclick = () => { hush(); togglePanel(true); };
 
 /* ----- 패널 버튼 연결 ----- */
