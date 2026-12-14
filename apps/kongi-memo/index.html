@@ -38,7 +38,24 @@
   <main class="km-main" aria-live="polite">
     <!-- 불러오는 중 -->
     <section class="km-view" data-view="loading">
-      <div class="ss-loading"><span class="ss-spinner" aria-hidden="true"></span><span>콩이 메모를 여는 중이에요</span></div>
+      <!-- 콩이 5마리가 열 때마다 돌아가며 한 마리씩 무대 안을 걸어 다닌다(캐릭터 사용: docs/작업지시서-캐릭터-사용.md) -->
+      <div class="km-wait" role="status">
+        <div class="km-stage" aria-hidden="true">
+          <span class="km-walker"><img class="km-bot" data-km-bot src="img/bots/cat.svg" alt="" width="96" height="96"></span>
+          <span class="km-floor"></span>
+        </div>
+        <p class="km-wait__text"><span data-km-wait>콩이 메모를 여는 중이에요</span><span class="km-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
+      </div>
+      <script>
+        /* 열 때마다 다음 콩이(컴퓨터 고양이 → 햄찌 → 쪽지 유령 → 달력 고양이 → 마녀 유령) */
+        (function () {
+          var bots = ["cat", "ham", "ghost", "kitty", "witch"], k = "hub:local:kongi-memo:bot", n = 0;
+          try { n = (parseInt(localStorage.getItem(k), 10) || 0) + 1; localStorage.setItem(k, String(n)); } catch (e) { n = Math.floor(Math.random() * 5); }
+          var b = bots[n % bots.length];
+          document.documentElement.setAttribute("data-km-bot", b);
+          document.querySelectorAll("[data-km-bot]").forEach(function (img) { img.src = "img/bots/" + b + ".svg"; });
+        })();
+      </script>
     </section>
 
     <!-- 오류 -->
@@ -52,7 +69,7 @@
     <!-- 폰: 아직 연결 전 -->
     <section class="km-view km-connect" data-view="connect" hidden>
       <div class="km-card km-hero">
-        <img class="km-hero__icon" src="img/icon-192.png" alt="" width="64" height="64">
+        <span class="km-hero__bot" aria-hidden="true"><img class="km-bot" data-km-bot-hero src="img/bots/cat.svg" alt="" width="80" height="80"></span>
         <h1 class="km-hero__title" data-km-connect-title>이 폰을 연결해 주세요</h1>
         <p class="km-hero__text" data-km-connect-text></p>
       </div>
@@ -92,7 +109,7 @@
     <!-- PC(넓은 화면): 콩이 메모는 휴대폰·태블릿용. 안내 + 할 일 콩이(Windows) 받기 + 두 화면 미리 보기 -->
     <section class="km-view km-pc" data-view="pc" hidden>
       <div class="km-card km-pchead">
-        <img class="km-hero__icon" src="img/icon-192.png" alt="" width="64" height="64">
+        <span class="km-hero__bot" aria-hidden="true"><img class="km-bot" data-km-bot-hero src="img/bots/cat.svg" alt="" width="80" height="80"></span>
         <div class="km-pchead__text">
           <h1 class="km-hero__title">콩이 메모는 휴대폰·태블릿용 앱이에요</h1>
           <p class="km-hero__text">이 앱은 <b>할 일 콩이</b>(PC 프로그램) 연동용 앱이에요. 폰에서 한 줄 적으면 PC 콩이에 들어가고, PC 콩이의 할 일을 폰에서 보고 완료 체크할 수 있어요.</p>

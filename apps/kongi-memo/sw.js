@@ -1,12 +1,13 @@
 // 콩이 메모 서비스 워커. 범위: /kongi-memo/
 // 화면 파일(HTML·CSS·JS·글꼴·아이콘)만 저장해 아이콘으로 빨리 열고, 인터넷이 없어도 화면이 뜨게 한다.
 // 인터넷이 되면 늘 새로 받아 저장한다(최신 유지). 서버 함수(Supabase) 요청·할 일·열쇠는 여기서 다루지 않는다.
-const CACHE = "km-v4";
+const CACHE = "km-v5";
 const SHELL = [
   "/kongi-memo/", "/kongi-memo/index.html", "/kongi-memo/manifest.webmanifest", "/kongi-memo/css/kongi-memo.css",
   ...["app.js", "api.js", "kcrypto.js", "quick.mjs", "deadline.mjs"].map((f) => `/kongi-memo/js/${f}`),
   "/kongi-memo/js/vendor/jsqr.min.js",
   "/kongi-memo/img/icon-192.png", "/kongi-memo/img/icon-180.png",
+  ...["cat", "ham", "ghost", "kitty", "witch"].map((b) => `/kongi-memo/img/bots/${b}.svg`),
   "/shared/ui/js/theme.js", "/shared/ui/js/ui.js",
   // 폰 화면이 쓰는 공통 모듈(로그인 쪽 index.js 는 처음 연결할 때만 불러오므로 넣지 않는다)
   ...["config", "local", "dialog", "ui", "design", "app-styles"].map((f) => `/shared/${f}.js`),
