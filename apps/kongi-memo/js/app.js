@@ -15,6 +15,7 @@ import { quickTodo, submitLine } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
 // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
+// v1.6.2 2026-12-14 제출처에 "1까지"가 붙던 것 고침(한 줄 읽기 quick.mjs, 예전 할 일은 보여 줄 때 다듬기)
 // v1.6.1 2026-12-14 분류 탭(전체 등)을 누르면 상태 칸 고른 것도 풀림(한 번에 모두 보기)
 // v1.6 2026-12-14 PC 콩이와 같게: 단계를 하나씩 체크(동그라미는 "다음 단계 끝", 다 끝내면 할 일도 완료 — toggleStep 규칙), 접힌 줄에 "다음 ○○"·🔗📤📝🧾 표시,
 //      펼친 곳 차례 📅→🧾→📋→📝→📤/📍→🔗, 자료 제출 [제출 확인]은 "PC 에서 명단 등록 뒤 체크" 안내
@@ -23,7 +24,7 @@ export const APP_SLUG = "kongi-memo";
 // v1.4 2026-12-14 한 줄 읽기: 받는 사람·곳을 제출처로(📤 제출처: 교무부장, 님은 빼고 선생님은 그대로), 이름 다듬기("제출해주세요 계획서" → "계획서 제출")
 // v1.3 2026-12-14 PC 안내: 할 일 콩이 Windows 받기(관리자가 넣는 버전별 링크, 지난 버전 보기)·두 화면 미리 보기·연결 4단계
 // v1.2 2026-12-14 PC 할 일 콩이와 같은 모양(분류 탭·상태 칸·줄 카드), 휴대폰·태블릿 전용(PC 는 안내만), 앱 안 QR 찍기·복구 코드 넣기, 연결 직후 [앱으로 설치] 크게, 열려 있는 동안 1분마다 받기
-export const APP_VERSION = "1.6.1";
+export const APP_VERSION = "1.6.2";
 
 const store = local(APP_SLUG);
 const $ = (s) => document.querySelector(s);
@@ -482,6 +483,10 @@ async function openItem(it) {
   if (S.opened.has(it.cipher)) return S.opened.get(it.cipher);
   let v = null;
   try { v = await unseal(keyText(), it.cipher, aadItem(it.id)); } catch { v = null; }
+  if (v) {   // 예전 한 줄 읽기가 남긴 "1까지 이은진부장" 같은 제출처를 보여 줄 때 다듬기(고쳐 보내면 다듬은 것이 저장됨)
+    v.place = cleanPlace(v.place);
+    if (Array.isArray(v.steps)) v.steps = v.steps.map((s) => (s && s.place ? { ...s, place: cleanPlace(s.place) } : s));
+  }
   S.opened.set(it.cipher, v);
   return v;
 }
@@ -527,6 +532,12 @@ function fmtLong(t) {
   const [y, m, d] = t.due.split("-").map(Number), x = new Date(y, m - 1, d), g = dayGap(t.due);
   const rel = g === 0 ? "오늘" : g === 1 ? "내일" : g > 1 ? `D-${g}` : "지남";
   return `${m}월 ${d}일(${WDN[x.getDay()]})` + (t.time ? " " + t.time : "") + ` · ${rel}`;
+}
+/** 제출처·장소 앞에 붙은 날짜 끝 토씨를 뗀다: "1까지 이은진부장" → "이은진부장" */
+function cleanPlace(p) {
+  if (typeof p !== "string") return p;
+  const c = p.replace(/^[0-9.\/\s]*(?:일)?\s*(?:까지|부터|에서|에게|한테)\s+/, "").trim();
+  return c || p;
 }
 const nextStep = (t) => (Array.isArray(t.steps) ? t.steps.find((s) => !s.done) : null) || null;
 
