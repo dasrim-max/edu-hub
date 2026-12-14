@@ -1,17 +1,21 @@
 # 콩이 메모 (`/kongi-memo/`)
 
-폰에서 한 줄 적으면 PC 할 일 콩이에 들어가는 쌤허브 앱(교사 개인용, 업무). 쌤허브 포털 저장소 안의 앱.
+**할 일 콩이(PC 프로그램) 연동용 앱.** 폰에서 한 줄 적으면 PC 할 일 콩이에 들어가고, PC 콩이의 할 일을 폰에서 보고 완료 체크한다(교사 개인용, 업무). **휴대폰·태블릿 전용** — PC 에서 열면 안내만(폰 연결 QR·연결된 기기는 PC 콩이 📱 폰 · 동기화). 화면 모양은 PC 할 일 콩이 목록과 같게(분류 탭·상태 칸·＋ 한 줄 넣기·줄 카드). 쌤허브 포털 저장소 안의 앱.
 
-- 앱 버전: **v1.1** (`js/app.js` 의 `APP_VERSION`) · 쌤허브 공통 규칙 기준 날짜: **2026-12-12**
+- 앱 버전: **v1.2** (`js/app.js` 의 `APP_VERSION`) · 쌤허브 공통 규칙 기준 날짜: **2026-12-12**
 - 규칙·API·잠그기: `docs/콩이-동기화-서버.md` · 설계: `tools/kongi/폰메모함-동기화-설계.md`
 
 | 파일 | 하는 일 |
 |---|---|
-| `index.html`, `css/kongi-memo.css` | 화면(폰: 한 줄 넣기·내 할 일 / PC: 폰 연결 QR·연결된 기기) |
-| `js/app.js` | 화면 고르기·연결·넣기·받기·완료 체크·모아 보내기·설치 안내 |
+| `index.html`, `css/kongi-memo.css` | 화면(연결 전: QR 찍기·복구 코드 / 폰·태블릿: 분류 탭·상태 칸·한 줄 넣기·내 할 일 / PC: 안내만) |
+| `js/app.js` | 화면 고르기·연결(앱 안 QR 찍기·복구 코드)·넣기·받기(열려 있으면 1분마다)·완료 체크·모아 보내기·설치 안내(연결 직후 카드) |
+| `js/vendor/jsqr.min.js` | 앱 안 QR 읽기(jsQR 1.4.0, Apache-2.0, `jsqr.LICENSE.txt`). `BarcodeDetector` 가 없는 사파리용, [📷 QR 찍기]를 누를 때만 불러옴 |
 | `js/api.js` | 서버 함수 `kongi-sync` 부르기 |
 | `js/kcrypto.js` | 잠그기(AES-GCM, 복구 코드 → 열쇠). PC 콩이도 같은 파일을 쓴다. 시험 `node apps/kongi-memo/js/kcrypto.test.mjs` |
 | `js/quick.mjs`, `js/deadline.mjs` | 빌드 때 `tools/kongi/` 에서 복사(한 줄 읽기 원본은 콩이 쪽) |
 | `manifest.webmanifest`, `sw.js`, `img/` | 웹앱 설치(아이콘 192·180·512·maskable), 화면 파일 저장, 앱 카드 첫 화면 사진 `img/shot.png`(600×800) |
 
-로컬 확인: `node scripts/build-site.mjs && node scripts/serve.mjs` → `http://localhost:8080/kongi-memo/?view=phone`(폰 화면), `?view=pc`(PC 화면). 서버 함수는 실제 DB 적용·배포 뒤에 동작한다.
+로컬 확인: `node scripts/build-site.mjs && node scripts/serve.mjs` → `http://localhost:8080/kongi-memo/?view=phone`(폰 화면), `?view=pc`(PC 안내 화면). 휴대폰·태블릿(아이패드·안드로이드 태블릿 포함)은 폭과 상관없이 폰 화면. 서버 함수는 실제 DB 적용·배포 뒤에 동작한다.
+
+## 아이폰 홈 화면 앱
+아이폰은 "홈 화면에 추가"한 앱과 사파리가 저장 공간을 나누지 않아, 사파리에서 받은 열쇠·출입증이 앱에 없다. 홈 화면 앱을 처음 열면 연결 전 화면의 **[📷 QR 찍기]**(앱 안 카메라)로 PC 콩이의 QR 을 한 번 더 찍거나 **[복구 코드 넣기]**(24글자) → 쌤허브 로그인 → 이 기기 출입증. 실제 아이폰에서 홈 화면 앱 안 카카오 로그인이 끝까지 되는지는 기기로 확인해야 한다.
