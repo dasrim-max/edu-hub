@@ -191,7 +191,8 @@ function detail(t, more) {
   }
   if (t.place) {
     const act = (String(t.title).match(/(입력|제출|회신|등록|신청|작성)(?:\s*\([^)]*\))?\s*$/) || [])[1];
-    if (act && !/회신$/.test(t.place)) box.append(line("📤", `제출처: ${t.place}에 ${act}`, "where"));
+    if (isPerson(t.place)) box.append(line("📤", `제출처: ${t.place}` + (act ? `${toWho(t.place)} ${act}` : ""), "where"));   // 받는 사람(수정 90)
+    else if (act && !/회신$/.test(t.place)) box.append(line("📤", `제출처: ${t.place}에 ${act}`, "where"));
     else box.append(line(act ? "📤" : "📍", t.place, "where"));
   }
   const links = (t.links || []).filter((k) => /^https?:\/\//i.test(k.url));
@@ -445,11 +446,23 @@ function findPlace(text) {
   m = s.match(new RegExp("(" + PLACE_WORD.source + ")\\s*(?:에서|으로|로|에)?(?=[\\s,.)]|$)")); if (m && !/교무실로|보내|제출/.test(s.slice(m.index, m.index + m[0].length + 4))) return m[1].trim();
   return "";
 }
+// 제출처(받는 사람)(수정 90): "제출 이은진 부장", "교무부장님께 제출" → 이름·직함은 제출처로, 할 일 이름에서는 뺀다
+const WHO = "(?:[가-힣]{2,4}\\s?)?[가-힣]{0,5}?(?:부장|선생님|선생|쌤|교감|교장|주무관|실무사|실장|팀장|계장|담당자|담당|장학사)님?";
+const isPerson = (place) => new RegExp("^" + WHO + "$").test(String(place || "").trim());
+const toWho = (place) => (/님$/.test(place) ? "께" : isPerson(place) ? "에게" : "에");   // "이은진 부장에게", "교감님께", "교무실에"
+function findRecipient(text) {
+  const s = String(text || "");
+  let m = s.match(new RegExp("(제출|회신|보고|전달)\\s+(" + WHO + ")(?=[\\s,.]|$)"));
+  if (m) return { who: m[2].trim(), cut: m[2] };
+  m = s.match(new RegExp("(^|\\s)(" + WHO + ")\\s*(?:에게|께|한테)(?=\\s|$)"));
+  if (m && /제출|회신|보고|전달|보내|드리|드려|내기|내요|내세요/.test(s)) return { who: m[2].replace(/\s+$/, ""), cut: m[0].slice(m[1].length) };
+  return null;
+}
 // 숫자 없는 "오전/오후"
 const halfDay = (text) => { const m = String(text || "").match(/(오전|오후)(?!\s*[0-9])/); return m ? m[1] : ""; };
 // 직접 넣기: 적은 글에서 날짜·시각·장소를 찾는다(쪽지 분석과 같은 규칙 + 짧은 말 "16일", "내일", "다음 주 화")
 function readQuick(text, today = new Date()) {
-  const s = String(text || ""); const out = { date: "", time: "", place: findPlace(s), hint: "", cut: [] };
+  const s = String(text || ""); const rcp = findRecipient(s), out = { date: "", time: "", place: rcp ? rcp.who : findPlace(s), hint: "", cut: [] };
   const c = findDeadlines(s, today).sort((a, b) => b.score - a.score)[0];
   if (c) { out.date = c.date; out.time = c.time || ""; out.cut.push(c.match); }
   else {
@@ -480,7 +493,7 @@ function readQuick(text, today = new Date()) {
   } else { const m = s.match(/(오전|오후)?\s*[0-9]{1,2}\s*(?:시\s*(?:[0-9]{1,2}\s*분|반)?|:\s*[0-9]{2})/); if (m) out.cut.push(m[0]); }
   if (!out.time) out.hint = halfDay(s);
   if (out.hint) out.cut.push(out.hint);
-  if (out.place) out.cut.push(out.place);
+  if (out.place) out.cut.push(rcp ? rcp.cut : out.place);
   return out;
 }
 // 찾은 말을 빼고 남은 글 = 할 일 이름

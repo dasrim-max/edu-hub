@@ -11,7 +11,7 @@ import { h } from "/shared/ui.js";
 import { ask, openModal } from "/shared/dialog.js";
 import { call, SyncError } from "./api.js";
 import { seal, open as unseal, aadItem, AAD_INBOX, isKeyText, normalizeRecoveryCode, keyFromRecoveryCode } from "./kcrypto.js";
-import { quickTodo } from "./quick.mjs";
+import { quickTodo, isPerson } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
 // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
@@ -409,7 +409,7 @@ function paintPreview() {
   if (!v) { preview.textContent = `날짜·시각을 함께 적으면 알아서 찾아요 · 분류 ${CAT_NAME[newCat()]}`; return; }
   const q = quickTodo(v);
   const when = fmtWhen(q.due, q.time);
-  preview.textContent = (when ? `일정 ${when}` : "일정 없이") + ` · "${q.title}"` + (q.place ? ` · 장소 ${q.place}` : "") + (q.pri ? " · 중요" : "") + ` · ${CAT_NAME[newCat()]}`;
+  preview.textContent = (when ? `일정 ${when}` : "일정 없이") + ` · "${q.title}"` + (q.place ? ` · ${isPerson(q.place) ? "제출처" : "장소"} ${q.place}` : "") + (q.pri ? " · 중요" : "") + ` · ${CAT_NAME[newCat()]}`;
 }
 
 function setupForm() {
@@ -494,7 +494,7 @@ function detail(t) {
   const out = [];
   const when = fmtWhen(t.due, t.time);
   if (when) out.push(r("📅", when));
-  if (t.place) out.push(r("📍", t.place));
+  if (t.place) out.push(isPerson(t.place) ? r("📤", `제출처: ${t.place}`) : r("📍", t.place));
   const memo = [t.note, t.memo].filter((x) => typeof x === "string" && x.trim()).join("\n");
   if (memo) out.push(r("📝", memo, "km-det__memo"));
   if (Array.isArray(t.steps) && t.steps.length) {
