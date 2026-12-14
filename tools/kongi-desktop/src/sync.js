@@ -33,7 +33,7 @@
     for (const k of FIELDS) {
       const v = t[k];
       if (v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)) continue;
-      o[k] = k === "steps" ? v.map((s) => ({ id: s.id, title: s.title || "", due: s.due || null, time: s.time || null, done: !!s.done })) : v;
+      o[k] = k === "steps" ? v.map((s) => ({ id: s.id, title: s.title || "", due: s.due || null, time: s.time || null, done: !!s.done, ...(s.place ? { place: s.place } : {}), ...(s.note ? { note: s.note } : {}) })) : v;
     }
     if (t.collect) o.collect = true;   // 자료 제출이라는 표시만
     return o;
