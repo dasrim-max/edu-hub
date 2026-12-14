@@ -21,7 +21,23 @@ const PLACE_WORD = /(?:(?:본관|별관|신관|후관|[0-9]+층)\s?)?(?:[가-힣
 export function findPlace(text) {
   const s = String(text || "");
   let m = s.match(/장\s*소\s*[:：]\s*([^\n,·]{1,24})/); if (m) return m[1].trim().replace(/[.。]$/, "");
-  m = s.match(new RegExp("(" + PLACE_WORD.source + ")\\s*(?:에서|으로|로|에)?(?=[\\s,.)]|$)")); if (m && !/교무실로|보내|제출/.test(s.slice(m.index, m.index + m[0].length + 4))) return m[1].trim();
+  // 수정 102: 따옴표 안(영상·작품 이름)은 장소로 읽지 않고, "흐르는 교실"·"행복한 교실"처럼 꾸미는 말 뒤 교실이나 번호 없는 "교실" 한 마디도 장소가 아님
+  const q = s.replace(/「[^」]*」|『[^』]*』|"[^"]*"|“[^”]*”|'[^']*'|‘[^’]*’|《[^》]*》|<[^>]*>/g, (w) => "_".repeat(w.length));
+  // 번호·층이 붙은 교실은 한 덩어리 장소: "2-1 교실", "2학년 1반 교실", "본관 2층 교실에서"
+  let c = q.match(/(?:^|\s)((?:(?:본관|별관|신관|후관)\s*)?(?:[0-9]+층\s*)?(?:[0-9]+\s*(?:-|학년)\s*[0-9]+\s*반?\s*)?교실)(?=\s*(?:에서|으로|로|에)?(?:[\s,.)]|$))/);
+  if (c && /[0-9]|관/.test(c[1])) return c[1].trim();
+  const re = new RegExp("(" + PLACE_WORD.source + ")\\s*(?:에서|으로|로|에)?(?=[\\s,.)]|$)", "g");
+  while ((m = re.exec(q))) {
+    const w = m[1].trim(), tail = m[0].slice(m[1].length).trim();
+    if (/교무실로|보내|제출/.test(q.slice(m.index, m.index + m[0].length + 4))) return "";
+    if (/교실$/.test(w)) {
+      const pre = w.slice(0, -2), before = q.slice(0, m.index);
+      if (/(?:는|은|한|운|던|의|인|된|진|린|른)$/.test(pre)) continue;                      // "흐르는교실"
+      if (!pre && /[가-힣](?:는|은|한|운|던|의|인|된|진|린|른)\s+$/.test(before)) continue;   // "흐르는 교실", "행복한 교실"
+      if (!pre && !tail && !/(?:[0-9]+\s*[-학반층]\s*[0-9]*\s*반?|본관|별관|신관|후관)\s*$/.test(before)) continue;   // 그냥 "교실"(교실에서·2-1 교실은 장소)
+    }
+    return w;
+  }
   return "";
 }
 // 제출처(수정 90·91): "제출 이은진 부장", "교무실로 제출", "이은진에게 회신", "제출장소 행정실", "교무부 제출해 주세요", "제출 이은진"
