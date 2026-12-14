@@ -15,12 +15,13 @@ import { quickTodo, submitLine } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
 // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
+// v1.6 2026-12-14 단계가 있는 할 일: 단계를 하나씩 체크(펼친 곳), 동그라미는 "다음 단계 끝", 다 끝내면 할 일도 완료(PC 콩이 toggleStep 과 같은 규칙)
 // v1.5.1 2026-12-14 PC 안내 화면 깨짐 고침(관리자가 적은 긴 바뀐 점 메모가 받기 칸을 넓혀 제목을 짓누름 → 받기 칸 폭 고정, 메모는 따로 세 줄까지)
 // v1.5 2026-12-14 여는 중·연결 화면에 콩이 5마리(열 때마다 돌아가며, 무대 안을 걸어 다님)
 // v1.4 2026-12-14 한 줄 읽기: 받는 사람·곳을 제출처로(📤 제출처: 교무부장, 님은 빼고 선생님은 그대로), 이름 다듬기("제출해주세요 계획서" → "계획서 제출")
 // v1.3 2026-12-14 PC 안내: 할 일 콩이 Windows 받기(관리자가 넣는 버전별 링크, 지난 버전 보기)·두 화면 미리 보기·연결 4단계
 // v1.2 2026-12-14 PC 할 일 콩이와 같은 모양(분류 탭·상태 칸·줄 카드), 휴대폰·태블릿 전용(PC 는 안내만), 앱 안 QR 찍기·복구 코드 넣기, 연결 직후 [앱으로 설치] 크게, 열려 있는 동안 1분마다 받기
-export const APP_VERSION = "1.5.1";
+export const APP_VERSION = "1.6";
 
 const store = local(APP_SLUG);
 const $ = (s) => document.querySelector(s);
@@ -482,23 +483,43 @@ async function openItem(it) {
   return v;
 }
 
-async function toggleDone(id, t) {
-  const k = keyText(); if (!k) return;
+/** 바꾼 할 일을 잠가서 이 폰에 두고 PC 로 보낸다(나중에 고친 쪽이 이김) */
+async function saveItem(id, nt) {
+  const k = keyText(); if (!k) return false;
   const now = Date.now();
-  const nt = { ...t, done: !t.done, doneAt: now };
   const cipher = await seal(k, nt, aadItem(id));
   S.items.set(id, { id, cipher, edited_at: now, deleted: false });
   S.outbox = S.outbox.filter((x) => !(x.t === "item" && x.id === id));
   S.outbox.push({ t: "item", id, cipher, edited_at: now, deleted: false });
   saveS();
   await render();
+  return true;
+}
+const sendSoon = async () => { if (!S.busy) { S.busy = true; try { await flush(); } finally { S.busy = false; } } };
+
+async function toggleDone(id, t) {
+  const nt = { ...t, done: !t.done, doneAt: Date.now() };
+  if (!(await saveItem(id, nt))) return;
   if (!nt.done) toast("다시 할 일로 옮겼어요");
   else toast("완료했어요", { action: "되돌리기 (5초)", timeout: 5000, onAction: () => toggleDone(id, nt) });
-  if (!S.busy) { S.busy = true; try { await flush(); } finally { S.busy = false; } }
+  await sendSoon();
 }
 
-/** 펼친 곳: 날짜·장소·메모·단계(보기만. 고치기는 PC 콩이에서) */
-function detail(t) {
+/** 단계 하나 체크(PC 콩이 toggleStep 과 같은 규칙): 할 일의 일정 = 아직 안 끝난 첫 단계의 날짜, 단계를 다 끝내면 할 일도 완료 */
+async function toggleStep(id, t, i) {
+  const steps = (t.steps || []).map((s, j) => (j === i ? { ...s, done: !s.done } : s));
+  const nx = steps.find((s) => !s.done), all = !nx;
+  const nt = { ...t, steps, due: nx ? nx.due : t.due, time: nx ? nx.time || null : t.time, alerted: [],
+    ...(all ? { done: true, doneAt: Date.now() } : t.done ? { done: false } : {}) };
+  if (!(await saveItem(id, nt))) return;
+  const s = steps[i];
+  if (all) toast("모든 단계를 끝냈어요", { action: "되돌리기 (5초)", timeout: 5000, onAction: () => saveItem(id, t).then(sendSoon) });
+  else if (s.done) toast(`✓ "${s.title || "단계"}" 끝`, { action: "되돌리기 (5초)", timeout: 5000, onAction: () => saveItem(id, t).then(sendSoon) });
+  await sendSoon();
+}
+
+/** 펼친 곳: 날짜·장소·메모·단계(단계는 하나씩 체크, 고치기는 PC 콩이에서) */
+function detail(id, t) {
   const r = (icon, text, cls = "") => h("div", { class: "km-det__row" + (cls ? " " + cls : "") }, h("span", { "aria-hidden": "true", text: icon }), h("span", { text }));
   const out = [];
   const when = fmtWhen(t.due, t.time);
@@ -507,7 +528,16 @@ function detail(t) {
   const memo = [t.note, t.memo].filter((x) => typeof x === "string" && x.trim()).join("\n");
   if (memo) out.push(r("📝", memo, "km-det__memo"));
   if (Array.isArray(t.steps) && t.steps.length) {
-    out.push(h("ol", { class: "km-det__steps" }, t.steps.map((s) => h("li", { class: s.done ? "is-done" : "", text: (s.done ? "✓ " : "◦ ") + (s.title || "") }))));
+    const nx = t.steps.find((s) => !s.done);
+    out.push(h("ol", { class: "km-det__steps" }, t.steps.map((s, i) => {
+      const ck = h("button", { class: "km-ck km-ck--step", type: "button", "aria-pressed": String(!!s.done), "aria-label": (s.done ? "다시 할 일로: " : "완료: ") + (s.title || "단계") });
+      ck.onclick = (e) => { e.stopPropagation(); toggleStep(id, t, i); };
+      const sub = [s.place, s.note].filter((x) => typeof x === "string" && x.trim()).join(" · ");
+      const g = s.due ? dayGap(s.due) : null;
+      return h("li", { class: "km-step" + (s.done ? " is-done" : "") + (s === nx ? " is-next" : "") }, ck,
+        h("span", { class: "km-step__tx" }, h("span", { text: s.title || "(이름 없음)" }), sub ? h("small", { text: sub }) : null),
+        h("span", { class: "km-step__dd" + (!s.done && g !== null && g < 0 ? " is-over" : ""), text: s.due ? fmtWhen(s.due, s.time) : "" }));
+    })));
   }
   if (t.collect) out.push(r("📋", "자료 제출 체크는 학교 PC 콩이에서 해요", "km-det__collect"));
   if (!out.length) out.push(r("ℹ️", "더 적힌 것이 없어요. 고치기는 PC 콩이에서 해요.", "km-det__collect"));
@@ -517,13 +547,16 @@ function detail(t) {
 function row(id, t) {
   const open = S.openRow === id;
   const ck = h("button", { class: "km-ck", type: "button", "aria-label": t.done ? `'${t.title}' 다시 할 일로` : `'${t.title}' 완료`, "aria-pressed": String(!!t.done) });
-  ck.onclick = () => toggleDone(id, t);
+  // 단계가 있는 할 일은 PC 콩이처럼 동그라미가 "다음 단계 끝"(다 끝나면 할 일도 완료)
+  const nx = !t.done && Array.isArray(t.steps) ? t.steps.findIndex((s) => !s.done) : -1;
+  if (nx >= 0) ck.setAttribute("aria-label", `다음 단계 완료: ${t.steps[nx].title || "단계"}`);
+  ck.onclick = () => (nx >= 0 ? toggleStep(id, t, nx) : toggleDone(id, t));
   const tag = t.cat === "school" || t.cat === "class" ? h("span", { class: `km-tag km-tag--${t.cat}`, text: CAT_NAME[t.cat] }) : null;
   const prog = Array.isArray(t.steps) && t.steps.length ? h("span", { class: "km-item__prog", text: `${t.steps.filter((s) => s.done).length}/${t.steps.length}` }) : null;
   const main = h("button", { class: "km-item__main", type: "button", "aria-expanded": String(open) },
     tag, h("span", { class: "km-item__title", text: (t.pri ? "★ " : "") + (t.title || "(이름 없음)") }), t.collect ? h("span", { "aria-label": "자료 제출", text: "📋" }) : null, prog);
   main.onclick = () => { S.openRow = open ? "" : id; render(); };
-  const det = h("div", { class: "km-det" }, open ? detail(t) : []);
+  const det = h("div", { class: "km-det" }, open ? detail(id, t) : []);
   det.hidden = !open;
   return h("li", { class: "km-item" + (t.done ? " is-done" : "") + (open ? " is-open" : "") }, ck, main, dueBadge(t) || h("span"), det);
 }

@@ -138,8 +138,15 @@
 .km-det__row { display: flex; gap: 8px; overflow-wrap: anywhere; }
 .km-det__row > span:first-child { flex: none; width: 22px; text-align: center; }
 .km-det__memo { white-space: pre-line; }
-.km-det__steps { list-style: none; margin: 0; padding: 0 0 0 30px; display: grid; gap: 2px; }
-.km-det__steps .is-done { color: var(--km-sub); text-decoration: line-through; }
+.km-det__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.km-step { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 4px; border-radius: var(--as-rad); }
+.km-step.is-next { background: color-mix(in srgb, var(--as-acc) 8%, transparent); }
+.km-step__tx { display: grid; gap: 1px; word-break: keep-all; overflow-wrap: anywhere; }
+.km-step__tx small { font-size: 13px; color: var(--km-sub); }
+.km-step__dd { padding-right: 8px; font-size: 13px; color: var(--km-sub); white-space: nowrap; }
+.km-step__dd.is-over { color: var(--as-danger); font-weight: 700; }
+.km-step.is-done .km-step__tx { color: var(--km-sub); text-decoration: line-through; }
+.km-ck--step::before { width: 20px; height: 20px; }
 .km-det__collect { color: var(--km-sub); }
 
 /* 보낸 메모(PC 로 가는 중) */
