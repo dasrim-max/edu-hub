@@ -201,6 +201,7 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | 앱 카드 빼기(×) | `.ss-appcard__del`(앱 카드 오른쪽 위 빨간 ×). 카드가 단추라 카드와 ×를 `.ss-appcard-wrap`(home.css) 안에 나란히 둔다. 마우스를 올리거나 포커스하면 보이고 터치 기기에서는 늘 보임 — 앱 PICK 수업 흐름에서 앱 빼기 |
 | 앱 요청 게시판 | 화면 CSS `css/request.css`(`.ss-req` + `__starts·__start`(요청 단추 3개) / `__nav·__tabs·__tab·__sub·__subpills·__find`(2단 탭) / `__boards·__sec / __grid / __card / __head·__app / __meta / __title / __feats / __goalbar / __left / __vote(--wide)·__status / __own / __form·__footrow / __apppick·__picked`, 개발 반영 `.is-done`) — 실제 화면 `/requests.html`, 시안 `request-b3.html`(지난 시안 `request-b.html`·`request-b2.html`) |
 | 할 일 콩이 연결 화면 | 화면 CSS `css/auth.css` 의 `.ss-kl`(`__device` 연결할 기기 이름, `__notes` 짧은 안내) — `/kongi-link.html`(PC 콩이 [쌤허브 연결]) |
+| 할 일 콩이 그룹 초대 화면 | `css/auth.css` 의 `.ss-kl` + `.ss-kg__code`(그룹 코드 크게, 눌러서 고르기) — `/kongi-group.html#g=<코드>`(서버를 부르지 않음) |
 | 개인정보 동의 상자 | `.ss-consent`(`__list` 목적·항목·보유 기간, `__note`, `__check` 필수 체크, 빠졌을 때 `.is-missing`) — `/shared/privacy.js` 의 `consentBox()` 로 만든다(문구는 그 파일 한 곳). 동의 화면(`/consent.html`, 처음 가입·처리방침이 바뀐 교사)에서만 |
 | 긴 글 문서 | `.ss-doc`(제목·조항 `h2`·표 `ss-table`·목차 `__toc`·시행일 `__meta`, 작성 필요 표시 `__todo`) — 개인정보처리방침(`/privacy.html`) |
 | 학생 초대 QR | `.ss-invite`(`__main`·`__opts`·`__link`·`__coderow`·`__hint`, QR `__qr` 250px, 끈 상태 `.is-off`, 글이 많은 큰 QR `.ss-invite__qr--big` 440px — 교실 태블릿에 실명 넣기, 가운데 맞춘 QR 상자 `.ss-qrcenter`(+ 굵은 안내 `__note`)) — `/shared/invite.js` 의 `openInvite`·`qrSvg` |

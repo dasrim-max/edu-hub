@@ -11,6 +11,10 @@ export const MAX_PULL = 1000;                  // 한 번에 받는 할 일 수
 export const MAX_ITEM_CIPHER = 24000;          // 잠근 글 한 줄 최대 길이(평문 약 16KB)
 export const MAX_INBOX_CIPHER = 8000;          // 폰 메모 한 줄 최대 길이
 export const PULL_OVERLAP_MS = 30_000;         // 가져오기 기준 시각을 30초 겹쳐 빠지는 글이 없게(같은 글이 두 번 와도 기기가 걸러 냄)
+export const MAX_GROUP_CIPHER = 2000;         // 잠근 그룹 이름·표시 이름 최대 길이
+
+/** 그룹 찾기 값(그룹 코드에서 HKDF 로 만든 32바이트, base64url 43글자). 서버는 sha256 만 저장 */
+export const isJoin = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{43}$/.test(v);
 
 export function b64url(bytes: Uint8Array): string {
   let s = "";

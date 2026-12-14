@@ -62,6 +62,14 @@ Deno.serve(async (req: Request) => {
       return json(req, { error: "cleanup_failed", message: "콩이 정보 정리에 실패했습니다. 잠시 후 다시 시도해 주세요." }, 500);
     }
   }
+  // 할 일 콩이 그룹(2단계): 내 구성원 줄을 지우면 DB 가 owner 를 넘겨주거나(가장 먼저 들어온 관리자 → 구성원) 빈 그룹을 지운다
+  for (const [t, col] of [["kongi_group_members", "user_id"], ["kongi_group_tries", "user_id"]]) {
+    const { error: gErr } = await admin.from(t).delete().eq(col, user.id);
+    if (gErr && !/does not exist|schema cache/i.test(gErr.message)) {
+      console.error("kongi group cleanup failed:", t, gErr.message);
+      return json(req, { error: "cleanup_failed", message: "콩이 정보 정리에 실패했습니다. 잠시 후 다시 시도해 주세요." }, 500);
+    }
+  }
 
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) {
