@@ -305,20 +305,23 @@
     const got = phoneWatch?.got;
     const steps = el("ol", "systeps");
     const step = (txt, done) => { const li = el("li", done ? "on" : null, (done ? "✓ " : "") + txt); steps.append(li); };
-    step("폰 기본 카메라로 위 QR 을 찍어요 → \"콩이 메모\"가 열려요(미리 열어 둘 필요 없어요)", !!got);
-    step("[쌤허브 로그인으로 연결] 을 눌러 로그인해요(처음 한 번만)", !!got);
     if (phoneOs === "android") {
-      step("연결되면 콩이 메모 위쪽의 [📲 앱으로 설치] 를 눌러요", false);
+      step("폰 기본 카메라로 위 QR 을 찍어요 → \"콩이 메모\"가 열려요(미리 열어 둘 필요 없어요)", !!got);
+      step("[쌤허브 로그인으로 연결] 을 눌러 로그인해요(처음 한 번만)", !!got);
+      step("연결되면 나오는 [📲 앱으로 설치] 를 눌러요", false);
       step("다음부터는 폰 홈 화면의 콩이 메모 아이콘만 누르면 돼요(로그인·QR 다시 없음)", false);
     } else {
-      step("연결된 사파리 화면에서 그대로 써요. 공유 → [책갈피 추가] 해 두면 다음에 바로 열려요", false);
-      step("아이폰은 \"홈 화면에 추가\" 하면 사파리와 저장 공간이 따로라 연결이 비어 있어요. 앱 안에서 QR 을 찍는 기능이 들어오면 홈 화면 앱으로 쓸 수 있어요", false);
+      // 아이폰: 홈 화면 앱은 사파리와 저장 공간이 따로라, 홈 화면 앱 안에서 QR 을 찍어 연결한다(콩이 메모 v1.2)
+      step("폰 기본 카메라로 위 QR 을 찍어요 → 사파리에서 \"콩이 메모\"가 열려요", !!got);
+      step("사파리 공유 단추 → [홈 화면에 추가] → [추가]", !!got);
+      step("홈 화면의 콩이 메모 아이콘을 열고 [📷 QR 찍기] 로 위 QR 을 한 번 더 찍어요", !!got);
+      step("[쌤허브 로그인으로 연결] 을 눌러 로그인해요(처음 한 번만). 다음부터는 아이콘만 누르면 돼요", !!got);
     }
     body.append(seg, box, steps);
-    if (got) body.append(el("p", "syok", `✓ ${got} 연결됐어요! ` + (phoneOs === "android" ? "이제 [📲 앱으로 설치] 를 눌러 주세요." : "")));
+    if (got) body.append(el("p", "syok", `✓ ${got} 연결됐어요! ` + (phoneOs === "android" ? "이제 [📲 앱으로 설치] 를 눌러 주세요." : "다음부터는 홈 화면 아이콘만 누르면 돼요.")));
     else body.append(el("small", "hint", "폰에서 로그인까지 마치면 여기에 \"✓ 연결됐어요\" 가 떠요."));
     body.append(el("small", "hint", "폰에서 적은 할 일은 1분 안에 이 PC 로 와요(콩이 창을 열면 바로). 이 QR 에는 잠금 열쇠가 들어 있어요 — 다른 사람에게 보여 주지 마세요."),
-      el("small", "hint", "이미 연결했는데 메모가 안 오면: 안드로이드는 이 QR 을 다시 찍으면 되고, 아이폰은 사파리에서 콩이 메모 ⋯ → 연결 끊기 후 다시 찍어요."));
+      el("small", "hint", "이미 연결했는데 메모가 안 오면: 폰 콩이 메모의 ⋯ → [📷 QR 다시 찍기] 로 이 QR 을 다시 찍어요."));
     const back = btn("닫기", "btn g sm"); back.onclick = () => { stopWatch(); view = "main"; devs = null; paint(); };
     body.append(row(back));
 
