@@ -63,6 +63,11 @@ html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,htm
 .cmode:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
 /* 수업모드: 할 일 이름·세부·학생 이름 흐리게 */
 .classmode #list .tx,.classmode #list .det,.classmode .cno small,.classmode .chead b,.classmode #bText,.classmode #toast span{filter:blur(6px)}
+/* 수업모드(수정 105): 수업모드 스위치만 또렷하게, 나머지 목록 칸은 90% 투명 + 글자 흐리게(교실 TV 로 보일 때) */
+.classmode #panel.float{background:transparent!important;box-shadow:none!important;border-color:transparent!important;backdrop-filter:none!important}
+.classmode #panel .ph,.classmode #panel .pf{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.classmode #panel > .pb,.classmode #panel > .pf,.classmode #panel .ph > :not(.cmode){opacity:.1;transition:opacity .2s}
+.classmode #panel .cmode{background:var(--card);color:var(--ink);border-color:var(--ok);font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .kapp #count{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kapp .ph{gap:4px}
 /* 한글 양식에 QR 넣기 */
