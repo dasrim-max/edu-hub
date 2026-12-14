@@ -156,3 +156,49 @@
   .km-item__title { font-size: 18px; }
   .km-tile b { font-size: 26px; }
 }
+
+/* ---- PC 안내: 머리 카드(받기 단추) · 두 화면 미리 보기 · 연결 순서 ---- */
+.km-pc { max-width: 1040px; margin: 0 auto; gap: 14px; }
+html[data-km-mode="pc"] .km-main { max-width: 1080px; }
+.km-pchead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 20px 24px; }
+.km-pchead__text { display: grid; gap: 4px; }
+.km-pchead .km-hero__title, .km-pchead .km-hero__text { text-align: left; max-width: none; }
+.km-dl { display: grid; justify-items: center; gap: 6px; }
+.km-dl .ss-btn { min-height: 56px; padding: 0 26px; font-size: 18px; text-decoration: none; }
+.km-dl__sub { font-size: 13px; color: var(--km-sub); }
+
+.km-duo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; gap: 12px; padding: 26px 20px 20px;
+  background: linear-gradient(135deg, var(--as-card), color-mix(in srgb, var(--as-acc) 7%, var(--as-card))); }
+.km-duo__dev { display: grid; justify-items: center; gap: 10px; margin: 0; }
+.km-duo__dev figcaption { font-size: 15px; color: var(--km-sub); }
+.km-duo__dev figcaption b { color: var(--as-ink); }
+.km-duo__screen { display: block; overflow: hidden; background: var(--as-bg); box-shadow: 0 14px 34px color-mix(in srgb, var(--as-ink) 18%, transparent); }
+.km-duo__screen img { display: block; width: 100%; height: auto; }
+/* PC 콩이: 모니터 오른쪽에 붙는 목록 칸 모양 */
+.km-duo__screen--pc { width: 232px; border-radius: 14px; box-shadow: 0 0 0 1px var(--as-bd), 0 14px 34px color-mix(in srgb, var(--as-ink) 18%, transparent); }
+/* 콩이 메모: 휴대폰 틀 */
+.km-duo__screen--phone { width: 236px; padding: 10px; border-radius: 34px; background: var(--as-ink); }
+.km-duo__screen--phone img { border-radius: 24px; }
+.km-duo__link { display: grid; justify-items: center; gap: 8px; width: 210px; text-align: center; }
+.km-duo__sync { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--as-acc); color: var(--as-on-acc); font-size: 34px; font-weight: 700;
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--as-acc) 14%, transparent); }
+.km-duo__flow { padding: 5px 12px; border-radius: 999px; background: var(--as-card); box-shadow: var(--as-sh); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.km-duo__flow i { font-style: normal; color: var(--as-acc); }
+.km-duo__lock { margin-top: 6px; font-size: 13px; line-height: 1.5; color: var(--km-sub); }
+
+.km-pcsteps { padding: 18px 22px; }
+.km-pcsteps__title { margin: 0 0 12px; font: 700 18px/1.3 var(--as-fh, var(--ss-font-display)); }
+.km-pcsteps__list { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.km-pcsteps__list li { counter-increment: s; display: grid; gap: 4px; align-content: start; padding: 12px 14px; border-radius: var(--as-rad); background: var(--as-bg); font-size: 14px; line-height: 1.5; word-break: keep-all; }
+.km-pcsteps__list li b { font-size: 16px; }
+.km-pcsteps__list li b::before { content: counter(s); display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 6px; border-radius: 50%; background: var(--as-acc); color: var(--as-on-acc); font-size: 13px; }
+@media (max-width: 900px) {
+  .km-pchead { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .km-pchead .km-hero__title, .km-pchead .km-hero__text { text-align: center; }
+  .km-duo { grid-template-columns: 1fr; }
+  .km-pcsteps__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.km-dl__old { justify-self: center; font-size: 14px; color: var(--km-sub); }
+.km-dl__old summary { cursor: pointer; text-align: center; padding: 2px 0; }
+.km-dl__list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.km-dl__list a { color: var(--as-acc); font-weight: 700; }

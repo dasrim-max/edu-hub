@@ -15,8 +15,9 @@ import { quickTodo } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
 // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
+// v1.3 2026-12-14 PC 안내: 할 일 콩이 Windows 받기(관리자가 넣는 버전별 링크, 지난 버전 보기)·두 화면 미리 보기·연결 4단계
 // v1.2 2026-12-14 PC 할 일 콩이와 같은 모양(분류 탭·상태 칸·줄 카드), 휴대폰·태블릿 전용(PC 는 안내만), 앱 안 QR 찍기·복구 코드 넣기, 연결 직후 [앱으로 설치] 크게, 열려 있는 동안 1분마다 받기
-export const APP_VERSION = "1.2";
+export const APP_VERSION = "1.3";
 
 const store = local(APP_SLUG);
 const $ = (s) => document.querySelector(s);
@@ -59,8 +60,36 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
 /* ===================================================================== PC: 안내만 */
 async function bootPc() {
   const { initHub } = await import("/shared/index.js");
-  await initHub({ appSlug: APP_SLUG, appVersion: APP_VERSION, appHome: "./" });
+  const hub = await initHub({ appSlug: APP_SLUG, appVersion: APP_VERSION, appHome: "./" });
   show("pc");
+  loadDownloads(hub);
+}
+
+/** 할 일 콩이 Windows 받기: 단추는 늘 공개 저장소 dasrim-max/kongi-download 의 최신 릴리스 파일(KongiTodo-Setup.exe).
+ *  관리자 화면에서 버전마다 넣은 링크(kongi_releases)는 단추 옆 버전 표시와 "지난 버전 보기"에 쓴다(없거나 못 읽어도 단추는 그대로) */
+const KONGI_REPO = "https://github.com/dasrim-max/kongi-download";
+const KONGI_LATEST = `${KONGI_REPO}/releases/latest/download/KongiTodo-Setup.exe`;
+async function loadDownloads(hub) {
+  const btn = $("[data-km-download]"), sub = $("[data-km-dl-sub]"), old = $("[data-km-dl-old]"), list = $("[data-km-dl-list]");
+  btn.href = KONGI_LATEST;
+  btn.hidden = false;
+  sub.textContent = "Windows 10·11 · 최신 판 설치 파일(GitHub)";
+  const all = h("li", {}, h("a", { href: `${KONGI_REPO}/releases`, target: "_blank", rel: "noopener", text: "GitHub 에서 모든 판 보기" }));
+  list.replaceChildren(all);
+  old.hidden = false;
+  const gh = (u) => /^https:\/\/(github\.com|raw\.githubusercontent\.com)\/\S+$/.test(u || "");   // 서버도 검사하지만 한 번 더
+  let rows = [];
+  try {
+    const { data, error } = await hub.sb.rpc("kongi_releases");
+    if (!error) rows = (data || []).filter((r) => gh(r.url));
+  } catch { /* 못 읽어도 최신 판 단추는 그대로 */ }
+  if (!rows.length) return;
+  const [top, ...rest] = rows;
+  btn.textContent = `⬇ 할 일 콩이 Windows 받기 (${top.version})`;
+  if (top.note) sub.textContent += ` · ${top.note}`;
+  list.replaceChildren(...rest.map((r) => h("li", {},
+    h("a", { href: r.url, target: "_blank", rel: "noopener", text: r.version }),
+    h("span", { text: ` · ${new Date(r.created_at).toLocaleDateString("ko-KR")}` + (r.note ? ` · ${r.note}` : "") }))), all);
 }
 
 /* ===================================================================== 폰: 연결 */

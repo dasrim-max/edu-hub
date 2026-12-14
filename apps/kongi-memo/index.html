@@ -89,18 +89,51 @@
       <p class="km-foot">할 일 콩이 연동용 앱 · 적은 메모는 잠가서 보내요(쌤허브 운영자도 읽을 수 없어요)</p>
     </section>
 
-    <!-- PC(넓은 화면): 콩이 메모는 휴대폰·태블릿용. 안내만 -->
+    <!-- PC(넓은 화면): 콩이 메모는 휴대폰·태블릿용. 안내 + 할 일 콩이(Windows) 받기 + 두 화면 미리 보기 -->
     <section class="km-view km-pc" data-view="pc" hidden>
-      <div class="km-card km-hero">
+      <div class="km-card km-pchead">
         <img class="km-hero__icon" src="img/icon-192.png" alt="" width="64" height="64">
-        <h1 class="km-hero__title">콩이 메모는 휴대폰·태블릿용 앱이에요</h1>
-        <p class="km-hero__text">이 앱은 <b>할 일 콩이</b>(PC 프로그램) 연동용 앱이에요. 폰에서 한 줄 적으면 PC 콩이에 들어가고, PC 콩이의 할 일을 폰에서 보고 완료 체크할 수 있어요.</p>
+        <div class="km-pchead__text">
+          <h1 class="km-hero__title">콩이 메모는 휴대폰·태블릿용 앱이에요</h1>
+          <p class="km-hero__text">이 앱은 <b>할 일 콩이</b>(PC 프로그램) 연동용 앱이에요. 폰에서 한 줄 적으면 PC 콩이에 들어가고, PC 콩이의 할 일을 폰에서 보고 완료 체크할 수 있어요.</p>
+        </div>
+        <div class="km-dl" data-km-dl>
+          <a class="ss-btn ss-btn--main ss-btn--lg" href="https://github.com/dasrim-max/kongi-download/releases/latest/download/KongiTodo-Setup.exe" rel="noopener" data-km-download hidden>⬇ 할 일 콩이 Windows 받기</a>
+          <span class="km-dl__sub" data-km-dl-sub>Windows 10·11 · 최신 판 설치 파일(GitHub)</span>
+          <details class="km-dl__old" data-km-dl-old hidden>
+            <summary>지난 버전 보기</summary>
+            <ul class="km-dl__list" data-km-dl-list></ul>
+          </details>
+        </div>
       </div>
-      <ol class="km-card km-steps">
-        <li>PC 의 <b>할 일 콩이</b> 설정 → <b>📱 폰 · 동기화</b>에서 [쌤허브 연결]을 해요.</li>
-        <li>[📱 폰 연결]을 누르면 콩이 창에 QR 이 떠요.</li>
-        <li>휴대폰·태블릿 카메라로 그 QR 을 찍으면 콩이 메모가 열려요.</li>
-      </ol>
+
+      <!-- 두 화면 미리 보기: PC 할 일 콩이 ⇄ 콩이 메모 -->
+      <div class="km-card km-duo" aria-label="할 일 콩이와 콩이 메모 미리 보기">
+        <figure class="km-duo__dev km-duo__dev--pc">
+          <span class="km-duo__screen km-duo__screen--pc"><img src="img/preview-pc.png" alt="PC 할 일 콩이 화면: 분류 탭, 오늘·곧·미정·지난 일정 칸, 할 일 목록" width="266" height="524" loading="lazy"></span>
+          <figcaption><b>할 일 콩이</b> · Windows PC</figcaption>
+        </figure>
+        <div class="km-duo__link" aria-hidden="true">
+          <span class="km-duo__flow">📝 폰에서 적은 메모 <i>→</i></span>
+          <span class="km-duo__sync">⇄</span>
+          <span class="km-duo__flow"><i>←</i> PC 할 일 보기·완료</span>
+          <span class="km-duo__lock">🔒 잠가서 주고받아요<br>쌤허브 운영자도 못 읽어요</span>
+        </div>
+        <figure class="km-duo__dev km-duo__dev--phone">
+          <span class="km-duo__screen km-duo__screen--phone"><img src="img/preview-memo.png" alt="휴대폰 콩이 메모 화면: 같은 할 일 목록과 한 줄 넣기 칸" width="280" height="560" loading="lazy"></span>
+          <figcaption><b>콩이 메모</b> · 휴대폰·태블릿</figcaption>
+        </figure>
+      </div>
+
+      <div class="km-card km-pcsteps">
+        <h2 class="km-pcsteps__title">이렇게 연결해요</h2>
+        <ol class="km-pcsteps__list">
+          <li><b>받기</b><span>위 [⬇ 할 일 콩이 Windows 받기]로 설치 파일을 받아 PC 에 설치해요.</span></li>
+          <li><b>쌤허브 연결</b><span>콩이 설정 → 📱 폰 · 동기화 → [쌤허브 연결]을 눌러요.</span></li>
+          <li><b>폰 연결</b><span>[📱 폰 연결]을 누르면 콩이 창에 QR 이 떠요.</span></li>
+          <li><b>폰으로 찍기</b><span>휴대폰·태블릿 카메라로 QR 을 찍으면 콩이 메모가 열려요.</span></li>
+        </ol>
+      </div>
       <p class="km-about">PC 에서는 콩이 메모를 쓰지 않아요. 연결된 기기 보기·끊기도 PC 콩이의 📱 폰 · 동기화에서 해요.</p>
     </section>
   </main>
