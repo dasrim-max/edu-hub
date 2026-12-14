@@ -306,6 +306,9 @@ textarea{min-height:120px;resize:vertical}
 /* 오른쪽 목록 칸: 메모장처럼 화면 오른쪽에 위아래로 길게 */
 .overlay.dockR #panel.float{position:fixed;top:var(--pt,8px);right:var(--pr,8px);bottom:auto;height:var(--ph,calc(100vh - 16px));left:auto!important;width:var(--pw,min(266px,calc(100vw - 16px)));max-height:none;border-radius:14px;z-index:4;
   background:color-mix(in srgb,var(--card) 86%,transparent);box-shadow:0 8px 28px rgba(0,0,0,.18);border:1px solid color-mix(in srgb,var(--card) 90%,transparent)}
+/* 수정 100: 오른쪽 붙인 패널이 열려 있어도 콩이와 말풍선은 패널 위에(겹쳐도 말풍선 단추를 누를 수 있게) */
+.overlay.dockR #bubble{z-index:6}
+.overlay.dockR #pet{z-index:6}
 .overlay.dockR #panel.float:not([data-v="list"]){background:color-mix(in srgb,var(--card) 97%,transparent)}
 .overlay.dockR #panel.float .ph,.overlay.dockR #panel.float .pf{background:color-mix(in srgb,light-dark(#fff,#1f2633) 92%,transparent)}
 .overlay.dockR #panel.float .pop{background:light-dark(#fff,#1f2633)}
