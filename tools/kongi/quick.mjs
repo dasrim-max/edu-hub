@@ -58,6 +58,8 @@ export function findRecipient(text) {
   if ((m = s.match(new RegExp(SEND + "\\s+([가-힣A-Za-z0-9]{2,12})(?:으로|로|에게|께|에)?\\s*[.!]*\\s*$"))) && okTo(m[1]) && !/(?:서|증|록|표|지|철|물|문|들)$/.test(m[1])) return { who: m[1], cut: m[0].slice(m[0].indexOf(m[1])).trim() };
   // 6) 글 끝의 사람·부서·장소 + 글 안에 내는 말: "제출 계획서 교무부"(수정 96)
   if (new RegExp(SEND).test(s) && (m = s.match(new RegExp("\\s(" + WHO + "|" + DEPT + "|" + PLACE_WORD.source + ")(?:으로|로|에게|께|에)?\\s*[.!]*\\s*$"))) && okTo(m[1])) return { who: m[1].trim(), cut: m[0].trim() };
+  // 7) 직책이 붙은 사람 + 글 안에 내는 말: "연구부장님 계획서 제출"(수정 97)
+  if (new RegExp(SEND).test(s) && (m = s.match(new RegExp("(^|\\s)(" + WHO + ")(?=\\s)"))) && okTo(m[2])) return { who: m[2].trim(), cut: m[2] };
   return null;
 }
 // 펼친 곳 한 줄: 제출처면 "제출처: 이은진 부장"(이름·장소만, -에게·-께·제출 같은 말은 붙이지 않음 — 수정 95), 아니면 ""
@@ -105,7 +107,7 @@ export function readQuick(text, today = new Date()) {
   let rest = s; for (const w of out.cut) rest = rest.replace(w, " ");
   const rcp = findRecipient(rest);
   if (rcp && s.includes(rcp.cut)) {
-    out.place = rcp.who;
+    out.place = rcp.who.replace(/([^생])님$/, "$1");   // 수정 97: 제출처는 직책까지만("교감님" → "교감", "선생님"은 그대로)
     // 받는 곳을 빼면 이름이 "제출" 한 마디만 남을 때는 이름에 남긴다: "교감님께 보고" → "교감님 보고"(수정 96)
     if (!new RegExp("^(?:" + ACT + "|보내기)$").test(cleanTitle(s, [...out.cut, rcp.cut]))) out.cut.push(rcp.cut);
   }
@@ -120,6 +122,7 @@ export function cleanTitle(text, cut) {
   // 수정 96: 내는 말은 끝으로 "제출 계획서" → "계획서 제출", 받는 곳 조사 빼기 "교무실로 제출" → "교무실 제출"
   s = s.replace(new RegExp("^(" + ACT + ")\\s+(?!.*" + ACT + ")(.*(?:서|증|록|표|지|철|물|문|자료|계획|명단|사진|파일))$"), "$2 $1");   // 뒤가 내는 물건일 때만("제출 서류 정리"는 그대로)
   s = s.replace(new RegExp("([가-힣A-Za-z0-9]+?)(?:으로|로|에게|께|한테|에)\\s+(" + ACT + "|보내기)$"), "$1 $2");
+  s = s.replace(new RegExp("([^생])님\\s+(" + ACT + "|보내기)$"), "$1 $2");   // 수정 97: "교감님 보고" → "교감 보고"
   return s.length >= 2 ? s : String(text || "").trim();
 }
 export function spokenTail(s) {
