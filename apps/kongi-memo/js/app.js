@@ -15,8 +15,9 @@ import { quickTodo } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
 // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
+// v1.3 2026-12-14 PC 안내: 할 일 콩이 Windows 받기(관리자가 넣는 버전별 링크, 지난 버전 보기)·두 화면 미리 보기·연결 4단계
 // v1.2 2026-12-14 PC 할 일 콩이와 같은 모양(분류 탭·상태 칸·줄 카드), 휴대폰·태블릿 전용(PC 는 안내만), 앱 안 QR 찍기·복구 코드 넣기, 연결 직후 [앱으로 설치] 크게, 열려 있는 동안 1분마다 받기
-export const APP_VERSION = "1.2";
+export const APP_VERSION = "1.3";
 
 const store = local(APP_SLUG);
 const $ = (s) => document.querySelector(s);
@@ -59,8 +60,36 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
 /* ===================================================================== PC: 안내만 */
 async function bootPc() {
   const { initHub } = await import("/shared/index.js");
-  await initHub({ appSlug: APP_SLUG, appVersion: APP_VERSION, appHome: "./" });
+  const hub = await initHub({ appSlug: APP_SLUG, appVersion: APP_VERSION, appHome: "./" });
   show("pc");
+  loadDownloads(hub);
+}
+
+/** 할 일 콩이 Windows 받기 링크: 관리자 화면에서 버전마다 넣은 것(kongi_releases). 가장 높은 버전 = 받기 단추, 나머지 = 지난 버전 보기 */
+async function loadDownloads(hub) {
+  const btn = $("[data-km-download]"), sub = $("[data-km-dl-sub]"), old = $("[data-km-dl-old]"), list = $("[data-km-dl-list]");
+  const gh = (u) => /^https:\/\/(github\.com|raw\.githubusercontent\.com)\/\S+$/.test(u || "");   // 서버도 검사하지만 한 번 더
+  let rows;
+  try {
+    const { data, error } = await hub.sb.rpc("kongi_releases");
+    if (error) throw error;
+    rows = (data || []).filter((r) => gh(r.url));
+  } catch {
+    sub.textContent = "받기 링크를 불러오지 못했어요. 새로고침해 주세요.";
+    return;
+  }
+  if (!rows.length) { sub.textContent = "받기 링크를 준비 중이에요. 조금 뒤에 다시 와 주세요."; return; }
+  const [top, ...rest] = rows;
+  btn.href = top.url;
+  btn.textContent = `⬇ 할 일 콩이 Windows 받기 (${top.version})`;
+  btn.hidden = false;
+  sub.textContent = "Windows 10·11 · 설치 파일(GitHub)" + (top.note ? ` · ${top.note}` : "");
+  if (rest.length) {
+    list.replaceChildren(...rest.map((r) => h("li", {},
+      h("a", { href: r.url, target: "_blank", rel: "noopener", text: r.version }),
+      h("span", { text: ` · ${new Date(r.created_at).toLocaleDateString("ko-KR")}` + (r.note ? ` · ${r.note}` : "") }))));
+    old.hidden = false;
+  }
 }
 
 /* ===================================================================== 폰: 연결 */

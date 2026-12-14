@@ -129,6 +129,25 @@
       </div>
     </section>
 
+    <!-- 할 일 콩이 Windows 받기 링크: 콩이 메모 PC 안내 화면의 [⬇ 할 일 콩이 Windows 받기](최신 버전) + 지난 버전 보기 -->
+    <section class="ss-panel" aria-labelledby="h-kongi">
+      <div class="ss-panel__head"><h2 id="h-kongi">할 일 콩이 Windows 받기 링크</h2><span class="ss-badge" data-kongi-badge hidden></span></div>
+      <div class="ss-panel__body ss-stack">
+        <p class="ss-hint">새 버전 설치 파일을 GitHub 에 올린 뒤 버전과 링크를 넣고 저장하세요. 콩이 메모 PC 화면의 받기 단추는 가장 높은 버전으로 열리고, 그 전 버전은 "지난 버전 보기"에 쌓여요. 같은 버전으로 다시 저장하면 그 버전의 링크만 바뀌어요. 링크는 https://github.com/… 또는 https://raw.githubusercontent.com/… 만 넣을 수 있어요.</p>
+        <div class="ss-grid2">
+          <label class="ss-field"><span class="ss-label">버전</span><input class="ss-input" data-kongi-ver maxlength="20" placeholder="예: 0.5.2" autocomplete="off"></label>
+          <label class="ss-field"><span class="ss-label">메모(선택)</span><input class="ss-input" data-kongi-note maxlength="200" placeholder="예: 폰 동기화 추가" autocomplete="off"></label>
+          <label class="ss-field ss-field--full"><span class="ss-label">설치 파일 링크(GitHub)</span><input class="ss-input" type="url" data-kongi-url maxlength="500" placeholder="https://github.com/…/KongiTodo-Setup-0.5.2.exe" autocomplete="off"></label>
+        </div>
+        <div class="ss-alert ss-alert--error" role="alert" hidden data-kongi-error></div>
+        <div><button class="ss-btn ss-btn--main" type="button" data-save-kongi>저장</button></div>
+        <div class="ss-table-wrap"><table class="ss-table">
+          <thead><tr><th>버전</th><th>링크</th><th>메모</th><th>등록일</th><th>관리</th></tr></thead>
+          <tbody data-kongi-list><tr><td colspan="5"><div class="ss-skeleton"></div></td></tr></tbody>
+        </table></div>
+      </div>
+    </section>
+
     <!-- 교사 목록 -->
     <section class="ss-panel" aria-labelledby="h-teachers">
       <div class="ss-panel__head"><h2 id="h-teachers">교사 목록</h2><span class="ss-badge" data-teacher-count></span></div>
@@ -140,6 +159,6 @@
   </main>
 
   <script src="/shared/ui/js/ui.js"></script>
-  <script type="module" src="/js/admin.js?v=20261203"></script>
+  <script type="module" src="/js/admin.js?v=20261214"></script>
 </body>
 </html>

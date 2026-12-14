@@ -198,3 +198,7 @@ html[data-km-mode="pc"] .km-main { max-width: 1080px; }
   .km-duo { grid-template-columns: 1fr; }
   .km-pcsteps__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.km-dl__old { justify-self: center; font-size: 14px; color: var(--km-sub); }
+.km-dl__old summary { cursor: pointer; text-align: center; padding: 2px 0; }
+.km-dl__list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.km-dl__list a { color: var(--as-acc); font-weight: 700; }

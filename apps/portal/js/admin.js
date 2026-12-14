@@ -344,4 +344,49 @@ $("[data-save-verify]").addEventListener("click", async (e) => {
   paintVerify(data); SSUI.toast("학생 확인 방식 기본값을 저장했어요. 다음 입장부터 적용돼요");
 });
 
-await Promise.all([loadApps(), loadTeachers(), loadKinds(), loadVerify()]);
+/* 할 일 콩이 Windows 받기 링크(kongi_releases): 버전마다 쌓임. 콩이 메모 PC 안내 화면이 가장 높은 버전을 받기 단추로 보여 준다 */
+const kongiErr = $("[data-kongi-error]"), kongiBadge = $("[data-kongi-badge]"), kongiList = $("[data-kongi-list]");
+const kongiSay = (t) => { kongiErr.textContent = t; kongiErr.hidden = !t; };
+const KONGI_ERR = { bad_version: "버전은 0.5.2 처럼 숫자와 점으로 적어 주세요.", bad_url: "링크는 https://github.com/… 또는 https://raw.githubusercontent.com/… 주소만 넣을 수 있어요." };
+const kongiMsg = (error) => KONGI_ERR[Object.keys(KONGI_ERR).find((k) => String(error?.message || "").includes(k))] || "저장하지 못했어요. 잠시 뒤에 다시 시도해 주세요.";
+async function loadKongi() {
+  const { data, error } = await hub.sb.rpc("kongi_releases");
+  if (error) {
+    kongiList.replaceChildren(h("tr", {}, h("td", { colspan: 5 }, h("div", { class: "ss-alert ss-alert--error", text: "받기 링크를 불러오지 못했어요. 설정 기능이 아직 켜지지 않았을 수 있어요(DB 변경 적용 필요)." }))));
+    return;
+  }
+  kongiBadge.hidden = false;
+  kongiBadge.textContent = data.length ? `최신 ${data[0].version}` : "아직 없음";
+  if (!data.length) { kongiList.replaceChildren(h("tr", {}, h("td", { colspan: 5, class: "ss-hint", text: "아직 넣은 버전이 없어요. 위에 버전과 링크를 넣고 저장하세요." }))); return; }
+  kongiList.replaceChildren(...data.map((r, i) => {
+    const del = h("button", { class: "ss-btn ss-btn--sm ss-btn--danger", type: "button", text: "지우기" });
+    del.onclick = async () => {
+      const { ask } = await import("/shared/dialog.js");
+      if (!(await ask({ title: `${r.version} 링크를 지울까요?`, text: "콩이 메모 화면의 받기·지난 버전 목록에서 빠져요. GitHub 의 파일은 그대로예요.", ok: "지우기", danger: true }))) return;
+      del.disabled = true;
+      const { error: e } = await hub.sb.rpc("admin_delete_kongi_release", { p_id: r.id });
+      if (e) { del.disabled = false; kongiSay("지우지 못했어요. 잠시 뒤에 다시 시도해 주세요."); return; }
+      SSUI.toast(`${r.version} 링크를 지웠어요`); loadKongi();
+    };
+    const edit = h("button", { class: "ss-btn ss-btn--sm", type: "button", text: "고치기" });
+    edit.onclick = () => { $("[data-kongi-ver]").value = r.version; $("[data-kongi-url]").value = r.url; $("[data-kongi-note]").value = r.note || ""; $("[data-kongi-url]").focus(); };
+    return h("tr", {},
+      h("td", {}, h("b", { text: r.version }), i === 0 ? h("span", { class: "ss-badge ss-badge--on", text: "받기 단추" }) : null),
+      h("td", {}, h("a", { href: safeUrl(r.url), target: "_blank", rel: "noopener", text: r.url.length > 60 ? r.url.slice(0, 57) + "…" : r.url })),
+      h("td", { text: r.note || "" }),
+      h("td", { text: new Date(r.created_at).toLocaleDateString("ko-KR") }),
+      h("td", {}, edit, " ", del));
+  }));
+}
+$("[data-save-kongi]").addEventListener("click", async (e) => {
+  const btn = e.currentTarget, ver = $("[data-kongi-ver]").value.trim(), url = $("[data-kongi-url]").value.trim(), note = $("[data-kongi-note]").value.trim();
+  if (!ver || !url) { kongiSay("버전과 링크를 모두 넣어 주세요."); return; }
+  btn.disabled = true; kongiSay("");
+  const { error } = await hub.sb.rpc("admin_save_kongi_release", { p_version: ver, p_url: url, p_note: note });
+  btn.disabled = false;
+  if (error) { kongiSay(kongiMsg(error)); return; }
+  ["[data-kongi-ver]", "[data-kongi-url]", "[data-kongi-note]"].forEach((s) => { $(s).value = ""; });
+  SSUI.toast(`${ver.replace(/^[vV]/, "")} 링크를 저장했어요`); loadKongi();
+});
+
+await Promise.all([loadApps(), loadTeachers(), loadKinds(), loadVerify(), loadKongi()]);
