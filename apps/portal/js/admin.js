@@ -371,7 +371,7 @@ async function loadKongi() {
     const edit = h("button", { class: "ss-btn ss-btn--sm", type: "button", text: "고치기" });
     edit.onclick = () => { $("[data-kongi-ver]").value = r.version; $("[data-kongi-url]").value = r.url; $("[data-kongi-note]").value = r.note || ""; $("[data-kongi-url]").focus(); };
     return h("tr", {},
-      h("td", {}, h("b", { text: r.version }), i === 0 ? h("span", { class: "ss-badge ss-badge--on", text: "받기 단추" }) : null),
+      h("td", {}, h("b", { text: r.version }), i === 0 ? h("span", { class: "ss-badge ss-badge--on", text: "최신" }) : null),
       h("td", {}, h("a", { href: safeUrl(r.url), target: "_blank", rel: "noopener", text: r.url.length > 60 ? r.url.slice(0, 57) + "…" : r.url })),
       h("td", { text: r.note || "" }),
       h("td", { text: new Date(r.created_at).toLocaleDateString("ko-KR") }),

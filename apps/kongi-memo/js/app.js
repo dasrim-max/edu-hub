@@ -65,31 +65,31 @@ async function bootPc() {
   loadDownloads(hub);
 }
 
-/** 할 일 콩이 Windows 받기 링크: 관리자 화면에서 버전마다 넣은 것(kongi_releases). 가장 높은 버전 = 받기 단추, 나머지 = 지난 버전 보기 */
+/** 할 일 콩이 Windows 받기: 단추는 늘 공개 저장소 dasrim-max/kongi-download 의 최신 릴리스 파일(KongiTodo-Setup.exe).
+ *  관리자 화면에서 버전마다 넣은 링크(kongi_releases)는 단추 옆 버전 표시와 "지난 버전 보기"에 쓴다(없거나 못 읽어도 단추는 그대로) */
+const KONGI_REPO = "https://github.com/dasrim-max/kongi-download";
+const KONGI_LATEST = `${KONGI_REPO}/releases/latest/download/KongiTodo-Setup.exe`;
 async function loadDownloads(hub) {
   const btn = $("[data-km-download]"), sub = $("[data-km-dl-sub]"), old = $("[data-km-dl-old]"), list = $("[data-km-dl-list]");
+  btn.href = KONGI_LATEST;
+  btn.hidden = false;
+  sub.textContent = "Windows 10·11 · 최신 판 설치 파일(GitHub)";
+  const all = h("li", {}, h("a", { href: `${KONGI_REPO}/releases`, target: "_blank", rel: "noopener", text: "GitHub 에서 모든 판 보기" }));
+  list.replaceChildren(all);
+  old.hidden = false;
   const gh = (u) => /^https:\/\/(github\.com|raw\.githubusercontent\.com)\/\S+$/.test(u || "");   // 서버도 검사하지만 한 번 더
-  let rows;
+  let rows = [];
   try {
     const { data, error } = await hub.sb.rpc("kongi_releases");
-    if (error) throw error;
-    rows = (data || []).filter((r) => gh(r.url));
-  } catch {
-    sub.textContent = "받기 링크를 불러오지 못했어요. 새로고침해 주세요.";
-    return;
-  }
-  if (!rows.length) { sub.textContent = "받기 링크를 준비 중이에요. 조금 뒤에 다시 와 주세요."; return; }
+    if (!error) rows = (data || []).filter((r) => gh(r.url));
+  } catch { /* 못 읽어도 최신 판 단추는 그대로 */ }
+  if (!rows.length) return;
   const [top, ...rest] = rows;
-  btn.href = top.url;
   btn.textContent = `⬇ 할 일 콩이 Windows 받기 (${top.version})`;
-  btn.hidden = false;
-  sub.textContent = "Windows 10·11 · 설치 파일(GitHub)" + (top.note ? ` · ${top.note}` : "");
-  if (rest.length) {
-    list.replaceChildren(...rest.map((r) => h("li", {},
-      h("a", { href: r.url, target: "_blank", rel: "noopener", text: r.version }),
-      h("span", { text: ` · ${new Date(r.created_at).toLocaleDateString("ko-KR")}` + (r.note ? ` · ${r.note}` : "") }))));
-    old.hidden = false;
-  }
+  if (top.note) sub.textContent += ` · ${top.note}`;
+  list.replaceChildren(...rest.map((r) => h("li", {},
+    h("a", { href: r.url, target: "_blank", rel: "noopener", text: r.version }),
+    h("span", { text: ` · ${new Date(r.created_at).toLocaleDateString("ko-KR")}` + (r.note ? ` · ${r.note}` : "") }))), all);
 }
 
 /* ===================================================================== 폰: 연결 */
