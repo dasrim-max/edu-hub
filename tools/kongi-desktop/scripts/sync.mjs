@@ -37,9 +37,17 @@ fs.copyFileSync(path.join(here, "../node_modules/fflate/umd/index.js"), path.joi
 // 쿠키런 글꼴(프로그램 화면 글꼴, 쌤허브와 같은 파일)
 fs.mkdirSync(path.join(dst, "fonts"), { recursive: true });
 for (const w of ["Regular", "Bold", "Black"]) fs.copyFileSync(path.join(here, "../../../packages/shared/ui/fonts", `CookieRun-${w}.woff2`), path.join(dst, "fonts", `CookieRun-${w}.woff2`));
-for (const f of ["collect.js", "collect.css", "hwpx.js"]) fs.copyFileSync(path.join(here, "../src", f), path.join(dst, f));
+// 📱 폰 · 동기화: 잠그기 규칙은 쌤허브 콩이 메모와 같은 파일을 그대로 씀
+// (프로그램 화면은 file:// 이라 ES 모듈 대신 일반 스크립트로: export 만 떼고 window.kcrypto 로 내보냄. 내용은 같음)
+{
+  const kc = fs.readFileSync(path.join(here, "../../../apps/kongi-memo/js/kcrypto.js"), "utf8");
+  const names = [...kc.matchAll(/^export\s+(?:async\s+)?(?:function|const)\s+([A-Za-z0-9_]+)/gm)].map((m) => m[1]);
+  if (!names.includes("seal") || !names.includes("keyFromRecoveryCode")) throw new Error("kcrypto.js 내보내기를 못 찾음");
+  fs.writeFileSync(path.join(dst, "vendor/kcrypto.js"), "(() => {\n" + kc.replace(/^export\s+/gm, "") + `\nwindow.kcrypto = { ${names.join(", ")} };\n})();\n`);
+}
+for (const f of ["collect.js", "collect.css", "hwpx.js", "sync.js"]) fs.copyFileSync(path.join(here, "../src", f), path.join(dst, f));
 html = html.replace("</head>", '<link rel="stylesheet" href="collect.css">\n</head>')
-  .replace(/(<script src="kongi\.js[^"]*"><\/script>)/, '$1\n<script src="vendor/qrcode.js"></script>\n<script src="vendor/jsQR.js"></script>\n<script src="vendor/fflate.js"></script>\n<script src="hwpx.js"></script>\n<script src="collect.js"></script>');
+  .replace(/(<script src="kongi\.js[^"]*"><\/script>)/, '$1\n<script src="vendor/qrcode.js"></script>\n<script src="vendor/jsQR.js"></script>\n<script src="vendor/fflate.js"></script>\n<script src="hwpx.js"></script>\n<script src="collect.js"></script>\n<script src="vendor/kcrypto.js"></script>\n<script src="sync.js"></script>');
 if (!html.includes('src="collect.js"')) throw new Error("index.html 에서 kongi.js 줄을 못 찾음");
 fs.writeFileSync(path.join(dst, "index.html"), html);
 console.log("app/ ←", src);

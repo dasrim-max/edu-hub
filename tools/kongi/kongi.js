@@ -5,7 +5,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const KAPP = !!window.kongiApp;
 if (KAPP) document.documentElement.classList.add("kapp");
 // 프로그램 전용 기능(학급 수합 트래커, tools/kongi-desktop/src/collect.js)이 끼어드는 자리. 아티팩트에서는 비어 있어 아무 일도 없다
-const hooks = { badge: null, detail: null, addExtra: null, addReset: null, alertExtra: null, editOpen: null, editSave: null, group: null, filters: {} };
+const hooks = { saved: null, badge: null, detail: null, addExtra: null, addReset: null, alertExtra: null, editOpen: null, editSave: null, group: null, filters: {} };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const WDN = "일월화수목금토";
 const todayYmd = () => ymd(new Date());
@@ -55,6 +55,7 @@ async function initStore() {
 }
 async function save() {
   saveLocal();
+  if (hooks.saved) { try { hooks.saved(); } catch {} }   // 프로그램: 폰 · 동기화가 바뀐 할 일을 올림
   if (store.mode !== "db") return;
   if (store.busy) { store.again = true; return; }
   store.busy = true;
@@ -1031,11 +1032,20 @@ function checkAlerts() {
 }
 $("#bDone").onclick = () => { if (bubbleTodo) updTodo(bubbleTodo.id, { done: true, doneAt: Date.now() }); hush(); say("수고하셨어요!", 2000); };
 $("#bLater").onclick = () => { $("#bSnz").hidden = !$("#bSnz").hidden; clearTimeout(bubbleTimer); placeFloat(); };
-document.querySelectorAll("#bSnz [data-snz]").forEach((b) => (b.onclick = () => {
-  const t = bubbleTodo; if (!t) return; const m = +b.dataset.snz;
+function snoozeFor(m) {
+  const t = bubbleTodo; if (!t || !(m > 0)) return;
   updTodo(t.id, { snooze: new Date(Date.now() + m * 60e3).toISOString() });
   hush(); say(m >= 1440 ? "내일 이 시간에 다시 알려 드릴게요" : `${m >= 60 ? m / 60 + "시간" : m + "분"} 뒤에 다시 알려 드릴게요`, 2500);
-}));
+}
+document.querySelectorAll("#bSnz [data-snz]").forEach((b) => (b.onclick = () => snoozeFor(+b.dataset.snz)));
+$("#snzH").onchange = (e) => { const m = +e.target.value; e.target.value = ""; snoozeFor(m); };   // 1~12시간 뒤(수정 85)
+$("#snzH").onfocus = () => clearTimeout(bubbleTimer);
+// 이 일 알림 끄기: 지금 있는 알림 시점을 모두 '알림 함'으로 → 날짜·시각을 바꾸면 다시 알림(수정 85)
+$("#snzOff").onclick = () => {
+  const t = bubbleTodo; if (!t) return;
+  updTodo(t.id, { snooze: null, alerted: [...new Set([...(t.alerted || []), ...alertsFor(t).map((a) => a.key)])] });
+  hush(); say("이 일은 더 알리지 않을게요", 2500);
+};
 $("#bOpen").onclick = () => { hush(); togglePanel(true); };
 
 /* ----- 패널 버튼 연결 ----- */
@@ -1089,7 +1099,7 @@ $("#sAdd").onclick = () => putSuggestion($("#sAdd").dataset.kind === "info" && !
 $("#sAlt").onclick = () => { if ($("#sAlt").dataset.mode === "none") { const t = $("#sTitle").value; view("list"); say(`"${t}" 은(는) 넣지 않았어요.`, 3000); } else putSuggestion(false); };
 $("#mAdd").onclick = addManual;
 // 개수 칸: 누르면 그것만, 다시 누르면 전체
-document.querySelectorAll(".cats button").forEach((b) => (b.onclick = () => setCat(b.dataset.c)));
+document.querySelectorAll(".cats button").forEach((b) => (b.onclick = () => { if (!b.dataset.c) listFilter = ""; setCat(b.dataset.c); }));   // [전체] 는 오늘·곧·미정·지난 일정 고르기도 풂
 document.querySelectorAll(".tile").forEach((b) => (b.onclick = () => { listFilter = listFilter === b.dataset.f ? "" : b.dataset.f; render(); }));
 // 한 칸 입력: 쪽지를 붙여 넣으면 쪽지 분석, 짧게 적고 Enter 면 바로 넣기(날짜·시각·장소는 글에서 찾음)
 const qIn = $("#qIn");
@@ -1567,7 +1577,7 @@ if (KAPP) {
 }
 
 /* ----- 프로그램 전용 기능에 넘겨줄 것(아티팩트에서는 쓰는 곳이 없음) ----- */
-window.kongi = { accAdd, accOpen, hooks, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, view, togglePanel, el, $, openIds, setHit, fmtDue };
+window.kongi = { accAdd, accOpen, hooks, add: addTodo, setTodos: (list) => { store.todos = list; save(); render(); }, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, view, togglePanel, el, $, openIds, setHit, fmtDue };
 
 /* ----- 시작 ----- */
 (async () => {

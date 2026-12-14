@@ -330,3 +330,52 @@ ipcMain.handle("voice:import", async () => {
   try { return voiceSave(fs.readFileSync(r.filePaths[0])); } catch (e) { return { ok: false, error: String(e?.message || e) }; }
 });
 ipcMain.handle("voice:remove", () => { try { fs.rmSync(VOICE_DIR, { recursive: true, force: true }); } catch {} return voiceInfo(); });
+
+/* ----- 📱 폰 · 동기화(0.5.0): 쌤허브 kongi-sync 서버 함수와 주고받기 -----
+   규칙: docs/콩이-동기화-서버.md. 기기 출입증(kd1_…)은 이 파일(main)만 갖고 화면에는 주지 않는다.
+   잠금 열쇠는 화면이 잠그고 여는 데 필요해서 화면에 준다(서버로는 가지 않음). 둘 다 Windows 보호 저장(safeStorage)으로 잠가 둔다. */
+const SYNC_URL = (!app.isPackaged && process.env.KONGI_SYNC_URL) || "https://tcgjldvplpdymdcsdray.supabase.co/functions/v1/kongi-sync";   // packages/shared/config.js 의 SUPABASE_URL (개발 시험만 가짜 서버)
+const SYNC_APIKEY = "sb_publishable_7W-w22VFn-o9WW-wMZgq5w_ZUcC8_mo";                   // 같은 곳의 SUPABASE_PUBLISHABLE_KEY(공개 키)
+const SYNC_FILE = path.join(DATA_DIR, "kongi-sync.json");
+function syncRead() {
+  const raw = readJson(SYNC_FILE, {});
+  const { safeStorage } = require("electron");
+  const dec = (v) => { if (!v) return ""; try { return v.startsWith("ss:") ? safeStorage.decryptString(Buffer.from(v.slice(3), "base64")) : v.replace(/^pt:/, ""); } catch { return ""; } };
+  return { token: dec(raw.token), key: dec(raw.key), deviceId: raw.deviceId || "", name: raw.name || "" };
+}
+function syncWrite(st) {
+  const { safeStorage } = require("electron");
+  const ok = safeStorage.isEncryptionAvailable();
+  const enc = (v) => (!v ? "" : ok ? "ss:" + safeStorage.encryptString(v).toString("base64") : "pt:" + v);
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(SYNC_FILE, JSON.stringify({ token: enc(st.token), key: enc(st.key), deviceId: st.deviceId || "", name: st.name || "" }));
+}
+function pcName() { const h = String(require("os").hostname() || "").replace(/[^\w.-]/g, "").slice(0, 24); return ("학교 PC" + (h ? " · " + h : "")).slice(0, 40); }
+ipcMain.handle("sync:state", () => { const st = syncRead(); return { linked: !!st.token, key: st.key || "", deviceId: st.deviceId, name: st.name || pcName() }; });
+ipcMain.handle("sync:setKey", (e, key) => { if (key && !/^[A-Za-z0-9_-]{43}$/.test(key)) return false; const st = syncRead(); st.key = key || ""; syncWrite(st); return true; });
+ipcMain.handle("sync:forget", (e, what) => { const st = syncRead(); if (what === "all" || what === "token") { st.token = ""; st.deviceId = ""; } if (what === "all") st.key = ""; syncWrite(st); return true; });
+// body.action 만 허용된 것. 출입증이 있으면 붙인다(link_start/link_poll 은 출입증 없이). link_poll 이 출입증을 주면 여기서 저장하고 화면에는 빼서 돌려준다
+const SYNC_ACTIONS = new Set(["link_start", "link_poll", "status", "pull", "push", "inbox_ack", "devices", "revoke", "items_clear"]);
+ipcMain.handle("sync:call", async (e, body) => {
+  if (!body || !SYNC_ACTIONS.has(body.action)) return { ok: false, status: 400, data: { message: "할 수 없는 요청이에요" } };
+  const st = syncRead();
+  const noAuth = body.action === "link_start" || body.action === "link_poll";
+  if (!noAuth && !st.token) return { ok: false, status: 401, data: { error: "not_linked", message: "쌤허브에 연결되어 있지 않아요" } };
+  if (body.action === "link_start") body = { ...body, name: pcName(), kind: "pc" };
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await require("electron").net.fetch(SYNC_URL, {
+      method: "POST", signal: ctl.signal,
+      headers: { "Content-Type": "application/json", apikey: SYNC_APIKEY, ...(noAuth ? {} : { Authorization: "Bearer " + st.token }) },
+      body: JSON.stringify(body),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (body.action === "link_poll" && data?.status === "approved" && data.token) {
+      st.token = data.token; st.deviceId = data.device_id || ""; st.name = pcName(); syncWrite(st);
+      delete data.token;
+    }
+    if (r.status === 401 && !noAuth) { st.token = ""; syncWrite(st); }   // 끊긴 출입증: 다시 연결하게
+    return { ok: r.ok, status: r.status, data };
+  } catch { return { ok: false, status: 0, data: { message: "인터넷에 연결되지 않았어요. 연결되면 다시 할게요." } }; }
+  finally { clearTimeout(t); }
+});

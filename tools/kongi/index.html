@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="12/12-21">
+<html lang="ko" data-ver="12/14-2">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>할 일 콩이</title>
 <meta name="claude:search" content="교사용 데스크톱 할 일 펫 앱. 작은 하늘색 캐릭터가 화면 아래를 걸어 다니고, 업무 메신저 쪽지를 붙여 넣으면 마감일과 요청을 찾아 할 일로 넣어 주며, 마감이 가까워지면 말풍선으로 알려 준다. 데스크톱 펫, 투두 위젯, 마감 알리미.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["overlay", "shortcuts", "menu-bar"]}</script>
-<link rel="stylesheet" href="kongi.css?v=49">
+<link rel="stylesheet" href="kongi.css?v=50">
 </head>
 <body>
 <header class="intro">
@@ -76,7 +76,7 @@
 <div id="stage">
   <div id="bubble" class="float hit" hidden role="status"><span id="bText"></span>
     <div class="bacts" id="bActs" hidden><button class="btn sm" id="bDone">완료했어요</button><button class="btn sm g" id="bLater">다시 알림 ▾</button><button class="btn sm g" id="bOpen">목록</button></div>
-    <div class="bsnz" id="bSnz" hidden><span>언제 다시 알려 드릴까요?</span><button class="btn sm g" data-snz="30">30분 뒤</button><button class="btn sm g" data-snz="60">1시간 뒤</button><button class="btn sm g" data-snz="180">3시간 뒤</button><button class="btn sm g" data-snz="1440">내일 이 시간</button></div>
+    <div class="bsnz" id="bSnz" hidden><span>언제 다시 알려 드릴까요?</span><button class="btn sm g" data-snz="30">30분 뒤</button><button class="btn sm g" data-snz="60">1시간 뒤</button><button class="btn sm g" data-snz="180">3시간 뒤</button><select class="snzsel" id="snzH" aria-label="몇 시간 뒤에 다시 알릴지 고르기"><option value="">다른 시간</option><option value="60">1시간 뒤</option><option value="120">2시간 뒤</option><option value="180">3시간 뒤</option><option value="240">4시간 뒤</option><option value="300">5시간 뒤</option><option value="360">6시간 뒤</option><option value="420">7시간 뒤</option><option value="480">8시간 뒤</option><option value="540">9시간 뒤</option><option value="600">10시간 뒤</option><option value="660">11시간 뒤</option><option value="720">12시간 뒤</option></select><button class="btn sm g" data-snz="1440">내일 이 시간</button><button class="btn sm g" id="snzOff">이 일 알림 끄기</button></div>
   </div>
 
   <section id="panel" class="float hit" hidden aria-label="할 일">
@@ -162,7 +162,7 @@
         <p class="accg">알림 · 화면</p>
         <section id="snzBox" data-acc="🔔" data-acc-t="알림">
           <label class="sw"><input type="checkbox" id="snoozeOn"> <b>다시 알림 쓰기</b></label>
-          <p class="hint">켜면 알림 말풍선에 '다시 알림 ▾'이 있어 30분·1시간·3시간 뒤나 내일 이 시간에 다시 알려 줘요. 끄면 그 단추가 없어져요.</p>
+          <p class="hint">켜면 알림 말풍선에 '다시 알림 ▾'이 있어 30분·1시간·3시간 뒤, 1~12시간 중 고른 시간 뒤, 내일 이 시간에 다시 알려 주고, [이 일 알림 끄기]로 그 일의 알림을 그만 받을 수 있어요(날짜·시각을 바꾸면 다시 알려요). 끄면 그 단추가 없어져요.</p>
           <p class="hint">알림: 시각이 있으면 1시간 전·10분 전·제시간, 날짜만 있으면 전날 오후 3시·당일 아침 8시 30분에 말풍선으로 알려요.</p>
         </section>
         <section id="sizeBox" data-acc="🔤" data-acc-t="글자 크기">
@@ -333,6 +333,6 @@
 </div>
 <div id="toast" hidden></div>
 <script src="deadline.js?v=45"></script>
-<script src="kongi.js?v=48"></script>
+<script src="kongi.js?v=51"></script>
 </body>
 </html>
