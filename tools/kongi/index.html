@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="12/15-2">
+<html lang="ko" data-ver="12/15-3">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -85,7 +85,7 @@
       <div data-view="list">
         <div class="cats" role="group" aria-label="분류"><button type="button" data-c="">전체</button><button type="button" data-c="me">개인</button><button type="button" data-c="school">학교</button><button type="button" data-c="class">학급</button></div>
         <div class="tiles"><button class="tile" data-f="today"><b>0</b><span>오늘</span></button><button class="tile" data-f="soon"><b>0</b><span>곧</span></button><button class="tile" data-f="none"><b>0</b><span>미정</span></button><button class="tile" data-f="over"><b>0</b><span>지난 일정</span></button></div>
-        <div class="quick"><button class="qplus" id="qPlus" aria-label="날짜·장소 골라서 넣기" title="날짜·장소 골라서 넣기">＋</button><input type="text" id="qIn" placeholder="쪽지 붙여넣기 · 할 일 적기" aria-label="쪽지 붙여넣기 또는 할 일 적기" autocomplete="off"><button type="button" class="qmic" id="qMic" aria-label="말로 할 일 넣기" title="말로 할 일 넣기">🎤</button></div>
+        <div class="quick"><button class="qplus" id="qPlus" aria-label="날짜·장소 골라서 넣기" title="날짜·장소 골라서 넣기">＋</button><input type="text" id="qIn" placeholder="쪽지 붙여넣기 · 할 일, 날짜, 장소" aria-label="쪽지 붙여넣기 또는 할 일 적기" autocomplete="off"><button type="button" class="qmic" id="qMic" aria-label="말로 할 일 넣기" title="말로 할 일 넣기">🎤</button></div>
         <ul id="list"></ul>
         <button type="button" id="moreBelow" class="morebelow" hidden></button>
       </div>
@@ -109,7 +109,8 @@
         <div class="acts"><button class="btn g" data-go="list">← 목록</button></div>
       </div>
       <div data-view="add" hidden>
-        <label for="mTitle">할 일</label><input type="text" id="mTitle" placeholder="예: 연수 16일 오후 2시 과학실">
+        <label for="mTitle">할 일</label><input type="text" id="mTitle" placeholder="예: 학년 협의회, 내일 3시, 시청각실" aria-describedby="mTitleTip">
+        <small class="hint" id="mTitleTip">할 일·날짜·장소를 쉼표( , )로 나눠 적으면 더 정확해요. 순서는 상관없어요.</small>
         <label for="mNote">메모</label><textarea id="mNote" class="memo" rows="3" placeholder="준비할 것, 연락할 사람, 참고할 내용"></textarea>
         <p class="hint auto" id="mAuto" hidden></p>
         <span class="lab">일정</span>
@@ -331,6 +332,6 @@
 </div>
 <div id="toast" hidden></div>
 <script src="deadline.js?v=46"></script>
-<script src="kongi.js?v=56"></script>
+<script src="kongi.js?v=57"></script>
 </body>
 </html>

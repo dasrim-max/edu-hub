@@ -45,9 +45,9 @@ for (const w of ["Regular", "Bold", "Black"]) fs.copyFileSync(path.join(here, ".
   if (!names.includes("seal") || !names.includes("keyFromRecoveryCode")) throw new Error("kcrypto.js 내보내기를 못 찾음");
   fs.writeFileSync(path.join(dst, "vendor/kcrypto.js"), "(() => {\n" + kc.replace(/^export\s+/gm, "") + `\nwindow.kcrypto = { ${names.join(", ")} };\n})();\n`);
 }
-for (const f of ["collect.js", "collect.css", "hwpx.js", "sync.js"]) fs.copyFileSync(path.join(here, "../src", f), path.join(dst, f));
+for (const f of ["collect.js", "collect.css", "hwpx.js", "sync.js", "update.js"]) fs.copyFileSync(path.join(here, "../src", f), path.join(dst, f));
 html = html.replace("</head>", '<link rel="stylesheet" href="collect.css">\n</head>')
-  .replace(/(<script src="kongi\.js[^"]*"><\/script>)/, '$1\n<script src="vendor/qrcode.js"></script>\n<script src="vendor/jsQR.js"></script>\n<script src="vendor/fflate.js"></script>\n<script src="hwpx.js"></script>\n<script src="collect.js"></script>\n<script src="vendor/kcrypto.js"></script>\n<script src="sync.js"></script>');
+  .replace(/(<script src="kongi\.js[^"]*"><\/script>)/, '$1\n<script src="vendor/qrcode.js"></script>\n<script src="vendor/jsQR.js"></script>\n<script src="vendor/fflate.js"></script>\n<script src="hwpx.js"></script>\n<script src="collect.js"></script>\n<script src="vendor/kcrypto.js"></script>\n<script src="sync.js"></script>\n<script src="update.js"></script>');
 if (!html.includes('src="collect.js"')) throw new Error("index.html 에서 kongi.js 줄을 못 찾음");
 fs.writeFileSync(path.join(dst, "index.html"), html);
 console.log("app/ ←", src);

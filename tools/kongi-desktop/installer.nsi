@@ -57,6 +57,9 @@ Section
   WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\지우기.exe"'
   WriteRegDWORD HKCU "${UNKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNKEY}" "NoRepair" 1
+  ; 자동 업데이트(0.5.9~): 콩이가 /S(조용히)로 부른 설치면 끝난 뒤 콩이를 다시 켠다
+  IfSilent 0 +2
+    Exec '"$INSTDIR\KongiTodo.exe" --updated'
 SectionEnd
 
 Section "Uninstall"
