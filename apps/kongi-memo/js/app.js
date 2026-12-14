@@ -15,6 +15,7 @@ import { quickTodo, submitLine } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
 // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
+// v1.6.1 2026-12-14 분류 탭(전체 등)을 누르면 상태 칸 고른 것도 풀림(한 번에 모두 보기)
 // v1.6 2026-12-14 PC 콩이와 같게: 단계를 하나씩 체크(동그라미는 "다음 단계 끝", 다 끝내면 할 일도 완료 — toggleStep 규칙), 접힌 줄에 "다음 ○○"·🔗📤📝🧾 표시,
 //      펼친 곳 차례 📅→🧾→📋→📝→📤/📍→🔗, 자료 제출 [제출 확인]은 "PC 에서 명단 등록 뒤 체크" 안내
 // v1.5.1 2026-12-14 PC 안내 화면 깨짐 고침(관리자가 적은 긴 바뀐 점 메모가 받기 칸을 넓혀 제목을 짓누름 → 받기 칸 폭 고정, 메모는 따로 세 줄까지)
@@ -22,7 +23,7 @@ export const APP_SLUG = "kongi-memo";
 // v1.4 2026-12-14 한 줄 읽기: 받는 사람·곳을 제출처로(📤 제출처: 교무부장, 님은 빼고 선생님은 그대로), 이름 다듬기("제출해주세요 계획서" → "계획서 제출")
 // v1.3 2026-12-14 PC 안내: 할 일 콩이 Windows 받기(관리자가 넣는 버전별 링크, 지난 버전 보기)·두 화면 미리 보기·연결 4단계
 // v1.2 2026-12-14 PC 할 일 콩이와 같은 모양(분류 탭·상태 칸·줄 카드), 휴대폰·태블릿 전용(PC 는 안내만), 앱 안 QR 찍기·복구 코드 넣기, 연결 직후 [앱으로 설치] 크게, 열려 있는 동안 1분마다 받기
-export const APP_VERSION = "1.6";
+export const APP_VERSION = "1.6.1";
 
 const store = local(APP_SLUG);
 const $ = (s) => document.querySelector(s);
@@ -390,7 +391,8 @@ async function sync() {
 function setupTabs() {
   const tabs = [...document.querySelectorAll("[data-km-cats] [data-cat]")];
   const paint = () => tabs.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === S.tab)));
-  tabs.forEach((b) => { b.onclick = () => { S.tab = b.dataset.cat; store.set("tab", S.tab); paint(); paintPreview(); render(); }; });
+  // 분류 탭을 누르면 상태 칸(오늘·곧·미정·지난 일정) 고른 것도 풀어서 그 분류의 할 일을 모두 보여 준다(같은 탭을 다시 눌러도)
+  tabs.forEach((b) => { b.onclick = () => { S.tab = b.dataset.cat; S.filter = ""; store.set("tab", S.tab); paint(); paintPreview(); render(); }; });
   paint();
 }
 
