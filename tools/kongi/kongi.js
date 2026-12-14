@@ -1090,7 +1090,7 @@ $("#sAdd").onclick = () => putSuggestion($("#sAdd").dataset.kind === "info" && !
 $("#sAlt").onclick = () => { if ($("#sAlt").dataset.mode === "none") { const t = $("#sTitle").value; view("list"); say(`"${t}" 은(는) 넣지 않았어요.`, 3000); } else putSuggestion(false); };
 $("#mAdd").onclick = addManual;
 // 개수 칸: 누르면 그것만, 다시 누르면 전체
-document.querySelectorAll(".cats button").forEach((b) => (b.onclick = () => setCat(b.dataset.c)));
+document.querySelectorAll(".cats button").forEach((b) => (b.onclick = () => { if (!b.dataset.c) listFilter = ""; setCat(b.dataset.c); }));   // [전체] 는 오늘·곧·미정·지난 일정 고르기도 풂
 document.querySelectorAll(".tile").forEach((b) => (b.onclick = () => { listFilter = listFilter === b.dataset.f ? "" : b.dataset.f; render(); }));
 // 한 칸 입력: 쪽지를 붙여 넣으면 쪽지 분석, 짧게 적고 Enter 면 바로 넣기(날짜·시각·장소는 글에서 찾음)
 const qIn = $("#qIn");
