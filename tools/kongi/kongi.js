@@ -25,7 +25,17 @@ const store = { mode: "local", todos: [], doc: null, busy: false, again: false }
 const LKEY = "kongi-todos-v1", SKEY = "kongi-settings-v1";
 let settings = { autoHide: true, periods: [] };   // 숨김 시간은 처음엔 비어 있음(수정 48: 학교별 시간표 대신 요일별 숨김 시간)
 try { const s = JSON.parse(localStorage.getItem(SKEY) || "null"); if (s && Array.isArray(s.periods)) settings = s; } catch {}
-function loadLocal() { try { return JSON.parse(localStorage.getItem(LKEY) || "[]"); } catch { return []; } }
+// 예전 한 줄 읽기가 남긴 "까지 이은진부장"·"1까지 이은진부장" 같은 제출처 다듬기(수정 101, 콩이 메모 cleanPlace 와 같은 규칙)
+function cleanPlace(p) { if (typeof p !== "string") return p; const c = p.replace(/^[0-9.\/\s]*(?:일)?\s*(?:까지|부터|에서|에게|한테)\s+/, "").trim(); return c || p; }
+function fixPlaces(list) {
+  for (const t of list || []) {
+    if (!t) continue;
+    if (t.place) t.place = cleanPlace(t.place);
+    if (Array.isArray(t.steps)) for (const st of t.steps) if (st && st.place) st.place = cleanPlace(st.place);
+  }
+  return list;
+}
+function loadLocal() { try { return fixPlaces(JSON.parse(localStorage.getItem(LKEY) || "[]")); } catch { return []; } }
 function saveLocal() { try { localStorage.setItem(LKEY, JSON.stringify(store.todos)); localStorage.setItem(SKEY, JSON.stringify(settings)); } catch {} }
 async function initStore() {
   store.todos = loadLocal();
@@ -50,7 +60,7 @@ async function initStore() {
     if (!snap.metadata.fromCache) { clearTimeout(timer); note(KAPP ? "이 컴퓨터에 저장돼요 · 하루 한 번 백업" : "내 Claude 계정에 저장돼요 · 콩이와 할 일 화면이 함께 바뀌어요"); }
     if (first && !list) { first = false; if (store.todos.length && !snap.metadata.fromCache) save(); return; }
     first = false;
-    if (list && !store.busy && !store.again) { store.todos = list.map((t) => ({ ...t })); saveLocal(); render(); }
+    if (list && !store.busy && !store.again) { store.todos = fixPlaces(list.map((t) => ({ ...t }))); saveLocal(); render(); }
   }, () => { clearTimeout(timer); store.mode = "local"; note("계정 저장소를 쓸 수 없어 이 컴퓨터에만 저장돼요"); });
 }
 async function save() {
@@ -1729,7 +1739,7 @@ if (KAPP) {
 }
 
 /* ----- 프로그램 전용 기능에 넘겨줄 것(아티팩트에서는 쓰는 곳이 없음) ----- */
-window.kongi = { accAdd, accOpen, hooks, add: addTodo, setTodos: (list) => { store.todos = list; save(); render(); }, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, view, togglePanel, el, $, openIds, setHit, fmtDue };
+window.kongi = { accAdd, accOpen, hooks, add: addTodo, setTodos: (list) => { store.todos = fixPlaces(list); save(); render(); }, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, view, togglePanel, el, $, openIds, setHit, fmtDue };
 
 /* ----- 시작 ----- */
 (async () => {
