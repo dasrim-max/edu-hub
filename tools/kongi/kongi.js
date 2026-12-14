@@ -75,11 +75,28 @@ function toggleStep(t, sid) {
   if (all) toast("모든 단계를 끝냈어요", "되돌리기", () => updTodo(t.id, { done: false }));
 }
 
+// 묶음의 단계 하나를 따로 할 일로(수정 86): 날짜·시각·장소·설명·분류·중요도를 가져가고, 5초 되돌리기
+function splitStep(t, sid) {
+  const s = (t.steps || []).find((x) => x.id === sid); if (!s) return;
+  const before = JSON.parse(JSON.stringify(t));
+  const steps = t.steps.filter((x) => x.id !== sid), nx = steps.find((x) => !x.done);
+  const nt = { id: uid(), title: s.title, due: s.due || null, time: s.time || null, place: s.place || null, memo: [s.note, `「${t.title}」에서 뺌`].filter(Boolean).join("\n"), cat: t.cat, pri: t.pri || null, done: false, info: false, alerted: [], created: Date.now() };
+  if (steps.length) Object.assign(t, { steps, due: nx ? nx.due : t.due, time: nx ? nx.time || null : t.time, alerted: [] });
+  store.todos = store.todos.filter((x) => steps.length || x.id !== t.id);
+  store.todos.push(nt); openIds.add(t.id); freshIds.add(nt.id); save(); render();
+  setTimeout(() => { freshIds.delete(nt.id); render(); }, 4000);
+  toast(`"${s.title}" 을(를) 따로 뺐어요`, "되돌리기", () => {
+    store.todos = store.todos.filter((x) => x.id !== nt.id && x.id !== t.id); store.todos.push(before); save(); render();
+  });
+}
+
 /* ----- 목록 ----- */
 let lastRemoved = null, doneOpen = false; const freshIds = new Set(); const srcOpen = new Set();
 function row(t) {
   const li = el("li", "it" + (t.done ? " done" : "") + (freshIds.has(t.id) ? " fresh" : ""));
-  const ck = el("button", "ck"); ck.setAttribute("aria-label", t.done ? "다시 할 일로" : "완료"); ck.onclick = () => { if (!t.done) { P.classList.remove("jump"); void P.offsetWidth; P.classList.add("jump"); } updTodo(t.id, { done: !t.done, doneAt: Date.now() }); };
+  const nx0 = !t.done ? nextStep(t) : null;   // 묶음: 동그라미는 다음 단계만 체크(수정 86)
+  const ck = el("button", "ck"); ck.setAttribute("aria-label", t.done ? "다시 할 일로" : nx0 ? "다음 단계 완료: " + nx0.title : "완료");
+  ck.onclick = () => { if (!t.done) { P.classList.remove("jump"); void P.offsetWidth; P.classList.add("jump"); } if (nx0) { const last = t.steps.filter((x) => !x.done).length === 1; toggleStep(t, nx0.id); if (!last) toast(`✓ "${nx0.title}" 끝`, "되돌리기", () => toggleStep(store.todos.find((y) => y.id === t.id) || t, nx0.id)); return; } updTodo(t.id, { done: !t.done, doneAt: Date.now() }); };
   const tx = el("span", "tx");
   if (t.pri && !t.done) { const pi = el("span", "pri p" + t.pri, PRI_ICON[t.pri]); pi.title = PRI_NAME[t.pri]; pi.setAttribute("aria-label", PRI_NAME[t.pri]); tx.append(pi); li.classList.add("pri" + t.pri); }
   if (!listCat && catOf(t) !== "me") tx.append(el("span", "ctag c-" + catOf(t), CAT_NAME[catOf(t)]));   // 전체 보기: [학교]·[학급] 꼬리표(시안 2026-12-12)
@@ -89,6 +106,7 @@ function row(t) {
   const more = !!(t.collect || (t.steps && t.steps.length) || t.note || t.memo || t.place || (t.links && t.links.length) || t.src || (t.from && t.from !== t.title));
   const ind = (t.links && t.links.length ? "🔗" : "") + (t.place ? (/(입력|제출|회신|등록|신청|작성)/.test(t.title) ? "📤" : "📍") : "") + (t.memo || t.note ? "📝" : "");
   if (t.steps && t.steps.length) tx.append(el("span", "prog", `${t.steps.filter((s) => s.done).length}/${t.steps.length}`));
+  if (nx0) { const nl = el("small", "nextl"); nl.append(el("em", null, "다음"), " " + nx0.title); tx.append(nl); }   // 접혀 있을 때는 다음 단계 한 줄만
   const hb = hooks.badge ? hooks.badge(t) : null;   // 프로그램: 수합 [21/25명][미제출 4] 는 오른쪽 꼬리표 자리에
   if (hb && hb.dataset.side !== "right") tx.append(hb);
   if (hb && hb.dataset.side === "right") hb.classList.add("side");
@@ -146,7 +164,11 @@ function detail(t, more) {
       const ck = el("button", "sck"); ck.setAttribute("aria-label", (s.done ? "다시 할 일로: " : "완료: ") + s.title);
       ck.onclick = (e) => { e.stopPropagation(); toggleStep(t, s.id); };
       const g = s.due ? dayGap(s.due) : null;
-      li.append(ck, el("span", "stx", s.title), el("span", "sdd" + (!s.done && g !== null && g < 0 ? " over" : ""), s.due ? _fmtMd(s.due) + (s.time ? " " + s.time : "") : ""));
+      const stx = el("span", "stx", s.title);
+      const sub = [s.place, s.note].filter(Boolean).join(" · ");
+      if (sub) { stx.append(el("small", "snote", sub)); stx.title = sub; }
+      li.append(ck, stx, el("span", "sdd" + (!s.done && g !== null && g < 0 ? " over" : ""), s.due ? _fmtMd(s.due) + (s.time ? " " + s.time : "") : ""));
+      if (!s.done) { const out = el("button", "sout", "↗"); out.type = "button"; out.title = "따로 빼기 — 이 단계만 따로 할 일로"; out.setAttribute("aria-label", "따로 빼기: " + s.title); out.onclick = (e) => { e.stopPropagation(); splitStep(t, s.id); }; li.append(out); }
       ol.append(li);
     });
     r.append(el("span", "di", "📋"), ol); box.append(r);
@@ -497,15 +519,23 @@ function suggest() {
   if (cur.past) b.className = "badge warn";
   b.textContent = cur.past ? "이미 지난 일정이에요" : cur.steps && cur.steps.length ? `단계 ${cur.steps.length}개 찾음` : choice ? "날짜를 골라 주세요" : cur.kind === "due" ? (cur.sure ? "일정 찾음" : "일정 확인 필요") : cur.kind === "todo" ? "일정 없는 할 일" : "안내로 보여요";
   const rb = $("#sReqs"); rb.replaceChildren();
-  const isSteps = !choice && !!(cur.steps && cur.steps.length);
-  const useReq = !choice && cur.kind !== "info" && (isSteps || cur.requests.length > 0);
-  $("#sReqBox").hidden = !useReq; $("#sReqBox").dataset.mode = isSteps ? "steps" : ""; $("#sug").classList.toggle("steps-mode", isSteps);   // 단계마다 날짜가 있으니 일정 고르기는 숨김
-  $("#sReqLab").textContent = isSteps ? "세부 단계 · 한 묶음 안에 단계별로 넣어요. 뺄 단계는 체크를 풀고, 글은 고칠 수 있어요" : "찾은 할 일 · 넣을 것을 고르고, 글은 고칠 수 있어요";
-  if (isSteps) cur.requests = cur.steps.map((s) => ({ task: s.title, from: s.title, due: s.due, time: s.time }));
-  if (useReq) cur.requests.forEach((q) => {
+  const isGroups = !choice && !!(cur.groups && cur.groups.length > 1);   // 섞인 일정 쪽지: 같은 일끼리 묶음 + 따로(수정 86)
+  const isSteps = !choice && !isGroups && !!(cur.steps && cur.steps.length);
+  const useReq = !choice && cur.kind !== "info" && (isGroups || isSteps || cur.requests.length > 0);
+  $("#sReqBox").hidden = !useReq; $("#sReqBox").dataset.mode = isGroups ? "groups" : isSteps ? "steps" : ""; $("#sug").classList.toggle("steps-mode", isSteps || isGroups);   // 단계마다 날짜가 있으니 일정 고르기는 숨김
+  if (isGroups) {
+    cur.units = cur.groups.map((g) => ({ name: g.title, single: !!g.single, on: true, steps: g.steps.map((x) => ({ ...x })) }));
+    b.textContent = `할 일 ${cur.units.length}개 찾음`;
+    $("#sTitle").value = cur.units.map((u) => u.name).join(" · ").slice(0, 60);
+  }
+  $("#sReqLab").textContent = isGroups ? "같은 일끼리 묶었어요 · ↗ 로 따로 빼거나 [묶음 풀기] 할 수 있어요. 이름·글은 고칠 수 있어요" : isSteps ? "세부 단계 · 한 묶음 안에 단계별로 넣어요. 뺄 단계는 체크를 풀고, 글은 고칠 수 있어요" : "찾은 할 일 · 넣을 것을 고르고, 글은 고칠 수 있어요";
+  if (isSteps) cur.requests = cur.steps.map((s) => ({ task: s.title, from: s.title, due: s.due, time: s.time, place: s.place, note: s.note }));
+  if (isGroups) renderUnits();
+  else if (useReq) cur.requests.forEach((q) => {
     const li = el("li", "req"); const cb = el("input"); cb.type = "checkbox"; cb.checked = true; cb.onchange = upd;
     const inp = el("input"); inp.type = "text"; inp.value = q.task; inp.title = q.from; li.append(cb, inp);
     if (q.due) { li.dataset.due = q.due; li.dataset.time = q.time || ""; li.dataset.place = q.place || ""; li.append(el("span", "rdue", fmtDue({ due: q.due, time: q.time }))); }
+    if (q.note) li.dataset.note = q.note;
     rb.append(li);
   });
   sPick.set({ date: choice ? "" : cur.due || "", time: choice ? "" : cur.time || "", place: cur.place || findPlace(text), hint: !cur.time ? halfDay(text) : "" });
@@ -523,9 +553,53 @@ function suggest() {
   const add = $("#sAdd"), alt = $("#sAlt");
   if (choice) { alt.hidden = false; alt.textContent = "모두 안 돼요 (넣지 않기)"; alt.dataset.mode = "none"; }
   else if (cur.kind === "info") { alt.hidden = false; alt.textContent = "할 일로 넣기"; alt.dataset.mode = "todo"; }
+  else if (isGroups) { alt.hidden = false; alt.textContent = "모두 한 묶음으로"; alt.dataset.mode = "bundle"; }
   else { alt.hidden = false; alt.textContent = "넣지 않기"; alt.dataset.mode = "none"; }
   add.dataset.kind = cur.kind;
   upd();
+}
+// 섞인 일정 쪽지(수정 86): 묶음(이름 + 단계 줄마다 [따로]) · 따로(한 줄, 묶음이 있으면 [묶음에 넣기 ▾])
+function stepWhen(x) { return x.due ? fmtDue({ due: x.due, time: x.time }) : "날짜 없음"; }
+function renderUnits() {
+  const rb = $("#sReqs"); rb.replaceChildren();
+  const U = cur.units, groups = U.filter((u) => !u.single);
+  U.forEach((u, ui) => {
+    const li = el("li", "unit" + (u.single ? " one" : "")), head = el("div", "uh");
+    const cb = el("input"); cb.type = "checkbox"; cb.checked = u.on; cb.setAttribute("aria-label", "넣기"); cb.onchange = () => { u.on = cb.checked; upd(); };
+    const nm = el("input"); nm.type = "text"; nm.value = u.single ? u.steps[0].title : u.name; nm.setAttribute("aria-label", u.single ? "할 일 이름" : "묶음 이름");
+    nm.oninput = () => { if (u.single) u.steps[0].title = nm.value; else u.name = nm.value; };
+    head.append(cb, nm);
+    if (!u.single) {
+      head.append(el("span", "un", `단계 ${u.steps.length}`));
+      const fr = el("button", "mini", "묶음 풀기"); fr.type = "button";
+      fr.onclick = () => { U.splice(ui, 1, ...u.steps.map((x) => ({ name: x.title, single: true, on: u.on, steps: [x] }))); renderUnits(); upd(); };
+      head.append(fr);
+    } else if (groups.length) {
+      const sel = el("select", "mini"); sel.setAttribute("aria-label", "묶음에 넣기");
+      sel.append(Object.assign(el("option", null, "묶음에 넣기"), { value: "" }), ...groups.map((g) => Object.assign(el("option", null, g.name), { value: String(U.indexOf(g)) })));
+      sel.onchange = () => { const g = U[+sel.value]; if (!g) return; g.steps.push(u.steps[0]); g.steps.sort((x, y) => (x.due || "9").localeCompare(y.due || "9")); U.splice(ui, 1); renderUnits(); upd(); };
+      head.append(sel);
+    }
+    li.append(head);
+    if (u.single) {
+      const x = u.steps[0];
+      li.append(el("div", "us one", [stepWhen(x), x.place, x.note].filter(Boolean).join(" · ")));
+    } else u.steps.forEach((x, si) => {
+      const r = el("div", "us");
+      const ti = el("input"); ti.type = "text"; ti.value = x.title; ti.setAttribute("aria-label", "단계 이름"); ti.oninput = () => { x.title = ti.value; };
+      if (x.note || x.place) ti.title = [x.place, x.note].filter(Boolean).join(" · ");
+      const out = el("button", "mini ico", "↗"); out.type = "button"; out.title = "따로 빼기 — 이 단계만 따로 할 일로"; out.setAttribute("aria-label", "따로 빼기: " + x.title);
+      out.onclick = () => {
+        u.steps.splice(si, 1);
+        U.splice(ui + 1, 0, { name: x.title, single: true, on: u.on, steps: [x] });
+        if (u.steps.length === 1) { u.single = true; u.name = u.steps[0].title; }
+        renderUnits(); upd();
+      };
+      r.append(ti, out, el("span", "ud", [stepWhen(x), x.place, x.note].filter(Boolean).join(" · ")));
+      li.append(r);
+    });
+    rb.append(li);
+  });
 }
 // 아래에서 고른 날짜가 위쪽 찾은 일정 단추에도 보이게(같은 날이면 파랗게)
 function syncChips() {
@@ -539,6 +613,10 @@ function upd() {
   syncChips();
   if (cur.kind === "choice") { add.textContent = "이 날로 넣기"; add.disabled = !sPick.get().date; return; }
   if (cur.kind === "info") { add.textContent = "참고로 넣기"; add.disabled = false; return; }
+  if ($("#sReqBox").dataset.mode === "groups" && !$("#sReqBox").hidden) {
+    const on = cur.units.filter((u) => u.on), g = on.filter((u) => !u.single).length;
+    add.textContent = on.length ? `고른 ${on.length}개 넣기` + (g && on.length > g ? ` (묶음 ${g} · 따로 ${on.length - g})` : g ? ` (묶음 ${g})` : "") : "고른 것이 없어요"; add.disabled = !on.length; return;
+  }
   const items = [...$("#sReqs").querySelectorAll("li")];
   if ($("#sReqBox").hidden || !items.length) { add.textContent = "할 일에 넣기"; add.disabled = false; return; }
   const n = items.filter((li) => li.querySelector("input[type=checkbox]").checked).length;
@@ -558,11 +636,26 @@ function putSuggestion1(asInfo) {
   const p = sPick.get(); const due = p.date || null, time = (due && p.time) || null, place = p.place || null;
   const memo = $("#sMemo").value.trim() || null;
   const src = $("#paste").value.trim().slice(0, 4000) || null, links = cur && cur.links && cur.links.length ? cur.links : null;
+  const mode = $("#sReqBox").hidden ? "" : $("#sReqBox").dataset.mode;
+  const mkStep = (x) => ({ id: uid(), title: x.title, due: x.due || null, time: x.time || null, done: false, ...(x.place ? { place: x.place } : {}), ...(x.note ? { note: x.note } : {}) });
+  if (mode === "groups" && !asInfo) {   // 섞인 일정 쪽지(수정 86): 묶음은 단계로, 따로는 한 줄씩. 설명·장소는 그 일에
+    const all = bundleAll; bundleAll = false;
+    const on = all ? [{ name: from, single: false, steps: cur.units.flatMap((u) => u.steps) }] : cur.units.filter((u) => u.on);
+    let n = 0;
+    for (const u of on) {
+      const st = u.steps.filter((x) => String(x.title).trim());
+      if (!st.length) continue;
+      if (u.single || st.length === 1) { const x = st[0]; addTodo({ title: x.title.trim(), due: x.due || null, time: x.time || null, place: x.place || null, memo: x.note || null, src, links }); n++; continue; }
+      const steps = st.map(mkStep).sort((x, y) => (x.due || "9").localeCompare(y.due || "9"));
+      addTodo({ title: (u.name || "").trim() || steps[0].title, steps, due: steps[0].due, time: steps[0].time, src, links }); n++;
+    }
+    view("list"); say(all ? `단계 ${on[0].steps.length}개를 한 묶음으로 넣었어요!` : `${n}개 넣었어요!`, 2500); return;
+  }
   const items = $("#sReqBox").hidden ? [] : [...$("#sReqs").querySelectorAll("li")]
     .filter((li) => li.querySelector("input[type=checkbox]").checked)
-    .map((li) => ({ title: li.querySelector("input[type=text]").value.trim(), due: li.dataset.due, time: li.dataset.time, place: li.dataset.place })).filter((x) => x.title);
+    .map((li) => ({ title: li.querySelector("input[type=text]").value.trim(), due: li.dataset.due, time: li.dataset.time, place: li.dataset.place, note: li.dataset.note })).filter((x) => x.title);
   if (items.length && !asInfo && $("#sReqBox").dataset.mode === "steps") {
-    const steps = items.map((x) => ({ id: uid(), title: x.title, due: x.due || null, time: x.time || null, done: false })).sort((x, y) => (x.due || "9").localeCompare(y.due || "9"));
+    const steps = items.map(mkStep).sort((x, y) => (x.due || "9").localeCompare(y.due || "9"));
     const nx = steps[0];
     addTodo({ title: from, steps, due: nx.due, time: nx.time, place, memo, src, links });
     view("list"); say(`단계 ${steps.length}개를 한 묶음으로 넣었어요!`, 2500); return;
@@ -1096,7 +1189,8 @@ addEventListener("resize", () => { if (sizePick === "auto") applySize(); });
 $("#close").onclick = () => togglePanel(false);
 $("#paste").addEventListener("input", suggest);
 $("#sAdd").onclick = () => putSuggestion($("#sAdd").dataset.kind === "info" && !sPick.get().date);
-$("#sAlt").onclick = () => { if ($("#sAlt").dataset.mode === "none") { const t = $("#sTitle").value; view("list"); say(`"${t}" 은(는) 넣지 않았어요.`, 3000); } else putSuggestion(false); };
+let bundleAll = false;
+$("#sAlt").onclick = () => { if ($("#sAlt").dataset.mode === "bundle") { bundleAll = true; putSuggestion(false); return; } if ($("#sAlt").dataset.mode === "none") { const t = $("#sTitle").value; view("list"); say(`"${t}" 은(는) 넣지 않았어요.`, 3000); } else putSuggestion(false); };
 $("#mAdd").onclick = addManual;
 // 개수 칸: 누르면 그것만, 다시 누르면 전체
 document.querySelectorAll(".cats button").forEach((b) => (b.onclick = () => { if (!b.dataset.c) listFilter = ""; setCat(b.dataset.c); }));   // [전체] 는 오늘·곧·미정·지난 일정 고르기도 풂

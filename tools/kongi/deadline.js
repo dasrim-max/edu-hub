@@ -201,7 +201,7 @@ function suggestTodo(text, today = new Date()) {
   const choose = CHOICE.test(body) && options.length >= 2;
   // kind: "choice" 날짜 고르기 · "due" 마감 있는 할 일 · "todo" 마감 없는 할 일 · "info" 안내
   const kind = choose ? "choice" : top ? "due" : asks ? "todo" : "info";
-  let requests = findRequests(body, title), steps = null;
+  let requests = findRequests(body, title), steps = null, groups = null;
   // 한 줄 요약과 일정표
   const sum = summarize(body, top ? top.index : -1, top ? candidates.filter((c) => c.date === top.date).map((c) => c.index) : []);
   const plan = readPlan(body, today);
@@ -222,9 +222,10 @@ function suggestTodo(text, today = new Date()) {
     requests = [];
   } else if (plan.mode === "list") {
     // 한 업무에 날짜별 단계가 여럿: 묶음 하나 + 하위 단계(수정 32)
-    steps = plan.rows.map((r) => ({ title: r.label, due: r.due, time: r.time || null }));
+    steps = plan.rows.map((r) => ({ title: r.label, due: r.due, time: r.time || null, ...(r.place ? { place: r.place } : {}), ...(r.note ? { note: r.note } : {}) }));
     requests = []; memo = memo.filter((x) => !/^다른 마감/.test(x));
     due = steps[0].due; time = steps[0].time; sure = true;
+    groups = groupSteps(lines, steps);
   } else if (sum.title) requests = []; // 요약 제목이 있으면 그것 하나로
   if (sum.title) title = sum.title;
   if (sum.title && !plan.mode && due) {
@@ -246,6 +247,7 @@ function suggestTodo(text, today = new Date()) {
     kind: kind === "info" && (sum.title || plan.mode) ? (due ? "due" : "todo") : kind === "todo" && due ? "due" : kind,
     requests,
     steps,
+    groups,
     place,
     memo: memo.join("\n"),
     links: findLinks(body),
@@ -429,6 +431,78 @@ function summarize(text, dueIndex = -1, sameDay = []) {
 }
 
 /* ===== 날짜가 여러 줄에 있는 일정 안내 → 줄마다 할 일 / "1) 항목 : 날짜" 일정표 ===== */
+
+// 섞인 일정 쪽지 나누기(수정 86): 제목 줄 없이 모든 줄이 날짜 있는 일정이면 "다른 일이 섞인 목록"으로 보고,
+// 같은 낱말(반편성·일람표 …)이 겹치는 줄끼리 묶음, 겹치지 않는 줄은 따로. 제목 줄이 있는 쪽지(성적 처리 일정 안내 …)는
+// 한 업무로 보고 지금처럼 한 묶음. 나눌 것이 없으면 null.
+const GSTOP = new Set("자료 파일 제출 보내기 점검 논의 최종 검토 확인 입력 준비 배부 작성 회의 협의 모임 안내 관련 및 후 전 등 학생 선생님 즐거운 오늘 내일 각 반 학년 결과 계획 운영 실시 진행".split(" "));
+function gtokens(title) {
+  return [...new Set(String(title).split(/[\s,·/]+/).map((w) => w.replace(/[^가-힣A-Za-z0-9]/g, "").replace(/(?:을|를|이|가|은|는|의|와|과|도|로|으로|에|에서|까지|부터)$/, ""))
+    .filter((w) => /[가-힣]{2,}/.test(w) && !GSTOP.has(w)))];
+}
+function groupSteps(lines, steps) {
+  const dated = lines.filter((l) => /[0-9]{1,2}\s*월\s*[0-9]{1,2}\s*일|(?<![0-9])[0-9]{1,2}\s*\/\s*[0-9]{1,2}(?![0-9])/.test(l)).length;
+  if (dated < lines.length || steps.length < 2) return null;
+  const toks = steps.map((s) => gtokens(s.title));
+  const cnt = new Map(); toks.forEach((ts) => ts.forEach((w) => cnt.set(w, (cnt.get(w) || 0) + 1)));
+  const topicOf = (ts) => ts.find((w) => cnt.get(w) >= 2) || null;
+  const out = [], byTopic = new Map();
+  steps.forEach((s, i) => {
+    const tp = topicOf(toks[i]);
+    if (!tp) { out.push({ title: s.title, steps: [s], single: true }); return; }
+    if (!byTopic.has(tp)) { const g = { title: tp, steps: [] }; byTopic.set(tp, g); out.push(g); }
+    byTopic.get(tp).steps.push(s);
+  });
+  for (const g of out) if (!g.single && g.steps.length === 1) { g.single = true; g.title = g.steps[0].title; }
+  return out.length >= 2 ? out : null;
+}
+
+// 일정 줄 하나를 제목·시각·장소·설명으로 나눈다(수정 86): "퇴근전까지 반편성 자료 .ssb파일 4반 부장님께 보내기" →
+// 제목 "반편성 자료 .ssb파일 보내기", 설명 "4반 부장님께 · 퇴근 전까지". 괄호 안(겹 괄호도)은 설명으로, "-->"·"--" 뒤는 설명으로.
+const ROOMS = "연구실|교무실|행정실|보건실|회의실|협의실|과학실|컴퓨터실|도서실|도서관|강당|체육관|방송실|상담실|교장실|교감실|급식실|시청각실|교실";
+function stepParts(text) {
+  let t = " " + String(text || "").replace(/^\s*[0-9]+\s*[.)]\s*/, "") + " ";
+  const notes = [], p2 = [];
+  // 괄호(겹 괄호 포함): 바깥 괄호째 떼어 설명으로. 요일 "(화)" 는 버림
+  { let out = "", depth = 0, cur = "";
+    for (const ch of t) {
+      if (ch === "(" || ch === "（") { if (depth++) cur += "("; continue; }
+      if ((ch === ")" || ch === "）") && depth) { if (--depth) cur += ")"; else { const x = cur.trim(); if (x && !/^[일월화수목금토]$/.test(x)) p2.push(x); cur = ""; out += " "; } continue; }
+      if (depth) cur += ch; else out += ch;
+    }
+    t = out + (depth ? " " + cur : ""); }
+  // 화살표·이중 줄표 뒤는 설명
+  const parts = t.split(/\s*(?:-{2,}>?|={1,2}>|→|⇒|->)\s*/);
+  t = " " + parts[0] + " ";
+  // 시각: "1시 40분", "3시까지", "오후 2시 반", "14:00" — 오전·오후가 없으면 1~6시는 오후(학교 일과)
+  let time = null;
+  const tm = t.match(/(오전|오후)?\s*([0-9]{1,2})\s*시\s*(?:([0-9]{1,2})\s*분|반)?(?:\s*(?:까지|부터|에))?|(?<![0-9])([01]?[0-9]|2[0-3]):([0-5][0-9])(?:\s*(?:까지|부터|에))?/);
+  if (tm) {
+    let h, mi;
+    if (tm[2]) { h = +tm[2]; mi = tm[3] ? +tm[3] : /반/.test(tm[0]) ? 30 : 0; if (tm[1] === "오후" ? h < 12 : !tm[1] && h >= 1 && h <= 6) h += 12; }
+    else { h = +tm[4]; mi = +tm[5]; }
+    if (h <= 23 && mi <= 59) { time = `${pad(h)}:${pad(mi)}`; t = t.replace(tm[0], " "); }
+  }
+  // 일과 표현: "퇴근 전까지", "일과 마치고", "방과 후"
+  const dm = t.match(/(퇴근\s*(?:시간\s*)?전|일과\s*(?:후|마치고|끝나고|중)|방과\s*후|점심\s*시간|아침\s*시간|오전\s*중|오후\s*중)(\s*까지)?/);
+  if (dm) { notes.push(dm[0].replace(/\s+/g, "").replace(/^퇴근전/, "퇴근 전").replace(/^일과/, "일과 ").replace(/^방과후/, "방과 후").replace(/(오전|오후)중/, "$1 중").replace(/점심시간/, "점심시간").trim()); t = t.replace(dm[0], " "); }
+  // 받는 사람: "4반 부장님께", "담당자에게"
+  const rm = t.match(/\s((?:[0-9]+\s*(?:반|학년)\s*)?[가-힣]*(?:님께|에게|한테))(?=\s)/);
+  if (rm) { notes.unshift(rm[1].replace(/\s+/g, " ").trim()); t = t.replace(rm[1], " "); }
+  // 장소: "연구실로", "교무실에"
+  let place = null, toRoom = false;
+  const pm = t.match(new RegExp(`\\s((?:[0-9]+\\s*-\\s*[0-9]+\\s*)?(?:${ROOMS}))(로|으로|에|에서)?(?=\\s)`));
+  if (pm) { place = pm[1].replace(/\s+/g, ""); toRoom = !pm[2] || /로/.test(pm[2]); t = t.replace(pm[0], " "); }
+  for (const x of parts.slice(1)) if (x.trim()) notes.push(x.trim());
+  for (const p of p2) {   // "(5-4)" 같은 교실 번호는 장소로
+    if (!place && (/^[0-9]+\s*-\s*[0-9]+(?:\s*교실)?$/.test(p) || new RegExp(`^(?:[0-9가-힣]+\\s*)?(?:${ROOMS})$`).test(p))) place = p.replace(/\s+/g, "");
+    else notes.push(p);
+  }
+  let title = t.replace(/^\s*(?:까지|에|은|는|:|：)\s*/, "").replace(/\s*[:：]\s*/g, " ").replace(/\s*까지\s*/g, " ").replace(/\s+/g, " ").trim();
+  title = title.replace(/^[,·\-–~\s]+|[,·\-–~\s]+$/g, "").trim();
+  if (place && toRoom && title && !/제출|보내|내기|입력|배부|회신|등록|신청|작성|논의|회의|점검|모임|협의|연수/.test(title)) title += " 제출";
+  return { title: title || String(text || "").trim(), time, place, notes: notes.filter(Boolean), parens: p2 };
+}
 const MINE = /신청|제출|입력|이의|회신|참석|작성|등록|점검|평가회|연수|협의/;
 const NOT_MINE = /선정|공개|보고|위원회|심의|발표|결과/;
 function readPlan(text, today = new Date()) {
@@ -456,14 +530,14 @@ function readPlan(text, today = new Date()) {
     const tbl = line.match(/^[0-9]+\)\s*([^:：]+?)\s*[:：]\s*(.+)$/);
     let label, rest = line.replace(DT, " ").replace(DS, " ");
     if (tbl) { label = tbl[1].trim(); rest = tbl[2].replace(DT, " ").replace(DS, " "); }
-    else label = rest.replace(/^[0-9]+\.\s*/, "").replace(/[(（][^)）]*[)）]/g, " ").replace(/^\s*(?:까지|에|은|는)\s*/, "")
-      .replace(/최종\s*수정하여\s*/, "").replace(/\s*(?:입니다|합니다|운영\s*전에.*|바랍니다)[.\s]*$/, "")
+    const sp = stepParts(rest);   // 시각·장소·받는 사람·괄호 설명은 제목에서 빼서 따로(수정 86)
+    if (!tbl) label = sp.title.replace(/최종\s*수정하여\s*/, "").replace(/\s*(?:입니다|합니다|운영\s*전에.*|바랍니다)[.\s]*$/, "")
       .replace(/(?:은|는)\s*$/, "").replace(/[~\-–\s]+(?:까지)?\s*$/, "").replace(/[~\-–\s]+$/, "").replace(/^[~\-–\s]+/, "").replace(/\s+/g, " ").trim();
-    const paren = (rest.match(/[(（]([^)）]{2,40})[)）]/) || [])[1] || "";
-    const place = /제출|문의|소수점|절상/.test(paren) && !/바구니|실|책상|층/.test(paren) ? "" : paren.replace(/로\s*제출$/, "").trim();
-    const tm = rest.match(/(오전|오후)\s*([0-9]{1,2})\s*시\s*(?:([0-9]{1,2})\s*분|반)?/);
-    const time = tm ? `${pad(+tm[2] + (tm[1] === "오후" && +tm[2] < 12 ? 12 : 0))}:${pad(tm[3] ? +tm[3] : /반/.test(tm[0]) ? 30 : 0)}` : null;
-    rows.push({ label, from: dates[0], due: dates[dates.length - 1], time, place, table: !!tbl, mine: MINE.test(label) && !NOT_MINE.test(label), past: parseYmd(dates[dates.length - 1]) < t0 });
+    const paren = sp.parens[0] || "";
+    const place = sp.place || (/바구니|실(?:로|에)?\s*(?:제출)?$|책상|층|함$/.test(paren) ? paren.replace(/로\s*제출$/, "").trim() : "");
+    const time = sp.time;
+    const note = sp.notes.filter((x) => x !== place).join(" · ");
+    rows.push({ label, from: dates[0], due: dates[dates.length - 1], time, place, note, table: !!tbl, mine: MINE.test(label) && !NOT_MINE.test(label), past: parseYmd(dates[dates.length - 1]) < t0 });
   }
   const table = rows.filter((r) => r.table);
   if (table.length >= 2) return { mode: "table", rows: table };
