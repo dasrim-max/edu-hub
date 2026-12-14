@@ -10,7 +10,7 @@ export const PATHS = { landing: "/", home: "/home.html", login: "/login.html", v
 
 // 개인정보 처리방침 판(시행일). 처리방침 내용(수집 항목·목적·위탁 등)을 바꾸면 이 값을 새 시행일로 올린다 →
 // 모든 교사가 다음 접속 때 바뀐 내용을 보고 다시 동의한다(apps/portal/privacy.html, docs/개인정보-처리방침.md).
-export const PRIVACY_VERSION = "2026-12-19";
+export const PRIVACY_VERSION = "2026-12-21";
 
 // 구글 로그인 단추를 보일지. Supabase 에서 Google 제공자(Authentication > Providers > Google)를 켠 뒤에 true 로 바꾼다.
 // false 면 첫 화면·로그인 화면에 카카오 로그인만 보인다(2026-12-07 사용자 결정: 필요할 때 켬). docs/교사-로그인-인증.md

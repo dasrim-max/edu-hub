@@ -16,11 +16,13 @@
 //     devices                          연결된 기기 목록
 //     revoke { device_id }             기기 연결 끊기
 //     items_clear                      서버의 내 할 일 모두 지우기(동기화 끄기)
+//   2단계 그룹(출입증·로그인): group_create · group_peek · group_join · group_list · group_members · group_rename_me · group_leave
+//     group_pull · group_push · group_set · group_member_set · group_kick · group_delete — 일은 DB 함수 public.kongi_group 이 한다
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { adminClient, requireUser } from "../_shared/common.ts";
 import {
-  checkPushItems, cleanKind, cleanName, deviceTokenOf, isCipher, isCode, isStamp, isUuid, newToken, randomId, sha256Hex, sinceOf,
-  LINK_MINUTES, MAX_DEVICES, MAX_INBOX, MAX_INBOX_CIPHER, MAX_PULL,
+  checkPushItems, cleanKind, cleanName, deviceTokenOf, isCipher, isCode, isJoin, isStamp, isUuid, newToken, randomId, sha256Hex, sinceOf,
+  LINK_MINUTES, MAX_DEVICES, MAX_GROUP_CIPHER, MAX_INBOX, MAX_INBOX_CIPHER, MAX_PULL,
 } from "../_shared/kongi.ts";
 
 // 출입증·로그인 JWT 는 쿠키가 아니라 머리글로만 오므로 어느 곳(PC 콩이 프로그램 등)에서 불러도 된다
@@ -83,6 +85,89 @@ async function findLink(admin: SupabaseClient, code: string) {
   return data;
 }
 const EXPIRED = () => json({ status: "expired", message: "연결 번호가 지났어요. 콩이에서 [쌤허브 연결]을 다시 눌러 주세요." });
+
+// ---- 2단계 그룹 ----
+const GROUP_ERR: Record<string, [number, string]> = {
+  bad_request: [400, "요청이 올바르지 않아요."],
+  not_member: [403, "이 그룹의 구성원이 아니에요."],
+  group_read_only: [403, "그룹 일정은 만든 사람·관리자만 고칠 수 있어요."],
+  owner_only: [403, "그룹을 만든 사람만 할 수 있어요."],
+  group_not_found: [404, "그룹을 찾지 못했어요. 코드를 다시 확인해 주세요."],
+  member_not_found: [404, "그 선생님을 찾지 못했어요."],
+  group_exists: [409, "같은 그룹이 이미 있어요. 다시 만들어 주세요."],
+  group_full: [409, "그룹 구성원이 가득 찼어요(50명)."],
+  too_many_groups: [409, "그룹은 10개까지 들어갈 수 있어요."],
+  too_many_items: [409, "그룹 일정이 너무 많아요(2000개). 지난 일정을 정리해 주세요."],
+  too_many_tries: [429, "코드를 여러 번 틀렸어요. 10분 뒤에 다시 해 주세요."],
+};
+const groupFail = (code: string) => { const [st, msg] = GROUP_ERR[code] ?? GROUP_ERR.bad_request; return fail(st, code in GROUP_ERR ? code : "bad_request", msg); };
+const isGroupCipher = (v: unknown) => isCipher(v, MAX_GROUP_CIPHER);
+
+/** 그룹 action → DB 함수 인자(검사). 맞지 않으면 null */
+async function groupArgs(b: Record<string, unknown>): Promise<[string, Record<string, unknown>] | null> {
+  const gid = isUuid(b.group_id) ? b.group_id : null;
+  switch (b.action) {
+    case "group_create":
+      if (!gid || !isJoin(b.join) || !isGroupCipher(b.name_cipher) || !isGroupCipher(b.my_name_cipher)) return null;
+      return ["create", { group_id: gid, join_hash: await sha256Hex(b.join), name_cipher: b.name_cipher, my_name_cipher: b.my_name_cipher }];
+    case "group_peek":
+      return isJoin(b.join) ? ["peek", { join_hash: await sha256Hex(b.join) }] : null;
+    case "group_join":
+      if (!isJoin(b.join) || !isGroupCipher(b.my_name_cipher)) return null;
+      return ["join", { join_hash: await sha256Hex(b.join), my_name_cipher: b.my_name_cipher }];
+    case "group_list":
+      return ["list", {}];
+    case "group_members": case "group_leave": case "group_delete":
+      return gid ? [String(b.action).slice(6), { group_id: gid }] : null;
+    case "group_rename_me":
+      return gid && isGroupCipher(b.my_name_cipher) ? ["rename_me", { group_id: gid, my_name_cipher: b.my_name_cipher }] : null;
+    case "group_pull": {
+      if (!gid) return null;
+      const after = isStamp(b.after) ? b.after : null;
+      return ["pull", { group_id: gid, gt: after ?? sinceOf(b.since), limit: MAX_PULL, after, since: after ? null : (isStamp(b.since) ? b.since : null) }];
+    }
+    case "group_push": {
+      const items = checkPushItems(b.items);
+      return gid && items ? ["push", { group_id: gid, items }] : null;
+    }
+    case "group_set": {
+      const name = b.name_cipher === undefined ? undefined : isGroupCipher(b.name_cipher) ? b.name_cipher : null;
+      const open = b.open === undefined ? undefined : typeof b.open === "boolean" ? b.open : null;
+      if (!gid || name === null || open === null || (name === undefined && open === undefined)) return null;
+      return ["set", { group_id: gid, ...(name !== undefined ? { name_cipher: name } : {}), ...(open !== undefined ? { open } : {}) }];
+    }
+    case "group_member_set":
+      return gid && isUuid(b.user_id) && (b.role === "admin" || b.role === "member") ? ["member_set", { group_id: gid, user_id: b.user_id, role: b.role }] : null;
+    case "group_kick":
+      return gid && isUuid(b.user_id) ? ["kick", { group_id: gid, user_id: b.user_id }] : null;
+  }
+  return null;
+}
+
+async function groupAction(admin: SupabaseClient, owner: string, b: Record<string, unknown>): Promise<Response> {
+  const parsed = await groupArgs(b);
+  if (!parsed) return BAD();
+  const [action, args] = parsed;
+  if (action === "push" && !(args.items as unknown[]).length) return json({ applied: 0, stale: [] });
+  const { since, after, ...dbArgs } = args as Record<string, unknown>;
+  const { data, error } = await admin.rpc("kongi_group", { p_uid: owner, p_action: action, p_args: dbArgs });
+  if (error) {
+    const m = /kg:([a-z_]+)/.exec(error.message || "");
+    if (m) return groupFail(m[1]);
+    throw error;
+  }
+  if (data?.error) return groupFail(String(data.error));   // 찾지 못함(틀린 시도는 DB 에 기록됨)
+  if (action === "pull") {
+    // 1단계 pull 과 같은 모양: 받은 것 중 마지막 시각이 다음 기준(없으면 받은 기준 그대로)
+    const rows = (data.items ?? []) as { id: string; cipher: string | null; edited_at: number; deleted: boolean; updated_at: string }[];
+    const last = rows.length ? rows[rows.length - 1].updated_at : null;
+    return json({
+      items: rows.map((r) => ({ id: r.id, cipher: r.cipher, edited_at: Number(r.edited_at), deleted: r.deleted })),
+      more: !!data.more, cursor: last ?? after ?? since ?? null,
+    });
+  }
+  return json(data);
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -150,6 +235,7 @@ Deno.serve(async (req: Request) => {
     const who = await caller(req, admin);
     if (who instanceof Response) return who;
     const { owner } = who;
+    if (typeof b.action === "string" && b.action.startsWith("group_")) return await groupAction(admin, owner, b);
 
     switch (b.action) {
       case "status": {

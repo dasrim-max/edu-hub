@@ -31,6 +31,8 @@
 .ss-kl__device { display: grid; gap: 2px; padding: 12px 14px; background: var(--ss-cell); border-radius: var(--ss-radius); }
 .ss-kl__device b { font-size: 18px; overflow-wrap: anywhere; }
 .ss-kl__notes { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; line-height: 1.5; color: var(--ss-mut); }
+.ss-kg__code { font-size: 22px; letter-spacing: .06em; font-variant-numeric: tabular-nums; user-select: all; }   /* 그룹 초대 코드(/kongi-group.html) */
+@media (max-width: 720px) { .ss-kg__code { font-size: 17px; } }
 .ss-auth__foot { padding: 14px 16px 18px; text-align: center; font-size: 15px; color: var(--ss-soft); }
 .ss-auth__foot a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
 .ss-auth .ss-code__box { height: 56px; }

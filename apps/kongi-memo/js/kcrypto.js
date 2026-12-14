@@ -7,6 +7,9 @@
 //              첫 PC 가 복구 코드를 만들고 열쇠는 그 코드에서 나온다. 코드를 다시 넣으면 같은 열쇠가 된다.
 //   잠근 글: "v1." + base64url(iv 12바이트 + 암호문·태그). 평문 = JSON(UTF-8).
 //            덧붙인 확인 값(AAD): 할 일 = "kongi:item:<할 일 id>", 폰 메모 = "kongi:inbox" → 다른 줄과 바꿔치기 못 함
+//   그룹(2단계): 그룹 코드(복구 코드와 같은 모양 24글자) → HKDF 로 찾기 값 join(서버에 보냄, 서버는 sha256 만 저장)과
+//              그룹 열쇠 key(기기에만)를 따로 만든다. join 으로 열쇠를 거꾸로 만들 수 없다.
+//              AAD: 그룹 일정 "kongi:group:<group_id>:item:<id>", 그룹 이름 "…:name", 구성원 표시 이름 "…:member"
 
 const enc = new TextEncoder(), dec = new TextDecoder();
 const subtle = () => globalThis.crypto.subtle;
@@ -48,6 +51,29 @@ export async function keyFromRecoveryCode(code) {
   const bits = await subtle().deriveBits({ name: "HKDF", hash: "SHA-256", salt: enc.encode("kongi-sync-key-v1"), info: enc.encode("kongi:aes-gcm-256") }, base, 256);
   return toB64url(new Uint8Array(bits));
 }
+
+// ---- 그룹(2단계) ----
+/** 새 그룹 코드(복구 코드와 같은 모양) */
+export const newGroupCode = () => newRecoveryCode();
+async function hkdf32(code, info) {
+  const base = await subtle().importKey("raw", enc.encode(code), "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await subtle().deriveBits({ name: "HKDF", hash: "SHA-256", salt: enc.encode("kongi-group-v1"), info: enc.encode(info) }, base, 256));
+}
+/** 그룹 코드 → { join: 서버에 보낼 찾기 값(43글자), key: 그룹 열쇠 글(43글자, 기기에만) } */
+export async function groupFromCode(code) {
+  const c = normalizeRecoveryCode(code);
+  if (!c) throw new Error("bad_group_code");
+  return { join: toB64url(await hkdf32(c, "kongi:group-join")), key: toB64url(await hkdf32(c, "kongi:group-key")) };
+}
+/** 초대 주소·붙여 넣은 글에서 그룹 코드 찾기("#g=…" 또는 코드 그대로). 없으면 null */
+export function groupCodeFrom(text) {
+  const s = String(text || "");
+  const m = s.match(/#g=([0-9A-Za-z-]{24,40})/);
+  return normalizeRecoveryCode(m ? m[1] : s);
+}
+export const aadGroupItem = (groupId, id) => `kongi:group:${groupId}:item:${id}`;
+export const aadGroupName = (groupId) => `kongi:group:${groupId}:name`;
+export const aadGroupMember = (groupId) => `kongi:group:${groupId}:member`;
 
 const keyCache = new Map();
 async function aesKey(keyText) {

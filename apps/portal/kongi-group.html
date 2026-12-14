@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쌤허브 · 할 일 콩이 그룹 초대</title>
+  <script src="/shared/ui/js/theme.js"></script>
+  <link rel="stylesheet" href="/shared/ui/css/tokens.css">
+  <link rel="stylesheet" href="/shared/ui/css/components.css">
+  <link rel="stylesheet" href="/shared/ui/css/auth.css">
+  <link rel="stylesheet" href="/shared/ui/css/fonts.css">
+  <link rel="stylesheet" href="/shared/ui/css/skin-apple.css">
+</head>
+<body class="ss-auth">
+  <header class="ss-auth__top"><a class="ss-auth__logo" href="/">쌤허브</a><span class="ss-auth__tag">TEACHER ONLY</span></header>
+
+  <!-- 할 일 콩이 그룹 초대 QR 이 여는 화면(주소 #g=<그룹 코드>). 코드는 # 뒤라 서버로 가지 않고, 이 화면은 서버를 부르지 않는다.
+       그룹 들어가기는 PC 할 일 콩이에서 한다(로그인·교사 인증·잠금 열쇠가 콩이에 있음). 규칙: docs/콩이-동기화-서버.md "2단계 그룹" -->
+  <main class="ss-auth__main">
+    <section class="ss-auth__card" aria-labelledby="kg-title" aria-live="polite">
+      <span class="ss-badge ss-auth__step">할 일 콩이</span>
+      <h1 id="kg-title">그룹 초대</h1>
+
+      <div class="ss-kl" data-kg-view="code" hidden>
+        <p class="ss-auth__help">PC 할 일 콩이에서 설정 → 📱 폰 · 동기화 → 👥 그룹 → [그룹 들어가기]에 이 코드를 넣으세요.</p>
+        <p class="ss-kl__device"><span class="ss-label">그룹 코드</span><b class="ss-kg__code" data-kg-code></b></p>
+        <button class="ss-btn ss-btn--main ss-btn--lg" type="button" data-kg-copy>코드 복사</button>
+        <div class="ss-alert ss-alert--ok" role="status" data-kg-copied hidden>복사했어요. 콩이에 붙여 넣으세요.</div>
+        <div class="ss-alert ss-alert--warn" role="alert" data-kg-copyfail hidden>복사하지 못했어요. 코드를 눌러 직접 골라 복사해 주세요.</div>
+        <ul class="ss-kl__notes">
+          <li>쌤허브에 로그인하고 교사 인증을 마친 선생님만 들어갈 수 있어요.</li>
+          <li>그룹 일정은 콩이가 잠가서 보내요. 이 코드를 아는 사람만 열 수 있고, 쌤허브 운영자도 읽을 수 없어요.</li>
+          <li>코드는 학년·부서 선생님께만 알려 주세요.</li>
+        </ul>
+      </div>
+
+      <div data-kg-view="none" hidden>
+        <div class="ss-alert ss-alert--warn" role="alert">초대 코드가 없거나 올바르지 않아요.</div>
+        <p class="ss-auth__help">그룹을 만든 선생님께 초대 QR 이나 코드를 다시 받아 주세요.</p>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/js/kongi-group.js"></script>
+</body>
+</html>
