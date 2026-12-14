@@ -15,11 +15,12 @@ import { quickTodo, submitLine } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
 // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
+// v1.5.1 2026-12-14 PC 안내 화면 깨짐 고침(관리자가 적은 긴 바뀐 점 메모가 받기 칸을 넓혀 제목을 짓누름 → 받기 칸 폭 고정, 메모는 따로 세 줄까지)
 // v1.5 2026-12-14 여는 중·연결 화면에 콩이 5마리(열 때마다 돌아가며, 무대 안을 걸어 다님)
 // v1.4 2026-12-14 한 줄 읽기: 받는 사람·곳을 제출처로(📤 제출처: 교무부장, 님은 빼고 선생님은 그대로), 이름 다듬기("제출해주세요 계획서" → "계획서 제출")
 // v1.3 2026-12-14 PC 안내: 할 일 콩이 Windows 받기(관리자가 넣는 버전별 링크, 지난 버전 보기)·두 화면 미리 보기·연결 4단계
 // v1.2 2026-12-14 PC 할 일 콩이와 같은 모양(분류 탭·상태 칸·줄 카드), 휴대폰·태블릿 전용(PC 는 안내만), 앱 안 QR 찍기·복구 코드 넣기, 연결 직후 [앱으로 설치] 크게, 열려 있는 동안 1분마다 받기
-export const APP_VERSION = "1.5";
+export const APP_VERSION = "1.5.1";
 
 const store = local(APP_SLUG);
 const $ = (s) => document.querySelector(s);
@@ -51,7 +52,7 @@ const MODE = params.get("view") === "pc" ? "pc" : params.get("view") === "phone"
      || matchMedia("(pointer: coarse)").matches) ? "phone" : "pc";
 document.documentElement.dataset.kmMode = MODE;
 // 연결 화면의 콩이도 여는 중 화면과 같은 친구(index.html 이 열 때마다 돌아가며 고른 것)
-{ const bot = document.documentElement.dataset.kmBot; if (bot) $("[data-km-bot-hero]").src = `img/bots/${bot}.svg`; }
+{ const bot = document.documentElement.dataset.kmBot; if (bot) document.querySelectorAll("[data-km-bot-hero]").forEach((img) => { img.src = `img/bots/${bot}.svg`; }); }
 
 /* ===================================================================== 공통: 시작 */
 function fatal(msg) { $("[data-km-fatal]").textContent = msg; show("fatal"); }
@@ -90,7 +91,10 @@ async function loadDownloads(hub) {
   if (!rows.length) return;
   const [top, ...rest] = rows;
   btn.textContent = `⬇ 할 일 콩이 Windows 받기 (${top.version})`;
-  if (top.note) sub.textContent += ` · ${top.note}`;
+  if (top.note) {   // 바뀐 점은 따로 한 줄(길면 세 줄까지, 전체는 마우스를 올리면)
+    const note = $("[data-km-dl-note]");
+    note.textContent = top.note; note.title = top.note; note.hidden = false;
+  }
   list.replaceChildren(...rest.map((r) => h("li", {},
     h("a", { href: r.url, target: "_blank", rel: "noopener", text: r.version }),
     h("span", { text: ` · ${new Date(r.created_at).toLocaleDateString("ko-KR")}` + (r.note ? ` · ${r.note}` : "") }))), all);
