@@ -1,0 +1,75 @@
+# 할 일 콩이 Windows 설치 파일 자동 릴리즈
+# tools/kongi-desktop/package.json 의 version 이 바뀐 채로 main 에 합쳐지면(또는 수동 실행) 설치 파일을 만들어
+# GitHub 릴리즈 "kongi-v<판>" 에 올린다. 같은 판 릴리즈가 이미 있으면 건너뛴다.
+# 받는 주소(늘 최신): https://github.com/dasrim-max/edu-hub/releases/latest/download/KongiTodo-Setup.exe
+name: kongi-release
+on:
+  push:
+    branches: [main]
+    paths: ["tools/kongi-desktop/package.json"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: kongi-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        working-directory: tools/kongi-desktop
+    steps:
+      - uses: actions/checkout@v4
+      - name: 판 번호 · 이미 있는지 확인
+        id: v
+        run: |
+          V=$(node -p "require('./package.json').version")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "kongi-v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "kongi-v$V 릴리즈가 이미 있어 건너뜁니다."; echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.v.outputs.skip != '1'
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: tools/kongi-desktop/package-lock.json
+      - name: 준비(nsis · npm)
+        if: steps.v.outputs.skip != '1'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+          npm ci
+      - name: 설치 파일 만들기
+        if: steps.v.outputs.skip != '1'
+        run: ./build.sh
+      - name: 릴리즈 올리기
+        if: steps.v.outputs.skip != '1'
+        run: |
+          V="${{ steps.v.outputs.version }}"
+          F="dist/KongiTodo-Setup-$V.exe"
+          test -f "$F"
+          cp "$F" dist/KongiTodo-Setup.exe
+          # README 기록 표에서 지난 릴리즈 판 다음부터 이번 판까지의 줄을 릴리즈 설명으로
+          PREV=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 --json tagName --jq '[.[].tagName | select(startswith("kongi-v"))][0] // ""' | sed 's/^kongi-v//')
+          V="$V" PREV="$PREV" node -e '
+            const fs = require("fs"); const { V, PREV } = process.env;
+            const num = (v) => v.split(".").map(Number).reduce((a, x) => a * 1000 + x, 0);
+            const out = [];
+            for (const l of fs.readFileSync("README.md", "utf8").split("\n")) {
+              const m = l.match(/^\| ([0-9]+\.[0-9]+\.[0-9]+) \| ([^|]+?) \| (.*) \|\s*$/); if (!m) continue;
+              const [, v, date, text] = m;
+              if (num(v) > num(V) || (PREV ? num(v) <= num(PREV) : v !== V)) continue;
+              out.push([num(v), `- **${v}** (${date}) ${text}`]);
+            }
+            out.sort((x, y) => y[0] - x[0]);
+            const head = `## 할 일 콩이 ${V}\n\n`;
+            const tail = `\n\n**설치**: 아래 \`KongiTodo-Setup-${V}.exe\` 를 받아 두 번 누르세요(관리자 권한 필요 없음, 할 일은 그대로).\n처음 실행하면 파란 "Windows의 PC 보호" 창이 떠요 → **추가 정보** → **실행**.`;
+            fs.writeFileSync("notes.md", head + (out.map((x) => x[1]).join("\n") || "바뀐 것은 tools/kongi-desktop/README.md 의 기록 표를 보세요.") + tail);
+          '
+          cat notes.md
+          gh release create "kongi-v$V" "$F" dist/KongiTodo-Setup.exe \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "할 일 콩이 $V (Windows)" --notes-file notes.md --latest

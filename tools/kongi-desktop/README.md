@@ -5,7 +5,9 @@ Claude 계정 없이 쓰고, 아티팩트 창 위쪽 안내 띠가 없다. 쌤�
 
 ## 내려받기
 
-**[dist/KongiTodo-Setup-0.5.5.exe](dist/KongiTodo-Setup-0.5.5.exe)** (약 74MB) → GitHub 화면에서 파일을 누르고 오른쪽 위 **내려받기(⬇)** 단추.
+**[최신 설치 파일 받기 (KongiTodo-Setup.exe)](https://github.com/dasrim-max/edu-hub/releases/latest/download/KongiTodo-Setup.exe)** (약 75MB) — 누르면 바로 내려받아요. 판마다의 파일과 바뀐 것: **[릴리즈 목록](https://github.com/dasrim-max/edu-hub/releases)**(`kongi-v<판>`).
+
+- **릴리즈 자동(2026-12-14)**: `package.json` 의 `version` 을 올린 PR 이 main 에 합쳐지면 GitHub Actions(`.github/workflows/kongi-release.yml`)가 설치 파일을 만들어 릴리즈 `kongi-v<판>` 에 올린다(5분쯤, 설명은 아래 기록 표에서 지난 릴리즈 뒤의 줄들). 같은 판이 이미 있으면 건너뜀, Actions 화면에서 수동 실행도 됨. **설치 파일(exe)은 저장소에 올리지 않는다**(저장소가 판마다 75MB 씩 커지지 않게).
 
 - **나눠 주기(2026-12-12 결정)**: 다 만든 설치 파일은 만든 선생님이 교사 커뮤니티에 필요할 때 **직접 올려** 나눈다. 쌤허브 받기 화면·인증 받기는 만들지 않는다.
 
@@ -112,7 +114,7 @@ Claude 계정 없이 쓰고, 아티팩트 창 위쪽 안내 띠가 없다. 쌤�
 | `scripts/make-installer-art.cjs` | 설치 화면 왼쪽 그림(`build/installer-side.bmp`, 164×314, 기본 봇 '쪽지 유령' — `index.html` 의 `svg.ghost`) |
 | `installer.nsi` | 설치 파일(NSIS): 사용자 폴더 설치, 바로 가기, 앱 및 기능에서 지우기, 지울 때 자동 실행 값도 지움 |
 | `build.sh` | 빌드 전체 |
-| `dist/` | 나눠 줄 설치 파일(저장소에 올림) |
+| `dist/` | 만든 설치 파일(저장소에 올리지 않음 — 릴리즈로 나눔) |
 
 **콩이 화면은 `tools/kongi` 한 곳에서만 고친다.** 같은 `kongi.js` 를 아티팩트와 프로그램이 함께 쓰고, 다른 곳은 `KAPP`(= `window.kongiApp` 있음, `<html class="kapp">`)으로 나눈다. 안내 글은 `index.html` 의 `web-only` / `app-only` 클래스로 나눈다.
 
@@ -129,7 +131,7 @@ cd tools/kongi-desktop && npm install
 ```
 
 - `electron-builder --win dir` 로 `out/win-unpacked` 를 만들고(Windows 용 Electron 을 내려받음), 시스템 `makensis` 로 `dist/KongiTodo-Setup-<판>.exe` 를 만든다. electron-builder 의 NSIS 는 리눅스에서 wine 이 있어야 해서 쓰지 않고, 학교 PC 에서 확인한 `kongi-desktop-test` 와 같은 방식의 `installer.nsi` 를 쓴다.
-- 새 판: `package.json` 의 `version` 을 올리고 `./build.sh`, 옛 설치 파일은 `dist/` 에서 지운다(저장소가 커지지 않게 하나만 둔다).
+- 새 판: `package.json` 의 `version` 을 올리고 기록 표에 줄을 더한 뒤 PR → main 에 합치면 릴리즈가 자동으로 올라간다. `./build.sh` 는 세션 안에서 시험할 때만(만든 exe 는 커밋하지 않음).
 - 리눅스에서 화면 시험: `npm start`(화면이 있는 곳) 또는 xvfb + Playwright `_electron`.
 
 ## 기록
