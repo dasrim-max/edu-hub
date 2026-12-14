@@ -187,12 +187,14 @@
 /* ---- PC 안내: 머리 카드(받기 단추) · 두 화면 미리 보기 · 연결 순서 ---- */
 .km-pc { max-width: 1040px; margin: 0 auto; gap: 14px; }
 html[data-km-mode="pc"] .km-main { max-width: 1080px; }
-.km-pchead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 20px 24px; }
+/* 받기 칸은 폭을 정해 둔다: 관리자가 적은 긴 메모가 칸을 넓혀 제목 칸을 짓누르지 않게 */
+.km-pchead { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(260px, 360px); align-items: center; gap: 18px; padding: 20px 24px; }
 .km-pchead__text { display: grid; gap: 4px; }
 .km-pchead .km-hero__title, .km-pchead .km-hero__text { text-align: left; max-width: none; }
-.km-dl { display: grid; justify-items: center; gap: 6px; }
-.km-dl .ss-btn { min-height: 56px; padding: 0 26px; font-size: 18px; text-decoration: none; }
-.km-dl__sub { font-size: 13px; color: var(--km-sub); }
+.km-dl { display: grid; justify-items: center; gap: 6px; min-width: 0; }
+.km-dl .ss-btn { max-width: 100%; min-height: 56px; padding: 0 26px; font-size: 18px; text-decoration: none; }
+.km-dl__sub { font-size: 13px; color: var(--km-sub); text-align: center; }
+.km-dl__note { font-size: 13px; line-height: 1.45; color: var(--km-sub); text-align: center; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 
 .km-duo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; gap: 12px; padding: 26px 20px 20px;
   background: linear-gradient(135deg, var(--as-card), color-mix(in srgb, var(--as-acc) 7%, var(--as-card))); }
