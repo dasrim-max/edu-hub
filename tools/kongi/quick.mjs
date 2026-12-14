@@ -29,7 +29,12 @@ export function findPlace(text) {
 const WHO = "(?:[가-힣]{2,4}\\s?)?[가-힣]{0,5}?(?:부장|선생님|선생|쌤|교감|교장|주무관|실무사|실장|팀장|계장|담당자|담당|장학사)님?";
 const DEPT = "[가-힣A-Za-z0-9]{1,8}(?:부|과|팀|실|청|센터|위원회)";
 const SEND = "(?:제출|회신|송부|보고|전달)";
-const NOT_TO = /^(?:메일|이메일|메신저|업무메신저|쿨메신저|문서|파일|공문|종이|출력물|출력|한글|엑셀|pdf|사진|카톡|카카오톡|온라인|우편|직접|서면|구글폼|폼|나이스|에듀파인|양식|서류|자료|완료|하기|예정|요망|바람|필수|마감|기한|기간|기일|부탁|요청|여부|확인|준비|방법|대상|내용|현황|결과|계획|명단|명부|출석부|기록부|생활기록부|생기부|학적부|장부|건강기록부|일지|대장|후|전|및|건|함|요|까지|부터|에서|안에|안|내|내에|중|중에|오늘|내일|모레|오전|오후)$/i;
+// 내는 말 끝 다듬기(수정 96): "제출해 주세요·제출 바랍니다·제출하기·제출할 것·제출 요망" → "제출"
+const ACT = "(?:제출|회신|송부|보고|전달|신청|등록|입력|작성)";
+export function normVerb(text) {
+  return String(text || "").replace(new RegExp(ACT + "(?:\\s*(?:해|하여)\\s*(?:주세요|주시기\\s*바랍니다|주십시오|줘요|줘)|\\s*(?:부탁\\s*(?:드립니다|드려요|드림|해요|합니다|함)|바랍니다|바람|요망|하세요|해요|합니다|해야\\s*(?:함|해|합니다|됨))|하기|할\\s*것)(?![가-힣])", "g"), (w) => w.match(new RegExp(ACT))[0]);
+}
+const NOT_TO = /^(?:메일|이메일|메신저|업무메신저|쿨메신저|문서|파일|공문|종이|출력물|출력|한글|엑셀|pdf|사진|카톡|카카오톡|온라인|우편|직접|서면|구글폼|폼|나이스|에듀파인|양식|서류|자료|완료|하기|예정|요망|바람|바랍니다|필수|마감|기한|기간|기일|부탁|요청|여부|확인|준비|방법|대상|내용|현황|결과|계획|명단|명부|출석부|기록부|생활기록부|생기부|학적부|장부|건강기록부|일지|대장|후|전|및|건|함|요|까지|부터|에서|안에|안|내|내에|중|중에|오늘|내일|모레|오전|오후)$/i;
 const okTo = (w) => !!w && !NOT_TO.test(w.trim());
 export const isPerson = (place) => new RegExp("^" + WHO + "$").test(String(place || "").trim());
 // "이은진 부장에게", "교감님께", "교무실에", 이름만이면 조사 없이
@@ -41,13 +46,18 @@ export function findRecipient(text) {
   if ((m = s.match(new RegExp("(?:제출\\s*처|제출\\s*장소|제출\\s*할\\s*곳|제출하는\\s*곳|내는\\s*곳)\\s*[:：]?\\s*" + word + "(?:으로|로|에게|께|에)?(?=[\\s,.·]|$)"))) && okTo(m[1])) return { who: m[1].trim(), cut: m[0] };
   // 2) 보내는 말 뒤: "제출 이은진 부장", "제출 교무실", 글 끝이면 이름만도 "제출 이은진"
   if ((m = s.match(new RegExp(SEND + "\\s+(" + WHO + "|" + DEPT + "|" + PLACE_WORD.source + ")(?:으로|로|에게|께|에)?(?=[\\s,.]|$)"))) && okTo(m[1])) return { who: m[1].trim(), cut: m[0].slice(m[0].indexOf(m[1])) };
-  if ((m = s.match(new RegExp(SEND + "\\s+([가-힣A-Za-z0-9]{2,12})(?:으로|로|에게|께|에)?\\s*[.!]*\\s*$"))) && okTo(m[1])) return { who: m[1], cut: m[0].slice(m[0].indexOf(m[1])).trim() };
   // 3) "○○에게·께·한테" + 보내는 말
   if ((m = s.match(new RegExp("(^|\\s)" + word + "\\s*(?:에게|께|한테)(?=\\s|$)"))) && okTo(m[2]) && /제출|회신|송부|보고|전달|보내|드리|드려|내기|내요|내세요|내 주세요|내주세요/.test(s)) return { who: m[2].trim(), cut: m[0].slice(m[1].length) };
   // 4) "○○(으)로 제출"
   if ((m = s.match(new RegExp("(^|\\s)" + word + "\\s*(?:으로|로)\\s*(?=" + SEND + "|보내|송부)"))) && okTo(m[2])) return { who: m[2].trim(), cut: m[0].slice(m[1].length).trim() };
+  // 4-2) "연구부에 회신", "행정실에 제출"(수정 96: 사람·부서·장소 말일 때만 "에")
+  if ((m = s.match(new RegExp("(^|\\s)(" + WHO + "|" + DEPT + "|" + PLACE_WORD.source + ")에\\s*(?=" + SEND + "|보내)"))) && okTo(m[2])) return { who: m[2].trim(), cut: m[0].slice(m[1].length).trim() };
   // 5) 바로 앞: "교무부 제출해 주세요", "이은진 부장 제출", "교무실 제출"
   if ((m = s.match(new RegExp("(^|\\s)(" + WHO + "|" + DEPT + "|" + PLACE_WORD.source + ")\\s*(?=" + SEND + ")"))) && okTo(m[2])) return { who: m[2].trim(), cut: m[2] };
+  // 5-2) 글 끝이면 이름만도 "제출 이은진"(계획서·영수증 같은 내는 물건은 빼고 — 수정 96)
+  if ((m = s.match(new RegExp(SEND + "\\s+([가-힣A-Za-z0-9]{2,12})(?:으로|로|에게|께|에)?\\s*[.!]*\\s*$"))) && okTo(m[1]) && !/(?:서|증|록|표|지|철|물|문|들)$/.test(m[1])) return { who: m[1], cut: m[0].slice(m[0].indexOf(m[1])).trim() };
+  // 6) 글 끝의 사람·부서·장소 + 글 안에 내는 말: "제출 계획서 교무부"(수정 96)
+  if (new RegExp(SEND).test(s) && (m = s.match(new RegExp("\\s(" + WHO + "|" + DEPT + "|" + PLACE_WORD.source + ")(?:으로|로|에게|께|에)?\\s*[.!]*\\s*$"))) && okTo(m[1])) return { who: m[1].trim(), cut: m[0].trim() };
   return null;
 }
 // 펼친 곳 한 줄: 제출처면 "제출처: 이은진 부장"(이름·장소만, -에게·-께·제출 같은 말은 붙이지 않음 — 수정 95), 아니면 ""
@@ -60,7 +70,7 @@ export function submitLine(place, title) {
 export const halfDay = (text) => { const m = String(text || "").match(/(오전|오후)(?!\s*[0-9])/); return m ? m[1] : ""; };
 // 직접 넣기: 적은 글에서 날짜·시각·장소를 찾는다(쪽지 분석과 같은 규칙 + 짧은 말 "16일", "내일", "다음 주 화")
 export function readQuick(text, today = new Date()) {
-  const s = String(text || ""); const out = { date: "", time: "", place: "", hint: "", cut: [] };
+  const s = normVerb(text); const out = { date: "", time: "", place: "", hint: "", cut: [] };
   const c = findDeadlines(s, today).sort((a, b) => b.score - a.score)[0];
   if (c) { out.date = c.date; out.time = c.time || ""; out.cut.push(c.match); }
   else {
@@ -94,15 +104,22 @@ export function readQuick(text, today = new Date()) {
   // 제출처(수정 91): 날짜·시각을 뺀 나머지에서 받는 사람·곳을 찾고, 없으면 장소
   let rest = s; for (const w of out.cut) rest = rest.replace(w, " ");
   const rcp = findRecipient(rest);
-  if (rcp && s.includes(rcp.cut)) { out.place = rcp.who; out.cut.push(rcp.cut); }
+  if (rcp && s.includes(rcp.cut)) {
+    out.place = rcp.who;
+    // 받는 곳을 빼면 이름이 "제출" 한 마디만 남을 때는 이름에 남긴다: "교감님께 보고" → "교감님 보고"(수정 96)
+    if (!new RegExp("^(?:" + ACT + "|보내기)$").test(cleanTitle(s, [...out.cut, rcp.cut]))) out.cut.push(rcp.cut);
+  }
   else { out.place = findPlace(s); if (out.place) out.cut.push(out.place); }
   return out;
 }
 export function cleanTitle(text, cut) {
-  let s = " " + String(text || "") + " ";
+  let s = " " + normVerb(text) + " ";
   for (const w of cut.filter(Boolean).sort((a, b) => b.length - a.length)) s = s.replace(w, " ");
   s = s.replace(/장\s*소\s*[:：]/g, " ").replace(/[.。!?！？~]+(?=\s)/g, " ").replace(/\s*(?:에서|까지|에)(?=\s)/g, " ").replace(/\s+/g, " ").trim();
   s = spokenTail(s);
+  // 수정 96: 내는 말은 끝으로 "제출 계획서" → "계획서 제출", 받는 곳 조사 빼기 "교무실로 제출" → "교무실 제출"
+  s = s.replace(new RegExp("^(" + ACT + ")\\s+(?!.*" + ACT + ")(.*(?:서|증|록|표|지|철|물|문|자료|계획|명단|사진|파일))$"), "$2 $1");   // 뒤가 내는 물건일 때만("제출 서류 정리"는 그대로)
+  s = s.replace(new RegExp("([가-힣A-Za-z0-9]+?)(?:으로|로|에게|께|한테|에)\\s+(" + ACT + "|보내기)$"), "$1 $2");
   return s.length >= 2 ? s : String(text || "").trim();
 }
 export function spokenTail(s) {
