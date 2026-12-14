@@ -11,13 +11,14 @@ import { h } from "/shared/ui.js";
 import { ask, openModal } from "/shared/dialog.js";
 import { call, SyncError } from "./api.js";
 import { seal, open as unseal, aadItem, AAD_INBOX, isKeyText, normalizeRecoveryCode, keyFromRecoveryCode } from "./kcrypto.js";
-import { quickTodo } from "./quick.mjs";
+import { quickTodo, submitLine } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
 // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
+// v1.4 2026-12-14 한 줄 읽기: 받는 사람·곳을 제출처로(📤 제출처: 교무부장, 님은 빼고 선생님은 그대로), 이름 다듬기("제출해주세요 계획서" → "계획서 제출")
 // v1.3 2026-12-14 PC 안내: 할 일 콩이 Windows 받기(관리자가 넣는 버전별 링크, 지난 버전 보기)·두 화면 미리 보기·연결 4단계
 // v1.2 2026-12-14 PC 할 일 콩이와 같은 모양(분류 탭·상태 칸·줄 카드), 휴대폰·태블릿 전용(PC 는 안내만), 앱 안 QR 찍기·복구 코드 넣기, 연결 직후 [앱으로 설치] 크게, 열려 있는 동안 1분마다 받기
-export const APP_VERSION = "1.3";
+export const APP_VERSION = "1.4";
 
 const store = local(APP_SLUG);
 const $ = (s) => document.querySelector(s);
@@ -409,7 +410,7 @@ function paintPreview() {
   if (!v) { preview.textContent = `날짜·시각을 함께 적으면 알아서 찾아요 · 분류 ${CAT_NAME[newCat()]}`; return; }
   const q = quickTodo(v);
   const when = fmtWhen(q.due, q.time);
-  preview.textContent = (when ? `일정 ${when}` : "일정 없이") + ` · "${q.title}"` + (q.place ? ` · 장소 ${q.place}` : "") + (q.pri ? " · 중요" : "") + ` · ${CAT_NAME[newCat()]}`;
+  preview.textContent = (when ? `일정 ${when}` : "일정 없이") + ` · "${q.title}"` + (q.place ? ` · ${submitLine(q.place, q.title) ? "제출처" : "장소"} ${q.place}` : "") + (q.pri ? " · 중요" : "") + ` · ${CAT_NAME[newCat()]}`;
 }
 
 function setupForm() {
@@ -494,7 +495,7 @@ function detail(t) {
   const out = [];
   const when = fmtWhen(t.due, t.time);
   if (when) out.push(r("📅", when));
-  if (t.place) out.push(r("📍", t.place));
+  if (t.place) { const sub = submitLine(t.place, t.title); out.push(sub ? r("📤", sub) : r("📍", t.place)); }
   const memo = [t.note, t.memo].filter((x) => typeof x === "string" && x.trim()).join("\n");
   if (memo) out.push(r("📝", memo, "km-det__memo"));
   if (Array.isArray(t.steps) && t.steps.length) {
