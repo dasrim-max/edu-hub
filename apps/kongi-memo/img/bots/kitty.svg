@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<!-- 할 일 콩이 기본 모습(tools/kongi/index.html 원본에서 옮김). 콩이 메모 여는 중·연결 화면용 -->
+      <ellipse class="k-shadow" cx="50" cy="97" rx="20" ry="2.6" fill="rgba(0,0,0,.13)"/>
+      <g class="k-flip"><g class="k-bob">
+        <g class="k-fl"><rect x="39" y="83" width="9" height="12" rx="4.5" fill="#fbead0" stroke="#8a6a4a" stroke-width="1.6"/></g>
+        <g class="k-fr"><rect x="53" y="83" width="9" height="12" rx="4.5" fill="#fbead0" stroke="#8a6a4a" stroke-width="1.6"/></g>
+        <path class="k-tail" d="M63 82 q15 0 15 -14" stroke="#8a6a4a" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M63 82 q15 0 15 -14" stroke="#fbead0" stroke-width="4.2" fill="none" stroke-linecap="round"/>
+        <ellipse cx="50.5" cy="75" rx="15" ry="12" fill="#fbead0" stroke="#8a6a4a" stroke-width="1.8"/>
+        <ellipse cx="50.5" cy="77" rx="7.5" ry="6" fill="#fff6e8"/>
+        <path d="M30 36 L33 16 L46 28 Z" fill="#fbead0" stroke="#8a6a4a" stroke-width="1.8" stroke-linejoin="round"/><path d="M33.5 31 L35 21 L41.5 28 Z" fill="#f6b3bf"/>
+        <path d="M71 36 L68 16 L55 28 Z" fill="#fbead0" stroke="#8a6a4a" stroke-width="1.8" stroke-linejoin="round"/><path d="M67.5 31 L66 21 L59.5 28 Z" fill="#f6b3bf"/>
+        <ellipse cx="50.5" cy="46" rx="23" ry="19" fill="#fbead0" stroke="#8a6a4a" stroke-width="2"/>
+        <g class="k-open"><path d="M38 46 q4 -5 8 0 M55 46 q4 -5 8 0" stroke="#3b3a4a" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
+        <g class="k-blink"><path d="M38 45 h8 M55 45 h8" stroke="#3b3a4a" stroke-width="2.4" stroke-linecap="round"/></g>
+        <ellipse cx="35" cy="53" rx="4.5" ry="2.6" fill="#f7a1a8" opacity=".85"/><ellipse cx="66" cy="53" rx="4.5" ry="2.6" fill="#f7a1a8" opacity=".85"/>
+        <path d="M49 50 l1.5 1.4 l1.5 -1.4 z" fill="#e98a8f"/>
+        <path class="k-mw" d="M46.5 53 q2 2.4 4 0 q2 2.4 4 0" stroke="#3b3a4a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <path class="k-mo" d="M46.5 53 q4 7 8 0 z" fill="#e98a8f" stroke="#3b3a4a" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M36 70 q-8 -4 -11 -12" stroke="#8a6a4a" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M36 70 q-8 -4 -11 -12" stroke="#fbead0" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+        <g class="k-cal"><g transform="rotate(-12 17 46)">
+          <rect x="4" y="34" width="26" height="23" rx="3" fill="#fff" stroke="#6b84b8" stroke-width="1.6"/><path d="M4 41 h26 v-4 a3 3 0 0 0 -3 -3 h-20 a3 3 0 0 0 -3 3 z" fill="#ef6b6b"/>
+          <circle cx="11" cy="33.5" r="1.6" fill="#6b84b8"/><circle cx="23" cy="33.5" r="1.6" fill="#6b84b8"/>
+          <g fill="#c4ccdc"><rect x="7.5" y="44" width="3" height="3" rx=".6"/><rect x="12.5" y="44" width="3" height="3" rx=".6"/><rect x="22.5" y="44" width="3" height="3" rx=".6"/><rect x="7.5" y="49.5" width="3" height="3" rx=".6"/><rect x="17.5" y="49.5" width="3" height="3" rx=".6"/><rect x="22.5" y="49.5" width="3" height="3" rx=".6"/></g>
+          <path d="M19 49 c-1.6 -1.6 -3.4 -.4 -2.4 1.2 l2.4 2.4 l2.4 -2.4 c1 -1.6 -.8 -2.8 -2.4 -1.2 z" fill="#ef6b6b" transform="translate(0 -4)"/></g></g>
+        <path d="M65 71 q6 -1 9 -7" stroke="#8a6a4a" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M65 71 q6 -1 9 -7" stroke="#fbead0" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+        <g transform="rotate(25 76 58)"><rect x="74" y="46" width="4.4" height="15" rx="1" fill="#f5b83d" stroke="#9a6a1c" stroke-width="1"/><path d="M74 61 l2.2 4.5 l2.2 -4.5 z" fill="#f3d3a8" stroke="#9a6a1c" stroke-width="1" stroke-linejoin="round"/><rect x="74" y="44" width="4.4" height="3" rx="1" fill="#f08a9a"/></g>
+      </g></g>
+    </svg>
