@@ -1,33 +1,35 @@
-// 콩이 메모 — 폰에서 한 줄 적으면 PC 할 일 콩이에 들어간다(폰 메모함) + 동기화를 켰으면 내 할 일 보기·완료 체크.
+// 콩이 메모 — 할 일 콩이(PC 프로그램) 연동용 앱. 폰에서 한 줄 적으면 PC 콩이에 들어간다(폰 메모함) + 동기화를 켰으면 내 할 일 보기·완료 체크.
 // 설계: tools/kongi/폰메모함-동기화-설계.md · 서버 규칙: docs/콩이-동기화-서버.md
 //
-//  화면 두 가지(주소 ?view=phone|pc 로 바꿀 수 있음)
-//   - PC(넓은 화면): 폰 연결 QR(주소 …/kongi-memo/#k=<열쇠>) + 연결된 기기. 쌤허브 로그인(initHub).
-//   - 폰: 처음 한 번 QR 로 열쇠를 받고 쌤허브 로그인 → 기기 출입증. 그 뒤로는 로그인 없이(아이콘으로 열기).
+//  휴대폰·태블릿용 앱이다(PC 에서 열면 안내만. 폰 연결 QR·연결된 기기는 PC 콩이의 📱 폰 · 동기화에서).
+//   - 처음 한 번: 열쇠 받기(폰 카메라로 PC 콩이 QR 찍기 → 주소 #k=, 또는 앱 안 [📷 QR 찍기]·[복구 코드 넣기]) → 쌤허브 로그인 → 기기 출입증.
+//     그 뒤로는 로그인 없이(아이콘으로 열기). 아이폰 홈 화면 앱은 사파리와 저장 공간이 따로라 앱 안에서 한 번 더 연결한다.
+//   - 화면 모양은 PC 할 일 콩이 목록과 같게: 분류 탭 · 상태 칸(오늘·곧·미정·지난 일정) · ＋ 한 줄 넣기 · 줄 카드.
 //  서버에는 잠근 글만 간다(열쇠는 기기에만, js/kcrypto.js). 열쇠·출입증·받은 글은 이 기기에만 저장(/shared/local.js).
 import { local } from "/shared/local.js";
 import { h } from "/shared/ui.js";
-import { ask, openModal, emptyBox, errorBox, loadingBox } from "/shared/dialog.js";
+import { ask, openModal } from "/shared/dialog.js";
 import { call, SyncError } from "./api.js";
-import { seal, open as unseal, aadItem, AAD_INBOX, isKeyText } from "./kcrypto.js";
+import { seal, open as unseal, aadItem, AAD_INBOX, isKeyText, normalizeRecoveryCode, keyFromRecoveryCode } from "./kcrypto.js";
 import { quickTodo } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
-export const APP_VERSION = "1.1";   // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 맨 위 "휴대폰·태블릿에서 적는 앱" 안내
+// v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
+// v1.2 2026-12-14 PC 할 일 콩이와 같은 모양(분류 탭·상태 칸·줄 카드), 휴대폰·태블릿 전용(PC 는 안내만), 앱 안 QR 찍기·복구 코드 넣기, 연결 직후 [앱으로 설치] 크게, 열려 있는 동안 1분마다 받기
+export const APP_VERSION = "1.2";
 
 const store = local(APP_SLUG);
 const $ = (s) => document.querySelector(s);
 const show = (name) => document.querySelectorAll("[data-view]").forEach((v) => { v.hidden = v.dataset.view !== name; });
-const toast = (t) => window.SSUI?.toast?.(t);
+const toast = (t, o) => window.SSUI?.toast?.(t, o);
 const WDN = "일월화수목금토";
-const pad = (n) => String(n).padStart(2, "0");
-const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const dayGap = (v) => { const [y, m, d] = v.split("-").map(Number); const t = new Date(); return Math.round((new Date(y, m - 1, d) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); };
 const CAT_NAME = { me: "개인", school: "학교", class: "학급" };
 
 // ---- 열쇠: QR 주소의 # 뒤(서버로 가지 않음) → 이 기기에 보관하고 주소에서는 지운다 ----
+const KEY_RE = /(?:^#|[#&])k=([A-Za-z0-9_-]{43})(?:&|$)/;
 {
-  const m = location.hash.match(/(?:^#|&)k=([A-Za-z0-9_-]{43})(?:&|$)/);
+  const m = location.hash.match(KEY_RE);
   if (m) {
     store.set("key", m[1]);
     history.replaceState(null, "", location.pathname + location.search);
@@ -36,10 +38,14 @@ const CAT_NAME = { me: "개인", school: "학교", class: "학급" };
 const keyText = () => { const k = store.get("key"); return isKeyText(k) ? k : null; };
 
 const params = new URLSearchParams(location.search);
+const ua = navigator.userAgent;
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isIOS = /iP(hone|ad|od)/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/.test(ua);
+// 휴대폰·태블릿(폭과 상관없이)·설치한 앱은 폰 화면, 마우스를 쓰는 PC 만 안내 화면
 const MODE = params.get("view") === "pc" ? "pc" : params.get("view") === "phone" ? "phone"
-  : (standalone || matchMedia("(max-width: 720px)").matches || matchMedia("(pointer: coarse) and (max-width: 1100px)").matches) ? "phone" : "pc";
+  : (standalone || isIOS || isAndroid || /Mobile/.test(ua) || matchMedia("(max-width: 720px)").matches
+     || matchMedia("(pointer: coarse)").matches) ? "phone" : "pc";
 document.documentElement.dataset.kmMode = MODE;
 
 /* ===================================================================== 공통: 시작 */
@@ -50,86 +56,147 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   navigator.serviceWorker.register("sw.js").catch(() => { /* 저장이 안 되어도 화면은 그대로 */ });
 }
 
-
-/* ===================================================================== PC: 폰 연결 QR */
+/* ===================================================================== PC: 안내만 */
 async function bootPc() {
   const { initHub } = await import("/shared/index.js");
-  const hub = await initHub({ appSlug: APP_SLUG, appVersion: APP_VERSION, appHome: "./" });
-  const jwt = async () => (await hub.sb.auth.getSession()).data.session?.access_token || "";
+  await initHub({ appSlug: APP_SLUG, appVersion: APP_VERSION, appHome: "./" });
   show("pc");
-
-  const box = $("[data-km-qr]"), forget = $("[data-km-forget]");
-  const k = keyText();
-  if (k) {
-    box.replaceChildren(loadingBox("QR 을 만드는 중이에요"));
-    try {
-      const { qrSvg } = await import("/shared/invite.js");
-      const svg = await qrSvg(`${location.origin}/kongi-memo/#k=${k}`, "콩이 메모 폰 연결 QR");
-      svg.classList.add("km-qr");
-      box.replaceChildren(svg);
-    } catch {
-      box.replaceChildren(errorBox("QR 을 만들지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.", () => location.reload()));
-    }
-    forget.hidden = false;
-    forget.onclick = async () => {
-      if (!(await ask({ title: "이 브라우저의 열쇠를 지울까요?", text: "이 PC 브라우저에서만 지워져요. 다시 QR 을 보려면 PC 콩이에서 [폰 연결]을 누르세요.", ok: "지우기", danger: true }))) return;
-      store.remove("key"); location.reload();
-    };
-  } else {
-    $("[data-km-qr-note]").hidden = true;
-    $("[data-km-qr-sub]").hidden = true;
-    box.replaceChildren(emptyBox("PC 콩이에서 [폰 연결]을 눌러 주세요",
-      "폰 연결 QR 에는 잠금 열쇠가 들어가요. 열쇠는 PC 콩이에만 있어서, 콩이 설정 → 폰 · 동기화 → [폰 연결]을 누르면 이 화면이 열쇠와 함께 열려요."));
-  }
-
-  const devBox = $("[data-km-devices]");
-  async function loadDevices() {
-    devBox.replaceChildren(loadingBox("연결된 기기를 불러오는 중이에요"));
-    let list;
-    try { list = (await call(await jwt(), { action: "devices" })).devices; }
-    catch (e) { devBox.replaceChildren(errorBox(e.message, loadDevices)); return; }
-    if (!list.length) { devBox.replaceChildren(emptyBox("연결된 기기가 없어요", "PC 콩이에서 [쌤허브 연결]을 누르거나, 폰으로 위 QR 을 찍으면 여기에 보여요.")); return; }
-    const ul = h("ul", { class: "km-devs" });
-    for (const d of list) {
-      const btn = h("button", { class: "ss-btn ss-btn--sm", type: "button", text: "끊기" });
-      btn.onclick = async () => {
-        if (!(await ask({ title: `'${d.name}' 연결을 끊을까요?`, text: "그 기기는 바로 동기화·폰 메모를 쓸 수 없어요. 기기에 있는 할 일은 그대로 남아요. 다시 쓰려면 다시 연결하세요.", ok: "연결 끊기", danger: true }))) return;
-        btn.disabled = true;
-        try { await call(await jwt(), { action: "revoke", device_id: d.id }); toast("연결을 끊었어요"); loadDevices(); }
-        catch (e) { btn.disabled = false; toast(e.message); }
-      };
-      ul.append(h("li", { class: "km-dev" },
-        h("span", { class: "ss-badge km-dev__kind", text: d.kind === "phone" ? "폰" : "PC" }),
-        h("span", { class: "km-dev__name", text: d.name }),
-        h("span", { class: "km-dev__seen", text: `마지막 사용 ${new Date(d.last_seen).toLocaleDateString("ko-KR")}` }),
-        btn));
-    }
-    devBox.replaceChildren(ul);
-  }
-  loadDevices();
 }
 
 /* ===================================================================== 폰: 연결 */
 function phoneName() {
-  const ua = navigator.userAgent;
-  return /iPhone/.test(ua) ? "아이폰" : /iPad/.test(ua) || isIOS ? "아이패드" : /Android/.test(ua) ? (/Mobile/.test(ua) ? "안드로이드 폰" : "안드로이드 태블릿") : "폰";
+  return /iPhone/.test(ua) ? "아이폰" : /iPad/.test(ua) || isIOS ? "아이패드" : isAndroid ? (/Mobile/.test(ua) ? "안드로이드 폰" : "안드로이드 태블릿") : "폰";
 }
 
+/** 연결 전 화면. kind: noKey(열쇠 받기) | login(쌤허브 로그인) */
 function showConnect(kind, err = "") {
   show("connect");
   $("[data-km-menu]").hidden = true;
-  const title = $("[data-km-connect-title]"), text = $("[data-km-connect-text]"), steps = $("[data-km-connect-steps]"), login = $("[data-km-login]"), e = $("[data-km-connect-error]");
+  const title = $("[data-km-connect-title]"), text = $("[data-km-connect-text]"), steps = $("[data-km-connect-steps]");
+  const login = $("[data-km-login]"), scan = $("[data-km-scan]"), code = $("[data-km-code]"), e = $("[data-km-connect-error]");
   e.textContent = err; e.hidden = !err;
-  steps.hidden = login.hidden = true;
+  steps.hidden = login.hidden = scan.hidden = code.hidden = true;
   if (kind === "noKey") {
-    title.textContent = "PC 의 QR 을 찍어 주세요";
-    text.textContent = "콩이 메모는 잠가서 보내요. 잠금 열쇠는 PC 콩이에 있어서, 처음 한 번 PC 화면의 QR 을 찍어야 해요.";
+    const homeApp = isIOS && standalone;
+    title.textContent = homeApp ? "이 홈 화면 앱을 연결해 주세요" : "PC 콩이의 QR 을 찍어 주세요";
+    text.textContent = homeApp
+      ? "아이폰 홈 화면 앱은 사파리와 저장 공간이 따로예요. 사파리에서 연결했더라도 여기서 한 번 더 PC 콩이의 QR 을 찍어 주세요."
+      : "적은 메모는 잠가서 보내요. 잠금 열쇠는 PC 콩이에 있어서, 처음 한 번 PC 콩이 화면의 QR 을 찍어야 해요.";
+    const li = (t) => h("li", { text: t });
+    steps.replaceChildren(
+      li("PC 의 할 일 콩이 설정 → 📱 폰 · 동기화 → [📱 폰 연결]을 누르세요."),
+      li(homeApp ? "아래 [📷 QR 찍기]를 누르고 PC 화면의 QR 을 비추세요." : "폰 기본 카메라로 PC 화면의 QR 을 찍거나, 아래 [📷 QR 찍기]를 누르세요."),
+      li("처음 한 번만 쌤허브(카카오)로 로그인하면 끝나요."));
     steps.hidden = false;
+    scan.hidden = code.hidden = false;
+    scan.onclick = scanQr;
+    code.onclick = enterCode;
   } else {
-    title.textContent = "이 폰을 연결할까요?";
+    title.textContent = "열쇠를 받았어요. 이제 로그인해요";
     text.textContent = "처음 한 번만 쌤허브(카카오)로 로그인하면, 다음부터는 로그인 없이 바로 적을 수 있어요. 교사 인증을 마친 계정만 쓸 수 있어요.";
     login.hidden = false;
   }
+}
+
+/** 받은 열쇠를 저장하고 처음부터 다시(→ 로그인 → 출입증) */
+function useKey(k) {
+  const had = keyText();
+  store.set("key", k);
+  if (had && had !== k) { store.remove("items"); store.remove("cursor"); }   // 다른 열쇠: 열지 못하는 옛 목록은 다시 받는다
+  toast("열쇠를 받았어요");
+  setTimeout(() => location.reload(), 400);
+}
+
+/** QR 글에서 열쇠 찾기: 콩이 메모 주소(…/kongi-memo/#k=<열쇠>)만 */
+function keyFromQr(text) {
+  try {
+    const u = new URL(text);
+    if (!/^\/kongi-memo\/?/.test(u.pathname)) return null;
+    const m = u.hash.match(KEY_RE);
+    return m ? m[1] : null;
+  } catch { return null; }
+}
+
+/** 앱 안 카메라로 PC 콩이의 폰 연결 QR 읽기(아이폰 홈 화면 앱용, 다른 폰도 씀) */
+async function scanQr() {
+  const video = h("video", { class: "km-scan__video", playsinline: "", muted: "", "aria-label": "카메라 화면" });
+  video.muted = true; video.playsInline = true;
+  const msg = h("p", { class: "km-scan__msg", text: "PC 콩이 화면의 QR 을 네모 안에 비춰 주세요." });
+  const codeBtn = h("button", { class: "ss-btn", type: "button", text: "복구 코드 넣기" });
+  let stream = null, stop = false, timer = 0;
+  const m = openModal({
+    title: "📷 QR 찍기",
+    body: [h("div", { class: "km-scan" }, video, msg)],
+    foot: [codeBtn],
+    onClose: () => { stop = true; clearTimeout(timer); stream?.getTracks().forEach((t) => t.stop()); },
+  });
+  codeBtn.onclick = () => { m.close(); enterCode(); };
+  if (!navigator.mediaDevices?.getUserMedia) { msg.textContent = "이 브라우저는 카메라를 쓸 수 없어요. [복구 코드 넣기]를 써 주세요."; return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+  } catch (e) {
+    msg.textContent = e?.name === "NotAllowedError"
+      ? "카메라를 쓸 수 없어요. 설정에서 이 앱(사파리)의 카메라를 허용하거나, [복구 코드 넣기]를 써 주세요."
+      : "카메라를 켜지 못했어요. 다시 해 보거나 [복구 코드 넣기]를 써 주세요.";
+    return;
+  }
+  if (stop) { stream.getTracks().forEach((t) => t.stop()); return; }
+  video.srcObject = stream;
+  try { await video.play(); } catch { /* 자동 재생이 막혀도 그림은 들어온다 */ }
+
+  // 읽기: BarcodeDetector(안드로이드 크롬) → 없으면 jsQR(사파리)
+  let detect;
+  try {
+    if ("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("qr_code")) {
+      const bd = new BarcodeDetector({ formats: ["qr_code"] });
+      detect = async () => (await bd.detect(video))[0]?.rawValue || "";
+    }
+  } catch { detect = null; }
+  if (!detect) {
+    const { default: jsQR } = await import("./vendor/jsqr.min.js");
+    const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+    detect = async () => {
+      const w = video.videoWidth, hh = video.videoHeight; if (!w || !hh) return "";
+      const s = Math.min(1, 640 / Math.max(w, hh));
+      cv.width = Math.round(w * s); cv.height = Math.round(hh * s);
+      cx.drawImage(video, 0, 0, cv.width, cv.height);
+      const img = cx.getImageData(0, 0, cv.width, cv.height);
+      return jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" })?.data || "";
+    };
+  }
+  let warned = "";
+  const tick = async () => {
+    if (stop) return;
+    let text = "";
+    try { text = await detect(); } catch { /* 한 장 실패는 넘어간다 */ }
+    if (text) {
+      const k = keyFromQr(text);
+      if (k) { m.close(); useKey(k); return; }
+      if (warned !== text) { warned = text; msg.textContent = "콩이 메모 연결 QR 이 아니에요. PC 콩이 → 📱 폰 · 동기화 → [📱 폰 연결]의 QR 을 비춰 주세요."; }
+    }
+    timer = setTimeout(tick, 200);
+  };
+  tick();
+}
+
+/** 복구 코드(24글자) → 열쇠 */
+function enterCode() {
+  const input = h("input", { class: "ss-input km-code__input", type: "text", autocomplete: "off", autocapitalize: "characters", spellcheck: "false",
+    placeholder: "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX", "aria-label": "복구 코드", enterkeyhint: "done" });
+  const msg = h("p", { class: "km-code__msg", text: "PC 콩이를 처음 연결할 때 종이에 적어 둔 24글자예요. 띄어쓰기·줄표는 아무렇게나 넣어도 돼요." });
+  const ok = h("button", { class: "ss-btn ss-btn--main", type: "button", text: "넣기" });
+  const cancel = h("button", { class: "ss-btn", type: "button", text: "취소" });
+  const m = openModal({ title: "복구 코드 넣기", body: [h("div", { class: "km-code" }, input, msg)], foot: [cancel, ok] });
+  cancel.onclick = () => m.close();
+  const go = async () => {
+    if (!normalizeRecoveryCode(input.value)) { msg.textContent = "복구 코드가 맞지 않아요. 24글자를 다시 확인해 주세요."; input.focus(); return; }
+    ok.disabled = true;
+    try { const k = await keyFromRecoveryCode(input.value); m.close(); useKey(k); }
+    catch { ok.disabled = false; msg.textContent = "열쇠를 만들지 못했어요. 다시 해 주세요."; }
+  };
+  ok.onclick = go;
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  setTimeout(() => input.focus(), 50);
 }
 
 async function bootPhone() {
@@ -150,6 +217,7 @@ async function bootPhone() {
     const r = await call(ok.session.access_token, { action: "device_register", kind: "phone", name: phoneName() });
     store.set("token", r.token);
     store.set("device", r.device_id);
+    if (!standalone) store.set("setup", "show");   // 연결 직후 한 번: [📲 앱으로 설치] / 홈 화면에 추가 안내
   } catch (e) {
     showConnect("login", e.message);
     $("[data-km-login]").onclick = () => location.reload();
@@ -164,8 +232,10 @@ const S = {
   cursor: store.get("cursor", null),
   outbox: store.get("outbox", []),     // 보내지 못한 것: { t: "memo", cid, cipher, title, due, time, at } | { t: "item", id, cipher, edited_at, deleted }
   sent: store.get("sent", []),         // 보낸 메모: { id, title, due, time, at, done }
-  cat: store.get("cat", "me"),
+  tab: store.get("tab", "all"),        // 분류 탭: all | me | school | class (새 메모의 분류도 이것, 전체면 개인)
+  filter: "",                          // 상태 칸: "" | today | soon | none | over
   opened: new Map(),                   // 잠근 글 → 연 값(이 화면에서만)
+  openRow: "",                         // 펼친 할 일 id
   bad: 0,
   busy: false,
   doneOpen: false,
@@ -177,14 +247,17 @@ const saveS = () => {
   store.set("sent", S.sent.slice(0, 50));
 };
 const token = () => store.get("token");
+const newCat = () => (S.tab === "all" ? "me" : S.tab);
 
 async function startPhone() {
   show("phone");
-  if (!keyText()) { showConnect("noKey", "이 폰에 잠금 열쇠가 없어요. PC 의 QR 을 다시 찍어 주세요."); return; }
+  if (!keyText()) { showConnect("noKey", "이 폰에 잠금 열쇠가 없어요. PC 콩이의 QR 을 다시 찍어 주세요."); return; }
   const menu = $("[data-km-menu]");
   menu.hidden = false;
   menu.onclick = openMenu;
+  setupTabs();
   setupForm();
+  paintSetup();
   await render();
   sync();
   addEventListener("online", () => sync());
@@ -192,6 +265,8 @@ async function startPhone() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && Date.now() - last > 30_000) { last = Date.now(); sync(); }
   });
+  // 열려 있는 동안 1분마다 받기(PC 에서 고친 것이 폰에도 보이게)
+  setInterval(() => { if (document.visibilityState === "visible") { last = Date.now(); sync(); } }, 60_000);
 }
 
 function onAuthError(e) {
@@ -271,6 +346,14 @@ async function sync() {
   await render();
 }
 
+/* ----- 분류 탭 ----- */
+function setupTabs() {
+  const tabs = [...document.querySelectorAll("[data-km-cats] [data-cat]")];
+  const paint = () => tabs.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === S.tab)));
+  tabs.forEach((b) => { b.onclick = () => { S.tab = b.dataset.cat; store.set("tab", S.tab); paint(); paintPreview(); render(); }; });
+  paint();
+}
+
 /* ----- 한 줄 넣기 ----- */
 function fmtWhen(due, time) {
   if (!due) return "";
@@ -279,24 +362,33 @@ function fmtWhen(due, time) {
   return day + (time ? " " + time : "");
 }
 
+/** 오른쪽 마감 배지: 지남 · 오늘/내일(+시각) · D-n · 월/일 */
+function dueBadge(t) {
+  if (!t.due) return null;
+  const g = dayGap(t.due), [, m, d] = t.due.split("-").map(Number);
+  if (g < 0 && !t.done) return h("span", { class: "km-dd km-dd--over", text: "지남" });
+  if (g === 0 || g === 1) return h("span", { class: "km-dd km-dd--soon", text: (g ? "내일" : "오늘") + (t.time ? " " + t.time : "") });
+  return h("span", { class: "km-dd", text: g > 1 && g <= 7 ? `D-${g}` : `${m}/${d}` });
+}
+
+function paintPreview() {
+  const input = $("[data-km-text]"), preview = $("[data-km-preview]");
+  if (!input || !preview) return;
+  const v = input.value.trim();
+  $("[data-km-add]").hidden = !v;
+  $("[data-km-mic]").hidden = !!v || !$("[data-km-mic]").dataset.ok;
+  if (!v) { preview.textContent = `날짜·시각을 함께 적으면 알아서 찾아요 · 분류 ${CAT_NAME[newCat()]}`; return; }
+  const q = quickTodo(v);
+  const when = fmtWhen(q.due, q.time);
+  preview.textContent = (when ? `일정 ${when}` : "일정 없이") + ` · "${q.title}"` + (q.place ? ` · 장소 ${q.place}` : "") + (q.pri ? " · 중요" : "") + ` · ${CAT_NAME[newCat()]}`;
+}
+
 function setupForm() {
-  const form = $("[data-km-form]"), input = $("[data-km-text]"), preview = $("[data-km-preview]");
-  const cats = [...document.querySelectorAll("[data-km-cats] [data-cat]")];
-  const paintCat = () => cats.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === S.cat)));
-  cats.forEach((b) => { b.onclick = () => { S.cat = b.dataset.cat; store.set("cat", S.cat); paintCat(); }; });
-  paintCat();
+  const form = $("[data-km-form]"), input = $("[data-km-text]");
   const restore = store.draft("line");
   const saved = restore.load();
   if (saved?.value) input.value = saved.value;
-  const paint = () => {
-    const v = input.value.trim();
-    if (!v) { preview.textContent = "날짜·시각을 함께 적으면 알아서 찾아요."; return; }
-    const q = quickTodo(v);
-    const when = fmtWhen(q.due, q.time);
-    preview.textContent = (when ? `일정 ${when}` : "일정 없이") + ` · 이름 "${q.title}"` + (q.place ? ` · 장소 ${q.place}` : "") + (q.pri ? " · 중요" : "");
-  };
-  input.addEventListener("input", () => { restore.save(input.value); paint(); });
-  paint();
+  input.addEventListener("input", () => { restore.save(input.value); paintPreview(); });
 
   form.onsubmit = async (ev) => {
     ev.preventDefault();
@@ -305,14 +397,14 @@ function setupForm() {
     const k = keyText();
     if (!k) { showConnect("noKey"); return; }
     const q = quickTodo(text);
-    const memo = { v: 1, title: q.title, due: q.due, time: q.time, place: q.place, pri: q.pri, cat: S.cat, text, created: Date.now(), from: "phone" };
+    const memo = { v: 1, title: q.title, due: q.due, time: q.time, place: q.place, pri: q.pri, cat: newCat(), text, created: Date.now(), from: "phone" };
     const btn = $("[data-km-add]");
     btn.disabled = true;
     try {
       const cipher = await seal(k, memo, AAD_INBOX);
       S.outbox.push({ t: "memo", cid: crypto.randomUUID?.() || String(Date.now()), cipher, title: q.title, due: q.due, time: q.time, at: Date.now() });
       saveS();
-      input.value = ""; restore.clear(); paint();
+      input.value = ""; restore.clear(); paintPreview();
       const ok = await flush();
       toast(ok ? "넣었어요. PC 콩이가 켜지면 들어가요" : "저장해 두었어요. 인터넷이 연결되면 보낼게요");
     } finally {
@@ -326,19 +418,20 @@ function setupForm() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const mic = $("[data-km-mic]");
   if (SR) {
-    mic.hidden = false;
+    mic.dataset.ok = "1";
     let rec = null;
     mic.onclick = () => {
       if (rec) { rec.stop(); return; }
       rec = new SR();
       rec.lang = "ko-KR"; rec.interimResults = false; rec.maxAlternatives = 1;
       mic.setAttribute("aria-pressed", "true");
-      rec.onresult = (e) => { const t = e.results[0]?.[0]?.transcript || ""; input.value = (input.value ? input.value + " " : "") + t.trim(); restore.save(input.value); paint(); };
+      rec.onresult = (e) => { const t = e.results[0]?.[0]?.transcript || ""; input.value = (input.value ? input.value + " " : "") + t.trim(); restore.save(input.value); paintPreview(); };
       rec.onerror = (e) => { if (e.error === "not-allowed") toast("마이크를 쓸 수 없어요. 브라우저 설정에서 마이크를 허용해 주세요."); };
       rec.onend = () => { rec = null; mic.setAttribute("aria-pressed", "false"); input.focus(); };
       try { rec.start(); } catch { rec = null; mic.setAttribute("aria-pressed", "false"); }
     };
   }
+  paintPreview();
 }
 
 /* ----- 목록 ----- */
@@ -362,27 +455,51 @@ async function toggleDone(id, t) {
   saveS();
   await render();
   if (!nt.done) toast("다시 할 일로 옮겼어요");
-  else window.SSUI?.toast?.("완료했어요", { action: "되돌리기 (5초)", timeout: 5000, onAction: () => toggleDone(id, nt) });
+  else toast("완료했어요", { action: "되돌리기 (5초)", timeout: 5000, onAction: () => toggleDone(id, nt) });
   if (!S.busy) { S.busy = true; try { await flush(); } finally { S.busy = false; } }
 }
 
+/** 펼친 곳: 날짜·장소·메모·단계(보기만. 고치기는 PC 콩이에서) */
+function detail(t) {
+  const r = (icon, text, cls = "") => h("div", { class: "km-det__row" + (cls ? " " + cls : "") }, h("span", { "aria-hidden": "true", text: icon }), h("span", { text }));
+  const out = [];
+  const when = fmtWhen(t.due, t.time);
+  if (when) out.push(r("📅", when));
+  if (t.place) out.push(r("📍", t.place));
+  const memo = [t.note, t.memo].filter((x) => typeof x === "string" && x.trim()).join("\n");
+  if (memo) out.push(r("📝", memo, "km-det__memo"));
+  if (Array.isArray(t.steps) && t.steps.length) {
+    out.push(h("ol", { class: "km-det__steps" }, t.steps.map((s) => h("li", { class: s.done ? "is-done" : "", text: (s.done ? "✓ " : "◦ ") + (s.title || "") }))));
+  }
+  if (t.collect) out.push(r("📋", "자료 제출 체크는 학교 PC 콩이에서 해요", "km-det__collect"));
+  if (!out.length) out.push(r("ℹ️", "더 적힌 것이 없어요. 고치기는 PC 콩이에서 해요.", "km-det__collect"));
+  return out;
+}
+
 function row(id, t) {
+  const open = S.openRow === id;
   const ck = h("button", { class: "km-ck", type: "button", "aria-label": t.done ? `'${t.title}' 다시 할 일로` : `'${t.title}' 완료`, "aria-pressed": String(!!t.done) });
   ck.onclick = () => toggleDone(id, t);
-  const meta = [];
-  const when = fmtWhen(t.due, t.time);
-  if (when) meta.push(h("span", { class: "km-item__when" + (t.due && dayGap(t.due) < 0 && !t.done ? " is-over" : ""), text: when }));
-  if (t.place) meta.push(h("span", { text: t.place }));
-  if (CAT_NAME[t.cat]) meta.push(h("span", { class: "km-item__cat", text: CAT_NAME[t.cat] }));
-  if (t.collect) meta.push(h("span", { class: "km-item__collect", text: "📋 학교 PC 에서 체크" }));
-  const steps = Array.isArray(t.steps) && t.steps.length ? `단계 ${t.steps.filter((s) => s.done).length}/${t.steps.length}` : "";
-  if (steps) meta.push(h("span", { text: steps }));
-  return h("li", { class: "km-item" + (t.done ? " is-done" : "") + (t.pri ? " is-pri" : "") },
-    ck,
-    h("div", { class: "km-item__body" },
-      h("span", { class: "km-item__title", text: t.title || "(이름 없음)" }),
-      meta.length ? h("span", { class: "km-item__meta" }, meta) : null));
+  const tag = t.cat === "school" || t.cat === "class" ? h("span", { class: `km-tag km-tag--${t.cat}`, text: CAT_NAME[t.cat] }) : null;
+  const prog = Array.isArray(t.steps) && t.steps.length ? h("span", { class: "km-item__prog", text: `${t.steps.filter((s) => s.done).length}/${t.steps.length}` }) : null;
+  const main = h("button", { class: "km-item__main", type: "button", "aria-expanded": String(open) },
+    tag, h("span", { class: "km-item__title", text: (t.pri ? "★ " : "") + (t.title || "(이름 없음)") }), t.collect ? h("span", { "aria-label": "자료 제출", text: "📋" }) : null, prog);
+  main.onclick = () => { S.openRow = open ? "" : id; render(); };
+  const det = h("div", { class: "km-det" }, open ? detail(t) : []);
+  det.hidden = !open;
+  return h("li", { class: "km-item" + (t.done ? " is-done" : "") + (open ? " is-open" : "") }, ck, main, dueBadge(t) || h("span"), det);
 }
+
+const GROUPS = [
+  ["over", "지난 일정", (t) => t.due && dayGap(t.due) < 0],
+  ["today", "오늘", (t) => t.due && dayGap(t.due) === 0],
+  ["soon", "곧", (t) => t.due && dayGap(t.due) >= 1 && dayGap(t.due) <= 7],
+  ["later", "나중", (t) => t.due && dayGap(t.due) > 7],
+  ["none", "미정", (t) => !t.due],
+];
+const TILES = ["today", "soon", "none", "over"];
+
+function empty(title, text) { return h("div", { class: "km-empty" }, h("b", { text: title }), h("span", { text })); }
 
 async function render() {
   const list = $("[data-km-list]");
@@ -396,7 +513,7 @@ async function render() {
     open.push([it.id, t]);
   }
   const out = [];
-  if (S.bad) out.push(h("div", { class: "ss-alert ss-alert--warn", role: "status", text: `열쇠가 맞지 않는 할 일 ${S.bad}개를 열지 못했어요. PC 의 QR 을 다시 찍어 주세요.` }));
+  if (S.bad) out.push(h("div", { class: "ss-alert ss-alert--warn", role: "status", text: `열쇠가 맞지 않는 할 일 ${S.bad}개를 열지 못했어요. ⋯ → [📷 QR 다시 찍기]로 PC 콩이의 QR 을 다시 찍어 주세요.` }));
 
   const pending = S.outbox.filter((x) => x.t === "memo");
   const synced = open.length > 0;
@@ -413,36 +530,49 @@ async function render() {
         h("span", { class: "km-sent__title", text: s.title + (when ? ` · ${when}` : "") }),
         h("span", { class: "ss-badge" + (s.state === "in" ? " ss-badge--on" : ""), text: s.state === "in" ? "PC 에 들어감 ✓" : s.state === "sent" ? "PC 로 가는 중" : "보내기 대기" })));
     }
-    out.push(h("section", { class: "km-group" }, h("h2", { class: "km-group__head", text: synced ? "PC 로 가는 중" : "보낸 메모" }), ul));
+    out.push(h("section", {}, h("h2", { class: "km-gh", text: synced ? "PC 로 가는 중" : "보낸 메모" }), ul));
+  }
+
+  // 상태 칸(동기화한 할 일이 있을 때만)
+  const tiles = $("[data-km-tiles]");
+  const inTab = open.filter(([, t]) => S.tab === "all" || (t.cat || "me") === S.tab);
+  const todo = inTab.filter(([, t]) => !t.done && !t.info);
+  tiles.hidden = !synced;
+  if (synced) {
+    const n = Object.fromEntries(GROUPS.map(([k, , f]) => [k, todo.filter(([, t]) => f(t)).length]));
+    tiles.replaceChildren(...TILES.map((k) => {
+      const b = h("button", { class: "km-tile" + (n[k] ? "" : " is-zero"), type: "button", "data-f": k, "aria-pressed": String(S.filter === k) },
+        h("b", { text: String(n[k]) }), h("span", { text: GROUPS.find((g) => g[0] === k)[1] }));
+      b.onclick = () => { S.filter = S.filter === k ? "" : k; render(); };
+      return b;
+    }));
   }
 
   if (synced) {
-    const todo = open.filter(([, t]) => !t.done && !t.info);
     const byDue = (a, b) => ((a[1].due || "9") + (a[1].time || "99")).localeCompare((b[1].due || "9") + (b[1].time || "99"));
-    const groups = [
-      ["지난 일정", todo.filter(([, t]) => t.due && dayGap(t.due) < 0).sort(byDue)],
-      ["오늘", todo.filter(([, t]) => t.due && dayGap(t.due) === 0).sort(byDue)],
-      ["곧", todo.filter(([, t]) => t.due && dayGap(t.due) >= 1 && dayGap(t.due) <= 7).sort(byDue)],
-      ["나중", todo.filter(([, t]) => t.due && dayGap(t.due) > 7).sort(byDue)],
-      ["미정", todo.filter(([, t]) => !t.due)],
-    ];
-    for (const [name, items] of groups) {
+    let shown = 0;
+    for (const [k, name, f] of GROUPS) {
+      if (S.filter && S.filter !== k) continue;
+      const items = todo.filter(([, t]) => f(t)).sort(byDue);
       if (!items.length) continue;
-      out.push(h("section", { class: "km-group" },
-        h("h2", { class: "km-group__head" }, name + " ", h("span", { class: "km-group__n", text: String(items.length) })),
+      shown += items.length;
+      out.push(h("section", {},
+        h("h2", { class: "km-gh" }, name, h("span", { class: "km-gh__n", text: String(items.length) })),
         h("ul", { class: "km-items" }, items.map(([id, t]) => row(id, t)))));
     }
-    if (!todo.length) out.push(emptyBox("남은 할 일이 없어요", "모두 끝냈어요. 새 할 일은 위 칸에 한 줄 적어 넣으세요."));
-    const done = open.filter(([, t]) => t.done).sort((a, b) => (b[1].doneAt || 0) - (a[1].doneAt || 0));
-    if (done.length) {
+    if (!shown) out.push(S.filter
+      ? empty("여기에는 할 일이 없어요", "위 칸을 한 번 더 누르면 전체를 다시 보여 줘요.")
+      : empty("남은 할 일이 없어요", "모두 끝냈어요. 새 할 일은 위 칸에 한 줄 적어 넣으세요."));
+    const done = inTab.filter(([, t]) => t.done).sort((a, b) => (b[1].doneAt || 0) - (a[1].doneAt || 0));
+    if (done.length && !S.filter) {
       const tg = h("button", { class: "ss-btn ss-btn--sm ss-btn--ghost", type: "button", "aria-expanded": String(S.doneOpen), text: S.doneOpen ? "접기" : "보기" });
       tg.onclick = () => { S.doneOpen = !S.doneOpen; render(); };
-      out.push(h("section", { class: "km-group" },
-        h("h2", { class: "km-group__head" }, "완료 ", h("span", { class: "km-group__n", text: String(done.length) }), tg),
+      out.push(h("section", {},
+        h("h2", { class: "km-gh" }, "완료", h("span", { class: "km-gh__n", text: String(done.length) }), tg),
         S.doneOpen ? h("ul", { class: "km-items" }, done.slice(0, 30).map(([id, t]) => row(id, t))) : null));
     }
   } else if (!sentShow.length) {
-    out.push(emptyBox("아직 적은 메모가 없어요", "위 칸에 한 줄 적고 [넣기]를 누르면 PC 할 일 콩이에 들어가요. PC 콩이에서 동기화를 켜면 여기에서 내 할 일도 볼 수 있어요."));
+    out.push(empty("아직 적은 메모가 없어요", "위 칸에 한 줄 적고 [넣기]를 누르면 PC 할 일 콩이에 들어가요. PC 콩이에서 동기화를 켜면 여기에서 내 할 일도 볼 수 있어요."));
   }
   list.replaceChildren(...out);
   showPending("");
@@ -451,49 +581,91 @@ async function render() {
 /* ----- ⋯ 메뉴: 이 폰 연결 정보 ----- */
 function openMenu() {
   const again = h("button", { class: "ss-btn", type: "button", text: "지금 다시 받기" });
+  const rescan = h("button", { class: "ss-btn", type: "button", text: "📷 QR 다시 찍기(열쇠 바꾸기)" });
   const off = h("button", { class: "ss-btn ss-btn--danger", type: "button", text: "이 폰 연결 끊기" });
   const howto = isIOS && !standalone ? h("button", { class: "ss-btn ss-btn--ghost", type: "button", text: "홈 화면에 추가하는 방법" }) : null;
   const m = openModal({
     title: "이 폰 연결",
     body: [
+      h("p", { class: "ss-modal__text", text: "콩이 메모는 할 일 콩이(PC 프로그램) 연동용 앱이에요." }),
       h("p", { class: "ss-modal__text", text: `${phoneName()} · 쌤허브에 연결됨. 적은 메모와 할 일은 잠가서 보내요(쌤허브 운영자도 읽을 수 없어요).` }),
-      h("div", { class: "km-menu" }, again, howto, off),
+      h("div", { class: "km-menu" }, again, rescan, howto, off),
     ],
   });
   again.onclick = () => { m.close(); S.cursor = null; sync(); };
+  rescan.onclick = () => { m.close(); scanQr(); };
   if (howto) howto.onclick = () => { m.close(); iosTip(); };
   off.onclick = async () => {
     m.close();
-    if (!(await ask({ title: "이 폰 연결을 끊을까요?", text: "이 폰에 저장된 열쇠·목록을 지워요. PC 의 할 일은 그대로 남아요. 다시 쓰려면 PC 의 QR 을 다시 찍으세요.", ok: "연결 끊기", danger: true }))) return;
+    if (!(await ask({ title: "이 폰 연결을 끊을까요?", text: "이 폰에 저장된 열쇠·목록을 지워요. PC 의 할 일은 그대로 남아요. 다시 쓰려면 PC 콩이의 QR 을 다시 찍으세요.", ok: "연결 끊기", danger: true }))) return;
     const dev = store.get("device");
     try { if (dev) await call(token(), { action: "revoke", device_id: dev }); } catch { /* 인터넷이 안 되어도 이 폰에서는 지운다(PC 에서 끊을 수 있음) */ }
-    for (const k of ["token", "device", "key", "items", "cursor", "outbox", "sent"]) store.remove(k);
+    for (const k of ["token", "device", "key", "items", "cursor", "outbox", "sent", "setup"]) store.remove(k);
     location.replace(location.pathname);
   };
 }
 
 /* ===================================================================== 웹앱 설치 */
+const canPrompt = () => !!window.__kmInstall && !standalone;
+
 function setupInstall() {
   const btn = $("[data-km-install]");
-  const ready = () => { if (window.__kmInstall && !standalone) btn.hidden = false; };
+  const ready = () => { btn.hidden = !canPrompt() || store.get("setup") === "show"; paintSetup(); };
   document.addEventListener("km:installable", ready);
   ready();
-  btn.onclick = async () => {
-    const e = window.__kmInstall; if (!e) return;
-    e.prompt();
-    try { await e.userChoice; } catch { /* 무시 */ }
-    window.__kmInstall = null; btn.hidden = true;
-  };
-  addEventListener("appinstalled", () => { btn.hidden = true; toast("설치했어요. 다음부터 아이콘으로 여세요"); });
+  btn.onclick = promptInstall;
+  addEventListener("appinstalled", () => { btn.hidden = true; store.remove("setup"); paintSetup(); toast("설치했어요. 다음부터 홈 화면의 콩이 메모 아이콘으로 여세요"); });
   if (isIOS && !standalone) {
     const ios = $("[data-km-ios]");
     ios.hidden = false;
     ios.onclick = iosTip;
-    if (!store.get("ios-tip")) { store.set("ios-tip", 1); setTimeout(iosTip, 600); }
+    // 연결 전 첫 방문에 한 번 자동(연결 직후에는 위 안내 카드가 대신 보여 줌)
+    if (!store.get("ios-tip") && !store.get("token")) { store.set("ios-tip", 1); setTimeout(iosTip, 600); }
   }
 }
 
-/** 아이폰: 애플이 단추 설치를 막아 두어 공유 → 홈 화면에 추가를 그림으로 안내(한 번 자동, 그 뒤에는 단추로) */
+async function promptInstall() {
+  const e = window.__kmInstall; if (!e) return;
+  e.prompt();
+  let accepted = false;
+  try { accepted = (await e.userChoice)?.outcome === "accepted"; } catch { /* 무시 */ }
+  window.__kmInstall = null;
+  $("[data-km-install]").hidden = true;
+  if (accepted) store.remove("setup");
+  paintSetup();
+}
+
+/** 연결 직후 한 번 보이는 안내 카드: 안드로이드 [📲 앱으로 설치] 크게, 아이폰 홈 화면에 추가 방법. 설치했거나 닫으면 다시 안 보임 */
+function paintSetup() {
+  const box = $("[data-km-setup]");
+  if (!box) return;
+  const want = store.get("setup") === "show" && !standalone && MODE === "phone";
+  const close = () => { store.remove("setup"); paintSetup(); if (canPrompt()) $("[data-km-install]").hidden = false; };
+  const x = h("button", { class: "km-setup__x", type: "button", "aria-label": "안내 닫기", text: "×" });
+  x.onclick = close;
+  if (want && canPrompt()) {
+    const go = h("button", { class: "ss-btn ss-btn--main ss-btn--lg km-wide", type: "button", text: "📲 앱으로 설치" });
+    go.onclick = promptInstall;
+    box.replaceChildren(x,
+      h("p", { class: "km-setup__title" }, h("span", { class: "km-setup__n", text: "✓ 연결됐어요! " }), "③ 앱으로 설치하면 다음부터 아이콘만 누르면 돼요"),
+      h("p", { class: "km-setup__text", text: "홈 화면에 콩이 메모 아이콘이 생기고, 로그인·QR 없이 바로 열려요." }),
+      go);
+    box.hidden = false;
+  } else if (want && isIOS) {
+    const go = h("button", { class: "ss-btn ss-btn--main ss-btn--lg km-wide", type: "button", text: "홈 화면에 추가하는 방법" });
+    go.onclick = iosTip;
+    box.replaceChildren(x,
+      h("p", { class: "km-setup__title" }, h("span", { class: "km-setup__n", text: "✓ 연결됐어요! " }), "홈 화면에 추가하면 앱처럼 열려요"),
+      h("p", { class: "km-setup__text", text: "아이폰 홈 화면 앱은 사파리와 저장 공간이 따로라, 처음 열 때 [📷 QR 찍기]로 PC 콩이의 QR 을 한 번 더 찍어요." }),
+      go);
+    box.hidden = false;
+  } else {
+    box.hidden = true;
+  }
+  if (isIOS && !standalone) $("[data-km-ios]").hidden = !box.hidden;   // 카드가 보이는 동안 위 작은 단추는 숨김
+}
+
+/** 아이폰: 애플이 단추 설치를 막아 두어 공유 → 홈 화면에 추가를 그림으로 안내 */
 function iosTip() {
   const step = (n, art, text) => h("li", { class: "km-tip__step" }, h("span", { class: "km-tip__n", text: String(n) }), art, h("span", { class: "km-tip__text", text }));
   const share = h("span", { class: "km-tip__art", "aria-hidden": "true" }, h("span", { class: "km-tip__share" }));
@@ -504,7 +676,8 @@ function iosTip() {
     body: [h("ol", { class: "km-tip" },
       step(1, share, "사파리 아래(아이패드는 위)의 공유 단추를 누르세요."),
       step(2, add, "목록을 올려 '홈 화면에 추가'를 누르세요."),
-      step(3, ok, "오른쪽 위 '추가'를 누르면 홈 화면에 콩이 메모 아이콘이 생겨요."))],
+      step(3, ok, "오른쪽 위 '추가'를 누르면 홈 화면에 콩이 메모 아이콘이 생겨요.")),
+    h("p", { class: "km-tip__after", text: "홈 화면 아이콘으로 처음 열면 [📷 QR 찍기]로 PC 콩이의 QR 을 한 번 더 찍고 로그인해요(아이폰은 홈 화면 앱과 사파리의 저장 공간이 따로예요). 그 뒤로는 아이콘만 누르면 돼요." })],
   });
 }
 

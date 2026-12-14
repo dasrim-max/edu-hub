@@ -51,56 +51,57 @@
 
     <!-- 폰: 아직 연결 전 -->
     <section class="km-view km-connect" data-view="connect" hidden>
-      <h1 class="km-connect__title" data-km-connect-title>이 폰을 연결해 주세요</h1>
-      <p class="km-connect__text" data-km-connect-text></p>
-      <ol class="km-steps" data-km-connect-steps hidden>
-        <li>PC 에서 쌤허브 앱 <b>콩이 메모</b>를 열거나, PC 콩이 설정에서 <b>[폰 연결]</b>을 누르세요.</li>
-        <li>PC 화면의 QR 을 이 폰 카메라로 찍으세요.</li>
-        <li>처음 한 번만 쌤허브(카카오)로 로그인하면 끝나요.</li>
-      </ol>
+      <div class="km-card km-hero">
+        <img class="km-hero__icon" src="img/icon-192.png" alt="" width="64" height="64">
+        <h1 class="km-hero__title" data-km-connect-title>이 폰을 연결해 주세요</h1>
+        <p class="km-hero__text" data-km-connect-text></p>
+      </div>
+      <p class="km-about">콩이 메모는 <b>할 일 콩이</b>(PC 프로그램) 연동용 앱이에요. 폰에서 적은 할 일이 PC 콩이에 들어가고, PC 콩이의 할 일을 폰에서 볼 수 있어요.</p>
+      <ol class="km-card km-steps" data-km-connect-steps hidden></ol>
       <div class="ss-alert ss-alert--error" role="alert" data-km-connect-error hidden></div>
-      <button class="ss-btn ss-btn--main ss-btn--lg km-wide" type="button" data-km-login hidden>쌤허브 로그인으로 연결</button>
+      <div class="km-connect__acts">
+        <button class="ss-btn ss-btn--main ss-btn--lg km-wide" type="button" data-km-scan hidden>📷 QR 찍기</button>
+        <button class="ss-btn ss-btn--lg km-wide" type="button" data-km-code hidden>복구 코드 넣기</button>
+        <button class="ss-btn ss-btn--main ss-btn--lg km-wide" type="button" data-km-login hidden>쌤허브 로그인으로 연결</button>
+      </div>
     </section>
 
-    <!-- 폰: 한 줄 넣기 + 내 할 일 -->
+    <!-- 폰: 분류 탭 · 상태 칸 · 한 줄 넣기 · 내 할 일 (PC 할 일 콩이 목록과 같은 모양) -->
     <section class="km-view km-phone" data-view="phone" hidden>
-      <form class="km-add" data-km-form autocomplete="off">
+      <div class="km-card km-setup" data-km-setup hidden></div>
+      <div class="km-cats" role="group" aria-label="분류" data-km-cats>
+        <button type="button" data-cat="all" aria-pressed="true">전체</button>
+        <button type="button" data-cat="me" aria-pressed="false">개인</button>
+        <button type="button" data-cat="school" aria-pressed="false">학교</button>
+        <button type="button" data-cat="class" aria-pressed="false">학급</button>
+      </div>
+      <div class="km-tiles" role="group" aria-label="일정별로 보기" data-km-tiles hidden></div>
+      <form class="km-quick" data-km-form autocomplete="off">
         <label class="km-sr" for="km-text">할 일 한 줄</label>
-        <div class="km-add__row">
-          <input class="ss-input km-add__input" id="km-text" name="text" type="text" maxlength="200" enterkeyhint="send" placeholder="예: 내일 3시 학년협의회" data-km-text>
-          <button class="ss-btn km-add__mic" type="button" data-km-mic hidden aria-label="말로 넣기">🎤</button>
-        </div>
-        <p class="km-add__hint" data-km-preview>날짜·시각을 함께 적으면 알아서 찾아요.</p>
-        <div class="km-add__row">
-          <div class="km-cats" role="group" aria-label="분류" data-km-cats>
-            <button class="ss-pill" type="button" data-cat="me" aria-pressed="true">개인</button>
-            <button class="ss-pill" type="button" data-cat="school" aria-pressed="false">학교</button>
-            <button class="ss-pill" type="button" data-cat="class" aria-pressed="false">학급</button>
-          </div>
-          <button class="ss-btn ss-btn--main km-add__go" type="submit" data-km-add>넣기</button>
-        </div>
+        <span class="km-quick__plus" aria-hidden="true">＋</span>
+        <input class="km-quick__input" id="km-text" name="text" type="text" maxlength="200" enterkeyhint="send" placeholder="할 일 적기 · 예: 내일 3시 학년협의회" data-km-text>
+        <button class="km-quick__mic" type="button" data-km-mic hidden aria-label="말로 넣기">🎤</button>
+        <button class="ss-btn ss-btn--main km-quick__go" type="submit" data-km-add hidden>넣기</button>
       </form>
+      <p class="km-hint" data-km-preview>날짜·시각을 함께 적으면 알아서 찾아요.</p>
       <div class="ss-alert ss-alert--warn" role="status" data-km-pending hidden></div>
       <div class="km-list" data-km-list></div>
+      <p class="km-foot">할 일 콩이 연동용 앱 · 적은 메모는 잠가서 보내요(쌤허브 운영자도 읽을 수 없어요)</p>
     </section>
 
-    <!-- PC(넓은 화면): 폰 연결 QR + 연결된 기기 -->
+    <!-- PC(넓은 화면): 콩이 메모는 휴대폰·태블릿용. 안내만 -->
     <section class="km-view km-pc" data-view="pc" hidden>
-      <div class="km-pc__lead">
-        <p class="km-pc__lead-main">콩이 메모는 휴대폰·태블릿에서 적는 앱이에요.</p>
-        <p class="km-pc__lead-sub">이 QR 을 휴대폰으로 찍어 설치하세요. PC 에서는 폰을 연결하고, 연결된 기기를 관리해요.</p>
+      <div class="km-card km-hero">
+        <img class="km-hero__icon" src="img/icon-192.png" alt="" width="64" height="64">
+        <h1 class="km-hero__title">콩이 메모는 휴대폰·태블릿용 앱이에요</h1>
+        <p class="km-hero__text">이 앱은 <b>할 일 콩이</b>(PC 프로그램) 연동용 앱이에요. 폰에서 한 줄 적으면 PC 콩이에 들어가고, PC 콩이의 할 일을 폰에서 보고 완료 체크할 수 있어요.</p>
       </div>
-      <div class="km-pc__qr ss-panel">
-        <h2 class="km-pc__title">폰 연결</h2>
-        <div class="km-qrbox" data-km-qr></div>
-        <p class="km-pc__note" data-km-qr-note>폰 카메라로 찍으세요</p>
-        <p class="km-pc__sub" data-km-qr-sub>찍으면 폰에 콩이 메모가 열려요. 처음 한 번만 쌤허브로 로그인하고, [앱으로 설치](아이폰은 홈 화면에 추가)를 누르면 다음부터 아이콘으로 바로 열려요.</p>
-        <button class="ss-btn ss-btn--sm ss-btn--ghost" type="button" data-km-forget hidden>이 브라우저의 열쇠 지우기</button>
-      </div>
-      <div class="km-pc__dev ss-panel">
-        <h2 class="km-pc__title">연결된 기기</h2>
-        <div data-km-devices></div>
-      </div>
+      <ol class="km-card km-steps">
+        <li>PC 의 <b>할 일 콩이</b> 설정 → <b>📱 폰 · 동기화</b>에서 [쌤허브 연결]을 해요.</li>
+        <li>[📱 폰 연결]을 누르면 콩이 창에 QR 이 떠요.</li>
+        <li>휴대폰·태블릿 카메라로 그 QR 을 찍으면 콩이 메모가 열려요.</li>
+      </ol>
+      <p class="km-about">PC 에서는 콩이 메모를 쓰지 않아요. 연결된 기기 보기·끊기도 PC 콩이의 📱 폰 · 동기화에서 해요.</p>
     </section>
   </main>
 </body>
