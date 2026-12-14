@@ -168,7 +168,7 @@ function detail(t, more) {
       const sub = [s.place, s.note].filter(Boolean).join(" · ");
       if (sub) { stx.append(el("small", "snote", sub)); stx.title = sub; }
       li.append(ck, stx, el("span", "sdd" + (!s.done && g !== null && g < 0 ? " over" : ""), s.due ? _fmtMd(s.due) + (s.time ? " " + s.time : "") : ""));
-      if (!s.done) { const out = el("button", "sout", "따로"); out.type = "button"; out.title = "이 단계만 따로 할 일로 빼기"; out.setAttribute("aria-label", "따로 빼기: " + s.title); out.onclick = (e) => { e.stopPropagation(); splitStep(t, s.id); }; li.append(out); }
+      if (!s.done) { const out = el("button", "sout", "↗"); out.type = "button"; out.title = "따로 빼기 — 이 단계만 따로 할 일로"; out.setAttribute("aria-label", "따로 빼기: " + s.title); out.onclick = (e) => { e.stopPropagation(); splitStep(t, s.id); }; li.append(out); }
       ol.append(li);
     });
     r.append(el("span", "di", "📋"), ol); box.append(r);
@@ -528,7 +528,7 @@ function suggest() {
     b.textContent = `할 일 ${cur.units.length}개 찾음`;
     $("#sTitle").value = cur.units.map((u) => u.name).join(" · ").slice(0, 60);
   }
-  $("#sReqLab").textContent = isGroups ? "같은 일끼리 묶었어요 · [따로]로 빼거나 [묶음 풀기] 할 수 있어요. 이름·글은 고칠 수 있어요" : isSteps ? "세부 단계 · 한 묶음 안에 단계별로 넣어요. 뺄 단계는 체크를 풀고, 글은 고칠 수 있어요" : "찾은 할 일 · 넣을 것을 고르고, 글은 고칠 수 있어요";
+  $("#sReqLab").textContent = isGroups ? "같은 일끼리 묶었어요 · ↗ 로 따로 빼거나 [묶음 풀기] 할 수 있어요. 이름·글은 고칠 수 있어요" : isSteps ? "세부 단계 · 한 묶음 안에 단계별로 넣어요. 뺄 단계는 체크를 풀고, 글은 고칠 수 있어요" : "찾은 할 일 · 넣을 것을 고르고, 글은 고칠 수 있어요";
   if (isSteps) cur.requests = cur.steps.map((s) => ({ task: s.title, from: s.title, due: s.due, time: s.time, place: s.place, note: s.note }));
   if (isGroups) renderUnits();
   else if (useReq) cur.requests.forEach((q) => {
@@ -588,7 +588,7 @@ function renderUnits() {
       const r = el("div", "us");
       const ti = el("input"); ti.type = "text"; ti.value = x.title; ti.setAttribute("aria-label", "단계 이름"); ti.oninput = () => { x.title = ti.value; };
       if (x.note || x.place) ti.title = [x.place, x.note].filter(Boolean).join(" · ");
-      const out = el("button", "mini", "따로"); out.type = "button"; out.title = "이 단계만 따로 할 일로";
+      const out = el("button", "mini ico", "↗"); out.type = "button"; out.title = "따로 빼기 — 이 단계만 따로 할 일로"; out.setAttribute("aria-label", "따로 빼기: " + x.title);
       out.onclick = () => {
         u.steps.splice(si, 1);
         U.splice(ui + 1, 0, { name: x.title, single: true, on: u.on, steps: [x] });
