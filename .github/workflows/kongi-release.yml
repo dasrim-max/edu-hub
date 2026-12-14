@@ -62,6 +62,8 @@ jobs:
           F="dist/KongiTodo-Setup-$V.exe"
           test -f "$F"
           cp "$F" dist/KongiTodo-Setup.exe   # kongi-download 는 판마다 같은 이름(콩이 메모 받기 단추·관리자 링크가 이 이름을 씀)
+          # 자동 업데이트(0.5.9~): 프로그램이 받은 설치 파일을 이 확인값(SHA-256)과 맞춰 본 뒤에만 설치한다
+          (cd dist && sha256sum KongiTodo-Setup.exe | cut -d" " -f1 > KongiTodo-Setup.exe.sha256 && cat KongiTodo-Setup.exe.sha256)
           # README 기록 표에서 지난 릴리즈 판 다음부터 이번 판까지의 줄을 릴리즈 설명으로
           PREV=$(gh release list --repo "$DL_REPO" --limit 1 --exclude-drafts --json tagName --jq '.[0].tagName // ""' | sed 's/^v//')
           V="$V" PREV="$PREV" node -e '
@@ -80,7 +82,7 @@ jobs:
             fs.writeFileSync("notes.md", head + (out.map((x) => x[1]).join("\n") || "바뀐 것은 tools/kongi-desktop/README.md 의 기록 표를 보세요.") + tail);
           '
           cat notes.md
-          gh release create "v$V" dist/KongiTodo-Setup.exe --repo "$DL_REPO" \
+          gh release create "v$V" dist/KongiTodo-Setup.exe dist/KongiTodo-Setup.exe.sha256 --repo "$DL_REPO" \
             --title "할 일 콩이 $V (Windows)" --notes-file notes.md --latest
           echo "올림: https://github.com/$DL_REPO/releases/tag/v$V"
           echo "쌤허브 관리자 화면 '할 일 콩이 Windows 받기 링크'에 $V 와 https://github.com/$DL_REPO/releases/download/v$V/KongiTodo-Setup.exe 를 저장하세요." >> "$GITHUB_STEP_SUMMARY"

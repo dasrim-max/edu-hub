@@ -899,15 +899,19 @@ let bubbleTimer, bubbleTodo = null, petAsked = false;
 let quietPut = false;
 function say(text, ms = 6000, todo = null, actions = true) {
   if (quietPut) return;
-  if (!$("#panel").hidden && !todo) { toast(text); return; }
+  const extra = Array.isArray(actions) ? actions : null;   // [["단추 이름", 누르면 할 일], …] — 프로그램 알림(새 판 설치 등, 수정 106)
+  if (!$("#panel").hidden && !todo && !extra) { toast(text); return; }
   petAsked = false;
   const b = $("#bubble"); $("#bText").textContent = text; bubbleTodo = todo;
-  $("#bActs").hidden = !(todo && actions);
+  $("#bActs").hidden = !(todo && actions === true);
+  let bx = $("#bExtra"); if (!bx) { bx = el("div", "bacts"); bx.id = "bExtra"; $("#bActs").after(bx); }
+  bx.replaceChildren(...(extra || []).map(([t, fn], i) => { const x = el("button", i ? "btn sm g" : "btn sm", t); x.type = "button"; x.onclick = (e) => { e.stopPropagation(); fn(); }; return x; }));
+  bx.hidden = !(extra && extra.length);
   $("#bLater").hidden = settings.snoozeOn === false;
   b.hidden = false; pet.state = "talk"; placeFloat();
   clearTimeout(bubbleTimer); if (ms) bubbleTimer = setTimeout(hush, ms);
 }
-function hush() { $("#bSnz").hidden = true; $("#bubble").hidden = true; bubbleTodo = null; petAsked = false; if (pet.state === "talk") pet.state = "walk"; }
+function hush() { $("#bSnz").hidden = true; $("#bubble").hidden = true; if ($("#bExtra")) $("#bExtra").hidden = true; bubbleTodo = null; petAsked = false; if (pet.state === "talk") pet.state = "walk"; }
 function placeFloat() {
   const W = stage.clientWidth, px = pet.x + 28;
   stage.style.setProperty("--py", pet.y + "px");
@@ -1787,7 +1791,7 @@ if (KAPP) {
 }
 
 /* ----- 프로그램 전용 기능에 넘겨줄 것(아티팩트에서는 쓰는 곳이 없음) ----- */
-window.kongi = { accAdd, accOpen, hooks, add: addTodo, setTodos: (list) => { store.todos = fixPlaces(list); save(); render(); }, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, view, togglePanel, el, $, openIds, setHit, fmtDue };
+window.kongi = { accAdd, accOpen, hooks, add: addTodo, setTodos: (list) => { store.todos = fixPlaces(list); save(); render(); }, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, hush, view, togglePanel, el, $, openIds, setHit, fmtDue };
 
 /* ----- 시작 ----- */
 (async () => {

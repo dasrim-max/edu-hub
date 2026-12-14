@@ -261,6 +261,99 @@ app.whenReady().then(() => {
   // 모니터를 빼거나 꽂으면, 또는 배율이 바뀌면 다시 맞춘다
   const refit = () => { const d = pickDisplay(); win?.setBounds(d.workArea); refreshTray(); send("kongi:display-changed", displayInfo(d)); };
   screen.on("display-added", refit); screen.on("display-removed", refit); screen.on("display-metrics-changed", refit);
+  // 자동 업데이트: 켜고 30초 뒤 한 번, 그 뒤 3시간마다 보고 하루 지났으면 다시 확인
+  setTimeout(updAuto, 30 * 1000); setInterval(updAuto, 3 * 3600 * 1000);
+  if (process.argv.includes("--updated")) win.webContents.once("did-finish-load", () => setTimeout(() => send("kongi:updated", app.getVersion()), 3000));
+});
+
+/* ----- 자동 업데이트(0.5.9): 새 판이 나오면 콩이 말풍선으로 알리고, [설치]를 누르면 받아서 조용히 설치 → 다시 켜기 -----
+   받는 곳: 공개 저장소 dasrim-max/kongi-download 릴리즈(설치 파일 + 확인값 KongiTodo-Setup.exe.sha256).
+   확인값이 맞는 파일만 실행한다(다르거나 없으면 설치하지 않음). 판 확인은 GitHub API 대신 릴리즈 페이지 주소로(사용량 제한 없음). */
+const UPD_BASE = (!app.isPackaged && process.env.KONGI_UPDATE_BASE) || "https://github.com/dasrim-max/kongi-download/releases";   // 개발 시험만 가짜 서버
+const verNum = (v) => String(v || "0").split(".").map((x) => parseInt(x, 10) || 0).reduce((a, x) => a * 1000 + x, 0);
+let updPending = null, updBusy = false;
+// …/releases/latest 가 넘겨 주는 주소(…/releases/tag/v0.5.9)에서 판 번호만 읽는다(페이지는 받지 않음)
+function updLatest() {
+  const { net } = require("electron");
+  return new Promise((resolve, reject) => {
+    const fail = () => reject(new Error("새 판을 확인하지 못했어요. 인터넷 연결을 확인해 주세요."));
+    const req = net.request({ url: UPD_BASE + "/latest", redirect: "manual", cache: "no-store" });
+    const t = setTimeout(() => { req.abort(); fail(); }, 15000);
+    req.on("redirect", (code, method, to) => {
+      clearTimeout(t); req.abort();
+      const m = String(to || "").match(/\/releases\/tag\/v([0-9]+\.[0-9]+\.[0-9]+)\/?$/);
+      if (m) resolve(m[1]); else fail();
+    });
+    req.on("response", () => { clearTimeout(t); req.abort(); fail(); });
+    req.on("error", () => { clearTimeout(t); fail(); });
+    req.end();
+  });
+}
+async function updCheck(manual) {
+  const cur = app.getVersion();
+  const latest = await updLatest();
+  conf.updLast = Date.now(); saveConf();
+  const newer = verNum(latest) > verNum(cur);
+  if (newer) updPending = { version: latest, current: cur, notes: `${UPD_BASE}/tag/v${latest}` };
+  if (newer && !manual) {
+    const later = conf.updLater || {};
+    if (later.v === latest && Date.now() < later.until) return { latest, current: cur, newer, later: true };
+    send("kongi:update-available", updPending);
+  }
+  return { latest, current: cur, newer, notes: newer ? updPending.notes : "" };
+}
+function updAuto() {
+  if (conf.updCheck === false || updBusy) return;
+  if (conf.updLast && Date.now() - conf.updLast < 20 * 3600 * 1000 && updAuto.started) return;   // 켤 때 한 번, 그 뒤 하루 한 번
+  updAuto.started = true;
+  updCheck(false).catch(() => {});
+}
+async function updDownload(version) {
+  const { net } = require("electron");
+  const crypto = require("crypto");
+  const url = `${UPD_BASE}/download/v${version}/KongiTodo-Setup.exe`;
+  const sr = await net.fetch(url + ".sha256", { cache: "no-store" });
+  const want = sr.ok ? (await sr.text()).trim().toLowerCase().slice(0, 64) : "";
+  if (!/^[0-9a-f]{64}$/.test(want)) throw new Error("이 판은 확인값이 없어 자동 설치할 수 없어요. 받기 링크에서 직접 받아 주세요.");
+  const r = await net.fetch(url, { cache: "no-store" });
+  if (!r.ok || !r.body) throw new Error("설치 파일을 받지 못했어요. 인터넷 연결을 확인해 주세요.");
+  const total = +r.headers.get("content-length") || 0;
+  const file = path.join(app.getPath("temp"), `KongiTodo-Setup-${version}.exe`);
+  const out = fs.createWriteStream(file), hash = crypto.createHash("sha256");
+  const reader = r.body.getReader(); let got = 0, lastPct = -1;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      const b = Buffer.from(value); hash.update(b); got += b.length;
+      if (!out.write(b)) await new Promise((res) => out.once("drain", res));
+      const pct = total ? Math.floor((got / total) * 100) : -1;
+      if (pct !== lastPct) { lastPct = pct; send("kongi:update-progress", pct); }
+    }
+  } finally { await new Promise((res) => out.end(res)); }
+  if (hash.digest("hex") !== want) { try { fs.unlinkSync(file); } catch {} throw new Error("받은 파일이 원래 파일과 달라서 설치하지 않았어요. 잠시 뒤 다시 해 주세요."); }
+  return file;
+}
+ipcMain.handle("update:check", async () => { try { return await updCheck(true); } catch (e) { return { error: e.message }; } });
+ipcMain.handle("update:pending", () => (updPending && verNum(updPending.version) > verNum(app.getVersion()) ? updPending : null));
+ipcMain.handle("update:later", (e, v) => { conf.updLater = { v: String(v), until: Date.now() + 24 * 3600 * 1000 }; saveConf(); return true; });
+ipcMain.handle("update:setAuto", (e, on) => { conf.updCheck = !!on; saveConf(); if (on) updAuto(); return true; });
+ipcMain.handle("update:info", () => ({ auto: conf.updCheck !== false, last: conf.updLast || 0, current: app.getVersion() }));
+ipcMain.handle("update:install", async (e, version) => {
+  if (updBusy) return { error: "이미 받는 중이에요" };
+  if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(String(version)) || verNum(version) <= verNum(app.getVersion())) return { error: "설치할 새 판이 없어요" };
+  const dry = !app.isPackaged && !!process.env.KONGI_UPDATE_DRYRUN;   // 개발 시험: 받고 확인만, 설치는 안 함
+  if (process.platform !== "win32" && !dry) return { error: "Windows 에서만 자동 설치돼요" };
+  updBusy = true;
+  try {
+    const file = await updDownload(version);
+    send("kongi:update-progress", 100);
+    if (dry) return { ok: true, dry: file };
+    // 설치 파일을 조용히(/S) 실행하고 콩이는 끈다 → 설치가 끝나면 설치 파일이 콩이를 다시 켠다(--updated)
+    require("child_process").spawn(file, ["/S"], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+    setTimeout(quitApp, 400);
+    return { ok: true };
+  } catch (err) { return { error: err.message || "설치하지 못했어요" }; }
+  finally { updBusy = false; }
 });
 
 /* ----- 말로 체크 음성 인식(Vosk, 0.4.0) -----

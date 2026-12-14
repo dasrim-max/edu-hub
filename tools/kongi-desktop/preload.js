@@ -103,6 +103,16 @@ contextBridge.exposeInMainWorld("kongiApp", {
   syncCall: (body) => inv("sync:call", body),
   syncSetKey: (key) => inv("sync:setKey", key),
   syncForget: (what) => inv("sync:forget", what),
+  // 자동 업데이트(0.5.9)
+  updateCheck: () => inv("update:check"),
+  updatePending: () => inv("update:pending"),
+  updateLater: (v) => inv("update:later", String(v)),
+  updateSetAuto: (on) => inv("update:setAuto", !!on),
+  updateInfo: () => inv("update:info"),
+  updateInstall: (v) => inv("update:install", String(v)),
+  onUpdateAvailable: (cb) => ipcRenderer.on("kongi:update-available", (e, info) => cb(info)),
+  onUpdateProgress: (cb) => ipcRenderer.on("kongi:update-progress", (e, pct) => cb(pct)),
+  onUpdated: (cb) => ipcRenderer.on("kongi:updated", (e, v) => cb(v)),
   onVoiceProgress: (cb) => ipcRenderer.on("kongi:voice-progress", (e, got, total) => cb(got, total)),
   openPrint: (html) => inv("print:open", String(html)),   // 인쇄 화면(QR 라벨 등)을 새 창으로
   quit: () => inv("program:quit"),
