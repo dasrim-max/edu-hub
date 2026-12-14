@@ -471,13 +471,12 @@ function findRecipient(text) {
   if ((m = s.match(new RegExp("(^|\\s)(" + WHO + "|" + DEPT + "|" + PLACE_WORD.source + ")\\s*(?=" + SEND + ")"))) && okTo(m[2])) return { who: m[2].trim(), cut: m[2] };
   return null;
 }
-// 펼친 곳 한 줄: 제출처면 "제출처: 이은진 부장에게 제출", 아니면 ""
+// 펼친 곳 한 줄: 제출처면 "제출처: 이은진 부장"(이름·장소만, -에게·-께·제출 같은 말은 붙이지 않음 — 수정 95), 아니면 ""
 function submitLine(place, title) {
   if (!place) return "";
-  const act = (String(title || "").match(/(입력|제출|회신|등록|신청|작성|송부|보고)(?:\s*\([^)]*\))?\s*$/) || [])[1];
+  const act = /입력|제출|회신|등록|신청|작성|송부|보고|보내|전달/.test(String(title || ""));   // 이름 어디에든 내는 말이 있으면
   if (!isPerson(place) && !(act && !/회신$/.test(place))) return "";
-  const j = toWho(place);
-  return `제출처: ${place}` + (act && j ? `${j} ${act}` : "");
+  return `제출처: ${place}`;
 }
 // 숫자 없는 "오전/오후"
 const halfDay = (text) => { const m = String(text || "").match(/(오전|오후)(?!\s*[0-9])/); return m ? m[1] : ""; };

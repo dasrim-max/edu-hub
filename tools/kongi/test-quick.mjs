@@ -31,5 +31,5 @@ for (const [t, want] of cases) {
   ok++;
 }
 assert.equal(toWho("이은진 부장"), "에게"); assert.equal(toWho("교감님"), "께"); assert.equal(toWho("교무실"), "에"); assert.ok(!isPerson("시청각실"));
-assert.equal(submitLine("이은진 부장", "방송부 예산 정리해서 제출"), "제출처: 이은진 부장에게 제출"); assert.equal(submitLine("교무실", "보고서 제출"), "제출처: 교무실에 제출"); assert.equal(submitLine("이은진", "예산안 제출"), "제출처: 이은진"); assert.equal(submitLine("시청각실", "학년협의회"), "");
+assert.equal(submitLine("이은진 부장", "방송부 예산 정리해서 제출"), "제출처: 이은진 부장"); assert.equal(submitLine("교무실", "보고서 제출"), "제출처: 교무실"); assert.equal(submitLine("이은진", "예산안 제출"), "제출처: 이은진"); assert.equal(submitLine("시청각실", "학년협의회"), "");
 console.log(`quick: ${ok}/${cases.length} 통과`);
