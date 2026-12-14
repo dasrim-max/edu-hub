@@ -7,6 +7,7 @@ SetCompressor /SOLID lzma
   !define VERSION "0.1.0"
 !endif
 Name "할 일 콩이"
+Caption "할 일 콩이 ${VERSION} 설치"   ; 창 제목에 판 번호
 OutFile "dist\KongiTodo-Setup-${VERSION}.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\KongiTodo"
@@ -22,9 +23,9 @@ VIAddVersionKey "LegalCopyright" "© 2026 할 일 콩이"
 ; 설치 첫 화면·끝 화면 왼쪽 그림: 기본 봇 '쪽지 유령'(scripts/make-installer-art.cjs 로 만듦)
 !define MUI_WELCOMEFINISHPAGE_BITMAP "build\installer-side.bmp"
 !define MUI_UNWELCOMEFINISHPAGE_BITMAP "build\installer-side.bmp"
-!define MUI_WELCOMEPAGE_TITLE "할 일 콩이 설치"
+!define MUI_WELCOMEPAGE_TITLE "할 일 콩이 ${VERSION} 설치"
 !define MUI_WELCOMEPAGE_TEXT "선생님 화면 위에서 할 일을 챙겨 주는 콩이를 설치해요.$\r$\n$\r$\n· 관리자 권한 없이 이 사용자에게만 설치돼요.$\r$\n· 할 일과 학급 명단은 이 컴퓨터에만 저장돼요.$\r$\n· 전에 쓰던 콩이가 켜져 있으면 잠깐 끄고 새 판으로 바꿔요(할 일은 그대로).$\r$\n$\r$\n[다음]을 누르면 설치를 시작해요."
-!define MUI_FINISHPAGE_TITLE "설치가 끝났어요"
+!define MUI_FINISHPAGE_TITLE "할 일 콩이 ${VERSION} 설치가 끝났어요"
 !define MUI_FINISHPAGE_TEXT "바탕 화면과 시작 메뉴에 '할 일 콩이'가 생겼어요.$\r$\n콩이를 오른쪽 클릭하거나 작업 표시줄 알림 영역의 콩이 아이콘에서 설정을 열 수 있어요."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\KongiTodo.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "할 일 콩이 바로 켜기"
