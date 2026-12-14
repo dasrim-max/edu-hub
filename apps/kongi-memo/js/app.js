@@ -15,7 +15,8 @@ import { quickTodo, submitLine } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
 // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
-// v1.6 2026-12-14 단계가 있는 할 일: 단계를 하나씩 체크(펼친 곳), 동그라미는 "다음 단계 끝", 다 끝내면 할 일도 완료(PC 콩이 toggleStep 과 같은 규칙)
+// v1.6 2026-12-14 PC 콩이와 같게: 단계를 하나씩 체크(동그라미는 "다음 단계 끝", 다 끝내면 할 일도 완료 — toggleStep 규칙), 접힌 줄에 "다음 ○○"·🔗📤📝🧾 표시,
+//      펼친 곳 차례 📅→🧾→📋→📝→📤/📍→🔗, 자료 제출 [제출 확인]은 "PC 에서 명단 등록 뒤 체크" 안내
 // v1.5.1 2026-12-14 PC 안내 화면 깨짐 고침(관리자가 적은 긴 바뀐 점 메모가 받기 칸을 넓혀 제목을 짓누름 → 받기 칸 폭 고정, 메모는 따로 세 줄까지)
 // v1.5 2026-12-14 여는 중·연결 화면에 콩이 5마리(열 때마다 돌아가며, 무대 안을 걸어 다님)
 // v1.4 2026-12-14 한 줄 읽기: 받는 사람·곳을 제출처로(📤 제출처: 교무부장, 님은 빼고 선생님은 그대로), 이름 다듬기("제출해주세요 계획서" → "계획서 제출")
@@ -518,18 +519,28 @@ async function toggleStep(id, t, i) {
   await sendSoon();
 }
 
-/** 펼친 곳: 날짜·장소·메모·단계(단계는 하나씩 체크, 고치기는 PC 콩이에서) */
+/** 펼친 곳의 첫 줄(PC 콩이 fmtLong 과 같게): 12월 17일(목) 15:00 · D-3 */
+function fmtLong(t) {
+  if (!t.due) return t.info ? "참고" : "일정 없음";
+  const [y, m, d] = t.due.split("-").map(Number), x = new Date(y, m - 1, d), g = dayGap(t.due);
+  const rel = g === 0 ? "오늘" : g === 1 ? "내일" : g > 1 ? `D-${g}` : "지남";
+  return `${m}월 ${d}일(${WDN[x.getDay()]})` + (t.time ? " " + t.time : "") + ` · ${rel}`;
+}
+const nextStep = (t) => (Array.isArray(t.steps) ? t.steps.find((s) => !s.done) : null) || null;
+
+/** 펼친 곳(PC 콩이 펼친 곳과 같은 차례): 📅 일정 → 🧾 자료 제출 → 📋 단계(하나씩 체크) → 📝 메모 → 📤/📍 → 🔗. 고치기는 PC 콩이에서 */
 function detail(id, t) {
-  const r = (icon, text, cls = "") => h("div", { class: "km-det__row" + (cls ? " " + cls : "") }, h("span", { "aria-hidden": "true", text: icon }), h("span", { text }));
-  const out = [];
-  const when = fmtWhen(t.due, t.time);
-  if (when) out.push(r("📅", when));
-  if (t.place) { const sub = submitLine(t.place, t.title); out.push(sub ? r("📤", sub) : r("📍", t.place)); }
-  const memo = [t.note, t.memo].filter((x) => typeof x === "string" && x.trim()).join("\n");
-  if (memo) out.push(r("📝", memo, "km-det__memo"));
+  const r = (icon, body, cls = "") => h("div", { class: "km-det__row" + (cls ? " " + cls : "") }, h("span", { class: "km-det__i", "aria-hidden": "true", text: icon }),
+    typeof body === "string" ? h("span", { class: "km-det__v", text: body }) : body);
+  const nx = nextStep(t);
+  const out = [r("📅", fmtLong(t) + (nx && t.due ? " · 다음 단계" : ""), "km-det__when")];
+  if (t.collect) {   // 자료 제출 체크: 명단·제출 번호는 PC 에만(폰으로는 표시만 옴)
+    const b = h("button", { class: "ss-btn ss-btn--sm", type: "button", text: "제출 확인" });
+    b.onclick = (e) => { e.stopPropagation(); collectInfo(); };
+    out.push(r("🧾", h("span", { class: "km-det__v km-det__crow" }, h("span", { text: "자료 제출 체크" }), b)));
+  }
   if (Array.isArray(t.steps) && t.steps.length) {
-    const nx = t.steps.find((s) => !s.done);
-    out.push(h("ol", { class: "km-det__steps" }, t.steps.map((s, i) => {
+    out.push(r("📋", h("ol", { class: "km-det__v km-det__steps" }, t.steps.map((s, i) => {
       const ck = h("button", { class: "km-ck km-ck--step", type: "button", "aria-pressed": String(!!s.done), "aria-label": (s.done ? "다시 할 일로: " : "완료: ") + (s.title || "단계") });
       ck.onclick = (e) => { e.stopPropagation(); toggleStep(id, t, i); };
       const sub = [s.place, s.note].filter((x) => typeof x === "string" && x.trim()).join(" · ");
@@ -537,11 +548,35 @@ function detail(id, t) {
       return h("li", { class: "km-step" + (s.done ? " is-done" : "") + (s === nx ? " is-next" : "") }, ck,
         h("span", { class: "km-step__tx" }, h("span", { text: s.title || "(이름 없음)" }), sub ? h("small", { text: sub }) : null),
         h("span", { class: "km-step__dd" + (!s.done && g !== null && g < 0 ? " is-over" : ""), text: s.due ? fmtWhen(s.due, s.time) : "" }));
-    })));
+    }))));
   }
-  if (t.collect) out.push(r("📋", "자료 제출 체크는 학교 PC 콩이에서 해요", "km-det__collect"));
-  if (!out.length) out.push(r("ℹ️", "더 적힌 것이 없어요. 고치기는 PC 콩이에서 해요.", "km-det__collect"));
+  // 메모: 직접 적은 메모(표시 없이) + 쪽지에서 찾은 메모(◦), 원래 번호(1. 2) ①)는 그대로 — PC 콩이와 같게
+  const lines = [];
+  const put = (text, auto) => String(text).split("\n").map((x) => x.trim()).filter(Boolean).forEach((x) => {
+    const m = x.match(/^([0-9]{1,2}[.)]|[①-⑳]|[-•·*▪◦])\s*(.*)$/);
+    const mk = m ? (/^[-•·*▪◦]$/.test(m[1]) ? "◦" : m[1]) : auto ? "◦" : "";
+    lines.push(h("li", { class: mk ? "" : "is-plain" }, h("span", { class: "km-mk", text: mk }), h("span", { text: m ? m[2] : x })));
+  });
+  if (typeof t.note === "string" && t.note.trim()) put(t.note, false);
+  if (typeof t.memo === "string" && t.memo.trim()) put(t.memo, true);
+  if (lines.length) out.push(r("📝", h("ul", { class: "km-det__v km-mlist" }, lines)));
+  if (t.place) {
+    const act = /(입력|제출|회신|등록|신청|작성)(?:\s*\([^)]*\))?\s*$/.test(String(t.title || ""));
+    const sub = submitLine(t.place, t.title);
+    out.push(sub ? r("📤", sub) : r(act ? "📤" : "📍", t.place));
+  }
+  const links = (Array.isArray(t.links) ? t.links : []).filter((k) => k && /^https?:\/\//i.test(k.url || ""));
+  if (links.length) out.push(r("🔗", h("span", { class: "km-det__v km-links" }, links.map((k) => {
+    let host = ""; try { host = new URL(k.url).host; } catch { /* 주소가 이상하면 이름만 */ }
+    return h("a", { class: "ss-btn ss-btn--sm", href: k.url, target: "_blank", rel: "noopener noreferrer" }, h("span", { text: k.label || host || "링크" }), host ? h("small", { text: host }) : null);
+  }))));
   return out;
+}
+
+/** 자료 제출 체크는 학생 명단이 있는 PC 콩이에서만 */
+function collectInfo() {
+  ask({ title: "자료 제출 체크는 PC 에서 해요", info: true, ok: "알겠어요",
+    text: "학생 명단은 이 폰으로 오지 않아요(학생 정보 보호). 학교 PC 의 할 일 콩이에서 학생 명단을 등록한 뒤, 이 할 일을 펼쳐 [제출 확인]으로 체크할 수 있어요." });
 }
 
 function row(id, t) {
@@ -553,8 +588,13 @@ function row(id, t) {
   ck.onclick = () => (nx >= 0 ? toggleStep(id, t, nx) : toggleDone(id, t));
   const tag = t.cat === "school" || t.cat === "class" ? h("span", { class: `km-tag km-tag--${t.cat}`, text: CAT_NAME[t.cat] }) : null;
   const prog = Array.isArray(t.steps) && t.steps.length ? h("span", { class: "km-item__prog", text: `${t.steps.filter((s) => s.done).length}/${t.steps.length}` }) : null;
+  // 접혀 있을 때 표시(PC 콩이와 같게): 다음 단계 한 줄, 🔗 링크 · 📤/📍 장소 · 📝 메모 · 🧾 자료 제출
+  const nxs = !t.done ? nextStep(t) : null;
+  const ind = (Array.isArray(t.links) && t.links.length ? "🔗" : "") + (t.place ? (submitLine(t.place, t.title) || /(입력|제출|회신|등록|신청|작성)/.test(t.title || "") ? "📤" : "📍") : "") + (t.memo || t.note ? "📝" : "") + (t.collect ? "🧾" : "");
+  const tx = h("span", { class: "km-item__tx" }, h("span", { class: "km-item__title", text: (t.pri ? "★ " : "") + (t.title || "(이름 없음)") }),
+    nxs && !open ? h("small", { class: "km-item__next" }, h("em", { text: "다음" }), " " + (nxs.title || "")) : null);
   const main = h("button", { class: "km-item__main", type: "button", "aria-expanded": String(open) },
-    tag, h("span", { class: "km-item__title", text: (t.pri ? "★ " : "") + (t.title || "(이름 없음)") }), t.collect ? h("span", { "aria-label": "자료 제출", text: "📋" }) : null, prog);
+    tag, tx, prog, ind && !open ? h("span", { class: "km-item__ind", "aria-hidden": "true", text: ind }) : null);
   main.onclick = () => { S.openRow = open ? "" : id; render(); };
   const det = h("div", { class: "km-det" }, open ? detail(id, t) : []);
   det.hidden = !open;
