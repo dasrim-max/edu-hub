@@ -1246,29 +1246,11 @@ function checkAlerts() {
   }
 }
 $("#bDone").onclick = () => { if (bubbleTodo) updTodo(bubbleTodo.id, { done: true, doneAt: Date.now() }); hush(); say("수고하셨어요!", 2000); };
-// 수정 112: 퇴근(오후 4:30) 뒤나 다음 날로 넘어가는 다시 알림에는 알려 줄 시각을 옆에("12시간 뒤 · 내일 오전 4:20"). 가까운 낮 시간은 그대로
-const OFF_AFTER = 16 * 60 + 30;
-function snzAt(m, now = new Date()) {
-  const d = new Date(now.getTime() + m * 60e3), gap = Math.round((day0(d) - day0(now)) / 864e5), mins = d.getHours() * 60 + d.getMinutes();
-  if (gap === 0 && mins < OFF_AFTER) return "";
-  const h = d.getHours(), hh = h % 12 || 12, ap = h < 12 ? "오전" : "오후";
-  return (gap === 0 ? "" : gap === 1 ? "내일 " : gap === 2 ? "모레 " : `${d.getMonth() + 1}/${d.getDate()} `) + `${ap} ${hh}${d.getMinutes() ? ":" + String(d.getMinutes()).padStart(2, "0") : "시"}`;
-}
-function snzLabels() {
-  const now = new Date();
-  document.querySelectorAll("#bSnz [data-snz]").forEach((b) => {
-    if (!b.dataset.base) b.dataset.base = b.textContent;
-    const at = +b.dataset.snz >= 1440 ? "" : snzAt(+b.dataset.snz, now);
-    b.replaceChildren(b.dataset.base); if (at) b.append(el("small", "snzat", at));
-  });
-  $("#snzH").querySelectorAll("option[value]").forEach((o) => { if (!o.value) return; if (!o.dataset.base) o.dataset.base = o.textContent; const at = snzAt(+o.value, now); o.textContent = o.dataset.base + (at ? " · " + at : ""); });
-}
-$("#bLater").onclick = () => { $("#bSnz").hidden = !$("#bSnz").hidden; if (!$("#bSnz").hidden) snzLabels(); clearTimeout(bubbleTimer); placeFloat(); };
+$("#bLater").onclick = () => { $("#bSnz").hidden = !$("#bSnz").hidden; clearTimeout(bubbleTimer); placeFloat(); };
 function snoozeFor(m) {
   const t = bubbleTodo; if (!t || !(m > 0)) return;
   updTodo(t.id, { snooze: new Date(Date.now() + m * 60e3).toISOString() });
-  const at = m < 1440 ? snzAt(m) : "";
-  hush(); say(m >= 1440 ? "내일 이 시간에 다시 알려 드릴게요" : `${m >= 60 ? m / 60 + "시간" : m + "분"} 뒤${at ? "(" + at + ")" : ""}에 다시 알려 드릴게요`, 2500);
+  hush(); say(m >= 1440 ? "내일 이 시간에 다시 알려 드릴게요" : `${m >= 60 ? m / 60 + "시간" : m + "분"} 뒤에 다시 알려 드릴게요`, 2500);
 }
 document.querySelectorAll("#bSnz [data-snz]").forEach((b) => (b.onclick = () => snoozeFor(+b.dataset.snz)));
 $("#snzH").onchange = (e) => { const m = +e.target.value; e.target.value = ""; snoozeFor(m); };   // 1~12시간 뒤(수정 85)

@@ -63,7 +63,6 @@ button{cursor:pointer}
 .dacts .btn + .btn{margin-left:6px}
 .bsnz{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
 .bsnz span{flex:1 0 100%;font-size:.85em;color:var(--sub)}
-.bsnz .snzat{margin-left:5px;font-size:.85em;font-weight:700;color:var(--blue)}
 .bsnz .snzsel{border:0;border-radius:999px;padding:3px 10px;font:inherit;font-size:0.867rem;background:var(--fill);color:var(--ink);cursor:pointer}
 
 #guideBody .gcopy,#helpBody .gcopy{margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,.08);font-size:0.8rem}
