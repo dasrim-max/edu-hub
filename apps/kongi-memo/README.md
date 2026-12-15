@@ -30,4 +30,4 @@
 ## PC 안내 화면의 받기 단추 (v1.3)
 - 단추는 늘 공개 저장소 **dasrim-max/kongi-download** 의 최신 릴리스 파일 `releases/latest/download/KongiTodo-Setup.exe`.
 - 새 판 올리기: kongi-download → Releases → Draft a new release → 태그 `v0.5.3` → 설치 파일을 **`KongiTodo-Setup.exe` 이름으로** 올림 → Publish. 그다음 쌤허브 관리자 화면 "할 일 콩이 Windows 받기 링크"에 버전과 그 판 링크(`…/releases/download/v0.5.3/KongiTodo-Setup.exe`)를 저장하면 단추에 버전이 보이고 지난 판이 쌓인다.
-- 미리 보기 사진 `img/preview-pc.png`(PC 콩이 `tools/kongi` 를 예시 할 일로 찍음)·`img/preview-memo.png`. 화면이 크게 바뀌면 다시 찍는다.
+- 미리 보기 사진 `img/preview-pc.png`(PC 콩이 `tools/kongi` 목록 칸)·`img/preview-memo.png`(휴대폰 콩이 메모). 화면이 크게 바뀌면 **GitHub → Actions → "콩이 미리 보기 사진" → [Run workflow]** 로 다시 찍는다(`scripts/kongi-shots.mjs`, 견본 할 일만 쓰고 서버는 부르지 않음, 달라졌으면 PR 이 만들어짐). 이 컴퓨터에서는 `node scripts/kongi-shots.mjs`.
