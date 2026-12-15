@@ -2,7 +2,7 @@
 
 **할 일 콩이(PC 프로그램) 연동용 앱.** 폰에서 한 줄 적으면 PC 할 일 콩이에 들어가고, PC 콩이의 할 일을 폰에서 보고 완료 체크한다(단계가 있는 할 일은 단계마다 체크, 펼친 곳은 PC 콩이와 같은 차례, 자료 제출 체크는 PC 에서만 — 폰은 안내, 교사 개인용, 업무). **휴대폰·태블릿 전용** — PC 에서 열면 안내만(폰 연결 QR·연결된 기기는 PC 콩이 📱 폰 · 동기화). 화면 모양은 PC 할 일 콩이 목록과 같게(분류 탭·상태 칸·＋ 한 줄 넣기·줄 카드). 쌤허브 포털 저장소 안의 앱.
 
-- 앱 버전: **v1.6.3** (`js/app.js` 의 `APP_VERSION`) · 쌤허브 공통 규칙 기준 날짜: **2026-12-14**(디자인 v3.0 캐릭터 규칙)
+- 앱 버전: **v1.6.4** (`js/app.js` 의 `APP_VERSION`) · 쌤허브 공통 규칙 기준 날짜: **2026-12-14**(디자인 v3.0 캐릭터 규칙)
 - 규칙·API·잠그기: `docs/콩이-동기화-서버.md` · 설계: `tools/kongi/폰메모함-동기화-설계.md`
 
 | 파일 | 하는 일 |
@@ -30,4 +30,4 @@
 ## PC 안내 화면의 받기 단추 (v1.3)
 - 단추는 늘 공개 저장소 **dasrim-max/kongi-download** 의 최신 릴리스 파일 `releases/latest/download/KongiTodo-Setup.exe`.
 - 새 판 올리기: kongi-download → Releases → Draft a new release → 태그 `v0.5.3` → 설치 파일을 **`KongiTodo-Setup.exe` 이름으로** 올림 → Publish. 그다음 쌤허브 관리자 화면 "할 일 콩이 Windows 받기 링크"에 버전과 그 판 링크(`…/releases/download/v0.5.3/KongiTodo-Setup.exe`)를 저장하면 단추에 버전이 보이고 지난 판이 쌓인다.
-- 미리 보기 사진 `img/preview-pc.png`(PC 콩이 `tools/kongi` 를 예시 할 일로 찍음)·`img/preview-memo.png`. 화면이 크게 바뀌면 다시 찍는다.
+- 미리 보기 사진 `img/preview-pc.png`(PC 콩이 `tools/kongi` 목록 칸)·`img/preview-memo.png`(휴대폰 콩이 메모). 화면이 크게 바뀌면 **GitHub → Actions → "콩이 미리 보기 사진" → [Run workflow]** 로 다시 찍는다(`scripts/kongi-shots.mjs`, 견본 할 일만 쓰고 서버는 부르지 않음, 달라졌으면 PR 이 만들어짐). 이 컴퓨터에서는 `node scripts/kongi-shots.mjs`.
