@@ -216,6 +216,13 @@
     return li;
   }
   const btn = (t, cls = "btn sm") => { const b = el("button", cls, t); b.type = "button"; return b; };
+  // 그룹은 쌤허브(ssamhub.com)에 가입·교사 인증한 선생님끼리만(수정 113): 안내에 쌤허브 열기 단추
+  const hubNote = (text) => {
+    const w = el("div", "ghub"), go = btn("🌐 쌤허브 열기 (ssamhub.com)", "btn g sm");
+    go.onclick = () => A.openExternal(SITE);
+    w.append(el("small", "hint", text || "그룹은 쌤허브(ssamhub.com)에 가입하고 교사 인증한 선생님끼리만 쓸 수 있어요. 함께 쓸 선생님도 쌤허브에 가입한 뒤, 콩이를 쌤허브에 연결해야 들어올 수 있어요."), go);
+    return w;
+  };
   // 목록은 동기화 때마다 다시 그려진다 → 적던 글·글자 칸 위치를 기억했다가 되살림
   let keep = {}, keepFocus = "";
   function kp(i, k, def) {
@@ -265,7 +272,7 @@
   function paintTab() {
     if (!S.linked) {
       const go = btn("📱 폰 · 동기화 열기"); go.onclick = () => { K.accOpen?.("syncBox"); K.view("set"); };
-      const e = el("li", "empty"); e.append(el("b", null, "쌤허브에 연결하면 그룹을 쓸 수 있어요"), el("span", null, "설정 → 📱 폰 · 동기화에서 쌤허브에 연결해 주세요(로그인·교사 인증한 선생님만). 학년·부서 선생님과 일정을 함께 봐요."), go);
+      const e = el("li", "empty"); e.append(el("b", null, "그룹은 쌤허브에 가입한 선생님만 쓸 수 있어요"), el("span", null, "1) 쌤허브(ssamhub.com)에 가입하고 교사 인증 → 2) 설정 → 📱 폰 · 동기화에서 [쌤허브 연결]. 그러면 학년·부서 선생님과 일정을 함께 봐요."), go, hubNote("아직 가입하지 않았다면 쌤허브에서 카카오로 가입할 수 있어요."));
       return [e];
     }
     if (sub === "create") return paintCreate();
@@ -341,7 +348,7 @@
   // ⚙ 그룹 관리
   function paintManage(empty) {
     const out = [];
-    if (empty) { const e = el("li", "empty"); e.append(el("b", null, "아직 그룹이 없어요"), el("span", null, "학년·부서 선생님과 일정을 함께 봐요. 만든 사람이 알려 준 그룹 코드로 들어가거나, 직접 만들어 코드를 알려 주세요.")); out.push(e); }
+    if (empty) { const e = el("li", "empty"); e.append(el("b", null, "아직 그룹이 없어요"), el("span", null, "학년·부서 선생님과 일정을 함께 봐요. 만든 사람이 알려 준 그룹 코드로 들어가거나, 직접 만들어 코드를 알려 주세요."), hubNote()); out.push(e); }
     for (const gid of order()) {
       const g = G[gid], card = el("div", "gcard"), top = el("div", "gct");
       top.append(el("b", null, g.name), el("span", "grole" + (canEdit(gid) ? "" : " m"), ROLE[g.role] || "…"));
@@ -421,7 +428,7 @@
     const g = G[gid]; if (!g) { sub = "manage"; return paintTab(); }
     const code = kc().normalizeRecoveryCode(g.code), shown = code.match(/.{4}/g).join("-"), url = `${SITE}/kongi-group.html#g=${code}`;
     const box = el("div", "gform");
-    box.append(el("b", null, isNew ? `✓ 「${g.name}」을 만들었어요` : `「${g.name}」 그룹 코드`), el("small", "hint", "이 코드를 학년·부서 선생님께 메신저로 알려 주세요. 선생님은 PC 콩이 → [👥 그룹] → ⚙ 그룹 → [그룹 들어가기]에 넣으면 돼요."), el("p", "sycode", shown));
+    box.append(el("b", null, isNew ? `✓ 「${g.name}」을 만들었어요` : `「${g.name}」 그룹 코드`), el("small", "hint", "이 코드를 학년·부서 선생님께 메신저로 알려 주세요. 선생님은 PC 콩이 → [👥 그룹] → ⚙ 그룹 → [그룹 들어가기]에 넣으면 돼요."), el("p", "sycode", shown), hubNote("들어올 선생님도 쌤허브(ssamhub.com)에 가입·교사 인증하고 콩이를 쌤허브에 연결해 둬야 해요. 초대 주소를 함께 보내면 쌤허브 화면에서 들어오는 순서를 볼 수 있어요."));
     const qr = el("div", "syqr");
     try {
       const q = qrcode(0, "M"); q.addData(url); q.make();
