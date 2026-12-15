@@ -434,21 +434,25 @@ function syncRead() {
   const raw = readJson(SYNC_FILE, {});
   const { safeStorage } = require("electron");
   const dec = (v) => { if (!v) return ""; try { return v.startsWith("ss:") ? safeStorage.decryptString(Buffer.from(v.slice(3), "base64")) : v.replace(/^pt:/, ""); } catch { return ""; } };
-  return { token: dec(raw.token), key: dec(raw.key), deviceId: raw.deviceId || "", name: raw.name || "" };
+  return { token: dec(raw.token), key: dec(raw.key), deviceId: raw.deviceId || "", name: raw.name || "", groups: dec(raw.groups) };
 }
 function syncWrite(st) {
   const { safeStorage } = require("electron");
   const ok = safeStorage.isEncryptionAvailable();
   const enc = (v) => (!v ? "" : ok ? "ss:" + safeStorage.encryptString(v).toString("base64") : "pt:" + v);
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(SYNC_FILE, JSON.stringify({ token: enc(st.token), key: enc(st.key), deviceId: st.deviceId || "", name: st.name || "" }));
+  fs.writeFileSync(SYNC_FILE, JSON.stringify({ token: enc(st.token), key: enc(st.key), deviceId: st.deviceId || "", name: st.name || "", groups: enc(st.groups) }));
 }
 function pcName() { const h = String(require("os").hostname() || "").replace(/[^\w.-]/g, "").slice(0, 24); return ("학교 PC" + (h ? " · " + h : "")).slice(0, 40); }
 ipcMain.handle("sync:state", () => { const st = syncRead(); return { linked: !!st.token, key: st.key || "", deviceId: st.deviceId, name: st.name || pcName() }; });
 ipcMain.handle("sync:setKey", (e, key) => { if (key && !/^[A-Za-z0-9_-]{43}$/.test(key)) return false; const st = syncRead(); st.key = key || ""; syncWrite(st); return true; });
-ipcMain.handle("sync:forget", (e, what) => { const st = syncRead(); if (what === "all" || what === "token") { st.token = ""; st.deviceId = ""; } if (what === "all") st.key = ""; syncWrite(st); return true; });
+ipcMain.handle("sync:forget", (e, what) => { const st = syncRead(); if (what === "all" || what === "token") { st.token = ""; st.deviceId = ""; } if (what === "all") { st.key = ""; st.groups = ""; } syncWrite(st); return true; });
+// 👥 그룹(0.6.0): 그룹 코드(= 그룹 열쇠의 원본)는 출입증처럼 Windows 보호 저장으로 잠가 둔다. 화면이 잠그고 열어야 해서 화면에 준다(서버로는 찾기 값만 감)
+ipcMain.handle("sync:groups", () => { try { const v = JSON.parse(syncRead().groups || "{}"); return v && typeof v === "object" ? v : {}; } catch { return {}; } });
+ipcMain.handle("sync:setGroups", (e, v) => { if (!v || typeof v !== "object") return false; const j = JSON.stringify(v); if (j.length > 200000) return false; const st = syncRead(); st.groups = j; syncWrite(st); return true; });
 // body.action 만 허용된 것. 출입증이 있으면 붙인다(link_start/link_poll 은 출입증 없이). link_poll 이 출입증을 주면 여기서 저장하고 화면에는 빼서 돌려준다
-const SYNC_ACTIONS = new Set(["link_start", "link_poll", "status", "pull", "push", "inbox_ack", "devices", "revoke", "items_clear"]);
+const SYNC_ACTIONS = new Set(["link_start", "link_poll", "status", "pull", "push", "inbox_ack", "devices", "revoke", "items_clear",
+  "group_create", "group_peek", "group_join", "group_list", "group_members", "group_rename_me", "group_leave", "group_pull", "group_push", "group_set", "group_member_set", "group_kick", "group_delete"]);
 ipcMain.handle("sync:call", async (e, body) => {
   if (!body || !SYNC_ACTIONS.has(body.action)) return { ok: false, status: 400, data: { message: "할 수 없는 요청이에요" } };
   const st = syncRead();

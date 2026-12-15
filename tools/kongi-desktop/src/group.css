@@ -1,0 +1,41 @@
+/* 👥 그룹(0.6.0, 시안 C): 그룹 일정은 보라색으로 따로. 교사 PC 프로그램 전용(쌤허브 웹 화면 아님) */
+:root{--gp:light-dark(#6b3fc9,#c4a8ff);--gpl:light-dark(#8b5cf6,#a78bfa);--gpb:light-dark(#f3edff,rgba(139,92,246,.14));--gpe:light-dark(#d9c9fa,rgba(167,139,250,.35));--gpt:light-dark(#e6dafc,rgba(167,139,250,.25))}
+/* [👥 그룹] 탭 단추 */
+.cats button.gtab{color:var(--gp)}
+.cats button.gtab.on{color:var(--gp)}
+/* [전체] 맨 아래 그룹 블록 */
+#list > li.gblock{list-style:none;background:var(--gpb);border:1.5px solid var(--gpe);border-radius:14px;padding:8px 6px 4px;margin:12px 0 6px}
+.gbh{display:flex;align-items:center;gap:6px;margin:0 4px 6px;font-size:0.8rem;font-weight:800;color:var(--gp)}
+.gbn{font-size:0.75rem;background:var(--gpt);border-radius:999px;padding:0 7px}
+.gbgo{margin-left:auto;border:0;background:none;color:var(--gp);font:inherit;font-size:0.8rem;font-weight:600;cursor:pointer;padding:0 2px}
+.gbl{list-style:none;margin:0;padding:0}
+.gbl .moreli button{border:0;background:none;color:var(--gp);font:inherit;font-size:0.8rem;cursor:pointer;padding:2px 6px}
+/* 그룹 일정 줄 */
+.it.grow{border-left:4px solid var(--gpl)}
+.it.grow .ck{border-color:var(--gpe)}
+.it.grow.done .ck{background:var(--ok);border-color:var(--ok)}
+.it.grow.done .tx{color:var(--sub);text-decoration:line-through}
+.it.grow .gsub{flex-basis:100%;margin:-6px 0 0 32px;color:var(--sub);font-size:0.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it.grow .gdet{flex-basis:100%;padding:2px 0 4px 32px;display:flex;flex-direction:column;gap:4px;font-size:0.93rem}
+.it.grow .gdet .drow{margin:0}.it.grow .gdet .dnote{margin:0}
+.gacts{margin-top:2px}
+.gtag{display:inline-block;font-size:0.7rem;font-weight:700;border-radius:999px;padding:0 6px;margin-right:5px;background:var(--gpt);color:var(--gp)}
+.overlay.dockR #panel .it.grow .gsub,.overlay.dockR #panel .it.grow .gdet{grid-column:1/-1}
+/* [👥 그룹] 탭 */
+#list > li.gli{list-style:none;margin:0 0 6px}
+.gchips{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.gchip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 11px;font:inherit;font-size:0.8rem;font-weight:700;cursor:pointer}
+.gchip.on{background:var(--gpt);border-color:var(--gpe);color:var(--gp)}
+.gchip.set{margin-left:auto;border-color:transparent;background:var(--blue-t);color:var(--blue)}
+.gchip.set.on{background:var(--blue);color:#fff}
+.ghd{display:flex;align-items:center;gap:6px;justify-content:space-between;font-size:0.8rem;color:var(--sub);margin:2px 2px 0}
+.gform,.gcard{display:flex;flex-direction:column;gap:6px;background:var(--card);border-radius:12px;padding:10px 12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.gform input,.gform textarea,.gcard input[type=text]{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:9px;padding:6px 9px;font:inherit;background:var(--card);color:var(--ink)}
+.gform .syrow input{flex:1;min-width:0;width:auto}
+.gform textarea{resize:vertical}
+.gct{display:flex;align-items:center;gap:6px}.gct b{flex:1}
+.grole{font-size:0.7rem;font-weight:700;border-radius:999px;padding:1px 8px;background:var(--blue-t);color:var(--blue)}
+.grole.m{background:var(--fill);color:var(--sub)}
+.gtwo > .btn{flex:1}
+.warnbox{margin:0;background:var(--warnb);color:var(--warn);border-radius:9px;padding:7px 10px;font-size:0.8rem}
+.kgmode .tiles{display:none}

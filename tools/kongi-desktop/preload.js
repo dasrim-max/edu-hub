@@ -103,6 +103,8 @@ contextBridge.exposeInMainWorld("kongiApp", {
   syncCall: (body) => inv("sync:call", body),
   syncSetKey: (key) => inv("sync:setKey", key),
   syncForget: (what) => inv("sync:forget", what),
+  syncGroups: () => inv("sync:groups"),
+  syncSetGroups: (v) => inv("sync:setGroups", v),
   // 자동 업데이트(0.5.9)
   updateCheck: () => inv("update:check"),
   updatePending: () => inv("update:pending"),

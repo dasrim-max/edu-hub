@@ -239,6 +239,7 @@ function render() {
   const FILT = { today: [isToday, "오늘"], soon: [isNext, "곧"], none: [isNone, "미정"], over: [isOver, "지난 일정"], ...hooks.filters };
   const cnt = Object.fromEntries(Object.entries(FILT).map(([k, [f]]) => [k, open.filter(f).length]));
   document.querySelectorAll(".tile").forEach((b) => { b.querySelector("b").textContent = cnt[b.dataset.f]; b.classList.toggle("on", listFilter === b.dataset.f); b.classList.toggle("zero", !cnt[b.dataset.f]); });
+  if (hooks.listView && hooks.listView(ul)) { setCount(open); moreCheck(); return; }   // 프로그램: [👥 그룹] 탭이면 그룹이 목록을 그림
   if (listFilter) {
     const [f, name] = FILT[listFilter] || FILT.today, items = open.filter(f).sort(byPri);
     const gh = el("li", "gh"); gh.append(el("span", null, (listCat ? CAT_NAME[listCat] + " · " : "") + name + " "), el("span", "n", String(items.length)));
@@ -287,6 +288,7 @@ function render() {
     const e = el("li", "empty"); e.append(el("b", null, "아직 할 일이 없어요"), el("span", null, "쪽지를 복사해서 위 칸에 붙여 넣거나, 할 일을 적고 Enter 하세요."));
     ul.append(e);
   }
+  if (hooks.listEnd && !listCat) { try { hooks.listEnd(ul); } catch {} }   // 프로그램: [전체] 맨 아래 그룹 블록(내 할 일과 섞지 않음)
   setCount(open); moreCheck();
 }
 let listFilter = "";
@@ -1791,7 +1793,7 @@ if (KAPP) {
 }
 
 /* ----- 프로그램 전용 기능에 넘겨줄 것(아티팩트에서는 쓰는 곳이 없음) ----- */
-window.kongi = { accAdd, accOpen, hooks, add: addTodo, setTodos: (list) => { store.todos = fixPlaces(list); save(); render(); }, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, hush, view, togglePanel, el, $, openIds, setHit, fmtDue };
+window.kongi = { accAdd, accOpen, hooks, add: addTodo, setTodos: (list) => { store.todos = fixPlaces(list); save(); render(); }, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, hush, view, togglePanel, el, $, openIds, setHit, fmtDue, pillText, pillTone, readQuick, cleanTitle, get listCat() { return listCat; }, get listFilter() { return listFilter; } };
 
 /* ----- 시작 ----- */
 (async () => {
