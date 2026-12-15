@@ -282,6 +282,7 @@ const S = {
   openRow: "",                         // 펼친 할 일 id
   bad: 0,
   busy: false,
+  last: 0,                             // 마지막으로 받은 때(위쪽 ↻ 단추에 "↻ 3:52")
   doneOpen: false,
 };
 const saveS = () => {
@@ -302,15 +303,19 @@ async function startPhone() {
   setupTabs();
   setupForm();
   paintSetup();
+  const sb = $("[data-km-sync]");
+  sb.hidden = false;
+  sb.onclick = () => sync();
   await render();
   sync();
   addEventListener("online", () => sync());
-  let last = Date.now();
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && Date.now() - last > 30_000) { last = Date.now(); sync(); }
-  });
-  // 열려 있는 동안 1분마다 받기(PC 에서 고친 것이 폰에도 보이게)
-  setInterval(() => { if (document.visibilityState === "visible") { last = Date.now(); sync(); } }, 60_000);
+  // v1.6.5: PC 에서 고친 것이 빨리 보이게 — 화면으로 돌아오면 바로(5초 안에 받았으면 건너뜀), 열려 있는 동안 15초마다 받기
+  const soon = () => { if (document.visibilityState === "visible" && Date.now() - S.last > 5_000) sync(); };
+  document.addEventListener("visibilitychange", soon);
+  addEventListener("pageshow", soon);
+  addEventListener("focus", soon);
+  setInterval(() => { if (document.visibilityState === "visible") sync(); }, 15_000);
+  setInterval(paintSync, 30_000);
 }
 
 function onAuthError(e) {
@@ -358,9 +363,22 @@ function showPending(msg) {
   box.hidden = !box.textContent;
 }
 
+/** 위쪽 ↻ 단추: 받는 중이면 흐리게, 아니면 마지막으로 받은 시각 */
+function paintSync() {
+  const b = $("[data-km-sync]"); if (!b) return;
+  b.setAttribute("aria-busy", String(S.busy));
+  if (!S.last) { b.textContent = "↻"; b.setAttribute("aria-label", "PC 할 일 지금 받기"); return; }
+  const d = new Date(S.last), ago = Date.now() - S.last;
+  const t = ago < 60_000 ? "방금" : `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  b.textContent = "↻ " + t;
+  b.setAttribute("aria-label", `PC 할 일 지금 받기 · 마지막으로 받은 때 ${t}`);
+}
+
 async function sync() {
   if (S.busy || !token()) return;
   S.busy = true;
+  paintSync();
+  let changed = false;   // 받은 것이 없으면 목록을 다시 그리지 않음(15초마다 화면이 깜빡이거나 펼친 곳이 흔들리지 않게)
   try {
     if (!(await flush()) && !navigator.onLine) return;
     let after = null, more = true, guard = 0;
@@ -368,7 +386,7 @@ async function sync() {
       const r = await call(token(), after ? { action: "pull", after } : { action: "pull", since: S.cursor });
       for (const it of r.items) {
         const cur = S.items.get(it.id);
-        if (!cur || cur.edited_at <= it.edited_at) S.items.set(it.id, it);
+        if (!cur || cur.edited_at < it.edited_at || (cur.edited_at === it.edited_at && cur.cipher !== it.cipher)) { S.items.set(it.id, it); changed = true; }
       }
       more = !!r.more; after = r.cursor;
       if (r.cursor) S.cursor = r.cursor;
@@ -377,8 +395,9 @@ async function sync() {
     if (waiting.length) {
       const r = await call(token(), { action: "inbox_status", ids: waiting });
       const still = new Set(r.waiting);
-      for (const s of S.sent) if (!s.done && waiting.includes(s.id) && !still.has(s.id)) s.done = true;
+      for (const s of S.sent) if (!s.done && waiting.includes(s.id) && !still.has(s.id)) { s.done = true; changed = true; }
     }
+    S.last = Date.now();
     saveS();
   } catch (e) {
     if (onAuthError(e)) return;
@@ -386,8 +405,9 @@ async function sync() {
     showPending(S.outbox.length ? "" : e.offline ? "인터넷에 연결되지 않았어요. 저장해 둔 목록을 보여 드려요." : "");
   } finally {
     S.busy = false;
+    paintSync();
   }
-  await render();
+  if (changed || S.outbox.length || !S.rendered) { S.rendered = true; await render(); }
 }
 
 /* ----- 분류 탭 ----- */

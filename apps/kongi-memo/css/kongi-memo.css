@@ -18,6 +18,8 @@
   padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) 0 var(--ss-appbadge-w, 16px); }
 .km-bar__sp { flex: 1; }
 .km-bar__btn { font-size: var(--ss-appbadge-size); }
+.km-sync { font-variant-numeric: tabular-nums; }
+.km-sync[aria-busy="true"] { opacity: .55; }
 .km-main { width: 100%; max-width: 680px; margin: 0 auto;
   padding: 4px max(14px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
 .km-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
