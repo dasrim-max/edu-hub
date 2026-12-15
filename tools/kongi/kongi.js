@@ -103,7 +103,7 @@ function splitStep(t, sid) {
 /* ----- 목록 ----- */
 let lastRemoved = null, doneOpen = false; const freshIds = new Set(); const srcOpen = new Set();
 function row(t) {
-  const li = el("li", "it" + (t.done ? " done" : "") + (freshIds.has(t.id) ? " fresh" : ""));
+  const li = el("li", "it" + (t.done ? " done" : "") + (freshIds.has(t.id) ? " fresh" : "")); li.dataset.id = t.id;
   const nx0 = !t.done ? nextStep(t) : null;   // 묶음: 동그라미는 다음 단계만 체크(수정 86)
   const ck = el("button", "ck"); ck.setAttribute("aria-label", t.done ? "다시 할 일로" : nx0 ? "다음 단계 완료: " + nx0.title : "완료");
   ck.onclick = () => { if (!t.done) { P.classList.remove("jump"); void P.offsetWidth; P.classList.add("jump"); } if (nx0) { const last = t.steps.filter((x) => !x.done).length === 1; toggleStep(t, nx0.id); if (!last) toast(`✓ "${nx0.title}" 끝`, "되돌리기", () => toggleStep(store.todos.find((y) => y.id === t.id) || t, nx0.id)); return; } updTodo(t.id, { done: !t.done, doneAt: Date.now() }); };
@@ -113,8 +113,8 @@ function row(t) {
   tx.append(t.title);
   const isOpen = openIds.has(t.id);
   if (isOpen) li.classList.add("open");
-  const more = !!(t.collect || (t.steps && t.steps.length) || t.note || t.memo || t.place || (t.links && t.links.length) || t.src || (t.from && t.from !== t.title));
-  const ind = (t.links && t.links.length ? "🔗" : "") + (t.place ? (submitLine(t.place, t.title) || /(입력|제출|회신|등록|신청|작성)/.test(t.title) ? "📤" : "📍") : "") + (t.memo || t.note ? "📝" : "");
+  const more = !!(t.collect || (t.files && t.files.length) || (t.steps && t.steps.length) || t.note || t.memo || t.place || (t.links && t.links.length) || t.src || (t.from && t.from !== t.title));
+  const ind = (t.files && t.files.length ? "📎" : "") + (t.links && t.links.length ? "🔗" : "") + (t.place ? (submitLine(t.place, t.title) || /(입력|제출|회신|등록|신청|작성)/.test(t.title) ? "📤" : "📍") : "") + (t.memo || t.note ? "📝" : "");
   if (t.steps && t.steps.length) tx.append(el("span", "prog", `${t.steps.filter((s) => s.done).length}/${t.steps.length}`));
   if (nx0) { const nl = el("small", "nextl"); nl.append(el("em", null, "다음"), " " + nx0.title); tx.append(nl); }   // 접혀 있을 때는 다음 단계 한 줄만
   const hb = hooks.badge ? hooks.badge(t) : null;   // 프로그램: 수합 [21/25명][미제출 4] 는 오른쪽 꼬리표 자리에

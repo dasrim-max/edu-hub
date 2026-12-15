@@ -177,6 +177,24 @@ ipcMain.handle("shortcut:register", (e, accel, id) => {
 ipcMain.handle("program:info", () => ({ version: app.getVersion(), autoStart: autoStart(), dataDir: DATA_DIR, displays: screen.getAllDisplays().length }));
 ipcMain.handle("program:autoStart", (e, on) => setAutoStart(!!on));
 ipcMain.handle("program:openDataDir", () => shell.openPath(DATA_DIR));
+/* ----- 📎 PC 파일 붙이기(0.6.1, 수정 111) -----
+   할 일에 이 PC 의 파일·폴더 경로를 붙이고 누르면 기본 프로그램으로 연다. 경로는 이 PC 의 할 일에만(동기화·그룹에 안 올림).
+   실행 파일·바로 가기·스크립트는 붙이지도 열지도 않는다(잘못 눌러 프로그램이 실행되지 않게). */
+const BLOCK_EXT = /\.(exe|com|bat|cmd|msi|msp|scr|pif|cpl|lnk|url|ps1|psm1|vbs|vbe|js|jse|wsf|wsh|hta|reg|jar|appref-ms|application|gadget|inf|scf|sys|dll)$/i;
+function fileOk(p) { return typeof p === "string" && p.length < 1000 && path.isAbsolute(p) && !BLOCK_EXT.test(p); }
+ipcMain.handle("file:pickLink", async (e, folder) => {
+  const r = await dialog.showOpenDialog(win, { title: folder ? "할 일에 붙일 폴더" : "할 일에 붙일 파일", properties: folder ? ["openDirectory"] : ["openFile", "multiSelections"] });
+  if (r.canceled) return { files: [] };
+  const ok = r.filePaths.filter(fileOk);
+  return { files: ok.map((p) => ({ path: p, name: path.basename(p) || p, dir: folder || undefined })), blocked: r.filePaths.length - ok.length };
+});
+ipcMain.handle("file:checkLink", (e, paths) => (Array.isArray(paths) ? paths.slice(0, 50).map((p) => { try { const st = fs.statSync(p); return { ok: fileOk(p), dir: st.isDirectory() }; } catch { return { ok: false, missing: true }; } }) : []));
+ipcMain.handle("file:openLink", async (e, p) => {
+  if (!fileOk(p)) return { error: "이 파일은 콩이에서 열 수 없어요(프로그램·바로 가기 파일은 막아 둠)" };
+  if (!fs.existsSync(p)) return { error: "파일을 찾지 못했어요. 옮기거나 지웠는지 확인해 주세요." };
+  const err = await shell.openPath(p);
+  return err ? { error: "파일을 열지 못했어요. 이 파일을 여는 프로그램이 있는지 확인해 주세요." } : { ok: true };
+});
 ipcMain.handle("program:quit", () => quitApp());
 // 인쇄 화면: 받은 HTML 을 저장 폴더의 print.html 로 두고 보통 창(테두리 있음)으로 연다. 인쇄 창에서 'Microsoft Print to PDF' 로 PDF 저장도 됨
 ipcMain.handle("print:open", (e, html) => {
