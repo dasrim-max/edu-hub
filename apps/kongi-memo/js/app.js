@@ -15,6 +15,7 @@ import { quickTodo, submitLine } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
 // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
+// v1.6.4 2026-12-15 묶음 할 일 펼친 곳을 PC 콩이와 같은 모양으로: 제목 아래 연한 줄, 단계는 연한 ✓(누르면 파랑·취소선), 다음 단계 굵게, 단계 날짜 12/16
 // v1.6.3 2026-12-15 한 줄 읽기(quick.mjs): 쉼표로 나눠 적으면 정보 칸·이름 칸을 나눠 읽기, "흐르는 교실"처럼 교실이 이름의 일부면 장소로 떼지 않기 · 입력칸 안내 "할 일, 날짜, 장소"
 // v1.6.2 2026-12-14 제출처에 "1까지"가 붙던 것 고침(한 줄 읽기 quick.mjs, 예전 할 일은 보여 줄 때 다듬기)
 // v1.6.1 2026-12-14 분류 탭(전체 등)을 누르면 상태 칸 고른 것도 풀림(한 번에 모두 보기)
@@ -25,7 +26,7 @@ export const APP_SLUG = "kongi-memo";
 // v1.4 2026-12-14 한 줄 읽기: 받는 사람·곳을 제출처로(📤 제출처: 교무부장, 님은 빼고 선생님은 그대로), 이름 다듬기("제출해주세요 계획서" → "계획서 제출")
 // v1.3 2026-12-14 PC 안내: 할 일 콩이 Windows 받기(관리자가 넣는 버전별 링크, 지난 버전 보기)·두 화면 미리 보기·연결 4단계
 // v1.2 2026-12-14 PC 할 일 콩이와 같은 모양(분류 탭·상태 칸·줄 카드), 휴대폰·태블릿 전용(PC 는 안내만), 앱 안 QR 찍기·복구 코드 넣기, 연결 직후 [앱으로 설치] 크게, 열려 있는 동안 1분마다 받기
-export const APP_VERSION = "1.6.3";
+export const APP_VERSION = "1.6.4";
 
 const store = local(APP_SLUG);
 const $ = (s) => document.querySelector(s);
@@ -540,6 +541,8 @@ function cleanPlace(p) {
   const c = p.replace(/^[0-9.\/\s]*(?:일)?\s*(?:까지|부터|에서|에게|한테)\s+/, "").trim();
   return c || p;
 }
+/** 단계 날짜(PC 콩이와 같게): 12/16 */
+const fmtMd = (due) => { const [, m, d] = due.split("-").map(Number); return `${m}/${d}`; };
 const nextStep = (t) => (Array.isArray(t.steps) ? t.steps.find((s) => !s.done) : null) || null;
 
 /** 펼친 곳(PC 콩이 펼친 곳과 같은 차례): 📅 일정 → 🧾 자료 제출 → 📋 단계(하나씩 체크) → 📝 메모 → 📤/📍 → 🔗. 고치기는 PC 콩이에서 */
@@ -561,7 +564,7 @@ function detail(id, t) {
       const g = s.due ? dayGap(s.due) : null;
       return h("li", { class: "km-step" + (s.done ? " is-done" : "") + (s === nx ? " is-next" : "") }, ck,
         h("span", { class: "km-step__tx" }, h("span", { text: s.title || "(이름 없음)" }), sub ? h("small", { text: sub }) : null),
-        h("span", { class: "km-step__dd" + (!s.done && g !== null && g < 0 ? " is-over" : ""), text: s.due ? fmtWhen(s.due, s.time) : "" }));
+        h("span", { class: "km-step__dd" + (!s.done && g !== null && g < 0 ? " is-over" : ""), text: s.due ? fmtMd(s.due) + (s.time ? " " + s.time : "") : "" }));
     }))));
   }
   // 메모: 직접 적은 메모(표시 없이) + 쪽지에서 찾은 메모(◦), 원래 번호(1. 2) ①)는 그대로 — PC 콩이와 같게
