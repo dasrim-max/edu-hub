@@ -308,6 +308,35 @@ function updAuto() {
   updAuto.started = true;
   updCheck(false).catch(() => {});
 }
+// 막 받은 exe 는 백신(Windows Defender)이 검사하는 몇 초 동안 잠겨 "spawn EBUSY" 가 날 수 있다 → 1초마다 20번까지 다시 해 본다(수정 109)
+// 오류 문구는 한글로(수정 110: "spawn EBUSY" 처럼 영어가 그대로 보이지 않게). 한글 문구는 그대로, 아니면 뜻을 풀어 쓰고 원래 코드는 괄호에
+function koErr(err) {
+  const m = String(err?.message || ""), code = String(err?.code || (m.match(/\b(E[A-Z]{3,})\b/) || [])[1] || "");
+  if (/[가-힣]/.test(m)) return m;
+  const KO = {
+    EBUSY: "백신 프로그램이 설치 파일을 검사하는 중이라 실행하지 못했어요. 잠시 뒤 [다시 해 보기]를 눌러 주세요.",
+    EPERM: "Windows 가 설치 파일 실행을 막았어요. 잠시 뒤 [다시 해 보기]를 누르거나, 받기 링크에서 직접 받아 설치해 주세요.",
+    EACCES: "Windows 가 설치 파일 실행을 막았어요. 잠시 뒤 [다시 해 보기]를 누르거나, 받기 링크에서 직접 받아 설치해 주세요.",
+    ENOENT: "받은 설치 파일을 찾지 못했어요(백신이 지웠을 수 있어요). [다시 해 보기]를 눌러 주세요.",
+    ENOSPC: "PC 저장 공간이 모자라 설치 파일을 받지 못했어요.",
+  };
+  return (KO[code] || "설치하지 못했어요. 잠시 뒤 [다시 해 보기]를 누르거나, 받기 링크에서 직접 받아 설치해 주세요.") + (code ? ` (${code})` : "");
+}
+async function runInstaller(file) {
+  for (let i = 0; ; i++) {
+    try {
+      const ch = require("child_process").spawn(file, ["/S"], { detached: true, stdio: "ignore", windowsHide: true });
+      await new Promise((res, rej) => { ch.once("spawn", res); ch.once("error", rej); });
+      ch.unref(); return;
+    } catch (e) {
+      const busy = /EBUSY|EACCES|EPERM/.test(String(e?.code || e?.message));
+      if (!busy) throw e;
+      if (i >= 19) throw new Error("백신 프로그램이 설치 파일을 아직 검사하고 있어요. 잠시 뒤 [다시 해 보기]를 눌러 주세요.");
+      if (i === 0) send("kongi:update-progress", 100);
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+}
 async function updDownload(version) {
   const { net } = require("electron");
   const crypto = require("crypto");
@@ -318,7 +347,10 @@ async function updDownload(version) {
   const r = await net.fetch(url, { cache: "no-store" });
   if (!r.ok || !r.body) throw new Error("설치 파일을 받지 못했어요. 인터넷 연결을 확인해 주세요.");
   const total = +r.headers.get("content-length") || 0;
-  const file = path.join(app.getPath("temp"), `KongiTodo-Setup-${version}.exe`);
+  // 지난번 받은 설치 파일은 지우고(백신이 잡고 있으면 그냥 둠), 매번 새 이름으로 받는다(수정 109: 잡혀 있는 파일을 덮어쓰지 않게)
+  const tmp = app.getPath("temp");
+  try { for (const n of fs.readdirSync(tmp)) if (/^KongiTodo-Setup-.*\.exe$/.test(n)) { try { fs.unlinkSync(path.join(tmp, n)); } catch {} } } catch {}
+  const file = path.join(tmp, `KongiTodo-Setup-${version}-${Date.now().toString(36)}.exe`);
   const out = fs.createWriteStream(file), hash = crypto.createHash("sha256");
   const reader = r.body.getReader(); let got = 0, lastPct = -1;
   try {
@@ -329,11 +361,11 @@ async function updDownload(version) {
       const pct = total ? Math.floor((got / total) * 100) : -1;
       if (pct !== lastPct) { lastPct = pct; send("kongi:update-progress", pct); }
     }
-  } finally { await new Promise((res) => out.end(res)); }
+  } finally { await new Promise((res) => { out.once("close", res); out.end(); }); }   // 'finish' 가 아니라 파일이 닫힌 뒤('close')에 실행해야 Windows 가 "사용 중(EBUSY)"이라 하지 않음
   if (hash.digest("hex") !== want) { try { fs.unlinkSync(file); } catch {} throw new Error("받은 파일이 원래 파일과 달라서 설치하지 않았어요. 잠시 뒤 다시 해 주세요."); }
   return file;
 }
-ipcMain.handle("update:check", async () => { try { return await updCheck(true); } catch (e) { return { error: e.message }; } });
+ipcMain.handle("update:check", async () => { try { return await updCheck(true); } catch (e) { return { error: /[가-힣]/.test(String(e?.message)) ? e.message : "새 판을 확인하지 못했어요. 인터넷 연결을 확인해 주세요." }; } });
 ipcMain.handle("update:pending", () => (updPending && verNum(updPending.version) > verNum(app.getVersion()) ? updPending : null));
 ipcMain.handle("update:later", (e, v) => { conf.updLater = { v: String(v), until: Date.now() + 24 * 3600 * 1000 }; saveConf(); return true; });
 ipcMain.handle("update:setAuto", (e, on) => { conf.updCheck = !!on; saveConf(); if (on) updAuto(); return true; });
@@ -349,10 +381,10 @@ ipcMain.handle("update:install", async (e, version) => {
     send("kongi:update-progress", 100);
     if (dry) return { ok: true, dry: file };
     // 설치 파일을 조용히(/S) 실행하고 콩이는 끈다 → 설치가 끝나면 설치 파일이 콩이를 다시 켠다(--updated)
-    require("child_process").spawn(file, ["/S"], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+    await runInstaller(file);
     setTimeout(quitApp, 400);
     return { ok: true };
-  } catch (err) { return { error: err.message || "설치하지 못했어요" }; }
+  } catch (err) { return { error: koErr(err) }; }
   finally { updBusy = false; }
 });
 
