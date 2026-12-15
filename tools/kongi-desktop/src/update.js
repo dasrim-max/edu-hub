@@ -1,5 +1,5 @@
 /* ===== 자동 업데이트 화면 (Windows 프로그램 0.5.9, 수정 106) =====
-   새 판이 나오면 콩이 말풍선: [설치] [나중에] [바뀐 것]. [설치] → 받는 중 % → 확인값이 맞으면 조용히 설치하고 다시 켬.
+   새 판이 나오면 콩이 말풍선: 바뀐 것 목록(0.6.2~) + [설치] [나중에] [자세히]. [설치] → 받는 중 % → 확인값이 맞으면 조용히 설치하고 다시 켬.
    수업모드가 켜져 있으면 말풍선을 미루고, 꺼지면 알린다. 설정 → ⚙️ 프로그램에 [새 판 확인]·알려 주기 켜고 끄기.
    받기·확인·설치는 프로그램 본체(main.js)가 한다. */
 (() => {
@@ -14,10 +14,13 @@
     pend = info;
     clearTimeout(waitT);
     if (classMode()) { waitT = setTimeout(() => offer(info), 60 * 1000); return; }   // 수업 중에는 미룸
-    K.say(`새 콩이가 나왔어요 (${info.current} → ${info.version}). 설치할까요? 할 일은 그대로예요.`, 0, null, [
+    // 이번 판에서 바뀐 것을 말풍선에 먼저 보여 주고 설치(0.6.2~, 릴리즈의 KongiTodo-Changes.json)
+    const ch = Array.isArray(info.changes) ? info.changes : [], SHOW = 5;
+    const list = ch.length ? "\n\n이번에 바뀐 것\n" + ch.slice(0, SHOW).map((x) => "• " + x).join("\n") + (ch.length > SHOW ? `\n… 그 밖에 ${ch.length - SHOW}가지 [자세히]` : "") + "\n\n" : ". ";
+    K.say(`새 콩이가 나왔어요 (${info.current} → ${info.version})${list}설치할까요? 할 일은 그대로예요.`, 0, null, [
       ["설치", () => install(info.version)],
       ["나중에", () => { A.updateLater(info.version); K.say("내일 다시 알려 드릴게요", 3000); }],
-      ["바뀐 것", () => A.openExternal(info.notes)],
+      [ch.length ? "자세히" : "바뀐 것", () => A.openExternal(info.notes)],
     ]);
     paintBox();
   }
@@ -59,7 +62,7 @@
     const r = await A.updateCheck().catch((e) => ({ error: e.message }));
     chk.disabled = false;
     if (r?.error) return paintBox(r.error);
-    if (r.newer) { pend = { version: r.latest, current: r.current, notes: r.notes }; paintBox(); offer(pend); return; }
+    if (r.newer) { pend = (await A.updatePending().catch(() => null)) || { version: r.latest, current: r.current, notes: r.notes }; paintBox(); offer(pend); return; }
     paintBox(`지금 최신이에요 (${r.current})`);
   };
   paintBox();

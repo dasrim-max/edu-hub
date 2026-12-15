@@ -1793,7 +1793,7 @@ if (KAPP) {
 }
 
 /* ----- 프로그램 전용 기능에 넘겨줄 것(아티팩트에서는 쓰는 곳이 없음) ----- */
-window.kongi = { accAdd, accOpen, hooks, add: addTodo, setTodos: (list) => { store.todos = fixPlaces(list); save(); render(); }, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, hush, view, togglePanel, el, $, openIds, setHit, fmtDue, pillText, pillTone, readQuick, cleanTitle, get listCat() { return listCat; }, get listFilter() { return listFilter; } };
+window.kongi = { accAdd, accOpen, hooks, add: addTodo, quickPut, setTodos: (list) => { store.todos = fixPlaces(list); save(); render(); }, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, hush, view, togglePanel, el, $, openIds, setHit, fmtDue, pillText, pillTone, readQuick, cleanTitle, get listCat() { return listCat; }, get listFilter() { return listFilter; } };
 
 /* ----- 시작 ----- */
 (async () => {

@@ -133,7 +133,7 @@ cd tools/kongi-desktop && npm install
 ```
 
 - `electron-builder --win dir` 로 `out/win-unpacked` 를 만들고(Windows 용 Electron 을 내려받음), 시스템 `makensis` 로 `dist/KongiTodo-Setup-<판>.exe` 를 만든다. electron-builder 의 NSIS 는 리눅스에서 wine 이 있어야 해서 쓰지 않고, 학교 PC 에서 확인한 `kongi-desktop-test` 와 같은 방식의 `installer.nsi` 를 쓴다.
-- 새 판: `package.json` 의 `version` 을 올리고 기록 표에 줄을 더한 뒤 PR → main 에 합치면 릴리즈가 자동으로 올라간다. `./build.sh` 는 세션 안에서 시험할 때만(만든 exe 는 커밋하지 않음).
+- 새 판: `package.json` 의 `version` 을 올리고 기록 표에 줄을 더하고, **`changes.json` 맨 위에 그 판의 짧은 "바뀐 것" 3~5줄**(새 판 말풍선에 그대로 보임, 0.6.2~)을 더한 뒤 PR → main 에 합치면 릴리즈가 자동으로 올라간다(`KongiTodo-Changes.json` 도 함께 올라감, 없으면 기록 표의 굵은 글씨 제목으로). `./build.sh` 는 세션 안에서 시험할 때만(만든 exe 는 커밋하지 않음).
 - 리눅스에서 화면 시험: `npm start`(화면이 있는 곳) 또는 xvfb + Playwright `_electron`.
 
 ## 기록

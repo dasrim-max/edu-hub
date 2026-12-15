@@ -110,6 +110,13 @@ contextBridge.exposeInMainWorld("kongiApp", {
   fileCheck: (paths) => inv("file:checkLink", paths),
   syncGroups: () => inv("sync:groups"),
   syncSetGroups: (v) => inv("sync:setGroups", v),
+  // 📋 고른 프로그램에서 복사하면 바로 받기(0.6.2)
+  clipInfo: () => inv("clip:info"),
+  clipSetOn: (on) => inv("clip:setOn", !!on),
+  clipRemove: (exe) => inv("clip:remove", String(exe)),
+  clipPick: (on) => inv("clip:pick", !!on),
+  onClip: (cb) => ipcRenderer.on("kongi:clip", (e, d) => cb(d)),
+  onClipPicked: (cb) => ipcRenderer.on("kongi:clip-picked", (e, d) => cb(d)),
   // 자동 업데이트(0.5.9)
   updateCheck: () => inv("update:check"),
   updatePending: () => inv("update:pending"),

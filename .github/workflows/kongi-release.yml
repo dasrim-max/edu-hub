@@ -82,7 +82,22 @@ jobs:
             fs.writeFileSync("notes.md", head + (out.map((x) => x[1]).join("\n") || "바뀐 것은 tools/kongi-desktop/README.md 의 기록 표를 보세요.") + tail);
           '
           cat notes.md
-          gh release create "v$V" dist/KongiTodo-Setup.exe dist/KongiTodo-Setup.exe.sha256 --repo "$DL_REPO" \
+          # 새 판 말풍선의 "바뀐 것"(0.6.2~): changes.json 에서 이번 판까지의 줄만(없는 판은 README 기록의 굵은 글씨 제목으로)
+          V="$V" node -e '
+            const fs = require("fs"); const { V } = process.env;
+            const num = (v) => v.split(".").map(Number).reduce((a, x) => a * 1000 + x, 0);
+            let src = {}; try { src = JSON.parse(fs.readFileSync("changes.json", "utf8")); } catch {}
+            const out = {};
+            for (const l of fs.readFileSync("README.md", "utf8").split("\n")) {
+              const m = l.match(/^\| ([0-9]+\.[0-9]+\.[0-9]+) \| ([^|]+?) \| (.*) \|\s*$/); if (!m || num(m[1]) > num(V) || (!src[m[1]] && m[1] !== V)) continue;
+              const bold = [...m[3].matchAll(/\*\*([^*]+)\*\*/g)].map((x) => x[1].replace(/[:：]\s*$/, "").trim()).filter(Boolean);
+              out[m[1]] = Array.isArray(src[m[1]]) ? src[m[1]] : bold.slice(0, 5);
+            }
+            const keep = Object.keys(out).sort((a, b) => num(b) - num(a)).slice(0, 20);
+            fs.writeFileSync("dist/KongiTodo-Changes.json", JSON.stringify(Object.fromEntries(keep.map((k) => [k, out[k]])), null, 1));
+          '
+          cat dist/KongiTodo-Changes.json | head -20
+          gh release create "v$V" dist/KongiTodo-Setup.exe dist/KongiTodo-Setup.exe.sha256 dist/KongiTodo-Changes.json --repo "$DL_REPO" \
             --title "할 일 콩이 $V (Windows)" --notes-file notes.md --latest
           echo "올림: https://github.com/$DL_REPO/releases/tag/v$V"
           echo "쌤허브 관리자 화면 '할 일 콩이 Windows 받기 링크'에 $V 와 https://github.com/$DL_REPO/releases/download/v$V/KongiTodo-Setup.exe 를 저장하세요." >> "$GITHUB_STEP_SUMMARY"

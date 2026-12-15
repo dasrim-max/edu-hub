@@ -121,3 +121,9 @@ html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,htm
 .fadd{display:inline-flex;gap:4px}
 .fhint{flex-basis:100%;color:var(--sub);font-size:0.8em}
 #list li.it.fdrop{outline:2px dashed var(--blue);outline-offset:-2px;background:var(--blue-t)}
+/* 📋 복사해서 바로 넣기(0.6.2) */
+.clapps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.clchip{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:999px;background:var(--blue-t);font-weight:700;font-size:.867rem}
+.clx{border:0;background:transparent;cursor:pointer;font-size:1rem;line-height:1;padding:2px 6px;border-radius:999px;color:var(--sub)}
+.clx:hover{background:rgba(0,0,0,.08)}
+.clpick{margin:6px 0;font-weight:700;color:var(--blue)}
