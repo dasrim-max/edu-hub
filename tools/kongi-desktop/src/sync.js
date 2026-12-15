@@ -15,10 +15,16 @@
 
   /* ----- 이 PC 에 두는 동기화 기록(할 일 내용 없음: id·고친 시각·내용 지문만) ----- */
   const META = "kongi-sync-meta";
-  const fresh = () => ({ on: true, cursor: "", shadow: {}, last: 0, bad: [] });
+  const fresh = () => ({ on: true, cursor: "", shadow: {}, last: 0, bad: [], xs: {}, xq: {} });
   let meta = (() => { try { return { ...fresh(), ...JSON.parse(localStorage.getItem(META) || "{}") }; } catch { return fresh(); } })();
   const saveMeta = () => { try { localStorage.setItem(META, JSON.stringify(meta)); } catch {} };
+  meta.xs ||= {}; meta.xq ||= {};
   let st = { linked: false, key: "", name: "" };
+  // 👥 그룹(0.6.0, src/group.js): 내 개인 동기화에 그룹 코드(gk_…)·내 완료(gd_…) 줄을 함께 싣는다.
+  //  - 이 줄은 할 일 목록에 섞지 않고 group.js 로 넘긴다. "내 할 일도 맞추기"가 꺼져 있어도 오간다
+  //  - meta.xs = 이 줄들의 고친 시각, meta.xq = 올릴 차례(값 또는 null = 지움)
+  const X = /^g[kd]_/;
+  const ext = { onLine: null, onCycle: null, onCleared: null };
 
   async function call(body) {
     const r = await A.syncCall(body);
@@ -73,6 +79,21 @@
       saveMeta();
     }
   }
+  async function pushExtra() {
+    const ids = Object.keys(meta.xq); if (!ids.length || !st.key) return;
+    const { seal, aadItem } = await kcrypto();
+    const now = Date.now(), out = [];
+    for (const id of ids) {
+      const v = meta.xq[id], e = Math.max(now, (meta.xs[id] || 0) + 1);
+      out.push(v === null ? { id, deleted: true, edited_at: e } : { id, cipher: await seal(st.key, v, aadItem(id)), edited_at: e });
+    }
+    for (let i = 0; i < out.length; i += 200) {
+      const chunk = out.slice(i, i + 200);
+      const r = await call({ action: "push", items: chunk });
+      for (const x of chunk) { meta.xs[x.id] = x.edited_at; delete meta.xq[x.id]; }   // stale 이면 다른 기기 것이 더 새것 → 받기로 맞춰짐
+      saveMeta(); void r;
+    }
+  }
   async function pull() {
     const { open, aadItem, AAD_INBOX } = await kcrypto();
     const items = [], inbox = new Map();
@@ -85,10 +106,19 @@
       if (r.more && r.cursor) { after = r.cursor; continue; }
       break;
     }
+    // 그룹 코드·내 완료 줄 → group.js
+    for (const it of items) {
+      if (!X.test(it.id) || (meta.xs[it.id] || 0) >= it.edited_at || it.id in meta.xq) continue;
+      let p = null;
+      if (!it.deleted) { try { p = await open(st.key, it.cipher, aadItem(it.id)); } catch { continue; } }
+      meta.xs[it.id] = it.edited_at;
+      try { await ext.onLine?.(it.id, p); } catch {}
+    }
     // 내 할 일 동기화
     if (meta.on && items.length) {
       const list = K.todos.slice(); let changed = 0;
       for (const it of items) {
+        if (X.test(it.id)) continue;
         const sh = meta.shadow[it.id];
         if (sh && sh.e >= it.edited_at) continue;
         const idx = list.findIndex((t) => t.id === it.id);
@@ -119,13 +149,17 @@
     saveMeta();
   }
   async function cycle() {
-    if (!st.linked || !st.key) return;
+    if (!st.linked) return;   // 그룹은 잠금 열쇠(복구 코드) 없이도 쓸 수 있다
     if (busy) { again = true; return; }
     busy = true;
     try {
-      if (meta.on && meta.cursor) await pushChanges();   // 처음(받은 적 없음)은 먼저 받고 올린다 → 다른 기기의 것을 덮지 않게
-      await pull();
-      if (meta.on) await pushChanges();
+      if (st.key) {
+        if (meta.on && meta.cursor) await pushChanges();   // 처음(받은 적 없음)은 먼저 받고 올린다 → 다른 기기의 것을 덮지 않게
+        await pull();
+        if (meta.on) await pushChanges();
+        await pushExtra();
+      }
+      if (ext.onCycle) await ext.onCycle();
       meta.last = Date.now(); lastErr = ""; saveMeta();
     } catch (e) {
       lastErr = e.message;
@@ -140,6 +174,15 @@
   setInterval(cycle, 60 * 1000);
   let lastFocus = 0;
   window.addEventListener("focus", () => { if (Date.now() - lastFocus > 15000) { lastFocus = Date.now(); cycle(); } });
+
+  // group.js 가 쓰는 것
+  window.kongiSync = {
+    call, ext,
+    get linked() { return !!st.linked; }, get hasKey() { return !!st.key; },
+    has: (id) => id in meta.xs || id in meta.xq,
+    put(id, v) { if (!X.test(id)) return; meta.xq[id] = v; saveMeta(); clearTimeout(soon); soon = setTimeout(cycle, 1500); },
+    now: () => cycle(),
+  };
 
   /* ----- 설정 칸: 📱 폰 · 동기화 ----- */
   const sec = el("section"); sec.id = "syncBox"; sec.dataset.acc = "📱"; sec.dataset.accT = "폰 · 동기화";
@@ -183,7 +226,7 @@
       if (cb.checked) { meta.on = true; meta.cursor = ""; saveMeta(); cycle(); paint(); return; }
       meta.on = false; saveMeta();
       const clear = await askBox("내 할 일 동기화를 끌까요?", "이 PC 의 할 일은 그대로예요. 쌤허브에 올라간 잠근 할 일도 지울 수 있어요.", ["서버 것도 지우기", "끄기만"]);
-      if (clear === 0) { try { await call({ action: "items_clear" }); K.toast("쌤허브의 잠근 할 일을 지웠어요"); } catch (e) { K.toast(e.message); } }
+      if (clear === 0) { try { await call({ action: "items_clear" }); meta.xs = {}; ext.onCleared?.(); K.toast("쌤허브의 잠근 할 일을 지웠어요"); } catch (e) { K.toast(e.message); } }
       meta.shadow = {}; meta.cursor = ""; saveMeta(); paint();
     };
     sw.append(cb, el("span", null, " 내 할 일도 다른 기기와 맞추기"));
@@ -208,7 +251,7 @@
       const x = btn("끊기", "btn g sm");
       x.onclick = async () => {
         if ((await askBox(`'${d.name}' 연결을 끊을까요?`, d.me ? "이 PC 가 쌤허브와 끊겨요. PC 의 할 일은 그대로예요." : "그 기기는 바로 동기화·폰 메모를 쓸 수 없어요.", ["끊기", "취소"])) !== 0) return;
-        try { await call({ action: "revoke", device_id: d.id }); if (d.me) { await A.syncForget("token"); st.linked = false; } devs = null; paint(); } catch (e) { K.toast(e.message); }
+        try { await call({ action: "revoke", device_id: d.id }); if (d.me) { await A.syncForget("token"); st.linked = false; window.dispatchEvent(new Event("kongi:sync-state")); } devs = null; paint(); } catch (e) { K.toast(e.message); }
       };
       li.append(t, x); ul.append(li);
     }
@@ -217,7 +260,7 @@
     forget.onclick = async () => {
       if ((await askBox("이 PC 의 열쇠와 연결을 지울까요?", "복구 코드를 적어 두지 않았다면 쌤허브의 잠근 할 일을 다시 열 수 없어요. PC 의 할 일은 그대로예요.", ["지우기", "취소"])) !== 0) return;
       try { await call({ action: "revoke", device_id: devs?.find((d) => d.me)?.id }); } catch {}
-      await A.syncForget("all"); meta = fresh(); saveMeta(); st = { linked: false, key: "", name: "" }; devs = null; view = "main"; paint();
+      await A.syncForget("all"); meta = fresh(); saveMeta(); st = { linked: false, key: "", name: "" }; devs = null; view = "main"; paint(); window.dispatchEvent(new Event("kongi:sync-state"));
     };
     body.append(row(forget));
   }
@@ -352,7 +395,7 @@
     });
   }
 
-  async function refresh() { const s = await A.syncState().catch(() => null); if (s) st = { linked: !!s.linked, key: s.key || "", name: s.name || "" }; devs = null; }
+  async function refresh() { const s = await A.syncState().catch(() => null); if (s) st = { linked: !!s.linked, key: s.key || "", name: s.name || "" }; devs = null; window.dispatchEvent(new Event("kongi:sync-state")); }
   refresh().then(() => { paint(); setTimeout(cycle, 4000); });
   new MutationObserver(() => { if (sec.classList.contains("open") && view === "main") { devs = null; paint(); } }).observe(sec, { attributes: true, attributeFilter: ["class"] });
 })();

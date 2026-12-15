@@ -62,7 +62,9 @@ html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,htm
 .cmode input:checked + i::after{left:14px}
 .cmode:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
 /* 수업모드: 할 일 이름·세부·학생 이름 흐리게 */
-.classmode #list .tx,.classmode #list .det,.classmode .cno small,.classmode .chead b,.classmode #bText,.classmode #toast span{filter:blur(6px)}
+.classmode #list .tx,.classmode #list .det,.classmode .cno small,.classmode .chead b{filter:blur(6px)}
+/* 수업모드: 콩이 위 말풍선·아래 알림 띠는 흐리게 대신 아예 안 보이게(수정 107, 학생 화면에 검은 띠가 남지 않게) */
+.classmode #bubble,.classmode #toast{display:none!important}
 /* 수업모드(수정 105): 수업모드 스위치만 또렷하게, 나머지 목록 칸은 90% 투명 + 글자 흐리게(교실 TV 로 보일 때) */
 .classmode #panel.float{background:transparent!important;box-shadow:none!important;border-color:transparent!important;backdrop-filter:none!important}
 .classmode #panel .ph,.classmode #panel .pf{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
