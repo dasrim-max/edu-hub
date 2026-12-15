@@ -70,6 +70,7 @@
 - **버전은 세 종류, 각자 한 곳**: 쌤허브 `SERVICE_VERSION`(config.js), 디자인(DESIGN.md 버전 기록), 앱 `appVersion`(각 앱 코드). 앱 README 에는 "쌤허브 공통 규칙 기준 날짜"를 적고, 앱을 업데이트할 때 변경 기록을 보고 올린다.
 - **최신 상태를 확인하고 말한다**: PR·브랜치·앱 저장소 상태는 짐작하지 말고 GitHub·저장소에서 확인한 뒤 안내한다.
 - **PR 은 하나씩 합친다**: 공통 PR 이 여러 개면 하나를 합친 뒤 다른 브랜치에 최신 main 을 반영한다. 합친 브랜치는 바로 지운다.
+- **절차 스킬**(`.claude/skills/`): 앱 버전을 올릴 때는 `ssamhub-app-update` 절차를 따른다(자동). 세션 마무리 인계는 `/ssamhub-handoff`, PR·브랜치·배포 확인과 브랜치 정리는 `/ssamhub-repo-cleanup`(둘 다 사용자가 부를 때만). 학생이 나오는 기능은 `ssamhub-student-privacy`.
 
 ## 대화 규칙
 
