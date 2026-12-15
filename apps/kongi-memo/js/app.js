@@ -15,6 +15,7 @@ import { quickTodo, submitLine } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
 // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
+// v1.6.5 2026-12-15 PC 할 일 빨리 받기: 보는 동안 15초마다(전 60초), 다른 앱에서 돌아오면 바로, 위쪽 [↻ 방금/↻ 3:42] 단추(마지막 받은 시각, 누르면 지금 받기), 바뀐 것이 있을 때만 목록 다시 그리기
 // v1.6.4 2026-12-15 묶음 할 일 펼친 곳을 PC 콩이와 같은 모양으로: 제목 아래 연한 줄, 단계는 연한 ✓(누르면 파랑·취소선), 다음 단계 굵게, 단계 날짜 12/16
 // v1.6.3 2026-12-15 한 줄 읽기(quick.mjs): 쉼표로 나눠 적으면 정보 칸·이름 칸을 나눠 읽기, "흐르는 교실"처럼 교실이 이름의 일부면 장소로 떼지 않기 · 입력칸 안내 "할 일, 날짜, 장소"
 // v1.6.2 2026-12-14 제출처에 "1까지"가 붙던 것 고침(한 줄 읽기 quick.mjs, 예전 할 일은 보여 줄 때 다듬기)
@@ -26,7 +27,7 @@ export const APP_SLUG = "kongi-memo";
 // v1.4 2026-12-14 한 줄 읽기: 받는 사람·곳을 제출처로(📤 제출처: 교무부장, 님은 빼고 선생님은 그대로), 이름 다듬기("제출해주세요 계획서" → "계획서 제출")
 // v1.3 2026-12-14 PC 안내: 할 일 콩이 Windows 받기(관리자가 넣는 버전별 링크, 지난 버전 보기)·두 화면 미리 보기·연결 4단계
 // v1.2 2026-12-14 PC 할 일 콩이와 같은 모양(분류 탭·상태 칸·줄 카드), 휴대폰·태블릿 전용(PC 는 안내만), 앱 안 QR 찍기·복구 코드 넣기, 연결 직후 [앱으로 설치] 크게, 열려 있는 동안 1분마다 받기
-export const APP_VERSION = "1.6.4";
+export const APP_VERSION = "1.6.5";
 
 const store = local(APP_SLUG);
 const $ = (s) => document.querySelector(s);
@@ -282,6 +283,7 @@ const S = {
   openRow: "",                         // 펼친 할 일 id
   bad: 0,
   busy: false,
+  last: 0,                             // 마지막으로 받은 때(위쪽 ↻ 단추에 "↻ 3:52")
   doneOpen: false,
 };
 const saveS = () => {
@@ -302,15 +304,19 @@ async function startPhone() {
   setupTabs();
   setupForm();
   paintSetup();
+  const sb = $("[data-km-sync]");
+  sb.hidden = false;
+  sb.onclick = () => sync();
   await render();
   sync();
   addEventListener("online", () => sync());
-  let last = Date.now();
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && Date.now() - last > 30_000) { last = Date.now(); sync(); }
-  });
-  // 열려 있는 동안 1분마다 받기(PC 에서 고친 것이 폰에도 보이게)
-  setInterval(() => { if (document.visibilityState === "visible") { last = Date.now(); sync(); } }, 60_000);
+  // v1.6.5: PC 에서 고친 것이 빨리 보이게 — 화면으로 돌아오면 바로(5초 안에 받았으면 건너뜀), 열려 있는 동안 15초마다 받기
+  const soon = () => { if (document.visibilityState === "visible" && Date.now() - S.last > 5_000) sync(); };
+  document.addEventListener("visibilitychange", soon);
+  addEventListener("pageshow", soon);
+  addEventListener("focus", soon);
+  setInterval(() => { if (document.visibilityState === "visible") sync(); }, 15_000);
+  setInterval(paintSync, 30_000);
 }
 
 function onAuthError(e) {
@@ -358,9 +364,22 @@ function showPending(msg) {
   box.hidden = !box.textContent;
 }
 
+/** 위쪽 ↻ 단추: 받는 중이면 흐리게, 아니면 마지막으로 받은 시각 */
+function paintSync() {
+  const b = $("[data-km-sync]"); if (!b) return;
+  b.setAttribute("aria-busy", String(S.busy));
+  if (!S.last) { b.textContent = "↻"; b.setAttribute("aria-label", "PC 할 일 지금 받기"); return; }
+  const d = new Date(S.last), ago = Date.now() - S.last;
+  const t = ago < 60_000 ? "방금" : `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  b.textContent = "↻ " + t;
+  b.setAttribute("aria-label", `PC 할 일 지금 받기 · 마지막으로 받은 때 ${t}`);
+}
+
 async function sync() {
   if (S.busy || !token()) return;
   S.busy = true;
+  paintSync();
+  let changed = false;   // 받은 것이 없으면 목록을 다시 그리지 않음(15초마다 화면이 깜빡이거나 펼친 곳이 흔들리지 않게)
   try {
     if (!(await flush()) && !navigator.onLine) return;
     let after = null, more = true, guard = 0;
@@ -368,7 +387,7 @@ async function sync() {
       const r = await call(token(), after ? { action: "pull", after } : { action: "pull", since: S.cursor });
       for (const it of r.items) {
         const cur = S.items.get(it.id);
-        if (!cur || cur.edited_at <= it.edited_at) S.items.set(it.id, it);
+        if (!cur || cur.edited_at < it.edited_at || (cur.edited_at === it.edited_at && cur.cipher !== it.cipher)) { S.items.set(it.id, it); changed = true; }
       }
       more = !!r.more; after = r.cursor;
       if (r.cursor) S.cursor = r.cursor;
@@ -377,8 +396,9 @@ async function sync() {
     if (waiting.length) {
       const r = await call(token(), { action: "inbox_status", ids: waiting });
       const still = new Set(r.waiting);
-      for (const s of S.sent) if (!s.done && waiting.includes(s.id) && !still.has(s.id)) s.done = true;
+      for (const s of S.sent) if (!s.done && waiting.includes(s.id) && !still.has(s.id)) { s.done = true; changed = true; }
     }
+    S.last = Date.now();
     saveS();
   } catch (e) {
     if (onAuthError(e)) return;
@@ -386,8 +406,9 @@ async function sync() {
     showPending(S.outbox.length ? "" : e.offline ? "인터넷에 연결되지 않았어요. 저장해 둔 목록을 보여 드려요." : "");
   } finally {
     S.busy = false;
+    paintSync();
   }
-  await render();
+  if (changed || S.outbox.length || !S.rendered) { S.rendered = true; await render(); }
 }
 
 /* ----- 분류 탭 ----- */

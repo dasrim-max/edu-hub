@@ -110,3 +110,14 @@ html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,htm
 .syseg{display:flex;gap:6px}
 .systeps{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:4px;font-size:0.92rem;line-height:1.45}
 .systeps li.on{color:var(--ok);font-weight:700}
+/* 📎 PC 파일 붙이기(수정 111) */
+.drow.files .fbox{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.fchip{display:inline-flex;align-items:center;border-radius:999px;background:var(--blue-t);overflow:hidden;max-width:100%}
+.fchip .fopen{border:0;background:none;color:var(--blue);font:inherit;font-weight:600;padding:3px 4px 3px 10px;cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fchip .fopen:hover{text-decoration:underline}
+.fchip .fopen.miss{color:var(--sub);text-decoration:line-through}
+.fchip .fx{border:0;background:none;color:var(--sub);font:inherit;padding:3px 9px 3px 3px;cursor:pointer}
+.fchip .fx:hover{color:var(--red)}
+.fadd{display:inline-flex;gap:4px}
+.fhint{flex-basis:100%;color:var(--sub);font-size:0.8em}
+#list li.it.fdrop{outline:2px dashed var(--blue);outline-offset:-2px;background:var(--blue-t)}

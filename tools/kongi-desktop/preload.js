@@ -4,7 +4,7 @@
 //   db, user → 이 컴퓨터의 파일(%APPDATA%\KongiTodo\kongi-data.json)
 //   dictation, sample → 없음(받아쓰기는 Win+H 안내, 그리기는 이 컴퓨터 스티커만)
 "use strict";
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 const inv = (ch, ...a) => ipcRenderer.invoke(ch, ...a);
 const listeners = { tray: new Map(), menu: new Map(), shortcut: new Map() };
@@ -103,6 +103,11 @@ contextBridge.exposeInMainWorld("kongiApp", {
   syncCall: (body) => inv("sync:call", body),
   syncSetKey: (key) => inv("sync:setKey", key),
   syncForget: (what) => inv("sync:forget", what),
+  // 📎 PC 파일 붙이기(0.6.1): 경로는 이 PC 에만. 끌어 놓은 파일의 경로는 webUtils 로(Electron 32~ 는 File.path 없음)
+  pickFiles: (folder) => inv("file:pickLink", !!folder),
+  openLink: (p) => inv("file:openLink", p),
+  pathOf: (file) => { try { return webUtils.getPathForFile(file) || ""; } catch { return ""; } },
+  fileCheck: (paths) => inv("file:checkLink", paths),
   syncGroups: () => inv("sync:groups"),
   syncSetGroups: (v) => inv("sync:setGroups", v),
   // 자동 업데이트(0.5.9)

@@ -170,7 +170,7 @@
     }
   }
   let soon = 0;
-  K.hooks.saved = () => { if (quiet || !st.linked || !st.key || !meta.on) return; clearTimeout(soon); soon = setTimeout(cycle, 2500); };
+  K.hooks.saved = () => { if (quiet || !st.linked || !st.key || !meta.on) return; clearTimeout(soon); soon = setTimeout(cycle, 1000); };   // 수정 114: 고치고 1초 뒤 올림(폰에 빨리 보이게, 2.5초 → 1초)
   setInterval(cycle, 60 * 1000);
   let lastFocus = 0;
   window.addEventListener("focus", () => { if (Date.now() - lastFocus > 15000) { lastFocus = Date.now(); cycle(); } });
