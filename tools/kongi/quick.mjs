@@ -201,3 +201,45 @@ export function quickTodo(text, today = new Date()) {
   const f = readQuick(pr.text, today);
   return { title: cleanTitle(pr.text, f.cut), due: f.date || null, time: (f.date && f.time) || null, place: f.place || null, pri: pr.pri || null, hint: f.hint || "" };
 }
+
+/**
+ * 말로 넣은 긴 한 줄 → 할 일 + 세부(2026-12-16, 콩이 메모). 짧은 한 줄은 quickTodo 와 같다.
+ * 1) 메모: "안건은·준비물은·양식은·내용은·참고로·메모 …" 부터 끝까지는 메모(note)로
+ *    "다음 주 수 3시 학년협의회 시청각실 안건은 겨울방학 계획" → 이름 "학년협의회" · 메모 "안건은 겨울방학 계획"
+ * 2) 단계: "…하고 / 그리고 / 그 다음" 으로 나눈 칸 가운데 날짜가 있는 칸이 둘 이상이면 단계(steps)로
+ *    "겨울학기 평가 파일 제출 내일까지 성적 입력하고 금요일까지 배움과 성장 제출"
+ *    → 이름 "겨울학기 평가 파일 제출" · 단계 [성적 입력(내일), 배움과 성장 제출(금)] · 일정 = 첫 단계
+ * 반환: { title, due, time, place, pri, hint, note, steps } (note·steps 는 없으면 null)
+ */
+const MEMO_CUE = /\s(?=(?:안건|준비물|양식|내용|참고\s*사항|유의\s*사항|주의\s*사항|비고)\s*(?:은|는|:|：)\s*\S|참고로\s|메모\s*(?:는|:|：)?\s+\S)/;
+export function voiceTodo(text, today = new Date()) {
+  const pr = readPri(text);
+  let head = pr.text, note = null;
+  const mc = head.match(MEMO_CUE);
+  if (mc && mc.index >= 2) {
+    note = head.slice(mc.index).trim().replace(/^메모\s*(?:는|:|：)?\s*/, "");
+    head = head.slice(0, mc.index).trim();
+  }
+  const segs = head.split(/(?<=\S)(?:하고|이랑|랑)?\s+(?:그리고|그\s*다음(?:에)?|다음에)\s+|(?<=\S)하고\s+/).map((s) => s.trim()).filter(Boolean);
+  const read = segs.map((s) => ({ s, f: readQuick(s, today) }));
+  let steps = null, group = "";
+  if (read.filter((x) => x.f.date).length >= 2) {
+    const first = read[0];
+    if (first.f.date) {   // 첫 칸 "겨울학기 평가 파일 제출 내일까지 성적 입력": 날짜 앞은 묶음 이름, 뒤는 첫 단계
+      const w = first.f.cut.find((c) => c && first.s.includes(c) && /[0-9]|오늘|내일|모레|주|월|화|수|목|금|토|일/.test(c));
+      const i = w ? first.s.indexOf(w) : -1;
+      const before = i > 0 ? first.s.slice(0, i).trim() : "";
+      const after = i >= 0 ? first.s.slice(i + w.length).replace(/^\s*(?:까지|에|부터)?\s*/, "").trim() : "";
+      if (before.length >= 2 && after.length >= 2) { group = cleanTitle(before, []); first.s = first.s.slice(i).trim(); first.f = readQuick(first.s, today); }
+    }
+    steps = read.map((x, n) => ({ id: "s" + (n + 1), title: cleanTitle(x.s, x.f.cut), due: x.f.date || null, time: (x.f.date && x.f.time) || null, ...(x.f.place ? { place: x.f.place } : {}) }))
+      .filter((x) => x.title);
+    if (steps.length < 2) steps = null;
+  }
+  if (steps) {
+    const nx = steps.find((x) => x.due) || steps[0];
+    return { title: group || steps[0].title, due: nx.due, time: nx.time, place: null, pri: pr.pri || null, hint: "", note, steps };
+  }
+  const q = quickTodo(head, today);
+  return { ...q, pri: pr.pri || q.pri, note, steps: null };
+}

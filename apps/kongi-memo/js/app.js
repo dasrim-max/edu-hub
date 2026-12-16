@@ -11,10 +11,11 @@ import { h } from "/shared/ui.js";
 import { ask, openModal } from "/shared/dialog.js";
 import { call, SyncError } from "./api.js";
 import { seal, open as unseal, aadItem, AAD_INBOX, isKeyText, normalizeRecoveryCode, keyFromRecoveryCode } from "./kcrypto.js";
-import { quickTodo, submitLine } from "./quick.mjs";
+import { voiceTodo, submitLine } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
 // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
+// v1.7 2026-12-16 음성·긴 입력도 PC 콩이처럼 제목 + 세부(참고로·안건은 등 뒤는 📝 메모, "하고·그리고"로 이은 날짜 여러 개는 📋 단계) — 보낸 메모에 단계·메모 보임, PC 가 넣은 뒤 받으면 단계 체크
 // v1.6.7 2026-12-16 목록 묶음을 지난 일정·오늘·곧 셋으로(내일부터는 곧에 날짜순, 날짜 없는 것은 곧 맨 끝, PC 콩이와 같게) · 한 줄 읽기: "○○으로 보내 주세요" → "… 제출"·제출처 ○○
 // v1.6.6 2026-12-15 바로가기(홈 화면) 아이콘을 콩이봇으로: 밝은 바탕 + 컴퓨터 고양이 + 파란 "메모" 말풍선(운영 교사가 시안 C 로 확인)
 // v1.6.5 2026-12-15 PC 할 일 빨리 받기: 보는 동안 15초마다(전 60초), 다른 앱에서 돌아오면 바로, 위쪽 [↻ 방금/↻ 3:42] 단추(마지막 받은 시각, 누르면 지금 받기), 바뀐 것이 있을 때만 목록 다시 그리기
@@ -29,7 +30,7 @@ export const APP_SLUG = "kongi-memo";
 // v1.4 2026-12-14 한 줄 읽기: 받는 사람·곳을 제출처로(📤 제출처: 교무부장, 님은 빼고 선생님은 그대로), 이름 다듬기("제출해주세요 계획서" → "계획서 제출")
 // v1.3 2026-12-14 PC 안내: 할 일 콩이 Windows 받기(관리자가 넣는 버전별 링크, 지난 버전 보기)·두 화면 미리 보기·연결 4단계
 // v1.2 2026-12-14 PC 할 일 콩이와 같은 모양(분류 탭·상태 칸·줄 카드), 휴대폰·태블릿 전용(PC 는 안내만), 앱 안 QR 찍기·복구 코드 넣기, 연결 직후 [앱으로 설치] 크게, 열려 있는 동안 1분마다 받기
-export const APP_VERSION = "1.6.7";
+export const APP_VERSION = "1.7";
 
 const store = local(APP_SLUG);
 const $ = (s) => document.querySelector(s);
@@ -340,7 +341,7 @@ async function flush() {
     try {
       if (memo) {
         const r = await call(token(), { action: "inbox_put", cipher: memo.cipher });
-        S.sent.unshift({ id: r.id, title: memo.title, due: memo.due, time: memo.time, at: memo.at, done: false });
+        S.sent.unshift({ id: r.id, title: memo.title, due: memo.due, time: memo.time, note: memo.note || null, steps: memo.steps || null, at: memo.at, done: false });
       } else {
         await call(token(), { action: "push", items: batch.map(({ id, cipher, edited_at, deleted }) => ({ id, cipher, edited_at, deleted })) });
       }
@@ -446,9 +447,10 @@ function paintPreview() {
   $("[data-km-add]").hidden = !v;
   $("[data-km-mic]").hidden = !!v || !$("[data-km-mic]").dataset.ok;
   if (!v) { preview.textContent = `날짜·시각을 함께 적으면 알아서 찾아요 · 분류 ${CAT_NAME[newCat()]}`; return; }
-  const q = quickTodo(v);
+  const q = voiceTodo(v);   // 말로 넣은 긴 줄은 PC 콩이처럼 단계·메모로 나눔(quick.mjs)
   const when = fmtWhen(q.due, q.time);
-  preview.textContent = (when ? `일정 ${when}` : "일정 없이") + ` · "${q.title}"` + (q.place ? ` · ${submitLine(q.place, q.title) ? "제출처" : "장소"} ${q.place}` : "") + (q.pri ? " · 중요" : "") + ` · ${CAT_NAME[newCat()]}`;
+  preview.textContent = (when ? `일정 ${when}` : "일정 없이") + ` · "${q.title}"` + (q.place ? ` · ${submitLine(q.place, q.title) ? "제출처" : "장소"} ${q.place}` : "")
+    + (q.steps ? ` · 단계 ${q.steps.length}개` : "") + (q.note ? " · 메모 있음" : "") + (q.pri ? " · 중요" : "") + ` · ${CAT_NAME[newCat()]}`;
 }
 
 function setupForm() {
@@ -464,13 +466,15 @@ function setupForm() {
     if (!text) { input.focus(); return; }
     const k = keyText();
     if (!k) { showConnect("noKey"); return; }
-    const q = quickTodo(text);
-    const memo = { v: 1, title: q.title, due: q.due, time: q.time, place: q.place, pri: q.pri, cat: newCat(), text, created: Date.now(), from: "phone" };
+    const q = voiceTodo(text);
+    // 세부(note: 메모, steps: 단계)도 함께 — PC 콩이가 할 일의 메모·단계로 넣는다(docs/콩이-동기화-서버.md 6장)
+    const memo = { v: 1, title: q.title, due: q.due, time: q.time, place: q.place, pri: q.pri, cat: newCat(), text, created: Date.now(), from: "phone",
+      ...(q.note ? { note: q.note } : {}), ...(q.steps ? { steps: q.steps } : {}) };
     const btn = $("[data-km-add]");
     btn.disabled = true;
     try {
       const cipher = await seal(k, memo, AAD_INBOX);
-      S.outbox.push({ t: "memo", cid: crypto.randomUUID?.() || String(Date.now()), cipher, title: q.title, due: q.due, time: q.time, at: Date.now() });
+      S.outbox.push({ t: "memo", cid: crypto.randomUUID?.() || String(Date.now()), cipher, title: q.title, due: q.due, time: q.time, note: q.note || null, steps: q.steps || null, at: Date.now() });
       saveS();
       input.value = ""; restore.clear(); paintPreview();
       const ok = await flush();
@@ -670,16 +674,20 @@ async function render() {
   const synced = open.length > 0;
   // 보낸 메모(동기화를 껐으면 전부, 켰으면 아직 PC 로 가는 중인 것만)
   const sentShow = [
-    ...pending.map((m) => ({ title: m.title, due: m.due, time: m.time, state: "wait" })),
+    ...pending.map((m) => ({ title: m.title, due: m.due, time: m.time, note: m.note, steps: m.steps, state: "wait" })),
     ...S.sent.filter((s) => !synced || !s.done).slice(0, 30).map((s) => ({ ...s, state: s.done ? "in" : "sent" })),
   ];
   if (sentShow.length) {
     const ul = h("ul", { class: "km-sent" });
     for (const s of sentShow) {
       const when = fmtWhen(s.due, s.time);
+      // 보낸 세부(단계·메모)도 보여 준다: PC 에 들어가 동기화되면 아래 목록에서 단계마다 체크
+      const steps = Array.isArray(s.steps) && s.steps.length
+        ? h("ol", { class: "km-sent__steps" }, s.steps.map((x) => h("li", { text: (x.title || "") + (x.due ? ` · ${fmtMd(x.due)}${x.time ? " " + x.time : ""}` : "") }))) : null;
       ul.append(h("li", { class: "km-sent__item" },
         h("span", { class: "km-sent__title", text: s.title + (when ? ` · ${when}` : "") }),
-        h("span", { class: "ss-badge" + (s.state === "in" ? " ss-badge--on" : ""), text: s.state === "in" ? "PC 에 들어감 ✓" : s.state === "sent" ? "PC 로 가는 중" : "보내기 대기" })));
+        h("span", { class: "ss-badge" + (s.state === "in" ? " ss-badge--on" : ""), text: s.state === "in" ? "PC 에 들어감 ✓" : s.state === "sent" ? "PC 로 가는 중" : "보내기 대기" }),
+        steps || s.note ? h("div", { class: "km-sent__det" }, steps, s.note ? h("p", { class: "km-sent__note", text: "📝 " + s.note }) : null) : null));
     }
     out.push(h("section", {}, h("h2", { class: "km-gh", text: synced ? "PC 로 가는 중" : "보낸 메모" }), ul));
   }

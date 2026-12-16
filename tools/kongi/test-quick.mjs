@@ -1,6 +1,6 @@
 // 실행: node tools/kongi/test-quick.mjs — 콩이 메모(폰)·콩이 직접 넣기의 한 줄 읽기
 import assert from "node:assert/strict";
-import { quickTodo, isPerson, toWho, submitLine } from "./quick.mjs";
+import { quickTodo, voiceTodo, isPerson, toWho, submitLine } from "./quick.mjs";
 const today = new Date(2026, 11, 7); // 2026-12-07(월)
 const cases = [
   ["내일 3시 학년협의회", { title: "학년협의회", due: "2026-12-08", time: "15:00" }],
@@ -53,4 +53,19 @@ for (const [t, want] of cases) {
 }
 assert.equal(toWho("이은진 부장"), "에게"); assert.equal(toWho("교감님"), "께"); assert.equal(toWho("교무실"), "에"); assert.ok(!isPerson("시청각실"));
 assert.equal(submitLine("이은진 부장", "방송부 예산 정리해서 제출"), "제출처: 이은진 부장"); assert.equal(submitLine("교무실", "보고서 제출"), "제출처: 교무실"); assert.equal(submitLine("이은진", "예산안 제출"), "제출처: 이은진"); assert.equal(submitLine("시청각실", "학년협의회"), "");
+// 말로 넣은 긴 한 줄(2026-12-16): 메모·단계 나누기
+{
+  const v1 = voiceTodo("겨울학기 평가 파일 제출 내일까지 성적 입력하고 금요일까지 배움과 성장 평가도구 제출하고 다음 주 월요일 통지표 학생 배부", today);
+  assert.equal(v1.title, "겨울학기 평가 파일 제출"); assert.equal(v1.due, "2026-12-08");
+  assert.deepEqual(v1.steps.map((x) => [x.title, x.due]), [["성적 입력", "2026-12-08"], ["배움과 성장 평가도구 제출", "2026-12-11"], ["통지표 학생 배부", "2026-12-14"]]);
+  const v2 = voiceTodo("다음 주 수요일 3시 학년협의회 시청각실 안건은 겨울방학 계획 준비물은 노트북", today);
+  assert.equal(v2.title, "학년협의회"); assert.equal(v2.time, "15:00"); assert.equal(v2.place, "시청각실"); assert.equal(v2.note, "안건은 겨울방학 계획 준비물은 노트북"); assert.equal(v2.steps, null);
+  const v3 = voiceTodo("금요일까지 방송부 예산 엑셀파일 이은진 부장님께 제출 양식은 메신저로 받은 것 사용", today);
+  assert.equal(v3.title, "방송부 예산 엑셀파일 제출"); assert.equal(v3.place, "이은진 부장"); assert.equal(v3.note, "양식은 메신저로 받은 것 사용");
+  const v4 = voiceTodo("학년협의회 하고 회식 내일 6시", today);   // 날짜가 한 칸에만 있으면 나누지 않음(quickTodo 와 같음)
+  assert.equal(v4.steps, null); assert.equal(v4.title, quickTodo("학년협의회 하고 회식 내일 6시", today).title);
+  const v5 = voiceTodo("중요 내일까지 생기부 점검 메모 3학년 먼저", today);
+  assert.equal(v5.pri, 1); assert.equal(v5.title, "생기부 점검"); assert.equal(v5.note, "3학년 먼저");
+  for (const [t0] of cases) { const a = quickTodo(t0, today), b = voiceTodo(t0, today); if (!b.note && !b.steps) assert.equal(b.title, a.title, t0); }   // 짧은 한 줄은 그대로
+}
 console.log(`quick: ${ok}/${cases.length} 통과`);
