@@ -13,8 +13,8 @@ export const PATHS = { landing: "/", home: "/home.html", login: "/login.html", v
 export const PRIVACY_VERSION = "2026-12-21";
 
 // 구글 로그인 단추를 보일지. Supabase 에서 Google 제공자(Authentication > Providers > Google)를 켠 뒤에 true 로 바꾼다.
-// false 면 첫 화면·로그인 화면에 카카오 로그인만 보인다(2026-12-07 사용자 결정: 필요할 때 켬). docs/교사-로그인-인증.md
-export const GOOGLE_LOGIN = false;
+// false 면 첫 화면·로그인 화면에 카카오 로그인만 보인다. 2026-12-16 켬(Google Cloud OAuth 클라이언트·Supabase Google 제공자 설정 끝). docs/교사-로그인-인증.md
+export const GOOGLE_LOGIN = true;
 
 // 앱 분류(apps.category). 포털의 분류 탭 순서도 이 순서다
 export const CATEGORIES = [

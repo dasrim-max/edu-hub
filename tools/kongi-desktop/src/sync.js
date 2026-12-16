@@ -139,6 +139,12 @@
       const t = { title: String(p.title || p.text || "폰 메모").slice(0, 200), cat: ["me", "school", "class"].includes(p.cat) ? p.cat : "me", from: "📱 폰" };
       if (p.due) t.due = p.due; if (p.time) t.time = p.time; if (p.place) t.place = p.place;
       if (p.pri) t.pri = p.pri; if (p.text && p.text !== t.title) t.src = String(p.text).slice(0, 2000);
+      // 콩이 메모 v1.7~: 말로 넣은 긴 줄의 세부 — note(메모)·steps(단계). 단계가 있으면 일정 = 남은 첫 단계(직접 넣기 묶음과 같게)
+      if (typeof p.note === "string" && p.note.trim()) t.note = p.note.trim().slice(0, 2000);
+      const day = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null), hm = (v) => (typeof v === "string" && /^\d{2}:\d{2}$/.test(v) ? v : null);
+      const steps = (Array.isArray(p.steps) ? p.steps : []).slice(0, 30).filter((s) => s && String(s.title || "").trim())
+        .map((s, i) => ({ id: `ph${Date.now().toString(36)}${i}${Math.random().toString(36).slice(2, 6)}`, title: String(s.title).trim().slice(0, 200), due: day(s.due), time: day(s.due) ? hm(s.time) : null, done: false, ...(s.place ? { place: String(s.place).slice(0, 60) } : {}) }));
+      if (steps.length >= 2) { t.steps = steps; const nx = steps.find((s) => s.due) || steps[0]; t.due = nx.due || t.due || null; t.time = nx.due ? nx.time : t.time || null; }
       quiet = true; try { K.add(t); } finally { quiet = false; }
       ack.push(m.id);
     }
