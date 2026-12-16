@@ -6,12 +6,15 @@
 //   action "nicknames" : 그 반에서 아직 안 쓴 별명 6개([다른 별명 보기])
 //   action "setup"     : 처음 정하기(별명 + 필요하면 비밀 그림). 아직 아무도 정하지 않았을 때만 저장되고 입장
 //   action "enter"     : 번호 + 비밀 그림 확인 → 입장. resume=true 면 같은 기기 세션을 이어 쓴다(같은 교사·확인 없음일 때만)
+//   action "class_enter": "학급으로 입장" 링크(entry_mode 'class')만. 번호·별명·비밀 그림 없이 "○학년 ○반" 학급 세션을 준다
+//                         (자동: 교사 담임 반 / 수동: 학생이 학년·반만 고름). 같은 기기에 같은 링크·같은 반의 학급 세션이 있으면 그대로 이어 쓴다.
+//                         링크의 앱(앱 바구니면 든 앱 모두)이 "학급으로 입장 허용"일 때만. 학생을 모르는 세션이라 학생 정보는 하나도 받지 않는다
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { adminClient, hmacKey, json, preflight } from "../_shared/common.ts";
 import { safeEqual } from "../_shared/code.ts";
-import { findSession, touchSession } from "../_shared/student-session.ts";
+import { appsAllowClass, findSession, touchSession } from "../_shared/student-session.ts";
 import {
-  ipHash, isLinkToken, newToken, normJoinCode, parseGradeClass, SESSION_IDLE_MS, SESSION_MAX_MS, tokenHash,
+  classLabel, ipHash, isLinkToken, newToken, normJoinCode, parseGradeClass, SESSION_IDLE_MS, SESSION_MAX_MS, tokenHash,
 } from "../_shared/student.ts";
 import {
   isListedNickname, MAX_SECRET_FAILS, parseNumber, parseSecret, requiredLevel, secretMac, studentLabel, suggestNicknames,
@@ -21,10 +24,11 @@ import {
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_FAIL_PER_IP = 100;   // 학교는 한 IP를 학급 전체가 함께 쓴다
 const MAX_FAIL_PER_LINK = 60;
-const ACTIONS = new Set(["info", "numbers", "start", "nicknames", "setup", "enter"]);
+const MAX_CLASS_SESSIONS_PER_LINK = 100;   // 학급 링크 하나로 동시에 들어와 있을 수 있는 기기 수(교실 태블릿은 넉넉히 40대 안팎)
+const ACTIONS = new Set(["info", "numbers", "start", "nicknames", "setup", "enter", "class_enter"]);
 
 type Link = {
-  id: string; teacher_id: string; app_slug: string; content_id: string; class_mode: "auto" | "manual";
+  id: string; teacher_id: string; app_slug: string; content_id: string; class_mode: "auto" | "manual"; entry_mode: "student" | "class";
   teacher: { teacher_status: string; homeroom_grade: number | null; homeroom_class: number | null; student_verify: string | null };
 };
 type Student = {
@@ -42,11 +46,15 @@ const MSG = {
   notFound: { error: "not_in_roster", message: "명단에 없는 번호예요. 내 번호를 다시 확인해 주세요." },
   locked: { error: "locked", message: "비밀 그림을 3번 틀려서 잠겼어요. 선생님께 풀어 달라고 하세요." },
   server: { error: "server_error", message: "잠시 후 다시 시도해 주세요." },
+  classOnly: { error: "class_link", message: "이 QR 은 학급으로 들어가는 QR 이에요. 다시 찍어 주세요." },
+  studentOnly: { error: "student_link", message: "이 QR 은 내 번호로 들어가는 QR 이에요. 다시 찍어 주세요." },
+  classApps: { error: "class_not_allowed", message: "이 활동은 학급으로 들어갈 수 없어요. 선생님께 알려 주세요." },
+  classFull: { error: "class_full", message: "이 QR 로 들어온 기기가 너무 많아요. 선생님께 알려 주세요." },
 };
 
 async function findLink(admin: SupabaseClient, b: Record<string, unknown>): Promise<Link | null> {
   let q = admin.from("share_links")
-    .select("id, teacher_id, app_slug, content_id, class_mode, expires_at, is_active, teacher:profiles(teacher_status, homeroom_grade, homeroom_class, student_verify)");
+    .select("id, teacher_id, app_slug, content_id, class_mode, entry_mode, expires_at, is_active, teacher:profiles(teacher_status, homeroom_grade, homeroom_class, student_verify)");
   if (isLinkToken(b.link_token)) q = q.eq("token", b.link_token);
   else {
     const code = normJoinCode(b.join_code);
@@ -69,16 +77,25 @@ async function findLink(admin: SupabaseClient, b: Record<string, unknown>): Prom
  * 수업 흐름 링크는 그 수업 흐름에 든 모든 앱(수업 중 앱이 바뀌어도 다시 묻지 않게), 앱 링크는 그 앱.
  */
 async function levelFor(admin: SupabaseClient, link: Link): Promise<VerifyLevel> {
-  let slugs = [link.app_slug];
-  if (link.app_slug === "flow") {
-    const { data: steps } = await admin.from("lesson_flow_steps").select("app_slug").eq("flow_id", link.content_id);
-    slugs = [...new Set((steps ?? []).map((s) => s.app_slug as string))];
-  }
+  const slugs = await linkSlugs(admin, link);
   const [{ data: apps }, { data: def }] = await Promise.all([
     slugs.length ? admin.from("apps").select("min_verify").in("slug", slugs) : Promise.resolve({ data: [] }),
     admin.from("portal_settings").select("value").eq("key", "student_verify_default").maybeSingle(),
   ]);
   return requiredLevel(link.teacher.student_verify, def?.value, (apps ?? []).map((a: { min_verify: string }) => a.min_verify));
+}
+
+/** 이 링크로 열리는 앱들(앱 바구니면 든 앱 모두). 학급으로 입장할 수 있는지 볼 때 쓴다 */
+async function linkSlugs(admin: SupabaseClient, link: Link): Promise<string[]> {
+  if (link.app_slug !== "flow") return [link.app_slug];
+  const { data: steps } = await admin.from("lesson_flow_steps").select("app_slug").eq("flow_id", link.content_id);
+  return [...new Set((steps ?? []).map((s) => s.app_slug as string))];
+}
+/** 학급으로 입장할 수 있는 링크인지: 앱이 모두 허락. 앱이 아직 없는 앱 바구니는 들어가서 기다린다 */
+async function classOk(admin: SupabaseClient, link: Link): Promise<boolean> {
+  const slugs = await linkSlugs(admin, link);
+  if (!slugs.length) return link.app_slug === "flow";
+  return appsAllowClass(admin, slugs);
 }
 
 async function redirectFor(admin: SupabaseClient, link: Link): Promise<string> {
@@ -137,9 +154,56 @@ Deno.serve(async (req: Request) => {
   const fixed = link.class_mode === "auto"
     ? (link.teacher.homeroom_grade && link.teacher.homeroom_class ? { grade: link.teacher.homeroom_grade, class_no: link.teacher.homeroom_class } : null)
     : null;
-  const level = await levelFor(admin, link);
   const current = await findSession(admin, key, b.session_token);
-  const sameTeacher = current && current.teacher_id === link.teacher_id ? current : null;
+
+  // ── 학급으로 입장 링크 ──
+  if (link.entry_mode === "class") {
+    if (b.action !== "info" && b.action !== "class_enter") return json(req, MSG.classOnly, 400);
+    if (!(await classOk(admin, link))) return json(req, MSG.classApps, 403);
+    const same = current && current.kind === "class" && current.link_id === link.id ? current : null;
+    if (b.action === "info") {
+      const { data: app } = await admin.from("apps").select("name").eq("slug", link.app_slug).maybeSingle();
+      return json(req, {
+        ok: true, entry_mode: "class", class_mode: link.class_mode, fixed, app_name: app?.name ?? null,
+        current: same ? { kind: "class", grade: same.grade, class_no: same.class_no, label: classLabel(same) } : null,
+      });
+    }
+    let cgc: { grade: number; class_no: number } | null;
+    if (link.class_mode === "auto") {
+      cgc = fixed;
+      if (!cgc) return json(req, MSG.homeroom, 409);
+    } else {
+      cgc = parseGradeClass(b.grade, b.class_no);
+      if (!cgc) return json(req, MSG.gc, 400);
+    }
+    const out = async (token: string, expires_at: string) => json(req, { ok: true, session_token: token, expires_at,
+      student: { kind: "class", id: null, grade: cgc!.grade, class_no: cgc!.class_no, number: null, nickname: null, label: classLabel(cgc!) },
+      redirect: await redirectFor(admin, link) });
+    // 같은 기기·같은 링크·같은 반이면 이어 쓴다(QR 을 다시 찍어도 새 세션을 만들지 않음)
+    if (same && same.grade === cgc.grade && same.class_no === cgc.class_no && typeof b.session_token === "string") {
+      return out(b.session_token, await touchSession(admin, same));
+    }
+    const now = Date.now();
+    const { count: live } = await admin.from("student_sessions").select("id", { count: "exact", head: true })
+      .eq("link_id", link.id).gt("expires_at", new Date(now).toISOString());
+    if ((live ?? 0) >= MAX_CLASS_SESSIONS_PER_LINK) return json(req, MSG.classFull, 429);
+    await log(admin, link.id, ip, true);
+    if (current) await admin.from("student_sessions").delete().eq("id", current.id);
+    const token = newToken();
+    const expires_at = new Date(now + SESSION_IDLE_MS).toISOString();
+    const { error } = await admin.from("student_sessions").insert({
+      token_hash: await tokenHash(key, token), kind: "class", student_id: null, teacher_id: link.teacher_id,
+      grade: cgc.grade, class_no: cgc.class_no, link_id: link.id,
+      expires_at, max_expires_at: new Date(now + SESSION_MAX_MS).toISOString(),
+    });
+    if (error) return json(req, MSG.server, 500);
+    return out(token, expires_at);
+  }
+  if (b.action === "class_enter") return json(req, MSG.studentOnly, 400);
+
+  const level = await levelFor(admin, link);
+  // 같은 기기의 이전 학생(학생별 입장 세션만. 학급 세션은 학생을 모른다)
+  const sameTeacher = current && current.kind === "student" && current.teacher_id === link.teacher_id ? current : null;
   // 같은 기기에서 "네, 맞아요"로 이어 들어오기: 확인 없음(none)일 때만. 비밀 그림이면 같은 학생·같은 기기라도 매번 다시 묻는다
   // (1인 1대 태블릿이 교실에 함께 있거나 전담 시간에 기기가 바뀌어도 남의 이름으로 들어가지 못하게).
   const canResume = () => level === "none";
@@ -148,6 +212,7 @@ Deno.serve(async (req: Request) => {
     const { data: app } = await admin.from("apps").select("name").eq("slug", link.app_slug).maybeSingle();
     return json(req, {
       ok: true,
+      entry_mode: "student",
       class_mode: link.class_mode,
       fixed,                      // 자동 모드에서 교사의 담임 학년·반 (없으면 null)
       app_name: app?.name ?? null,

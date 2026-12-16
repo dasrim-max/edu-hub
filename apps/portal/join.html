@@ -57,6 +57,17 @@
       <button class="ss-btn ss-btn--main ss-btn--lg" type="submit">다음</button>
     </form>
   </section>
+  <!-- 학급으로 입장(학급 QR): 번호·비밀 그림 없이 "○학년 ○반"으로 바로 앱 -->
+  <section class="ss-stu__view ss-stu__center" data-view="class-go" hidden aria-labelledby="t-classgo">
+    <div class="ss-stu__big" aria-hidden="true">🏫</div>
+    <h1 id="t-classgo"><span data-classgo-label></span>으로<br>들어가요</h1>
+    <p class="ss-stu__sub ss-stu__sub--lg" data-classgo-app></p>
+    <div class="ss-alert ss-alert--error" role="alert" data-error hidden></div>
+    <div class="ss-stu__btns">
+      <button class="ss-btn ss-btn--main ss-btn--lg" type="button" data-classgo>들어가기</button>
+      <button class="ss-btn ss-btn--lg" type="button" data-classgo-back hidden>학년·반 다시 고르기</button>
+    </div>
+  </section>
   <!-- ④ 내 번호 고르기(1~30 큰 단추, 명단에 있는 번호만 누를 수 있어요) -->
   <section class="ss-stu__view ss-stu__view--wide" data-view="number" hidden aria-labelledby="t-number">
     <div><h1 id="t-number">내 번호를<br>눌러요</h1><p class="ss-stu__sub ss-stu__sub--gap" data-number-class></p></div>

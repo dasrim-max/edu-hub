@@ -1,6 +1,7 @@
 // 학생 화면(/join.html). 학생은 계정이 없고 실명을 적지 않는다(가명 방식, docs/학생-가명-설계.md).
 //  ① 참여 코드(QR·링크로 왔으면 건너뜀) → ② 같은 기기의 이전 학생이면 "7번 · 파란고래 맞나요?" → ③ 학년·반(담임 반 링크면 건너뜀)
 //  → 내 번호(1~30) → 처음이면 별명 고르기 + 비밀 그림 2개 정하기 / 다음부터는 비밀 그림 2개(확인 방식이 (다)면 번호만)
+//  학급 QR(입장 방식 "학급으로"): ① → ③ 학년·반(담임 반 링크면 건너뜀) → "3학년 2반으로 들어가요" [들어가기] → 앱. 번호·별명·비밀 그림 없음
 //  ④ 수업 중(?as=student&c=<수업 흐름 id>): 앱만 화면 전체에. 교사가 바꾸면 새 앱이 처음부터. 수업이 아니면 대기·안내 3종.
 //  링크 토큰·참여 코드는 주소의 # 뒤로만 받아(서버 기록에 남지 않게) 읽은 뒤 지운다. 별명은 textContent 로만 넣는다.
 import { studentCall, loadStudent, saveStudent, clearStudent, studentLogout, getClient, startIdleLogout } from "/shared/index.js";
@@ -27,6 +28,7 @@ const WAIT = {
   off: ["🌙", ["지금은 수업 시간이", "아니에요"], "선생님이 수업을 시작하면 화면이 바뀌어요."],
   prep: ["⏳", ["선생님이 활동을", "준비하고 있어요"], "잠시만 기다려 주세요."],
   no: ["🔒", ["지금은 참여할 수", "없어요"], "선생님께 확인해 주세요."],
+  cls: ["🔒", ["이 활동은 학급으로", "참여할 수 없어요"], "선생님께 확인해 주세요."],
 };
 const lines = (el, arr) => el.replaceChildren(...arr.flatMap((t, i) => (i ? [h("br"), t] : [t])));
 
@@ -91,6 +93,11 @@ function entry() {
     const r = await join("info");
     if (!r.data.ok) { forget(); go("code"); err("code", r.data.message || (r.status === 0 ? MSG.net : MSG.code)); return; }
     info = r.data;
+    if (info.entry_mode === "class") {
+      // 같은 기기에 이 QR 로 들어온 학급 세션이 있으면 그 반으로 이어 들어가기
+      if (info.current) { gc = { grade: info.current.grade, class_no: info.current.class_no }; showClassGo(); return; }
+      chooseClass(); return;
+    }
     if (info.current) {
       // 교사가 이 교실 태블릿에 실명 표를 넣어 두었으면 실명으로("김민준 맞나요?")
       try { await loadTabletRoster(); } catch { /* 저장소가 막혀 있으면 이름표 */ }
@@ -103,8 +110,22 @@ function entry() {
   function chooseClass() {
     const auto = info.class_mode === "auto" && info.fixed;
     $("[data-back-class]").hidden = !!auto;
-    if (auto) { gc = { grade: info.fixed.grade, class_no: info.fixed.class_no }; showNumbers(); }
+    if (auto) { gc = { grade: info.fixed.grade, class_no: info.fixed.class_no }; isClassLink() ? showClassGo() : showNumbers(); }
     else go("class-pick");
+  }
+  const isClassLink = () => info?.entry_mode === "class";
+
+  /* 학급으로 입장: "3학년 2반으로 들어가요" → [들어가기] */
+  function showClassGo() {
+    $("[data-classgo-label]").textContent = `${gc.grade}학년 ${gc.class_no}반`;
+    $("[data-classgo-app]").textContent = info.app_name ? `${info.app_name} · 번호 없이 우리 반으로 참여해요.` : "번호 없이 우리 반으로 참여해요.";
+    $("[data-classgo-back]").hidden = info.class_mode === "auto" && !!info.fixed;
+    go("class-go");
+  }
+  async function classGo() {
+    const r = await busyCall("class-go", () => join("class_enter"));
+    if (r.data.ok) { done(r.data); return; }
+    err("class-go", r.data.message || MSG.net);
   }
 
   /* 내 번호: 명단에 있는 번호만 누를 수 있다. 아직 별명을 안 정한 번호는 옅은 파랑 */
@@ -202,7 +223,7 @@ function entry() {
 
   function done(d) {
     const st = d.student;
-    saveStudent({ token: d.session_token, id: st.id, number: st.number, nickname: st.nickname, grade: st.grade, class_no: st.class_no });
+    saveStudent({ token: d.session_token, kind: st.kind === "class" ? "class" : "student", id: st.id ?? null, number: st.number ?? null, nickname: st.nickname ?? null, grade: st.grade, class_no: st.class_no });
     forget();
     location.replace(d.redirect || PATHS.landing);
   }
@@ -234,9 +255,11 @@ function entry() {
   $("#class-form").addEventListener("submit", (e) => {
     e.preventDefault();
     gc = { grade: Number($("#s-grade").value), class_no: Number($("#s-class").value) };
-    showNumbers();
+    isClassLink() ? showClassGo() : showNumbers();
   });
   $("[data-back-class]").addEventListener("click", () => go("class-pick"));
+  $("[data-classgo]").addEventListener("click", classGo);
+  $("[data-classgo-back]").addEventListener("click", () => go("class-pick"));
   $("[data-numbers]").addEventListener("click", (e) => { const b = e.target.closest("[data-number]"); if (b && !b.disabled) pickNumber(Number(b.dataset.number)); });
   $("[data-nicks]").addEventListener("click", (e) => {
     const b = e.target.closest("[data-nick]"); if (!b) return;
@@ -287,6 +310,7 @@ async function lesson(flowId) {
       if (st.switch_no === shownNo) return;
       shownNo = st.switch_no;
       if (!st.live) return wait("off");
+      if (st.class_blocked) return wait("cls");
       if (!st.step) return wait("prep");
       // 새 틀을 만들어 앱이 처음부터 시작되게 한다
       stage.replaceChildren(h("iframe", { src: frameUrl(st.step.url, st.step.content_id), title: st.step.title, allow: "fullscreen; clipboard-write; camera; microphone", referrerpolicy: "no-referrer" }));

@@ -41,6 +41,7 @@
 /* ---- 실제 화면(apps/portal/join.html)에서 쓰는 보탬 ---- */
 .ss-stu__form { display: grid; gap: 16px; }
 .ss-stu__sub--gap { margin-top: 8px; }
+.ss-stu__sub--lg { font-size: 20px; }   /* 학급으로 입장 화면처럼 안내가 한 줄뿐인 화면: 학생 화면 규칙(20px 이상) */
 /* 수업 중: 앱을 틀(iframe)로 화면 전체에. 쌤허브 요소 없음 */
 .ss-student.is-class { height: 100dvh; overflow: hidden; }
 .ss-stu__frame { flex: 1; display: flex; min-height: 0; }
