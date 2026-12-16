@@ -2,7 +2,7 @@
 // 화면은 tools/kongi 의 아티팩트 코드를 그대로 쓰고(app/ 에 복사), preload.js 가 아티팩트의
 // claude.use("desktop" | "db" | "user") 자리를 이 컴퓨터 기능으로 바꿔 준다.
 "use strict";
-const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, globalShortcut, dialog, shell, clipboard } = require("electron");
+const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, globalShortcut, dialog, shell } = require("electron");
 const path = require("path");
 const fs = require("fs");
 
@@ -544,98 +544,3 @@ ipcMain.handle("sync:call", async (e, body) => {
   finally { clearTimeout(t); }
 });
 
-/* ----- 📋 고른 프로그램에서 복사하면 콩이가 바로 받기(0.6.2) -----
-   선생님이 고른 프로그램(예: 메신저)에서 글을 복사(Ctrl+C·전체 복사)하면, 그 글을 콩이에 붙여 넣은 것처럼 바로 할 일로 넣는다.
-   - 켜 둔 동안만, 고른 프로그램에서 복사한 글만 본다(다른 프로그램에서 복사한 글은 읽지도 않음). 글은 이 PC 콩이에만.
-   - 누가 복사했는지는 Windows 의 클립보드 번호·주인 창(user32)만 묻는 작은 PowerShell 이 알려 준다(0.4초마다, 글 내용은 안 읽음).
-   - 수업모드에서는 화면이 받지 않는다(교실 화면에 뜨지 않게). */
-const CLIP_MAX = 5;
-let clipProc = null, clipPick = null, clipLast = { text: "", at: 0 }, clipBuf = "";
-const clipConf = () => ({ on: !!conf.clipOn, apps: Array.isArray(conf.clipApps) ? conf.clipApps : [] });
-const CLIP_PS = `$ErrorActionPreference='SilentlyContinue'
-try { [Console]::OutputEncoding=[Text.Encoding]::UTF8 } catch {}
-Add-Type @"
-using System; using System.Runtime.InteropServices;
-public static class KongiClip {
-  [DllImport("user32.dll")] public static extern uint GetClipboardSequenceNumber();
-  [DllImport("user32.dll")] public static extern IntPtr GetClipboardOwner();
-  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-}
-"@
-$parent = [int]$env:KONGI_PARENT
-$last = [KongiClip]::GetClipboardSequenceNumber()
-[Console]::Out.WriteLine("ready"); [Console]::Out.Flush()
-while ($true) {
-  Start-Sleep -Milliseconds 400
-  if (-not (Get-Process -Id $parent -ErrorAction SilentlyContinue)) { exit }
-  $s = [KongiClip]::GetClipboardSequenceNumber()
-  if ($s -eq $last) { continue }
-  $last = $s
-  $h = [KongiClip]::GetClipboardOwner()
-  if ($h -eq [IntPtr]::Zero) { $h = [KongiClip]::GetForegroundWindow() }
-  $p = [uint32]0; [void][KongiClip]::GetWindowThreadProcessId($h, [ref]$p)
-  $n = ''; $d = ''
-  $pr = Get-Process -Id $p -ErrorAction SilentlyContinue
-  if ($pr) { $n = $pr.ProcessName; try { $d = $pr.MainModule.FileVersionInfo.FileDescription } catch {} }
-  [Console]::Out.WriteLine("clip\`t$p\`t$n\`t$d"); [Console]::Out.Flush()
-}
-`;
-function clipCmd() {
-  if (!app.isPackaged && process.env.KONGI_CLIP_FAKE) return [process.execPath, [process.env.KONGI_CLIP_FAKE], { ELECTRON_RUN_AS_NODE: "1" }];   // 개발 시험: 가짜 알림
-  if (process.platform !== "win32") return null;
-  return ["powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", Buffer.from(CLIP_PS, "utf16le").toString("base64")], {}];
-}
-function clipNeed() { const c = clipConf(); return !!clipPick || (c.on && c.apps.length > 0); }
-function clipSync() {
-  if (clipNeed()) { if (!clipProc) clipStart(); }
-  else if (clipProc) { try { clipProc.kill(); } catch {} clipProc = null; }
-}
-function clipStart() {
-  const c = clipCmd(); if (!c) return;
-  const [cmd, args, env] = c;
-  try {
-    clipProc = require("child_process").spawn(cmd, args, { windowsHide: true, stdio: ["ignore", "pipe", "ignore"], env: { ...process.env, ...env, KONGI_PARENT: String(process.pid) } });
-  } catch { clipProc = null; return; }
-  const me = clipProc; clipBuf = "";
-  me.stdout.setEncoding("utf8");
-  me.stdout.on("data", (d) => {
-    clipBuf += d; let i;
-    while ((i = clipBuf.indexOf("\n")) >= 0) { const line = clipBuf.slice(0, i).replace(/\r$/, ""); clipBuf = clipBuf.slice(i + 1); clipLine(line); }
-  });
-  me.on("exit", () => { if (clipProc === me) { clipProc = null; setTimeout(clipSync, 5000); } });   // 꺼지면 5초 뒤 다시(필요할 때만)
-  me.on("error", () => { if (clipProc === me) clipProc = null; });
-}
-function clipLine(line) {
-  const [kind, pid, name, desc] = line.split("\t");
-  if (kind !== "clip") return;
-  const exe = String(name || "").trim(), label = String(desc || "").trim() || exe;
-  if (!exe || +pid === process.pid || /^(KongiTodo|할 일 콩이|electron)$/i.test(exe)) return;   // 콩이 자신이 복사한 것은 무시
-  if (clipPick) {   // [＋ 프로그램 고르기] 뒤 처음 복사한 프로그램을 고른다
-    const p = clipPick; clipPick = null; clearTimeout(p.timer);
-    const apps = clipConf().apps.filter((a) => a.exe.toLowerCase() !== exe.toLowerCase());
-    if (apps.length >= CLIP_MAX) { send("kongi:clip-picked", { error: `프로그램은 ${CLIP_MAX}개까지 고를 수 있어요` }); clipSync(); return; }
-    apps.push({ exe, label: label.slice(0, 40) }); conf.clipApps = apps; conf.clipOn = true; saveConf();
-    send("kongi:clip-picked", { exe, label }); clipSync(); return;
-  }
-  const c = clipConf();
-  if (!c.on || !c.apps.some((a) => a.exe.toLowerCase() === exe.toLowerCase())) return;
-  let text = "";
-  try { text = clipboard.readText(); } catch {}
-  text = String(text || "").replace(/\r\n/g, "\n").trim();
-  if (text.length < 2 || text.length > 4000) return;
-  if (text === clipLast.text && Date.now() - clipLast.at < 10 * 60 * 1000) return;   // 같은 글을 또 복사하면 한 번만
-  clipLast = { text, at: Date.now() };
-  send("kongi:clip", { text, app: (c.apps.find((a) => a.exe.toLowerCase() === exe.toLowerCase()) || {}).label || label });
-}
-ipcMain.handle("clip:info", () => ({ ...clipConf(), max: CLIP_MAX, can: !!clipCmd(), picking: !!clipPick }));
-ipcMain.handle("clip:setOn", (e, on) => { conf.clipOn = !!on; saveConf(); clipSync(); return clipConf(); });
-ipcMain.handle("clip:remove", (e, exe) => { conf.clipApps = clipConf().apps.filter((a) => a.exe !== String(exe)); saveConf(); clipSync(); return clipConf(); });
-ipcMain.handle("clip:pick", (e, on) => {
-  if (clipPick) { clearTimeout(clipPick.timer); clipPick = null; }
-  if (on) clipPick = { timer: setTimeout(() => { clipPick = null; send("kongi:clip-picked", { error: "1분 안에 복사하지 않아서 고르기를 멈췄어요" }); clipSync(); }, 60 * 1000) };
-  clipSync();
-  return !!clipCmd();
-});
-app.whenReady().then(() => setTimeout(clipSync, 3000));
-app.on("will-quit", () => { try { clipProc?.kill(); } catch {} });
