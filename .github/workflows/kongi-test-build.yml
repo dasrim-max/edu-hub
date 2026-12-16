@@ -1,0 +1,44 @@
+# 할 일 콩이 "시험판" 설치 파일 만들기(운영 교사가 먼저 깔아 보는 용도, 2026-12-16)
+# claude/kongi-*-test 브랜치에 올리면 설치 파일만 만들어 이 저장소 Actions 화면의 "Artifacts" 에 둔다(14일).
+# 릴리즈(kongi-download)에는 올리지 않으므로 선생님들의 받기 링크·자동 업데이트는 바뀌지 않는다.
+# 시험판은 판 번호를 그대로 두고(설정 화면에 "시험판 <브랜치>" 로 보임), 다음 정식 판이 나오면 자동 업데이트로 정식 판이 깔린다.
+name: kongi-test-build
+on:
+  push:
+    branches: ["claude/kongi-*-test"]
+    paths: ["tools/kongi/**", "tools/kongi-desktop/**", "apps/kongi-memo/js/kcrypto.js", ".github/workflows/kongi-test-build.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/kongi-desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: tools/kongi-desktop/package-lock.json
+      - name: 준비(nsis · npm)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+          npm ci
+      - name: 시험판 표시
+        id: v
+        run: |
+          T="${GITHUB_REF_NAME#claude/kongi-}"; T="${T%-test}-$(echo $GITHUB_SHA | cut -c1-7)"
+          node -e 'const f="package.json",p=require("./"+f);p.kongiTest=process.argv[1];require("fs").writeFileSync(f,JSON.stringify(p,null,2)+"\n")' "$T"
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "tag=$T" >> "$GITHUB_OUTPUT"
+      - name: 설치 파일 만들기
+        run: ./build.sh
+      - name: 만든 파일 보관(Actions 화면 → 이 실행 → Artifacts 에서 받기)
+        uses: actions/upload-artifact@v4
+        with:
+          name: KongiTodo-Setup-${{ steps.v.outputs.version }}-test-${{ steps.v.outputs.tag }}
+          path: tools/kongi-desktop/dist/KongiTodo-Setup-${{ steps.v.outputs.version }}.exe
+          retention-days: 14

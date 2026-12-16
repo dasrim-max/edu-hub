@@ -174,7 +174,8 @@ ipcMain.handle("shortcut:register", (e, accel, id) => {
   if (ok) shortcuts.set(accel, id);
   return ok;
 });
-ipcMain.handle("program:info", () => ({ version: app.getVersion(), autoStart: autoStart(), dataDir: DATA_DIR, displays: screen.getAllDisplays().length }));
+const KONGI_TEST = (() => { try { return String(require("./package.json").kongiTest || ""); } catch { return ""; } })();   // 시험판(kongi-test-build.yml)만 값이 있음
+ipcMain.handle("program:info", () => ({ version: app.getVersion(), test: KONGI_TEST, autoStart: autoStart(), dataDir: DATA_DIR, displays: screen.getAllDisplays().length }));
 ipcMain.handle("program:autoStart", (e, on) => setAutoStart(!!on));
 ipcMain.handle("program:openDataDir", () => shell.openPath(DATA_DIR));
 /* ----- 📎 PC 파일 붙이기(0.6.1, 수정 111) -----

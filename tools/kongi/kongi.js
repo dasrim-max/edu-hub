@@ -1838,7 +1838,7 @@ window.kongi = { accAdd, accOpen, hooks, add: addTodo, quickPut, setTodos: (list
   // 새 판으로 바뀌면 한 번 알려 주기(판 이름은 index.html 의 <html data-ver>)
   const VER = document.documentElement.dataset.ver || "";
   const verEl = document.querySelector(".ver"); if (verEl && VER) verEl.textContent = "콩이 판 " + VER;
-  if (KAPP) kongiApp.info().then((i) => { if (verEl) verEl.textContent = `프로그램 ${i.version} (콩이 판 ${VER})`; }).catch(() => {});
+  if (KAPP) kongiApp.info().then((i) => { if (verEl) verEl.textContent = `프로그램 ${i.version}${i.test ? " · 시험판 " + i.test : ""} (콩이 판 ${VER})`; }).catch(() => {});
   let seenVer = ""; try { seenVer = localStorage.getItem("kongi-ver") || ""; localStorage.setItem("kongi-ver", VER); } catch {}
   if (VER && seenVer && seenVer !== VER && !isAway()) setTimeout(() => say(`새 판(${VER})으로 바뀌었어요!`, 5000), 1500);
   if (overlay && OPEN_AT_START && !isAway()) togglePanel(true);
