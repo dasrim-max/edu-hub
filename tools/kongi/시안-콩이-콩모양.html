@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>콩이 기본 캐릭터 시안 — 콩 모양</title>
+<style>
+  :root{--bg:#eef3fa;--card:#fff;--ink:#1d1d1f;--sub:#6e6e73;--line:rgba(60,60,67,.14);--blue:#2f7de0}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"CookieRun","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5}
+  header{padding:28px 24px 8px;max-width:1100px;margin:0 auto}
+  h1{font-size:24px;margin:0 0 6px}
+  header p{margin:0;color:var(--sub)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;max-width:1100px;margin:18px auto 40px;padding:0 24px}
+  .card{background:var(--card);border-radius:20px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.05);display:flex;flex-direction:column;gap:14px}
+  .card h2{margin:0;font-size:20px;display:flex;gap:8px;align-items:center}
+  .tag{font-size:13px;background:#e8f1fd;color:var(--blue);border-radius:999px;padding:2px 10px}
+  .card p{margin:0;color:var(--sub);font-size:14px}
+  .stage{display:flex;align-items:flex-end;justify-content:center;gap:22px;background:linear-gradient(#f6f9fd,#eaf0f8);border-radius:16px;padding:18px 10px 10px;min-height:230px}
+  .big svg{width:170px;height:170px;overflow:visible}
+  .states{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .st{background:#f6f8fb;border-radius:12px;padding:10px 4px 6px;text-align:center;font-size:12px;color:var(--sub)}
+  .st svg{width:76px;height:76px;overflow:visible;display:block;margin:0 auto 4px}
+  .desk{position:relative;height:120px;border-radius:12px;background:linear-gradient(135deg,#bcd4ef,#dfe9f5 60%,#f3f6fb);overflow:hidden}
+  .desk .win{position:absolute;left:14px;top:12px;width:58%;height:70px;background:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .desk .win::before{content:"";display:block;height:14px;background:#e9eef5;border-radius:8px 8px 0 0}
+  .desk .task{position:absolute;left:0;right:0;bottom:0;height:16px;background:rgba(30,40,60,.75)}
+  .desk .pet{position:absolute;bottom:18px;right:28px;width:56px;height:64px}
+  .desk .pet svg{width:100%;height:100%;overflow:visible}
+  .desk .bub{position:absolute;right:76px;bottom:62px;background:#fff;border:2px solid var(--blue);border-radius:12px;padding:5px 9px;font-size:11px;white-space:nowrap}
+  .small{font-size:12px;color:var(--sub);text-align:center;margin-top:-6px}
+  footer{max-width:1100px;margin:0 auto 40px;padding:0 24px;color:var(--sub);font-size:14px}
+  /* 움직임: 콩이 프로그램과 같은 종류(둥실·눈 깜빡·말할 때 입·걷기 통통) */
+  .float{transform-box:view-box;transform-origin:50px 90px;animation:gBob 3.2s ease-in-out infinite}
+  .walk .float{animation:bob .5s ease-in-out infinite}
+  .walk .fl{animation:step .5s ease-in-out infinite}.walk .fr{animation:step .5s ease-in-out infinite reverse}
+  .blink{opacity:0;animation:blinkOn 5s infinite}.open{animation:blinkOff 5s infinite}
+  .mo{display:none}.talk .mo{display:inline}.talk .mouth{display:none}
+  .talk .note{transform-box:fill-box;transform-origin:20% 100%;animation:wave .5s ease-in-out infinite}
+  .sprout{transform-box:fill-box;transform-origin:50% 100%;animation:sway 3s ease-in-out infinite}
+  .talk .sprout{animation:sway .6s ease-in-out infinite}
+  @keyframes gBob{0%,100%{translate:0 0}50%{translate:0 -5px}}
+  @keyframes bob{50%{transform:translateY(-4px) scaleY(.97)}}
+  @keyframes step{50%{transform:translateY(-3px)}}
+  @keyframes blinkOn{0%,94%,100%{opacity:0}96%,98%{opacity:1}}
+  @keyframes blinkOff{0%,94%,100%{opacity:1}96%,98%{opacity:0}}
+  @keyframes wave{50%{transform:rotate(-12deg)}}
+  @keyframes sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>콩이 기본 캐릭터 시안 — "콩" 모양 3가지</h1>
+  <p>지금 기본(쪽지 유령)을 바꿀 새 기본 모습입니다. 크게 · 상태별(가만히 · 걷기 · 말하기) · 실제 크기(바탕화면 56×64)로 보여 드려요. 하나를 고르시거나, 섞어서(예: A 모양 + C 색) 말씀해 주세요.</p>
+</header>
+
+<template id="t-a">
+  <!-- A. 강낭콩 콩이: 한쪽이 오목한 강낭콩 몸 + 머리 위 새싹 + 쪽지 -->
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <ellipse cx="50" cy="97" rx="24" ry="2.6" fill="rgba(0,0,0,.13)"/>
+    <g class="fl"><ellipse cx="40" cy="92" rx="6" ry="3.5" fill="#6fae3f" stroke="#3f6b23" stroke-width="1.6"/></g>
+    <g class="fr"><ellipse cx="62" cy="92" rx="6" ry="3.5" fill="#6fae3f" stroke="#3f6b23" stroke-width="1.6"/></g>
+    <g class="float">
+      <g class="sprout"><path d="M52 20 q-1 -7 1 -12" stroke="#4f8a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path d="M53 9 q10 -6 15 2 q-9 5 -15 -2z" fill="#8fd35a" stroke="#4f8a2a" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M52 11 q-9 -5 -13 2 q8 4 13 -2z" fill="#a6e070" stroke="#4f8a2a" stroke-width="1.6" stroke-linejoin="round"/></g>
+      <path d="M54 16 C74 15 86 30 84 50 C82 66 84 78 74 86 C62 95 34 93 24 82 C16 73 22 64 29 57 C35 51 25 44 26 33 C27 22 38 17 54 16 Z" fill="#a8dc6c" stroke="#3f6b23" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M62 23 C73 26 78 35 78 45" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".55"/>
+      <g class="open"><ellipse cx="44" cy="53" rx="4.6" ry="5.6" fill="#2f3b2a"/><ellipse cx="64" cy="53" rx="4.6" ry="5.6" fill="#2f3b2a"/><circle cx="45.6" cy="50.8" r="1.8" fill="#fff"/><circle cx="65.6" cy="50.8" r="1.8" fill="#fff"/></g>
+      <path class="blink" d="M39.5 54 q4.5 3 9 0 M59.5 54 q4.5 3 9 0" stroke="#2f3b2a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="36" cy="63" rx="5" ry="3" fill="#f59aa3" opacity=".75"/><ellipse cx="73" cy="63" rx="5" ry="3" fill="#f59aa3" opacity=".75"/>
+      <path class="mouth" d="M50.5 62 q3.5 3.6 7 0" stroke="#2f3b2a" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path class="mo" d="M50 61 q4 6.5 8 0 z" fill="#e98a8f" stroke="#2f3b2a" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M20 66 q-8 2 -10 9" stroke="#3f6b23" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <g class="note"><path d="M83 64 q7 1 9 7" stroke="#3f6b23" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <rect x="83" y="68" width="14" height="10" rx="1.5" fill="#fff" stroke="#5b86c4" stroke-width="1.6"/><path d="M83.5 69 l6.5 5 l6.5 -5" fill="none" stroke="#5b86c4" stroke-width="1.4" stroke-linejoin="round"/></g>
+    </g>
+  </svg>
+</template>
+
+<template id="t-b">
+  <!-- B. 완두콩 콩이: 동그란 연두 완두콩 + 꼬투리 모자 + 연필 -->
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <ellipse cx="50" cy="97" rx="24" ry="2.6" fill="rgba(0,0,0,.13)"/>
+    <g class="fl"><ellipse cx="40" cy="92" rx="6" ry="3.5" fill="#5fae4a" stroke="#2f6b2a" stroke-width="1.6"/></g>
+    <g class="fr"><ellipse cx="60" cy="92" rx="6" ry="3.5" fill="#5fae4a" stroke="#2f6b2a" stroke-width="1.6"/></g>
+    <g class="float">
+      <circle cx="50" cy="58" r="31" fill="#8fd66d" stroke="#2f6b2a" stroke-width="2.2"/>
+      <path d="M33 40 C38 33 46 30 54 30" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" opacity=".55"/>
+      <g class="sprout"><path d="M18 34 C30 20 70 20 82 34 C72 30 60 28 50 28 C40 28 28 30 18 34 Z" fill="#4fa33c" stroke="#2f6b2a" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M50 26 q2 -8 8 -11" stroke="#2f6b2a" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="59" cy="14" r="2.6" fill="#4fa33c" stroke="#2f6b2a" stroke-width="1.4"/></g>
+      <g class="open"><ellipse cx="40" cy="55" rx="4.6" ry="5.6" fill="#24361f"/><ellipse cx="60" cy="55" rx="4.6" ry="5.6" fill="#24361f"/><circle cx="41.6" cy="52.8" r="1.8" fill="#fff"/><circle cx="61.6" cy="52.8" r="1.8" fill="#fff"/></g>
+      <path class="blink" d="M35.5 56 q4.5 3 9 0 M55.5 56 q4.5 3 9 0" stroke="#24361f" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="31" cy="65" rx="5" ry="3" fill="#f59aa3" opacity=".75"/><ellipse cx="69" cy="65" rx="5" ry="3" fill="#f59aa3" opacity=".75"/>
+      <path class="mouth" d="M46.5 64 q3.5 3.6 7 0" stroke="#24361f" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path class="mo" d="M46 63 q4 6.5 8 0 z" fill="#e98a8f" stroke="#24361f" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M20 66 q-8 2 -10 9" stroke="#2f6b2a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <g class="note"><path d="M80 66 q6 0 8 -5" stroke="#2f6b2a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <g transform="rotate(30 88 56)"><rect x="85.8" y="42" width="4.4" height="15" rx="1" fill="#ffcc3d" stroke="#9a6a1c" stroke-width="1"/><rect x="85.8" y="39" width="4.4" height="4" rx="1" fill="#f6a6b2"/><path d="M85.8 57 l2.2 4.5 l2.2 -4.5 z" fill="#f3d3a8" stroke="#9a6a1c" stroke-width="1" stroke-linejoin="round"/></g></g>
+    </g>
+  </svg>
+</template>
+
+<template id="t-c">
+  <!-- C. 메주콩(노란 콩) 콩이: 통통한 노란 콩 + 콩 눈(배꼽 줄) + 새싹 + 쪽지 -->
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <ellipse cx="50" cy="97" rx="25" ry="2.6" fill="rgba(0,0,0,.13)"/>
+    <g class="fl"><ellipse cx="39" cy="92" rx="6" ry="3.5" fill="#e8b85a" stroke="#8a6220" stroke-width="1.6"/></g>
+    <g class="fr"><ellipse cx="61" cy="92" rx="6" ry="3.5" fill="#e8b85a" stroke="#8a6220" stroke-width="1.6"/></g>
+    <g class="float">
+      <g class="sprout"><path d="M50 22 q0 -7 3 -12" stroke="#4f8a2a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path d="M53 11 q9 -7 15 0 q-8 6 -15 0z" fill="#8fd35a" stroke="#4f8a2a" stroke-width="1.6" stroke-linejoin="round"/></g>
+      <ellipse cx="50" cy="56" rx="32" ry="34" fill="#f6d77e" stroke="#8a6220" stroke-width="2.2"/>
+      <path d="M34 34 C39 28 46 25 53 25" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" opacity=".6"/>
+      <path d="M44 79 q6 3 12 0" stroke="#b07a2a" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".7"/>
+      <g class="open"><ellipse cx="40" cy="53" rx="4.6" ry="5.6" fill="#3b2e1c"/><ellipse cx="60" cy="53" rx="4.6" ry="5.6" fill="#3b2e1c"/><circle cx="41.6" cy="50.8" r="1.8" fill="#fff"/><circle cx="61.6" cy="50.8" r="1.8" fill="#fff"/></g>
+      <path class="blink" d="M35.5 54 q4.5 3 9 0 M55.5 54 q4.5 3 9 0" stroke="#3b2e1c" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="31" cy="63" rx="5" ry="3" fill="#f59aa3" opacity=".8"/><ellipse cx="69" cy="63" rx="5" ry="3" fill="#f59aa3" opacity=".8"/>
+      <path class="mouth" d="M46.5 62 q3.5 3.6 7 0" stroke="#3b2e1c" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path class="mo" d="M46 61 q4 6.5 8 0 z" fill="#e98a8f" stroke="#3b2e1c" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M19 64 q-8 2 -10 9" stroke="#8a6220" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <g class="note"><path d="M81 62 q7 1 9 7" stroke="#8a6220" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <rect x="82" y="66" width="14" height="10" rx="1.5" fill="#fff" stroke="#5b86c4" stroke-width="1.6"/><path d="M82.5 67 l6.5 5 l6.5 -5" fill="none" stroke="#5b86c4" stroke-width="1.4" stroke-linejoin="round"/></g>
+    </g>
+  </svg>
+</template>
+
+<main class="grid" id="grid"></main>
+
+<footer>
+  공통: 머리 위 새싹이 살랑살랑, 5초마다 눈 깜빡, 걸을 때 통통 + 발 번갈아, 말할 때 입을 벌리고 쪽지(연필)를 흔듦, 움직임 줄이기 설정이면 멈춤.
+  고르시면 PC 콩이의 기본 모습(처음 모습)을 이걸로 바꾸고, 모습 고르기 목록 맨 앞에 "콩이"로 넣을게요. 지금 쓰는 다른 모습(쪽지 유령·고양이 등)은 그대로 고를 수 있어요.
+</footer>
+
+<script>
+  const OPTS = [
+    ["t-a", "A. 강낭콩 콩이", "추천", "한쪽이 오목한 강낭콩 몸 + 머리 위 새싹 두 잎 + 쪽지. 이름 '콩이'와 가장 바로 이어지고, 옆모습이 콩 같아요."],
+    ["t-b", "B. 완두콩 콩이", "", "동그란 연두 완두콩 + 꼬투리 모자 + 연필. 가장 동글동글 귀여운 쪽, 작은 크기에서도 잘 보여요."],
+    ["t-c", "C. 노란 콩 콩이", "", "통통한 노란 메주콩 + 새싹 + 쪽지. 따뜻한 색이라 파란 바탕화면에서 눈에 잘 띄어요."],
+  ];
+  const g = document.getElementById("grid");
+  const svg = (id, cls) => { const s = document.getElementById(id).content.firstElementChild.cloneNode(true); if (cls) s.classList.add(cls); return s; };
+  for (const [id, name, tag, text] of OPTS) {
+    const c = document.createElement("section"); c.className = "card";
+    const h = document.createElement("h2"); h.textContent = name; if (tag) { const t = document.createElement("span"); t.className = "tag"; t.textContent = tag; h.append(t); }
+    const p = document.createElement("p"); p.textContent = text;
+    const stage = document.createElement("div"); stage.className = "stage big"; stage.append(svg(id));
+    const states = document.createElement("div"); states.className = "states";
+    for (const [cls, label] of [["", "가만히"], ["walk", "걷기"], ["talk", "말하기"]]) {
+      const st = document.createElement("div"); st.className = "st"; const s = svg(id, cls || null); st.append(s, document.createTextNode(label)); states.append(st);
+    }
+    const desk = document.createElement("div"); desk.className = "desk";
+    const win = document.createElement("div"); win.className = "win";
+    const bub = document.createElement("div"); bub.className = "bub"; bub.textContent = "오늘 3시 학년협의회예요!";
+    const pet = document.createElement("div"); pet.className = "pet"; pet.append(svg(id, "talk"));
+    const task = document.createElement("div"); task.className = "task";
+    desk.append(win, bub, pet, task);
+    const sm = document.createElement("div"); sm.className = "small"; sm.textContent = "실제 크기(바탕화면 오른쪽 아래)";
+    c.append(h, p, stage, states, desk, sm); g.append(c);
+  }
+</script>
+</body>
+</html>

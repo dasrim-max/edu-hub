@@ -1051,12 +1051,13 @@ function setQuiet(q, msg) {
 }
 
 /* ----- 모습(스킨): 사진 → 캐릭터 ----- */
-const BOTS = ["cat", "ham", "ghost", "kitty", "witch"], DEFAULT_BOT = "ghost";   // 달력 고양이·마녀 유령 추가(수정 62)   // 기본 봇: 컴퓨터 고양이, 햄찌, 쪽지 유령(처음 모습)
+const BOTS = ["kbean", "pea", "soy", "cat", "ham", "ghost", "kitty", "witch"], DEFAULT_BOT = "kbean";   // 콩 모양 콩이 3가지, 기본 = 강낭콩 콩이(2026-12-16)
+//   // 달력 고양이·마녀 유령 추가(수정 62)   // 기본 봇: 컴퓨터 고양이, 햄찌, 쪽지 유령(처음 모습)
 let skin = null; try { skin = JSON.parse(localStorage.getItem("kongi-skin") || "null"); } catch {}
 let skinDoc = null;
 function applySkin() {
   const img = $("#skinImg"), svg = P.querySelector("svg");
-  const bot = skin?.img ? "" : BOTS.includes(skin?.bot) ? skin.bot : DEFAULT_BOT;   // 기본 봇(수정 36·37): 사진이 없으면 고른 봇, 안 골랐으면 쪽지 유령(수정 59: 기본형에서 콩이 뺌)
+  const bot = skin?.img ? "" : BOTS.includes(skin?.bot) ? skin.bot : DEFAULT_BOT;   // 기본 봇(수정 36·37): 사진이 없으면 고른 봇, 안 골랐으면 강낭콩 콩이(2026-12-16, 전에는 쪽지 유령)
   BOTS.forEach((k) => { P.querySelector("svg." + k).style.display = !skin?.img && bot === k ? "" : "none"; });
   if (skin?.img) { img.src = skin.img; img.hidden = false; svg.style.display = "none"; }
   else { img.hidden = true; img.removeAttribute("src"); svg.style.display = bot ? "none" : ""; }

@@ -128,6 +128,24 @@ button{cursor:pointer}
 #pet.jump .ghost .g-note{transform-box:view-box;transform-origin:85px 56px;animation:cNote .55s ease-out}
 @media (prefers-reduced-motion:reduce){#pet .ghost *{animation:none!important}}
 
+/* 콩 모양 콩이 3가지(2026-12-16, 기본 = 강낭콩 콩이): 둥실·눈 깜빡·말할 때 입과 쪽지·걸을 때 발 번갈아·새싹 살랑 */
+#pet.left .beanbot .g-flip{transform:scaleX(-1);transform-origin:50px 50px}
+#pet .beanbot .g-float{transform-box:view-box;transform-origin:50px 90px;animation:gBob 3.2s ease-in-out infinite}
+#pet.walking .beanbot .g-float{animation:bBounce .5s ease-in-out infinite}
+#pet.walking .beanbot .b-fl{animation:cStep .5s ease-in-out infinite}#pet.walking .beanbot .b-fr{animation:cStep .5s ease-in-out infinite reverse}
+#pet .beanbot .g-shadow{transform-box:fill-box;transform-origin:center;animation:gShadow 3.2s ease-in-out infinite}
+#pet .beanbot .b-sprout{transform-box:fill-box;transform-origin:50% 100%;animation:bSway 3s ease-in-out infinite}
+#pet.talk .beanbot .b-sprout{animation-duration:.6s}
+#pet .beanbot .g-blink,#pet .beanbot .g-mo{opacity:0}
+#pet .beanbot .g-open{animation:cHappy 4.8s infinite}#pet .beanbot .g-blink{animation:cBlink 4.8s infinite}
+#pet.talk .beanbot .g-open{animation:none;transform-box:fill-box;transform-origin:center;transform:scale(1.1)}#pet.talk .beanbot .g-blink{animation:none;opacity:0}
+#pet.talk .beanbot .g-mouth{opacity:0}#pet.talk .beanbot .g-mo{opacity:1}
+#pet.talk .beanbot .g-note{transform-box:fill-box;transform-origin:10% 100%;animation:bWave .5s ease-in-out infinite}
+#pet.jump .beanbot .g-note{transform-box:fill-box;transform-origin:10% 100%;animation:cNote .55s ease-out}
+@keyframes bBounce{50%{translate:0 -4px;scale:1 .97}}
+@keyframes bSway{0%,100%{rotate:-6deg}50%{rotate:6deg}}
+@keyframes bWave{0%,100%{rotate:0deg}50%{rotate:-14deg}}
+@media (prefers-reduced-motion:reduce){#pet .beanbot *{animation:none!important}}
 #pet.talk .ham .h-earL,#pet.talk .ham .h-earR{animation:cEar 1.2s infinite}
 @media (prefers-reduced-motion:reduce){#pet .ham *{animation:none!important}}
 .bots{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
