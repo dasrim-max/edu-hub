@@ -218,6 +218,8 @@
 :where(.ss-invite__link) { display: flex; gap: 6px; }
 :where(.ss-invite__coderow) { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
 :where(.ss-invite__hint) { font-size: 13px; color: var(--ss-mut); }
+:where(.ss-invite__classnote) { display: flex; justify-content: space-between; align-items: center; gap: 10px; }   /* 학급으로 입장 안내 + [QR 새로 만들기] */
+:where(.ss-invite__classnote .ss-btn) { flex: none; }
 :where(.ss-invite__qr) { display: block; width: 250px; max-width: 100%; height: auto; aspect-ratio: 1; padding: 10px; background: #fff; border: var(--ss-bw) solid var(--ss-ink); }
 :where(.ss-invite__qr.is-off) { opacity: .25; }
 :where(.ss-invite__qr--big) { width: 440px; }
@@ -228,6 +230,7 @@
   :where(.ss-invite) { grid-template-columns: 1fr; }
   :where(.ss-invite__qr) { margin: 0 auto; }
   :where(.ss-invite__opts) { grid-template-columns: 1fr; }
+  :where(.ss-invite__classnote) { flex-direction: column; align-items: stretch; }
 }
 
 /* ---- 화면 색상 선택 카드 (내 정보 화면, 홈의 화면 색상 창에서 같이 써요) ---- */

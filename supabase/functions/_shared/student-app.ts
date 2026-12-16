@@ -2,13 +2,21 @@
 //   const r = await studentRequest(req, "poll");  if ("res" in r) return r.res;
 // 앱 안에서 학생이 콘텐츠(보드·미션 세트)를 고르는 앱은 { entry: true }: 앱 첫 화면 자격(앱 링크·수업 흐름의 그 앱 단계)으로도 통과한다.
 //   const r = await studentRequest(req, "weather", { entry: true });   // 이때 content_id 가 이 교사 것(또는 공개된 것)인지는 앱이 확인한다
+// "학급으로 입장"을 받는 앱은 { classEntry: true } 를 주고, 관리자 앱 등록에서 "학급으로 입장 허용"도 켠다(둘 다 있어야 통과).
+//   const r = await studentRequest(req, "landgame", { classEntry: true });
+//   r.s.kind === "class" 면 학생을 모른다: r.s.student_id 는 null, r.s.teacher_id·r.s.grade·r.s.class_no 로 학급 기록
+//   classEntry 를 주지 않은 앱에 학급 세션이 오면 403 "class_not_allowed"(r.s 는 늘 학생 세션)
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { adminClient, hmacKey, json, preflight } from "./common.ts";
-import { contentAllowed, findSession, isUuid, type StudentSession } from "./student-session.ts";
+import { appsAllowClass, contentAllowed, findSession, isUuid, type StudentKindSession, type StudentSession } from "./student-session.ts";
 
-export type StudentRequest = { admin: SupabaseClient; s: StudentSession; b: Record<string, unknown>; content_id: string };
+export type StudentRequest<S extends StudentSession = StudentKindSession> = { admin: SupabaseClient; s: S; b: Record<string, unknown>; content_id: string };
 
-export async function studentRequest(req: Request, appSlug: string, { entry = false } = {}): Promise<{ res: Response } | StudentRequest> {
+export const CLASS_NOT_ALLOWED = { error: "class_not_allowed", message: "이 활동은 학급으로 들어와서는 참여할 수 없어요. 선생님께 확인해 주세요." };
+
+export async function studentRequest(req: Request, appSlug: string, opt?: { entry?: boolean; classEntry?: false }): Promise<{ res: Response } | StudentRequest<StudentKindSession>>;
+export async function studentRequest(req: Request, appSlug: string, opt: { entry?: boolean; classEntry: true }): Promise<{ res: Response } | StudentRequest<StudentSession>>;
+export async function studentRequest(req: Request, appSlug: string, { entry = false, classEntry = false }: { entry?: boolean; classEntry?: boolean } = {}): Promise<{ res: Response } | StudentRequest<StudentSession>> {
   const pre = preflight(req);
   if (pre) return { res: pre };
   if (req.method !== "POST") return { res: json(req, { error: "method_not_allowed" }, 405) };
@@ -19,6 +27,7 @@ export async function studentRequest(req: Request, appSlug: string, { entry = fa
   const admin = adminClient();
   const s = await findSession(admin, await hmacKey(), b.session_token);
   if (!s) return { res: json(req, { error: "session_expired", message: "입장 시간이 끝났어요. 다시 들어와 주세요." }, 401) };
+  if (s.kind === "class" && !(classEntry && await appsAllowClass(admin, [appSlug]))) return { res: json(req, CLASS_NOT_ALLOWED, 403) };
   if (!(await contentAllowed(admin, s, appSlug, b.content_id, { entry }))) {
     return { res: json(req, { error: "not_allowed", message: "이 활동은 지금 참여할 수 없어요. 선생님께 확인해 주세요." }, 403) };
   }
