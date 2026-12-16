@@ -1,7 +1,7 @@
 // 콩이 메모 서비스 워커. 범위: /kongi-memo/
 // 화면 파일(HTML·CSS·JS·글꼴·아이콘)만 저장해 아이콘으로 빨리 열고, 인터넷이 없어도 화면이 뜨게 한다.
 // 인터넷이 되면 늘 새로 받아 저장한다(최신 유지). 서버 함수(Supabase) 요청·할 일·열쇠는 여기서 다루지 않는다.
-const CACHE = "km-v13";
+const CACHE = "km-v14";
 const SHELL = [
   "/kongi-memo/", "/kongi-memo/index.html", "/kongi-memo/manifest.webmanifest", "/kongi-memo/css/kongi-memo.css",
   ...["app.js", "api.js", "kcrypto.js", "quick.mjs", "deadline.mjs"].map((f) => `/kongi-memo/js/${f}`),
