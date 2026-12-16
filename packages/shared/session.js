@@ -152,3 +152,5 @@ export const verifyTeacherCode = (code) => callFunction("verify-teacher-code", {
 export const deleteAccount = () => callFunction("delete-account", { confirm: true });
 /** 쌤허브 공통 파일(교사용 서버 함수 hub-files). 화면에서는 /shared/files.js 를 쓴다 */
 export const callHubFiles = (body) => callFunction("hub-files", body);
+/** 교사 소속 학교(서버 함수 teacher-school): { action: "get"|"search"|"set"|"clear"|"alias_suggest"|"alias_set"|"alias_clear", … } */
+export const teacherSchool = (body) => callFunction("teacher-school", body);

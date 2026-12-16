@@ -61,11 +61,56 @@
             <select class="ss-select" id="p-class"></select></div>
         </div>
         <p class="ss-hint">담임 반은 학생이 "자동" 방식으로 입장할 때 학년·반을 채우는 데 써요.</p>
+        <div data-nick-field hidden>
+          <label class="ss-label" for="p-nick">우리 반 별명 <span class="ss-badge">선택</span></label>
+          <input class="ss-input" id="p-nick" maxlength="10" placeholder="예: 햇살반" autocomplete="off" aria-describedby="p-nick-hint">
+          <p class="ss-hint" id="p-nick-hint">담임 반에 붙인 이름이 있으면 적어 주세요(한글·영문·숫자 10글자까지). 학교 순위가 있는 앱에서 "4학년 2반 · 햇살반"처럼 보여요. 선생님·학생 이름은 넣지 말아 주세요.</p>
+          <label class="ss-check"><input type="checkbox" id="p-nick-only"> 기록·순위에 반 별명만 보이기("4학년 2반" 없이 "햇살반"만)</label>
+        </div>
         <div class="ss-inline">
           <button class="ss-btn ss-btn--main" type="submit">저장</button>
           <a class="ss-link" href="/students.html">학생 명단으로 가기 →</a>
         </div>
       </form>
+    </section>
+
+    <!-- 소속 학교: 나이스에서 찾아 고르기(직접 적지 않음). 별명 학교는 선택. 서버 함수 teacher-school -->
+    <section class="ss-panel" aria-labelledby="h-school" id="school">
+      <div class="ss-panel__head"><h2 id="h-school">소속 학교</h2><span class="ss-badge">선택</span></div>
+      <div class="ss-panel__body ss-stack">
+        <div class="ss-alert ss-alert--ok" data-school-welcome hidden>교사 인증을 마쳤어요. 소속 학교를 등록해 두면 학교 단위 순위가 있는 앱에서 같은 학교 선생님과 한 편이 돼요. 담임이면 위 "기본 정보"에서 담임 반과 우리 반 별명도 적어 두세요. 나중에 해도 괜찮아요. <a class="ss-link" href="/home.html" data-school-skip>건너뛰기 →</a></div>
+        <p>학교 단위 순위가 있는 앱(예: 섬 개척단)에서 같은 학교를 알아보는 데 써요. 다른 학교에는 학교 이름(또는 별명)과 "4학년 2반" 같은 학급 이름만 보이고, 선생님 이름은 보이지 않아요.</p>
+        <div class="ss-skeleton" data-school-loading></div>
+        <div data-school-error hidden></div>
+        <div class="ss-stack" data-school-body hidden>
+          <div class="ss-row" data-school-now>
+            <div class="ss-row__text"><b data-school-name></b><small data-school-region></small></div>
+            <button class="ss-btn ss-btn--sm" type="button" data-school-change>바꾸기</button>
+            <button class="ss-btn ss-btn--ghost ss-btn--sm" type="button" data-school-clear>지우기</button>
+          </div>
+          <form class="ss-stack" data-school-find novalidate>
+            <label class="ss-label" for="school-q">학교 이름으로 찾기</label>
+            <div class="ss-inline">
+              <input class="ss-input" id="school-q" maxlength="30" placeholder="예: 다솔초" autocomplete="off">
+              <button class="ss-btn ss-btn--main" type="submit">찾기</button>
+              <button class="ss-btn ss-btn--ghost" type="button" data-school-cancel hidden>취소</button>
+            </div>
+            <p class="ss-hint">전근하면 여기서 새 학교로 바꿔 주세요. 학교 정보는 나이스(교육정보 개방 포털)에서 가져와요.</p>
+            <div aria-live="polite" data-school-results></div>
+          </form>
+          <!-- 별명 학교(선택): 학교에 하나, 같은 학교 선생님 모두에게 적용 -->
+          <div class="ss-stack" data-alias-box hidden>
+            <h3 class="ss-label">별명 학교 <span class="ss-badge">선택</span></h3>
+            <p class="ss-hint">다른 학교 화면에 진짜 학교 이름 대신 별명(예: 반짝별 학교)이 보이게 할 수 있어요. 별명은 학교마다 하나라서 같은 학교 선생님 모두에게 함께 적용돼요. 같은 학교 화면에는 진짜 이름이 보여요.</p>
+            <div class="ss-row">
+              <div class="ss-row__text"><b data-alias-now></b><small data-alias-who></small></div>
+              <button class="ss-btn ss-btn--sm" type="button" data-alias-pick>별명 고르기</button>
+              <button class="ss-btn ss-btn--ghost ss-btn--sm" type="button" data-alias-clear hidden>별명 끄기</button>
+            </div>
+            <div class="ss-inline" aria-live="polite" data-alias-choices></div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- 화면 색상: 밝은 3가지 + 어두운 3가지. 고르면 바로 적용돼요. -->
