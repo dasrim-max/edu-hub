@@ -243,6 +243,7 @@ export function suggestTodo(text, today = new Date()) {
     if (g) { title = g.title; steps = g.steps.map((x) => ({ title: x, due, time })); requests = []; }
   }
   if (!time && due && sum.time) time = sum.time;
+  if (!place && requests && requests.length === 1 && requests[0].place) place = requests[0].place;   // 받는 곳이 붙은 요청 하나면 제출처로
   return {
     kind: kind === "info" && (sum.title || plan.mode) ? (due ? "due" : "todo") : kind === "todo" && due ? "due" : kind,
     requests,
@@ -291,17 +292,24 @@ export function findRequests(text, title = "") {
       while ((m = g.exec(sent))) if (!best || m.index > best.index) best = { index: m.index, name };
     }
     if (!best) continue;
+    let toPre = "";
     let obj = sent.slice(0, best.index)
       .replace(/[0-9]{1,2}\s*월\s*[0-9]{1,2}\s*일\s*(?:[(（]\s*[일월화수목금토]\s*[)）])?[^가-힣]*|[0-9]{1,2}\s*[./]\s*[0-9]{1,2}\.?\s*(\([^)]*\))?/g, " ") // 날짜는 따로 보이니 뺀다
       .replace(/(까지|이내에?|안에|중으로)\s*/g, " ")
       .replace(/\s*(및|후|하시고|보시고|하고|고)\s*$/g, "")
       .replace(/[,.\s]+$/g, "").replace(/\s+/g, " ").trim()
       .replace(/^.*?(?:께서는|께서|들께서는)\s+/, "")                       // "담임 선생님께서는 …" 주어는 뺀다(수정 40)
-      .replace(/^(.*\S)(?:을|를)\s+\S+(?:으로|로|에게|께|에)$/, "$1");   // "결과를 학생부로" → "결과"
+      .replace(/^(.*\S)(?:을|를)\s+(\S+?)(으로|로|에게|께|에)$/, (w, a, b, j) => { if (j !== "에" && !(j === "로" && /으$/.test(b))) toPre = b; return a; });   // "결과를 학생부로" → "결과"(받는 곳은 제출처로)
     if (obj.length < 2) obj = topicOf(title);
     if (obj.length > 40) obj = "…" + obj.slice(-39);
-    const task = (obj ? obj + " " : "") + best.name;
-    if (!out.some((o) => o.task === task)) out.push({ task, from: sent });
+    // "이수증 2반으로 보내주세요" → 이름 "이수증 제출", 제출처 "2반"(받는 사람·곳이 끝에 붙어 있을 때, 2026-12-16)
+    let to = "", rm;
+    if (/^(?:보내기|제출하기)$/.test(best.name) && toPre && !/^(?:메일|이메일|메신저|업무메신저|쿨메신저|문서|파일|공문|우편|팩스|카톡|카카오톡|구글폼|폼|온라인|출력물|개별|개인|직접|서면|각자|따로)$/.test(toPre)) to = toPre.replace(/([^생])님$/, "$1");
+    else if (/^(?:보내기|제출하기)$/.test(best.name) && (rm = obj.match(/^(.*\S)\s+([가-힣A-Za-z0-9-]{1,14}?)\s*(으로|로|에게|께|한테)$/)) && !/^(?:메일|이메일|메신저|업무메신저|쿨메신저|문서|파일|공문|우편|팩스|카톡|카카오톡|구글폼|폼|온라인|출력물|개별|개인|직접|서면|각자|따로)$/.test(rm[2]) && !(rm[3] === "로" && /으$/.test(rm[2]))) {
+      obj = rm[1].trim(); to = rm[2].replace(/([^생])님$/, "$1");
+    }
+    const task = (obj ? obj + " " : "") + (to ? "제출" : best.name);
+    if (!out.some((o) => o.task === task)) out.push({ task, from: sent, ...(to ? { place: to } : {}) });
   }
   return out;
 }

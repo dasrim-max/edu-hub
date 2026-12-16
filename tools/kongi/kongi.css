@@ -520,3 +520,7 @@ li.it.open .tx small.nextl{display:none}
 #sReqs .unit .us input[type=text]{flex:1 1 calc(100% - 60px);font-weight:400;border:0;background:transparent;padding:2px;border-radius:6px}
 #sReqs .unit .us input[type=text]:focus{background:var(--fill)}
 #sReqs .unit .mini.ico{width:26px;height:26px;padding:0;border-radius:50%;color:var(--blue);font-weight:800;display:grid;place-items:center}
+/* 할 일에 마우스를 올리면 뜨는 날짜·제출처 팝업(2026-12-16) */
+#hoverTip{position:fixed;z-index:60;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px 12px;font-size:0.867rem;font-weight:700;max-width:280px;display:grid;gap:4px}
+#hoverTip[hidden]{display:none}
+#hoverTip .htrow{display:flex;gap:6px;align-items:baseline}
