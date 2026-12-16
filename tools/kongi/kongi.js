@@ -125,7 +125,9 @@ function row(t) {
   const x = el("button", "btn g sm delb", "지우기"); x.setAttribute("aria-label", "이 할 일 지우기");
   x.onclick = () => { lastRemoved = t; store.todos = store.todos.filter((y) => y.id !== t.id); save(); render(); toast("지웠어요", "되돌리기", () => { store.todos.push(lastRemoved); save(); render(); }); };
   const toggle = () => { if (openIds.has(t.id)) openIds.delete(t.id); else openIds.add(t.id); li.classList.toggle("open"); };
-  tx.onclick = toggle; dd.onclick = toggle;
+  tx.onclick = () => { hoverTip(null); toggle(); }; dd.onclick = () => { hoverTip(null); toggle(); };
+  // 마우스를 올리면 날짜·제출처만 작은 팝업으로(2026-12-16, 누르면 세부 내용은 지금처럼 아래로 펼침)
+  for (const h of [tx, dd]) { h.onmouseenter = () => hoverTip(t, li); h.onmouseleave = () => hoverTip(null); }
   tx.setAttribute("role", "button"); tx.tabIndex = 0; tx.setAttribute("aria-expanded", String(isOpen));
   tx.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
   const det = detail(t, more); det.querySelector(".detin").append(Object.assign(el("div", "dacts"), {}));
@@ -152,6 +154,27 @@ function pillText(t) {
   if (t.done) { const x = parseDay(t.due); return `${x.getMonth() + 1}/${x.getDate()}`; }
   return g < 0 ? "지남" : g === 0 ? "오늘" + (t.time ? " " + t.time : "") : g === 1 ? "내일" + (t.time ? " " + t.time : "") : `D-${g}`;
 }
+// 할 일에 마우스를 올리면 뜨는 작은 팝업: 📅 날짜 · 📤 제출처(2026-12-16). 펼쳐 둔 할 일·둘 다 없는 할 일은 안 띄움
+let tipTimer = 0;
+function hoverTip(t, li) {
+  clearTimeout(tipTimer);
+  let tip = document.getElementById("hoverTip");
+  if (!t) { if (tip) tip.hidden = true; return; }
+  tipTimer = setTimeout(() => {
+    const sub = submitLine(t.place, t.title);
+    if (!li.isConnected || openIds.has(t.id) || li.classList.contains("open") || (!t.due && !sub)) { if (tip) tip.hidden = true; return; }
+    if (!tip) { tip = el("div"); tip.id = "hoverTip"; tip.setAttribute("role", "tooltip"); document.body.append(tip); }
+    const r1 = el("div", "htrow"); r1.append(el("span", null, "📅"), el("span", null, fmtLong(t)));
+    tip.replaceChildren(r1);
+    if (sub) { const r2 = el("div", "htrow"); r2.append(el("span", null, "📤"), el("span", null, sub)); tip.append(r2); }
+    tip.hidden = false;
+    const b = li.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    const left = Math.max(8, Math.min(b.left + 36, innerWidth - w - 8));
+    const top = b.bottom + 4 + h > innerHeight - 8 ? b.top - h - 4 : b.bottom + 4;
+    tip.style.left = left + "px"; tip.style.top = top + "px";
+  }, 300);
+}
+addEventListener("scroll", () => hoverTip(null), true);
 // 할 일을 누르면 아래로 펼쳐지는 세부 내용(일정·장소·메모·제출 링크·쪽지 원문)
 const openIds = new Set();
 function fmtLong(t) {
@@ -222,18 +245,19 @@ function detail(t, more) {
   wrap.append(box);
   return wrap;
 }
-const FOLD = { "곧": 1, "나중": 1 }, FOLD_N = 5, foldOpen = {};
+const FOLD = { "곧": 1 }, FOLD_N = 8, foldOpen = {};
 const PRI_NAME = { 1: "중요", 2: "매우 중요" }, PRI_ICON = { 1: "❗", 2: "‼️" };   // 목록에는 이모지로(수정 61)
 // 중요도 먼저(매우 중요 → 중요), 같으면 마감 순(날짜 없는 것은 뒤)
 const byPri = (a, b) => (b.pri || 0) - (a.pri || 0) || ((a.due || "9999") + (a.time || "99")).localeCompare((b.due || "9999") + (b.time || "99"));
 function render() {
   const ul = $("#list"); if (!ul) return;
+  hoverTip(null);
   ul.replaceChildren();
   const mine = store.todos.filter((t) => !listCat || catOf(t) === listCat);   // 분류 탭(전체·개인·학교·학급)
   document.querySelectorAll(".cats button").forEach((b) => { const on = b.dataset.c === listCat; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
   const open = mine.filter((t) => !t.done);
   const byDue = (a, b) => (a.due + (a.time || "99")).localeCompare(b.due + (b.time || "99"));
-  const isOver = (t) => !t.info && t.due && dayGap(t.due) < 0, isSoon = (t) => !t.info && t.due && dayGap(t.due) >= 2 && dayGap(t.due) <= 7;
+  const isOver = (t) => !t.info && t.due && dayGap(t.due) < 0;
   // 상태 칸(시안 2026-12-12): 오늘 = 오늘 하루, 곧 = 내일부터 7일 안, 미정 = 날짜 없음, 지난 일정
   const isToday = (t) => !t.info && t.due && dayGap(t.due) === 0, isNext = (t) => !t.info && t.due && dayGap(t.due) >= 1 && dayGap(t.due) <= 7, isNone = (t) => !t.info && !t.due;
   const FILT = { today: [isToday, "오늘"], soon: [isNext, "곧"], none: [isNone, "미정"], over: [isOver, "지난 일정"], ...hooks.filters };
@@ -255,11 +279,9 @@ function render() {
     ["중요", open.filter(imp).sort(byPri)],
     ["지난 일정", rest.filter(isOver).sort(byDue)],
     ["오늘", rest.filter((t) => !t.info && t.due && dayGap(t.due) === 0).sort(byDue)],
-    ["내일", rest.filter((t) => !t.info && t.due && dayGap(t.due) === 1).sort(byDue)],
-    ["곧", rest.filter(isSoon).sort(byDue)],
-    ["나중", rest.filter((t) => !t.info && t.due && dayGap(t.due) > 7).sort(byDue)],
+    // 지난 일정·오늘·곧 셋으로(2026-12-16): 내일부터는 모두 '곧'에 날짜순, 날짜가 없는 할 일은 '곧' 맨 끝에
+    ["곧", [...rest.filter((t) => !t.info && t.due && dayGap(t.due) >= 1).sort(byDue), ...rest.filter((t) => !t.info && !t.due)]],
     ...(hooks.group ? [[hooks.group.name, own.sort(byPri)]] : []),
-    ["일정 없음", rest.filter((t) => !t.info && !t.due)],
     ["참고", open.filter((t) => t.info)],
   ];
   let n = 0;
@@ -267,7 +289,7 @@ function render() {
     if (!items.length) continue;
     n += items.length;
     const gh = el("li", "gh" + (name === "중요" ? " prigh" : "")); gh.append(el("span", null, name + " "), el("span", "n", String(items.length))); ul.append(gh);
-    // '곧'·'나중'이 5개를 넘으면 5개만 보이고 나머지는 "나머지 n개 보기"(수정 54)
+    // '곧'이 8개를 넘으면 8개만 보이고 나머지는 "나머지 n개 보기"(수정 54, 2026-12-16 곧·나중·일정 없음을 합쳐 8개로)
     const cut = FOLD[name] && items.length > FOLD_N && !foldOpen[name] ? FOLD_N : items.length;
     items.slice(0, cut).forEach((t) => ul.append(row(t)));
     if (FOLD[name] && items.length > FOLD_N) {
@@ -476,13 +498,16 @@ function findPlace(text) {
 // 제출처(수정 90·91): "제출 이은진 부장", "교무실로 제출", "이은진에게 회신", "제출장소 행정실", "교무부 제출해 주세요", "제출 이은진"
 // → 받는 사람·곳은 제출처(place)로, 할 일 이름에서는 뺀다. 날짜·시각을 뺀 나머지 글에서 찾는다
 // 이름 자리에 날짜 뒤 토씨가 끼지 않게(2026-12-14, quick.mjs 와 같게): "12월 15일까지 이은진부장" → "이은진부장"
-const WHO = "(?:(?!(?:까지|부터|에서|에게|한테|으로|께서)\\s)[가-힣]{2,4}\\s?)?[가-힣]{0,5}?(?:부장|선생님|선생|쌤|교감|교장|주무관|실무사|실장|팀장|계장|담당자|담당|장학사)님?";
+const WHO = "(?:(?!(?:까지|부터|에서|에게|한테|으로|께서|계획서|보고서|신청서|동의서|확인서|결과서|이수증|수료증|증명서|영수증|명단|명부|자료|서류|파일|사진|결과|양식|공문|예산안|예산|안내문|통지표|일람표|점검표|조사서)\\s)[가-힣]{2,4}\\s?)?[가-힣]{0,5}?(?:부장|선생님|선생|쌤|교감|교장|주무관|실무사|실장|팀장|계장|담당자|담당|장학사)님?";
 const DEPT = "[가-힣A-Za-z0-9]{1,8}(?:부|과|팀|실|청|센터|위원회)";
 const SEND = "(?:제출|회신|송부|보고|전달)";
 // 내는 말 끝 다듬기(수정 96): "제출해 주세요·제출 바랍니다·제출하기·제출할 것·제출 요망" → "제출"
 const ACT = "(?:제출|회신|송부|보고|전달|신청|등록|입력|작성)";
 function normVerb(text) {
-  return String(text || "").replace(new RegExp(ACT + "(?:\\s*(?:해|하여)\\s*(?:주세요|주시기\\s*바랍니다|주십시오|줘요|줘)|\\s*(?:부탁\\s*(?:드립니다|드려요|드림|해요|합니다|함)|바랍니다|바람|요망|하세요|해요|합니다|해야\\s*(?:함|해|합니다|됨))|하기|할\\s*것)(?![가-힣])", "g"), (w) => w.match(new RegExp(ACT))[0]);
+  return String(text || "")
+    .replace(/([가-힣A-Za-z0-9-]+?)(으로|로|에게|께|한테)\s*보내\s*(?:주세요|주시기\s*바랍니다|주십시오|주시면\s*(?:됩니다|돼요)|줘요|줘|기)(?![가-힣])/g, (w, a, j) => (NOT_TO.test(a) ? w : a + j + " 제출"))   // "2반으로 보내주세요" → "2반으로 제출"(2026-12-16)
+    .replace(/보내\s*(?:주세요|주시기\s*바랍니다|주십시오|줘요|줘)(?![가-힣])/g, "보내기")
+    .replace(new RegExp(ACT + "(?:\\s*(?:해|하여)\\s*(?:주세요|주시기\\s*바랍니다|주십시오|줘요|줘)|\\s*(?:부탁\\s*(?:드립니다|드려요|드림|해요|합니다|함)|바랍니다|바람|요망|하세요|해요|합니다|해야\\s*(?:함|해|합니다|됨))|하기|할\\s*것)(?![가-힣])", "g"), (w) => w.match(new RegExp(ACT))[0]);
 }
 const NOT_TO = /^(?:메일|이메일|메신저|업무메신저|쿨메신저|문서|파일|공문|종이|출력물|출력|한글|엑셀|pdf|사진|카톡|카카오톡|온라인|우편|직접|서면|구글폼|폼|나이스|에듀파인|양식|서류|자료|완료|하기|예정|요망|바람|바랍니다|필수|마감|기한|기간|기일|부탁|요청|여부|확인|준비|방법|대상|내용|현황|결과|계획|명단|명부|출석부|기록부|생활기록부|생기부|학적부|장부|건강기록부|일지|대장|후|전|및|건|함|요|까지|부터|에서|안에|안|내|내에|중|중에|오늘|내일|모레|오전|오후)$/i;
 const okTo = (w) => !!w && !NOT_TO.test(w.trim());
@@ -499,7 +524,7 @@ function findRecipient(text) {
   // 3) "○○에게·께·한테" + 보내는 말
   if ((m = s.match(new RegExp("(^|\\s)" + word + "\\s*(?:에게|께|한테)(?=\\s|$)"))) && okTo(m[2]) && /제출|회신|송부|보고|전달|보내|드리|드려|내기|내요|내세요|내 주세요|내주세요/.test(s)) return { who: m[2].trim(), cut: m[0].slice(m[1].length) };
   // 4) "○○(으)로 제출"
-  if ((m = s.match(new RegExp("(^|\\s)" + word + "\\s*(?:으로|로)\\s*(?=" + SEND + "|보내|송부)"))) && okTo(m[2])) return { who: m[2].trim(), cut: m[0].slice(m[1].length).trim() };
+  if ((m = s.match(new RegExp("(^|\\s)" + word + "\\s*(?:으로|(?<!으)로)\\s*(?=" + SEND + "|보내|송부)"))) && okTo(m[2])) return { who: m[2].trim(), cut: m[0].slice(m[1].length).trim() };
   // 4-2) "연구부에 회신", "행정실에 제출"(수정 96: 사람·부서·장소 말일 때만 "에")
   if ((m = s.match(new RegExp("(^|\\s)(" + WHO + "|" + DEPT + "|" + PLACE_WORD.source + ")에\\s*(?=" + SEND + "|보내)"))) && okTo(m[2])) return { who: m[2].trim(), cut: m[0].slice(m[1].length).trim() };
   // 5) 바로 앞: "교무부 제출해 주세요", "이은진 부장 제출", "교무실 제출"
@@ -598,7 +623,7 @@ function readQuick1(text, today = new Date()) {
 }
 // 찾은 말을 빼고 남은 글 = 할 일 이름
 function cleanTitle(text, cut) {
-  let s = " " + normVerb(text) + " ";
+  let s = " " + normVerb(text).replace(/^\s*[0-9]{1,2}[.)]\s+(?=\S)/, "") + " ";   // 쪽지 목록 번호 "7. " 빼기
   for (const w of cut.filter(Boolean).sort((a, b) => b.length - a.length)) s = s.replace(w, " ");
   s = s.replace(/\s*[,，](?:\s*[,，])+/g, ",").replace(/^\s*[,，]+|[,，]+\s*$/g, "").replace(/\s*[,，]\s*/g, ", ");   // 쉼표 칸을 뺀 자리 정리(수정 103)
   s = s.replace(/장\s*소\s*[:：]/g, " ").replace(/[.。!?！？~]+(?=\s)/g, " ").replace(/\s*(?:에서|까지|에)(?=\s)/g, " ").replace(/\s+/g, " ").trim();
@@ -1793,7 +1818,7 @@ if (KAPP) {
 }
 
 /* ----- 프로그램 전용 기능에 넘겨줄 것(아티팩트에서는 쓰는 곳이 없음) ----- */
-window.kongi = { accAdd, accOpen, hooks, add: addTodo, setTodos: (list) => { store.todos = fixPlaces(list); save(); render(); }, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, hush, view, togglePanel, el, $, openIds, setHit, fmtDue, pillText, pillTone, readQuick, cleanTitle, get listCat() { return listCat; }, get listFilter() { return listFilter; } };
+window.kongi = { accAdd, accOpen, hooks, add: addTodo, quickPut, setTodos: (list) => { store.todos = fixPlaces(list); save(); render(); }, cats: { m: mCat, e: eCat, s: sCat }, catOf, get todos() { return store.todos; }, setFilter: (f) => { listFilter = listFilter === f ? "" : f; render(); }, save, render, updTodo, toast, say, hush, view, togglePanel, el, $, openIds, setHit, fmtDue, pillText, pillTone, readQuick, cleanTitle, get listCat() { return listCat; }, get listFilter() { return listFilter; } };
 
 /* ----- 시작 ----- */
 (async () => {
@@ -1811,7 +1836,7 @@ window.kongi = { accAdd, accOpen, hooks, add: addTodo, setTodos: (list) => { sto
   // 새 판으로 바뀌면 한 번 알려 주기(판 이름은 index.html 의 <html data-ver>)
   const VER = document.documentElement.dataset.ver || "";
   const verEl = document.querySelector(".ver"); if (verEl && VER) verEl.textContent = "콩이 판 " + VER;
-  if (KAPP) kongiApp.info().then((i) => { if (verEl) verEl.textContent = `프로그램 ${i.version} (콩이 판 ${VER})`; }).catch(() => {});
+  if (KAPP) kongiApp.info().then((i) => { if (verEl) verEl.textContent = `프로그램 ${i.version}${i.test ? " · 시험판 " + i.test : ""} (콩이 판 ${VER})`; }).catch(() => {});
   let seenVer = ""; try { seenVer = localStorage.getItem("kongi-ver") || ""; localStorage.setItem("kongi-ver", VER); } catch {}
   if (VER && seenVer && seenVer !== VER && !isAway()) setTimeout(() => say(`새 판(${VER})으로 바뀌었어요!`, 5000), 1500);
   if (overlay && OPEN_AT_START && !isAway()) togglePanel(true);

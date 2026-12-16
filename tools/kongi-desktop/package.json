@@ -1,7 +1,7 @@
 {
   "name": "kongi-todo",
   "productName": "할 일 콩이",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "할 일 콩이 — 바탕화면 할 일 도우미",
   "main": "main.js",
   "private": true,

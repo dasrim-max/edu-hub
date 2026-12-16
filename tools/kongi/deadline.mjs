@@ -243,6 +243,7 @@ export function suggestTodo(text, today = new Date()) {
     if (g) { title = g.title; steps = g.steps.map((x) => ({ title: x, due, time })); requests = []; }
   }
   if (!time && due && sum.time) time = sum.time;
+  if (!place && requests && requests.length === 1 && requests[0].place) place = requests[0].place;   // 받는 곳이 붙은 요청 하나면 제출처로
   return {
     kind: kind === "info" && (sum.title || plan.mode) ? (due ? "due" : "todo") : kind === "todo" && due ? "due" : kind,
     requests,
@@ -291,17 +292,24 @@ export function findRequests(text, title = "") {
       while ((m = g.exec(sent))) if (!best || m.index > best.index) best = { index: m.index, name };
     }
     if (!best) continue;
+    let toPre = "";
     let obj = sent.slice(0, best.index)
       .replace(/[0-9]{1,2}\s*월\s*[0-9]{1,2}\s*일\s*(?:[(（]\s*[일월화수목금토]\s*[)）])?[^가-힣]*|[0-9]{1,2}\s*[./]\s*[0-9]{1,2}\.?\s*(\([^)]*\))?/g, " ") // 날짜는 따로 보이니 뺀다
       .replace(/(까지|이내에?|안에|중으로)\s*/g, " ")
       .replace(/\s*(및|후|하시고|보시고|하고|고)\s*$/g, "")
       .replace(/[,.\s]+$/g, "").replace(/\s+/g, " ").trim()
       .replace(/^.*?(?:께서는|께서|들께서는)\s+/, "")                       // "담임 선생님께서는 …" 주어는 뺀다(수정 40)
-      .replace(/^(.*\S)(?:을|를)\s+\S+(?:으로|로|에게|께|에)$/, "$1");   // "결과를 학생부로" → "결과"
+      .replace(/^(.*\S)(?:을|를)\s+(\S+?)(으로|로|에게|께|에)$/, (w, a, b, j) => { if (j !== "에" && !(j === "로" && /으$/.test(b))) toPre = b; return a; });   // "결과를 학생부로" → "결과"(받는 곳은 제출처로)
     if (obj.length < 2) obj = topicOf(title);
     if (obj.length > 40) obj = "…" + obj.slice(-39);
-    const task = (obj ? obj + " " : "") + best.name;
-    if (!out.some((o) => o.task === task)) out.push({ task, from: sent });
+    // "이수증 2반으로 보내주세요" → 이름 "이수증 제출", 제출처 "2반"(받는 사람·곳이 끝에 붙어 있을 때, 2026-12-16)
+    let to = "", rm;
+    if (/^(?:보내기|제출하기)$/.test(best.name) && toPre && !/^(?:메일|이메일|메신저|업무메신저|쿨메신저|문서|파일|공문|우편|팩스|카톡|카카오톡|구글폼|폼|온라인|출력물|개별|개인|직접|서면|각자|따로)$/.test(toPre)) to = toPre.replace(/([^생])님$/, "$1");
+    else if (/^(?:보내기|제출하기)$/.test(best.name) && (rm = obj.match(/^(.*\S)\s+([가-힣A-Za-z0-9-]{1,14}?)\s*(으로|로|에게|께|한테)$/)) && !/^(?:메일|이메일|메신저|업무메신저|쿨메신저|문서|파일|공문|우편|팩스|카톡|카카오톡|구글폼|폼|온라인|출력물|개별|개인|직접|서면|각자|따로)$/.test(rm[2]) && !(rm[3] === "로" && /으$/.test(rm[2]))) {
+      obj = rm[1].trim(); to = rm[2].replace(/([^생])님$/, "$1");
+    }
+    const task = (obj ? obj + " " : "") + (to ? "제출" : best.name);
+    if (!out.some((o) => o.task === task)) out.push({ task, from: sent, ...(to ? { place: to } : {}) });
   }
   return out;
 }
@@ -388,6 +396,14 @@ export function summarize(text, dueIndex = -1, sameDay = []) {
   else if ((m = all.match(new RegExp(W + "(?:관련|에\\s*대해)\\s*(?:안내|알려|말씀)")))) topic = m[1];
   else if ((m = all.match(/([^\s.,~!]+(?:\([^)]*\))?)\s*(?:실시|운영|추진|제출)를?을?\s*위하여/))) topic = m[1];
   else if ((m = all.match(/([가-힣A-Za-z0-9·\s]{2,24}?)\s*공문이\s*(?:도착|왔|접수)/))) topic = m[1];
+  // "2026학년도 마지막 도서 구입 신청을 받고 있습니다" → 주제 "도서 구입", 할 일 "신청"(받는 쪽 안내 쪽지, 2026-12-16)
+  let fixedAct = "";
+  if (!topic && (m = all.match(/([^.!?]{2,60}?)\s*(신청|접수|수요\s*조사)(?:을|를)?\s*받(?:고\s*있|습니다|아요|겠|는)/))) {
+    const ws = m[1].trim().split(/\s+/), keep = [];
+    for (let i = ws.length - 1; i >= 0 && keep.length < 4; i--) { if (/(?:를|을|에서|해서|부터|통해|에게|에|하고|하며|하여|으며|는|은)$/.test(ws[i])) break; keep.unshift(ws[i]); }
+    topic = keep.join(" ").replace(/^(?:20)?[0-9]{2}\s*학년도?\s*/, "").replace(/^(?:(?:올해|이번|금년|마지막|최종|추가|하반기|상반기|[0-9]차)\s+)+/, "");
+    if (topic) fixedAct = m[2].replace(/\s+/g, " ");
+  }
   topic = topic ? cleanTopic(topic.replace(/^.*?(?:과|와)\s*함께\s*/, "")) : "";   // "…일정과 함께 겨울학기 평가" → "겨울학기 평가"
   if (topic.length < 2 || topic.length > 40) topic = "";
   // 마감 문장(“까지”): 할 일 동사·장소·시간 힌트
@@ -406,6 +422,7 @@ export function summarize(text, dueIndex = -1, sameDay = []) {
   const om = all.match(/(제출|입력|작성)해야\s*(?:하는|할)\s*([가-힣]{1,6})(?=\s|$)/), obj = om && om[2].replace(/(?:도|을|를|은|는)$/, "");
   if (om && topic) act = om[1];   // "제출해야 하는 파일" → 할 일 동사는 제출
   if (topic && obj && !topic.endsWith(obj)) topic += " " + obj;
+  if (fixedAct) act = fixedAct;
   if (topic && act && /(입력|제출|등록|작성|회신|신청|참석)$/.test(topic)) act = null;
   const optional = /원하시는\s*분|희망하시는\s*분|희망자|혹시[^.!?]{0,24}있으시면/.test(all) ? "희망자"
     : /해당자|해당\s*교원|실적이\s*있는\s*교원/.test(all) ? "해당자" : "";
@@ -415,6 +432,8 @@ export function summarize(text, dueIndex = -1, sameDay = []) {
   if (!place && (m = dl.match(/^(.{2,30}?)에\s*(?:싸인|서명)[^\s]*\s/))) place = m[1].trim();
   if (!place && (m = dl.match(/([가-힣0-9]+(?:\s[가-힣0-9]+){0,5}\s*(?:바구니|함|상자|책상\s*위))에\s/))) place = m[1].trim();
   if (!place && /메[세시]지\s*(?:로\s*)?주/.test(dl)) place = "메신저로 회신";
+  // "아래 구글시트에 작성해 주세요" → 제출처 "구글시트"(인사말의 "○○도서관입니다"를 제출처로 잡지 않게, 2026-12-16)
+  if (!place && (m = dl.match(/구글\s*(시트|폼|문서|스프레드시트|드라이브)|(설문지|패들렛)/))) place = m[1] ? "구글" + m[1].replace("스프레드시트", "시트") : m[2];
   const time = /아침/.test(dl) ? "08:30" : /점심/.test(dl) ? "12:00" : /퇴근/.test(dl) ? "16:30" : "";
   // 메모: 날짜 없는 번호 목록, 준비 순서, 철 순서
   const memo = [];
@@ -427,6 +446,11 @@ export function summarize(text, dueIndex = -1, sameDay = []) {
   if (steps.length >= 2) memo.push(steps.join(" → "));
   if ((m = all.match(/([^\s,]+(?:\s*-\s*[^\s-]+(?:\s[^\s-]+)?){2,})\s*순으로\s*철/))) memo.push("철 순서: " + m[1].replace(/\s*-\s*/g, "-"));
   if ((m = all.match(/[(（]\s*문의\s*[:：]?\s*([^)）]{1,20})[)）]/))) memo.push("문의 " + m[1].trim());
+  // ※ 유의사항 중 내가 지킬 것만 짧게(작성·까지·가능·함께·꼭), "제외될 수 있습니다" 같은 안내는 뺀다(2026-12-16)
+  const notes = lines.filter((l) => /^※/.test(l) && /작성|기재|까지|가능|함께|반드시|꼭|필수|첨부/.test(l) && !/제외될|수\s*있습니다/.test(l))
+    .map((l) => l.replace(/^※\s*/, "").replace(/[.!]+$/, "").replace(/\s*(?:해|하여)?\s*주(?:세요|시기\s*바랍니다|십시오|시면\b.*|시면.*)$/, "").replace(/(\S)\s*(?:합니다|입니다)[.!]?$/, "$1").replace(/[.!]+$/, "").replace(/\s+/g, " ").trim())
+    .filter((l) => l.length >= 4 && l.length <= 60);
+  if (notes.length) memo.push(...notes.slice(0, 4));
   return { title, place, time, memo, optional };
 }
 
