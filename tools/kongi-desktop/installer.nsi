@@ -20,7 +20,7 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "© 2026 할 일 콩이"
 !define MUI_ICON "build\icon.ico"
 !define MUI_UNICON "build\icon.ico"
-; 설치 첫 화면·끝 화면 왼쪽 그림: 기본 봇 '쪽지 유령'(scripts/make-installer-art.cjs 로 만듦)
+; 설치 첫 화면·끝 화면 왼쪽 그림: 기본 봇 '강낭콩 콩이'(scripts/make-installer-art.cjs 로 만듦)
 !define MUI_WELCOMEFINISHPAGE_BITMAP "build\installer-side.bmp"
 !define MUI_UNWELCOMEFINISHPAGE_BITMAP "build\installer-side.bmp"
 !define MUI_WELCOMEPAGE_TITLE "할 일 콩이 ${VERSION} 설치"
@@ -45,18 +45,24 @@ Section
   RMDir /r "$INSTDIR"
   SetOutPath "$INSTDIR"
   File /r "out\win-unpacked\*.*"
-  File "build\icon.ico"
+  ; 아이콘 파일 이름에 판 번호를 붙인다(0.6.4): 같은 이름(icon.ico)이면 Windows 가 예전 아이콘 그림을 기억해 두고
+  ; 바로가기에 계속 보여 줘서, 아이콘을 바꿔도(0.6.3 강낭콩 콩이) 바탕 화면에는 예전 그림이 남았다
+  File "/oname=kongi-${VERSION}.ico" "build\icon.ico"
   WriteUninstaller "$INSTDIR\지우기.exe"
-  CreateShortcut "$SMPROGRAMS\할 일 콩이.lnk" "$INSTDIR\KongiTodo.exe" "" "$INSTDIR\icon.ico"
-  CreateShortcut "$DESKTOP\할 일 콩이.lnk" "$INSTDIR\KongiTodo.exe" "" "$INSTDIR\icon.ico"
+  Delete "$SMPROGRAMS\할 일 콩이.lnk"
+  Delete "$DESKTOP\할 일 콩이.lnk"
+  CreateShortcut "$SMPROGRAMS\할 일 콩이.lnk" "$INSTDIR\KongiTodo.exe" "" "$INSTDIR\kongi-${VERSION}.ico"
+  CreateShortcut "$DESKTOP\할 일 콩이.lnk" "$INSTDIR\KongiTodo.exe" "" "$INSTDIR\kongi-${VERSION}.ico"
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "할 일 콩이"
   WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNKEY}" "Publisher" "할 일 콩이"
-  WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\icon.ico"
+  WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\kongi-${VERSION}.ico"
   WriteRegStr HKCU "${UNKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\지우기.exe"'
   WriteRegDWORD HKCU "${UNKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNKEY}" "NoRepair" 1
+  ; 바탕 화면·탐색기에 아이콘이 바뀌었다고 알려 바로 새 그림으로(SHCNE_ASSOCCHANGED)
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   ; 자동 업데이트(0.5.9~): 콩이가 /S(조용히)로 부른 설치면 끝난 뒤 콩이를 다시 켠다
   IfSilent 0 +2
     Exec '"$INSTDIR\KongiTodo.exe" --updated'

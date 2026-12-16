@@ -262,3 +262,22 @@ html[data-km-mode="pc"] .km-main { max-width: 1080px; }
 .km-dl__old summary { cursor: pointer; text-align: center; padding: 2px 0; }
 .km-dl__list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
 .km-dl__list a { color: var(--as-acc); font-weight: 700; }
+
+/* 고치기·지우기(v1.8) */
+.km-det__acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding-top: 4px; }
+.km-det__acts .ss-btn { min-height: 44px; }
+.km-ed { display: grid; gap: 12px; }
+.km-ed__f { display: grid; gap: 4px; min-width: 0; }
+.km-ed .ss-input, .km-ed .ss-select, .km-ed .ss-textarea { width: 100%; min-height: 48px; font-size: 17px; }
+.km-ed__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
+.km-ed__pri { min-height: 48px; display: flex; align-items: center; gap: 6px; }
+.km-ed__when { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px; }
+.km-ed__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.km-ed__step { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 8px; border-radius: var(--km-r); background: var(--km-fill); }
+.km-ed__step > .km-ed__when { grid-column: 1; }
+.km-ed__step .km-ed__rm { grid-column: 2; grid-row: 1 / span 2; align-self: center; min-width: 44px; min-height: 44px; }
+.km-ed__step.is-done > .ss-input { text-decoration: line-through; }
+.km-ed__msg { margin: 0; font-size: 14px; color: var(--km-sub); }
+.km-ed__msg:empty { display: none; }
+.km-ed__step .km-ed__when { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 6px; }
+.km-ed__step .km-ed__when .ss-input { font-size: 15px; padding-left: 10px; padding-right: 6px; }

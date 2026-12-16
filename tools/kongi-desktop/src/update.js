@@ -22,6 +22,13 @@
       ["나중에", () => { A.updateLater(info.version); K.say("내일 다시 알려 드릴게요", 3000); }],
       [ch.length ? "자세히" : "바뀐 것", () => A.openExternal(info.notes)],
     ]);
+    // 바뀐 것 목록은 줄이 넘어가도 글머리(•) 뒤에 맞춰 줄을 맞춘다(0.6.4)
+    if (ch.length) {
+      const ul = el("ul", "updlist");
+      ch.slice(0, SHOW).forEach((x) => ul.append(el("li", null, x)));
+      if (ch.length > SHOW) ul.append(el("li", "more", `그 밖에 ${ch.length - SHOW}가지 [자세히]`));
+      $("#bText").replaceChildren(el("div", null, `새 콩이가 나왔어요 (${info.current} → ${info.version})`), el("div", "updh", "이번에 바뀐 것"), ul, el("div", null, "설치할까요? 할 일은 그대로예요."));
+    }
     paintBox();
   }
 
