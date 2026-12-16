@@ -1,4 +1,4 @@
--- 학급으로 입장 시험(20261216130000_class_entry.sql 적용 뒤). 한 트랜잭션 안에서 실행하고 마지막에 롤백한다 → 가짜 데이터는 남지 않음.
+-- 학급으로 입장 시험(20261216205936_class_entry.sql 적용 뒤). 한 트랜잭션 안에서 실행하고 마지막에 롤백한다 → 가짜 데이터는 남지 않음.
 -- 실행: Supabase SQL Editor 또는 MCP execute_sql 에 그대로 붙여 넣는다.
 -- 세션 발급·만료·허락 안 한 앱 거절(서버 함수 쪽)은 supabase/functions/_shared/student-session.test.ts 에서 본다.
 begin;

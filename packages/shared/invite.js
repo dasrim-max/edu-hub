@@ -11,7 +11,7 @@ import { ensureDesignCss } from "./design.js";
 import { ask } from "./dialog.js";
 
 const BASE_COLS = "id, token, join_code, class_mode, expires_at, is_active";
-let COLS = `${BASE_COLS}, entry_mode`;   // DB 변경(20261216130000_class_entry) 전이면 entry_mode 없이(아래 selectLink)
+let COLS = `${BASE_COLS}, entry_mode`;   // DB 변경(20261216205936_class_entry) 전이면 entry_mode 없이(아래 selectLink)
 
 /** 링크 읽기. entry_mode 칸이 아직 없는 DB(42703)면 한 번만 예전 칸으로 바꿔 다시 읽는다 */
 async function selectLink(run) {

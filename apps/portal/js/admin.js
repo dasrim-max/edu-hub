@@ -36,7 +36,7 @@ function rowFor(app) {
     style_code: a.style_code || null, sort_order: a.sort_order ?? 0, description: a.description || null, is_active: !!a.is_active, show_activities: a.show_activities !== false };
   // 학생 확인 최소 수준(DB 변경 뒤에 생기는 칸): 칸이 있는 DB 에서만 저장한다
   if (a.min_verify !== undefined) v.min_verify = a.min_verify === "picture" ? "picture" : "none";
-  // 학급으로 입장 허용(DB 변경 20261216130000_class_entry 뒤에 생기는 칸): 칸이 있는 DB 에서만 저장한다
+  // 학급으로 입장 허용(DB 변경 20261216205936_class_entry 뒤에 생기는 칸): 칸이 있는 DB 에서만 저장한다
   if (a.class_entry !== undefined) v.class_entry = a.class_entry === true;
   const r = { app, isNew: !app, v, original: JSON.stringify(v), blob: null, local: null, item: null };
   r.dirty = () => r.isNew || !!r.blob || JSON.stringify(r.v) !== r.original;
