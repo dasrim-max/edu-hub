@@ -15,6 +15,7 @@ import { voiceTodo, submitLine } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
 // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
+// v1.8 2026-12-16 폰에서도 할 일 고치기·지우기: 펼친 곳 맨 아래 [✏️ 고치기](이름·분류·중요·날짜·시각·제출처·메모·단계) [🗑 지우기](확인 뒤, 5초 되돌리기) — PC 콩이에도 그대로 반영
 // v1.7 2026-12-16 음성·긴 입력도 PC 콩이처럼 제목 + 세부(참고로·안건은 등 뒤는 📝 메모, "하고·그리고"로 이은 날짜 여러 개는 📋 단계) — 보낸 메모에 단계·메모 보임, PC 가 넣은 뒤 받으면 단계 체크
 // v1.6.7 2026-12-16 목록 묶음을 지난 일정·오늘·곧 셋으로(내일부터는 곧에 날짜순, 날짜 없는 것은 곧 맨 끝, PC 콩이와 같게) · 한 줄 읽기: "○○으로 보내 주세요" → "… 제출"·제출처 ○○
 // v1.6.6 2026-12-15 바로가기(홈 화면) 아이콘을 콩이봇으로: 밝은 바탕 + 컴퓨터 고양이 + 파란 "메모" 말풍선(운영 교사가 시안 C 로 확인)
@@ -30,7 +31,7 @@ export const APP_SLUG = "kongi-memo";
 // v1.4 2026-12-14 한 줄 읽기: 받는 사람·곳을 제출처로(📤 제출처: 교무부장, 님은 빼고 선생님은 그대로), 이름 다듬기("제출해주세요 계획서" → "계획서 제출")
 // v1.3 2026-12-14 PC 안내: 할 일 콩이 Windows 받기(관리자가 넣는 버전별 링크, 지난 버전 보기)·두 화면 미리 보기·연결 4단계
 // v1.2 2026-12-14 PC 할 일 콩이와 같은 모양(분류 탭·상태 칸·줄 카드), 휴대폰·태블릿 전용(PC 는 안내만), 앱 안 QR 찍기·복구 코드 넣기, 연결 직후 [앱으로 설치] 크게, 열려 있는 동안 1분마다 받기
-export const APP_VERSION = "1.7";
+export const APP_VERSION = "1.8";
 
 const store = local(APP_SLUG);
 const $ = (s) => document.querySelector(s);
@@ -572,7 +573,7 @@ function cleanPlace(p) {
 const fmtMd = (due) => { const [, m, d] = due.split("-").map(Number); return `${m}/${d}`; };
 const nextStep = (t) => (Array.isArray(t.steps) ? t.steps.find((s) => !s.done) : null) || null;
 
-/** 펼친 곳(PC 콩이 펼친 곳과 같은 차례): 📅 일정 → 🧾 자료 제출 → 📋 단계(하나씩 체크) → 📝 메모 → 📤/📍 → 🔗. 고치기는 PC 콩이에서 */
+/** 펼친 곳(PC 콩이 펼친 곳과 같은 차례): 📅 일정 → 🧾 자료 제출 → 📋 단계(하나씩 체크) → 📝 메모 → 📤/📍 → 🔗 → [✏️ 고치기] [🗑 지우기](v1.8) */
 function detail(id, t) {
   const r = (icon, body, cls = "") => h("div", { class: "km-det__row" + (cls ? " " + cls : "") }, h("span", { class: "km-det__i", "aria-hidden": "true", text: icon }),
     typeof body === "string" ? h("span", { class: "km-det__v", text: body }) : body);
@@ -614,7 +615,92 @@ function detail(id, t) {
     let host = ""; try { host = new URL(k.url).host; } catch { /* 주소가 이상하면 이름만 */ }
     return h("a", { class: "ss-btn ss-btn--sm", href: k.url, target: "_blank", rel: "noopener noreferrer" }, h("span", { text: k.label || host || "링크" }), host ? h("small", { text: host }) : null);
   }))));
+  const ed = h("button", { class: "ss-btn ss-btn--sm", type: "button", text: "✏️ 고치기" });
+  const del = h("button", { class: "ss-btn ss-btn--sm ss-btn--ghost", type: "button", text: "🗑 지우기" });
+  ed.onclick = (e) => { e.stopPropagation(); editItem(id, t); };
+  del.onclick = (e) => { e.stopPropagation(); removeItem(id, t); };
+  out.push(h("div", { class: "km-det__acts" }, ed, del));
   return out;
+}
+
+/* ----- 고치기·지우기(v1.8): 바꾼 것은 잠가서 PC 콩이로(나중에 고친 쪽이 이김) ----- */
+const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || ""), isHm = (v) => /^\d{2}:\d{2}$/.test(v || "");
+
+/** 고치기 창: 이름·분류·중요·날짜·시각·제출처(장소)·메모, 단계가 있으면 단계마다 이름·날짜·시각(× 로 빼기) */
+function editItem(id, t) {
+  const field = (label, el) => h("label", { class: "km-ed__f" }, h("span", { class: "ss-label", text: label }), el);
+  const title = h("input", { class: "ss-input", type: "text", maxlength: "200", value: t.title || "", enterkeyhint: "done" });
+  const cat = h("select", { class: "ss-select" }, Object.entries(CAT_NAME).map(([k, v]) => h("option", { value: k, text: v })));
+  cat.value = CAT_NAME[t.cat] ? t.cat : "me";
+  const pri = h("input", { type: "checkbox" }); pri.checked = !!t.pri;
+  const due = h("input", { class: "ss-input", type: "date", value: isDay(t.due) ? t.due : "" });
+  const time = h("input", { class: "ss-input", type: "time", value: isHm(t.time) ? t.time : "" });
+  const place = h("input", { class: "ss-input", type: "text", maxlength: "60", value: t.place || "", placeholder: "예: 교무실, 학생부" });
+  const note = h("textarea", { class: "ss-textarea", rows: "4", maxlength: "2000" }); note.value = typeof t.note === "string" ? t.note : "";
+  const msg = h("p", { class: "km-ed__msg", role: "status" });
+  // 단계: 남은 줄만 저장(× 로 뺀 줄은 지움)
+  let steps = (Array.isArray(t.steps) ? t.steps : []).map((s) => ({ s, title: h("input", { class: "ss-input", type: "text", maxlength: "200", value: s.title || "", "aria-label": "단계 이름" }),
+    due: h("input", { class: "ss-input", type: "date", value: isDay(s.due) ? s.due : "", "aria-label": "단계 날짜" }),
+    time: h("input", { class: "ss-input", type: "time", value: isHm(s.time) ? s.time : "", "aria-label": "단계 시각" }) }));
+  const stepBox = h("ol", { class: "km-ed__steps" });
+  const when = h("div", { class: "km-ed__when" }, field("날짜", due), field("시각", time));
+  const paintSteps = () => {
+    stepBox.replaceChildren(...steps.map((x) => {
+      const rm = h("button", { class: "ss-btn ss-btn--sm ss-btn--ghost km-ed__rm", type: "button", text: "×", "aria-label": "이 단계 빼기" });
+      rm.onclick = () => { steps = steps.filter((y) => y !== x); paintSteps(); };
+      return h("li", { class: "km-ed__step" + (x.s.done ? " is-done" : "") }, x.title, h("div", { class: "km-ed__when" }, x.due, x.time), rm);
+    }));
+    stepBox.hidden = !steps.length;
+    when.hidden = !!steps.length;   // 단계가 있으면 할 일 일정 = 아직 안 끝난 첫 단계(PC 콩이와 같게)
+  };
+  paintSteps();
+  const ok = h("button", { class: "ss-btn ss-btn--main", type: "button", text: "저장" });
+  const cancel = h("button", { class: "ss-btn", type: "button", text: "취소" });
+  const m = openModal({ title: "할 일 고치기", body: [h("div", { class: "km-ed" },
+    field("할 일", title),
+    h("div", { class: "km-ed__row" }, field("분류", cat), h("label", { class: "ss-check km-ed__pri" }, pri, h("span", { text: "★ 중요" }))),
+    when,
+    t.steps && t.steps.length ? h("div", { class: "km-ed__f" }, h("span", { class: "ss-label", text: "단계" }), stepBox) : null,
+    field(/(입력|제출|회신|등록|신청|작성)/.test(t.title || "") ? "제출처" : "제출처·장소", place),
+    field("메모", note),
+    typeof t.memo === "string" && t.memo.trim() ? h("p", { class: "km-ed__msg", text: "쪽지에서 찾은 메모(◦)는 그대로 둬요." }) : null,
+    msg)], foot: [cancel, ok] });
+  cancel.onclick = () => m.close();
+  ok.onclick = async () => {
+    const nt = { ...t, title: title.value.trim().slice(0, 200), cat: cat.value, pri: pri.checked };
+    if (!nt.title) { msg.textContent = "할 일 이름을 적어 주세요."; title.focus(); return; }
+    if (!pri.checked) delete nt.pri;
+    const pl = place.value.trim(); if (pl) nt.place = pl; else delete nt.place;
+    const nn = note.value.trim(); if (nn) nt.note = nn.slice(0, 2000); else delete nt.note;
+    if (t.steps && t.steps.length) {
+      const ns = steps.map((x) => ({ ...x.s, title: x.title.value.trim() || x.s.title || "단계", due: isDay(x.due.value) ? x.due.value : null, time: isDay(x.due.value) && isHm(x.time.value) ? x.time.value : null }));
+      if (ns.length) { nt.steps = ns; const nx = ns.find((s) => !s.done); if (nx) { nt.due = nx.due || null; nt.time = nx.time || null; } }
+      else { delete nt.steps; }
+    } else {
+      nt.due = isDay(due.value) ? due.value : null;
+      nt.time = nt.due && isHm(time.value) ? time.value : null;
+    }
+    if (nt.due !== t.due || nt.time !== t.time) nt.alerted = [];   // 날짜를 바꾸면 알림을 다시
+    ok.disabled = true;
+    if (!(await saveItem(id, nt))) { ok.disabled = false; msg.textContent = "저장하지 못했어요. 다시 연결해 주세요."; return; }
+    m.close();
+    toast("고쳤어요. PC 콩이에도 바뀌어요");
+    await sendSoon();
+  };
+}
+
+/** 지우기: 확인 뒤 지우고 5초 되돌리기(PC 콩이에서도 지워짐) */
+async function removeItem(id, t) {
+  if (!(await ask({ title: "이 할 일을 지울까요?", text: `"${t.title || "(이름 없음)"}" — PC 콩이에서도 지워져요.`, ok: "지우기", danger: true }))) return;
+  const now = Date.now();
+  S.items.set(id, { id, cipher: null, edited_at: now, deleted: true });
+  S.outbox = S.outbox.filter((x) => !(x.t === "item" && x.id === id));
+  S.outbox.push({ t: "item", id, edited_at: now, deleted: true });
+  if (S.openRow === id) S.openRow = "";
+  saveS();
+  await render();
+  toast("지웠어요", { action: "되돌리기 (5초)", timeout: 5000, onAction: () => saveItem(id, t).then(sendSoon) });
+  await sendSoon();
 }
 
 /** 자료 제출 체크는 학생 명단이 있는 PC 콩이에서만 */

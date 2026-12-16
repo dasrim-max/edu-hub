@@ -127,3 +127,9 @@ html.kapp,html.kapp body,html.kapp button,html.kapp input,html.kapp textarea,htm
 .clx{border:0;background:transparent;cursor:pointer;font-size:1rem;line-height:1;padding:2px 6px;border-radius:999px;color:var(--sub)}
 .clx:hover{background:rgba(0,0,0,.08)}
 .clpick{margin:6px 0;font-weight:700;color:var(--blue)}
+/* 새 판 말풍선의 바뀐 것 목록: 줄이 넘어가도 글머리(•) 뒤에 맞춤(0.6.4) */
+#bText .updh{margin-top:10px}
+#bText .updlist{margin:2px 0 10px;padding:0;list-style:none;white-space:normal}
+#bText .updlist li{position:relative;padding-left:1.1em}
+#bText .updlist li::before{content:"•";position:absolute;left:0.2em}
+#bText .updlist li.more::before{content:"…"}
