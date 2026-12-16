@@ -245,7 +245,7 @@ function detail(t, more) {
   wrap.append(box);
   return wrap;
 }
-const FOLD = { "곧": 1, "나중": 1 }, FOLD_N = 5, foldOpen = {};
+const FOLD = { "곧": 1 }, FOLD_N = 8, foldOpen = {};
 const PRI_NAME = { 1: "중요", 2: "매우 중요" }, PRI_ICON = { 1: "❗", 2: "‼️" };   // 목록에는 이모지로(수정 61)
 // 중요도 먼저(매우 중요 → 중요), 같으면 마감 순(날짜 없는 것은 뒤)
 const byPri = (a, b) => (b.pri || 0) - (a.pri || 0) || ((a.due || "9999") + (a.time || "99")).localeCompare((b.due || "9999") + (b.time || "99"));
@@ -257,7 +257,7 @@ function render() {
   document.querySelectorAll(".cats button").forEach((b) => { const on = b.dataset.c === listCat; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
   const open = mine.filter((t) => !t.done);
   const byDue = (a, b) => (a.due + (a.time || "99")).localeCompare(b.due + (b.time || "99"));
-  const isOver = (t) => !t.info && t.due && dayGap(t.due) < 0, isSoon = (t) => !t.info && t.due && dayGap(t.due) >= 2 && dayGap(t.due) <= 7;
+  const isOver = (t) => !t.info && t.due && dayGap(t.due) < 0;
   // 상태 칸(시안 2026-12-12): 오늘 = 오늘 하루, 곧 = 내일부터 7일 안, 미정 = 날짜 없음, 지난 일정
   const isToday = (t) => !t.info && t.due && dayGap(t.due) === 0, isNext = (t) => !t.info && t.due && dayGap(t.due) >= 1 && dayGap(t.due) <= 7, isNone = (t) => !t.info && !t.due;
   const FILT = { today: [isToday, "오늘"], soon: [isNext, "곧"], none: [isNone, "미정"], over: [isOver, "지난 일정"], ...hooks.filters };
@@ -279,11 +279,9 @@ function render() {
     ["중요", open.filter(imp).sort(byPri)],
     ["지난 일정", rest.filter(isOver).sort(byDue)],
     ["오늘", rest.filter((t) => !t.info && t.due && dayGap(t.due) === 0).sort(byDue)],
-    ["내일", rest.filter((t) => !t.info && t.due && dayGap(t.due) === 1).sort(byDue)],
-    ["곧", rest.filter(isSoon).sort(byDue)],
-    ["나중", rest.filter((t) => !t.info && t.due && dayGap(t.due) > 7).sort(byDue)],
+    // 지난 일정·오늘·곧 셋으로(2026-12-16): 내일부터는 모두 '곧'에 날짜순, 날짜가 없는 할 일은 '곧' 맨 끝에
+    ["곧", [...rest.filter((t) => !t.info && t.due && dayGap(t.due) >= 1).sort(byDue), ...rest.filter((t) => !t.info && !t.due)]],
     ...(hooks.group ? [[hooks.group.name, own.sort(byPri)]] : []),
-    ["일정 없음", rest.filter((t) => !t.info && !t.due)],
     ["참고", open.filter((t) => t.info)],
   ];
   let n = 0;
@@ -291,7 +289,7 @@ function render() {
     if (!items.length) continue;
     n += items.length;
     const gh = el("li", "gh" + (name === "중요" ? " prigh" : "")); gh.append(el("span", null, name + " "), el("span", "n", String(items.length))); ul.append(gh);
-    // '곧'·'나중'이 5개를 넘으면 5개만 보이고 나머지는 "나머지 n개 보기"(수정 54)
+    // '곧'이 8개를 넘으면 8개만 보이고 나머지는 "나머지 n개 보기"(수정 54, 2026-12-16 곧·나중·일정 없음을 합쳐 8개로)
     const cut = FOLD[name] && items.length > FOLD_N && !foldOpen[name] ? FOLD_N : items.length;
     items.slice(0, cut).forEach((t) => ul.append(row(t)));
     if (FOLD[name] && items.length > FOLD_N) {
