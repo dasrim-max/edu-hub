@@ -19,6 +19,7 @@
 .ss-page .ss-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .ss-page .ss-cols--side { grid-template-columns: 400px minmax(0, 1fr); }
 .ss-page .ss-inline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ss-page .ss-inline > .ss-input { flex: 1 1 200px; width: auto; min-width: 0; }   /* 찾기 칸 + 단추 한 줄(내 정보 소속 학교) */
 .ss-page .ss-hint { font-size: 13px; color: var(--ss-mut); }
 .ss-page .ss-link { color: var(--ss-ink); font-size: 14px; font-weight: 700; }
 .ss-page .ss-panel--danger { border-color: var(--ss-danger); }

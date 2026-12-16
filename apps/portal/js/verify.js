@@ -1,5 +1,5 @@
 // 교사 인증: 메일(공무원·학교 / 구글 / 일반) → 6자리 인증코드 → 확인. 시도 횟수와 코드 유효 시간(10분)은 서버가 지킨다.
-import { getAuthState, goToLogin, logout, sendTeacherCode, verifyTeacherCode, ensurePrivacy } from "/shared/index.js";
+import { getAuthState, goToLogin, logout, sendTeacherCode, verifyTeacherCode, ensurePrivacy, teacherSchool } from "/shared/index.js";
 import { sanitizeNext, mailKindsHint } from "/shared/util.js";
 import { PATHS } from "/shared/config.js";
 
@@ -19,7 +19,19 @@ function toStep(n) {
   if (n === 2) { $("[data-mail]").textContent = mailInput.value.trim(); SSUI.resetCode(stepCode); }
 }
 function stop(text) { stepMail.hidden = true; stepCode.hidden = true; show("error", text); }
-const done = () => { show("ok", "인증이 끝났어요. 이제 모든 앱을 쓸 수 있어요."); setTimeout(() => location.replace(next), 900); };
+// 인증 직후: 소속 학교가 아직 없으면 내 정보 "소속 학교"로 한 번 안내(건너뛰기 = 원래 가려던 곳)
+async function afterVerify() {
+  try {
+    const { data } = await teacherSchool({ action: "get" });
+    if (data && "school" in data && !data.school) return `/me.html?welcome=school&next=${encodeURIComponent(next)}#school`;
+  } catch { /* 확인 못 하면 원래 가려던 곳으로 */ }
+  return next;
+}
+const done = () => {
+  show("ok", "인증이 끝났어요. 이제 모든 앱을 쓸 수 있어요.");
+  const go = afterVerify();
+  setTimeout(async () => location.replace(await go), 900);
+};
 
 /* 서버 응답 → 화면 문구("~해요" 체). 모르는 오류는 서버 문구를 그대로 */
 const SEND_MSG = {
