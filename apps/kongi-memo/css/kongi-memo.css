@@ -171,8 +171,11 @@
 .km-item__ind { flex: none; font-size: 13px; letter-spacing: 1px; }
 
 /* 보낸 메모(PC 로 가는 중) */
-.km-sent__item { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: var(--km-r); background: var(--as-card); box-shadow: var(--as-sh); }
+.km-sent__item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: var(--km-r); background: var(--as-card); box-shadow: var(--as-sh); }
 .km-sent__title { flex: 1; min-width: 0; font-size: 16px; overflow-wrap: anywhere; }
+.km-sent__det { flex-basis: 100%; display: grid; gap: 2px; font-size: 14px; line-height: 1.5; color: var(--km-sub); word-break: keep-all; overflow-wrap: anywhere; }
+.km-sent__steps { margin: 0; padding-left: 22px; }
+.km-sent__note { margin: 0; white-space: pre-line; }
 .km-empty { padding: 26px 12px; border-radius: var(--km-r); background: var(--as-card); text-align: center; color: var(--km-sub); font-size: 15px; line-height: 1.5; display: grid; gap: 4px; }
 .km-empty b { color: var(--as-ink); font-size: 17px; }
 .km-foot { margin: 14px 4px 0; text-align: center; font-size: 13px; line-height: 1.5; color: var(--km-sub); word-break: keep-all; }
