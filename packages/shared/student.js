@@ -55,7 +55,9 @@ function blockPage(msg) {
 }
 
 /**
- * 학생 화면 입구. me = { id, grade, class_no, number, nickname, label("7번 · 파란고래"), token, call, logout, … } (실명 없음). 세션이 없거나 끝났으면 입장 화면으로 보낸다.
+ * 학생 화면 입구. me = { kind, id, grade, class_no, number, nickname, label("7번 · 파란고래"), token, call, logout, … } (실명 없음). 세션이 없거나 끝났으면 입장 화면으로 보낸다.
+ * me.kind: "student"(학생별 입장) | "class"(학급으로 입장: 학생을 모른다 → me.id·number·nickname 은 null, me.label 은 "3학년 2반").
+ * 학급으로 입장한 기기는 관리자 앱 등록에서 "학급으로 입장 허용"을 켠 앱에만 들어간다(아니면 서버가 막는다).
  * appSlug·contentId를 주면 그 활동에 같은 교사의 사용 가능한 링크가 있는지도 서버가 확인한다.
  * 돌려주는 me 에는 me.call(fn, body)가 있다: 학생용 서버 함수를 세션 토큰·content_id 와 함께 부르고, 입장 시간이 끝났으면(401) 알아서
  * 입장 화면으로 보내며, 그 밖의 오류는 HubError(message = 한국어 문구)로 던진다(앱은 try/catch 로 문구만 보여 주면 된다).
@@ -77,9 +79,11 @@ export async function initStudent({ appSlug, contentId, idle = {} } = {}) {
   // 이 태블릿에 교사가 넣어 준 실명 표가 있으면 실명으로(친구 이름도 labelFor 로)
   try { await loadTabletRoster(); } catch { /* 저장소가 막혀 있으면 이름표만 */ }
   setNameResolver(tabletNameOf);
+  const isClass = st.kind === "class";
   const me = {
-    id: st.id, grade: st.grade, class_no: st.class_no, number: st.number ?? null, nickname: st.nickname ?? null,
-    label: tabletNameOf(st) || studentLabel(st),
+    kind: isClass ? "class" : "student",
+    id: isClass ? null : st.id, grade: st.grade, class_no: st.class_no, number: isClass ? null : st.number ?? null, nickname: isClass ? null : st.nickname ?? null,
+    label: isClass ? (st.label || `${st.grade}학년 ${st.class_no}반`) : tabletNameOf(st) || studentLabel(st),
     token: s.token,
     appSlug: appSlug || null,
     contentId: contentId || null,

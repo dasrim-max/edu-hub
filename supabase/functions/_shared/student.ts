@@ -46,6 +46,9 @@ export function ipHash(key: string, req: Request): Promise<string> {
   return hmacHex(key, `ip:v1:${ip}`);
 }
 
+/** 학급 세션 이름표: "3학년 2반" */
+export const classLabel = (gc: { grade: number; class_no: number }) => `${gc.grade}학년 ${gc.class_no}반`;
+
 export function parseGradeClass(g: unknown, c: unknown): { grade: number; class_no: number } | null {
   const grade = Number(g), class_no = Number(c);
   if (!Number.isInteger(grade) || grade < 1 || grade > 6) return null;
