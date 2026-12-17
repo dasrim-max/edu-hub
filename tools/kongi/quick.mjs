@@ -123,6 +123,7 @@ export function readQuick(text, today = new Date()) {
         else if (r.time && !out.time) { out.time = r.time; out.cut.push(...r.cut.filter((w) => w && w !== r.place)); }
       });
       if (out.time) out.hint = "";
+      out.cut.exact = true;   // 쉼표로 나눠 직접 적은 이름은 줄이지 않는다(cleanTitle, 2026-12-17)
       return out;
     }
   }
@@ -172,6 +173,13 @@ function readQuick1(text, today = new Date()) {
   return out;
 }
 export function cleanTitle(text, cut) {
+  if (cut && cut.exact) {   // 쉼표로 나눠 적은 글(2026-12-17 사용자: "쉼표로 연결해서 직접 적은 것은 줄이지 말기"): 정보 칸·날짜만 빼고 적은 그대로
+    let e = " " + String(text || "") + " ";
+    for (const w of cut.filter(Boolean).sort((a, b) => b.length - a.length)) e = e.replace(w, " ");
+    e = e.replace(/\s*[,，](?:\s*[,，])+/g, ",").replace(/^\s*[,，]+|[,，]+\s*$/g, "").replace(/\s*[,，]\s*/g, ", ")
+      .replace(/(^|\s)(?:까지|에서|에|부터)(?=[\s,]|$)/g, " ").replace(/\s+/g, " ").replace(/^[\s,]+|[\s,]+$/g, "").trim();
+    return e || String(text || "").trim();
+  }
   let s = " " + normVerb(text).replace(/^\s*[0-9]{1,2}[.)]\s+(?=\S)/, "") + " ";   // 쪽지 목록 번호 "7. " 빼기
   for (const w of cut.filter(Boolean).sort((a, b) => b.length - a.length)) s = s.replace(w, " ");
   s = s.replace(/\s*[,，](?:\s*[,，])+/g, ",").replace(/^\s*[,，]+|[,，]+\s*$/g, "").replace(/\s*[,，]\s*/g, ", ");   // 쉼표 칸을 뺀 자리 정리(수정 103)
