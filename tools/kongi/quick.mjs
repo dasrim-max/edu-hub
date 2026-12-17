@@ -93,7 +93,20 @@ export function submitLine(place, title) {
 }
 export const halfDay = (text) => { const m = String(text || "").match(/(오전|오후)(?!\s*[0-9])/); return m ? m[1] : ""; };
 // 직접 넣기: 적은 글에서 날짜·시각·장소를 찾는다(쪽지 분석과 같은 규칙 + 짧은 말 "16일", "내일", "다음 주 화")
+// 직접 넣기 글 다듬기(2026-12-17 사용자: "영재협의회, 창성중. 270115 / 영재협의회. 창성중. 27.01.15. → 이름·장소·일정, 마침표도 쉼표처럼")
+//  - 숫자 날짜: 270115·20270115 → 2027.1.15, 27115 → 2027.1.15, "27, 1, 15"·"27. 1. 15" → 2027.1.15
+//  - 글자 뒤 마침표는 칸 나누기(쉼표와 같게): "영재협의회. 창성중." → "영재협의회, 창성중"
+function normQuick(text) {
+  let s = String(text || "");
+  const Y = (y) => (y.length === 2 ? "20" + y : y);
+  s = s.replace(/(^|[^0-9])((?:20)?2[0-9])(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])(?![0-9])/g, (w, a, y, m, d) => `${a}${Y(y)}.${+m}.${+d}`);
+  s = s.replace(/(^|[^0-9.\/:-])(2[0-9])([1-9])(0[1-9]|[12][0-9]|3[01])(?![0-9])/g, (w, a, y, m, d) => `${a}${Y(y)}.${m}.${+d}`);
+  s = s.replace(/(^|[^0-9])((?:20)?2[0-9])\s*[.,]\s*(0?[1-9]|1[0-2])\s*[.,]\s*(0?[1-9]|[12][0-9]|3[01])(?![0-9])\.?/g, (w, a, y, m, d) => `${a}${Y(y)}.${+m}.${+d}`);
+  s = s.replace(/([가-힣A-Za-z)\]])\s*\.+(?=\s*\S)/g, "$1, ").replace(/([가-힣A-Za-z)\]])\s*\.+\s*$/, "$1");
+  return s;
+}
 export function readQuick(text, today = new Date()) {
+  text = normQuick(text);
   // 수정 103: 쉼표로 나눠 적으면 날짜·시각·장소·받는 사람만 있는 칸은 정보로, 나머지 칸은 그대로 이름으로(순서 상관없음)
   // 예: "2-1 음악이 흐르는 교실 방송, 내일 3시, 방송실" → 이름 "2-1 음악이 흐르는 교실 방송" · 내일 15:00 · 장소 방송실
   const segs = String(text || "").split(/[,，]/);
@@ -185,6 +198,7 @@ function readQuick1(text, today = new Date()) {
   return out;
 }
 export function cleanTitle(text, cut) {
+  text = normQuick(text);
   if (cut && cut.exact) {   // 쉼표로 나눠 적은 글(2026-12-17 사용자: "쉼표로 연결해서 직접 적은 것은 줄이지 말기"): 정보 칸·날짜만 빼고 적은 그대로
     let e = " " + String(text || "").replace(/^\s*[0-9]{1,2}[.)]\s*(?=[가-힣A-Za-z])/, "") + " ";   // 목록 번호 "7." 빼기
     for (const w of cut.filter(Boolean).sort((a, b) => b.length - a.length)) e = e.replace(w, " ");
