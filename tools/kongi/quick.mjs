@@ -17,7 +17,9 @@ function nextWeekday(today, wd, weekOffset) {
   return addDays(monday, weekOffset * 7 + ((wd + 6) % 7));
 }
 
-const PLACE_WORD = /(?:(?:본관|별관|신관|후관|[0-9]+층)\s?)?(?:[가-힣A-Za-z0-9]{0,8}(?:실|관|강당|운동장|교실|도서관|체육관|연수원|교육청|센터|홀|본관|별관|청사)|[0-9]+층)/;
+const PLACE_WORD = /(?:(?:본관|별관|신관|후관|[0-9]+층)\s?)?(?:[가-힣A-Za-z0-9]{0,8}(?:실|관|강당|운동장|교실|도서관|체육관|연수원|교육청|센터|홀|본관|별관|청사)|[가-힣A-Za-z0-9]{1,8}(?:초등학교|중학교|고등학교|대학교)|[0-9]+층)/;   // 학교 이름("창성중학교") 장소로(2026-12-17)
+// 쉼표로 나눈 칸 하나가 통째로 기관·학교 이름이면 장소(2026-12-17): "협의회, 1월 5일, 창성중학교·창성중·영재교육원·○○교육지원청"
+const SITE_WORD = /[가-힣A-Za-z0-9]{1,10}(?:초등학교|중학교|고등학교|대학교|학교|교육원|교육지원청|지원청|연구원|연구소|문화원|회관|시청|구청|군청|도청|박물관|미술관|기념관|공원|호텔|수련원|야영장|초|중|고|역)/;
 export function findPlace(text) {
   const s = String(text || "");
   let m = s.match(/장\s*소\s*[:：]\s*([^\n,·]{1,24})/); if (m) return m[1].trim().replace(/[.。]$/, "");
@@ -98,8 +100,8 @@ export function readQuick(text, today = new Date()) {
   if (segs.length > 1) {
     const field = (seg) => {
       const t = seg.trim(); if (!t) return null;
-      const who = t.match(new RegExp("^(" + WHO + "|" + DEPT + "|" + PLACE_WORD.source + ")\\s*(?:으로|로|에게|께|한테|에서|에)?$"));
-      if (who && okTo(who[1]) && (who[1].trim().length >= 3 || isPerson(who[1]) || new RegExp("^" + PLACE_WORD.source + "$").test(who[1].trim()))) return { date: "", time: "", hint: "", place: who[1].trim(), cut: [t] };
+      const who = t.match(new RegExp("^(" + WHO + "|" + DEPT + "|" + PLACE_WORD.source + "|" + SITE_WORD.source + ")\\s*(?:으로|로|에게|께|한테|에서|에)?$"));
+      if (who && okTo(who[1]) && (who[1].trim().length >= 3 || isPerson(who[1]) || new RegExp("^(?:" + PLACE_WORD.source + "|" + SITE_WORD.source + ")$").test(who[1].trim()))) return { date: "", time: "", hint: "", place: who[1].trim(), cut: [t] };
       const r = readQuick1(t, today);
       let rest = t; for (const w of r.cut.filter(Boolean).sort((x, y) => y.length - x.length)) rest = rest.replace(w, " ");
       rest = rest.replace(/장\s*소\s*[:：]?|제출\s*처\s*[:：]?|(?:에서|까지|부터|에게|께|한테|으로|로|에)(?=\s|$)|[.。!~·:：\s]/g, "");
