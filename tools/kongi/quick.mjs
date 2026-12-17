@@ -122,6 +122,18 @@ export function readQuick(text, today = new Date()) {
         if (r.date && !out.date) { out.date = r.date; if (r.time && !out.time) out.time = r.time; out.cut.push(...r.cut.filter((w) => w && w !== r.place)); }
         else if (r.time && !out.time) { out.time = r.time; out.cut.push(...r.cut.filter((w) => w && w !== r.place)); }
       });
+      // 이름 칸이 둘 이상이면 첫 칸이 이름, 뒤 칸 중 장소·사람 낱말이 든 칸(이름이 "제출·회신…"이면 아무 칸이나)은 제출처·장소(2026-12-17)
+      // 예: "보고서 제출하기, 행정실 바구니, 27.01.15" → 이름 "보고서 제출" · 제출처 "행정실 바구니" · 1/15
+      const names = segs.map((seg, i) => (fs[i] || !seg.trim() ? null : seg.trim())).filter(Boolean);
+      if (!out.place && names.length >= 2) {
+        const act = new RegExp(ACT + "|보내").test(names[0]);
+        const spot = new RegExp("(?:^|\\s)(?:" + PLACE_WORD.source + "|" + SITE_WORD.source + "|" + WHO + "|" + DEPT + ")(?=\\s|$)");
+        for (const n of names.slice(1)) {
+          const c = n.replace(/\s*(?:으로|로|에게|께|한테|에서|에)$/, "").trim();
+          if (c.length > 20 || c.split(/\s+/).length > 4 || readQuick1(n, today).date) continue;
+          if (act || spot.test(c)) { out.place = c; out.cut.push(n); break; }
+        }
+      }
       if (out.time) out.hint = "";
       out.cut.exact = true;   // 쉼표로 나눠 직접 적은 이름은 줄이지 않는다(cleanTitle, 2026-12-17)
       return out;
@@ -174,7 +186,7 @@ function readQuick1(text, today = new Date()) {
 }
 export function cleanTitle(text, cut) {
   if (cut && cut.exact) {   // 쉼표로 나눠 적은 글(2026-12-17 사용자: "쉼표로 연결해서 직접 적은 것은 줄이지 말기"): 정보 칸·날짜만 빼고 적은 그대로
-    let e = " " + String(text || "") + " ";
+    let e = " " + String(text || "").replace(/^\s*[0-9]{1,2}[.)]\s*(?=[가-힣A-Za-z])/, "") + " ";   // 목록 번호 "7." 빼기
     for (const w of cut.filter(Boolean).sort((a, b) => b.length - a.length)) e = e.replace(w, " ");
     e = e.replace(/\s*[,，](?:\s*[,，])+/g, ",").replace(/^\s*[,，]+|[,，]+\s*$/g, "").replace(/\s*[,，]\s*/g, ", ")
       .replace(/(^|\s)(?:까지|에서|에|부터)(?=[\s,]|$)/g, " ").replace(/\s+/g, " ").replace(/^[\s,]+|[\s,]+$/g, "").trim();
