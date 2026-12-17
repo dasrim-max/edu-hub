@@ -483,7 +483,7 @@ function findPlace(text) {
   // 번호·층이 붙은 교실은 한 덩어리 장소: "2-1 교실", "2학년 1반 교실", "본관 2층 교실에서"
   let c = q.match(/(?:^|\s)((?:(?:본관|별관|신관|후관)\s*)?(?:[0-9]+층\s*)?(?:[0-9]+\s*(?:-|학년)\s*[0-9]+\s*반?\s*)?교실)(?=\s*(?:에서|으로|로|에)?(?:[\s,.)]|$))/);
   if (c && /[0-9]|관/.test(c[1])) return c[1].trim();
-  const re = new RegExp("(" + PLACE_WORD.source + ")\\s*(?:에서|으로|로|에)?(?=[\\s,.)]|$)", "g");
+  const re = new RegExp("(" + PLACE_WORD.source + "(?:\\s+" + PLACE_WORD.source + ")*)\\s*(?:에서|으로|로|에)?(?=[\\s,.)]|$)", "g");   // 이어진 장소는 한 덩어리: "창성중학교 재능개발실"(2026-12-17)
   while ((m = re.exec(q))) {
     const w = m[1].trim(), tail = m[0].slice(m[1].length).trim();
     if (/교무실로|보내|제출/.test(q.slice(m.index, m.index + m[0].length + 4))) return "";
@@ -556,6 +556,10 @@ function readQuick(text, today = new Date()) {
   if (segs.length > 1) {
     const field = (seg) => {
       const t = seg.trim(); if (!t) return null;
+      const PL = "(?:" + PLACE_WORD.source + "|" + SITE_WORD.source + ")";
+      // 칸이 통째로 장소 낱말 여러 개면 한 장소: "창성중학교 재능개발실", "본관 2층 시청각실"(2026-12-17)
+      const many = t.match(new RegExp("^(" + PL + "(?:\\s+" + PL + ")+)\\s*(?:에서|으로|로|에)?$"));
+      if (many) return { date: "", time: "", hint: "", place: many[1].trim(), cut: [t] };
       const who = t.match(new RegExp("^(" + WHO + "|" + DEPT + "|" + PLACE_WORD.source + "|" + SITE_WORD.source + ")\\s*(?:으로|로|에게|께|한테|에서|에)?$"));
       if (who && okTo(who[1]) && (who[1].trim().length >= 3 || isPerson(who[1]) || new RegExp("^(?:" + PLACE_WORD.source + "|" + SITE_WORD.source + ")$").test(who[1].trim()))) return { date: "", time: "", hint: "", place: who[1].trim(), cut: [t] };
       const r = readQuick1(t, today);
