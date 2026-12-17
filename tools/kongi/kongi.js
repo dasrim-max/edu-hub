@@ -635,6 +635,8 @@ function cleanTitle(text, cut) {
     for (const w of cut.filter(Boolean).sort((a, b) => b.length - a.length)) e = e.replace(w, " ");
     e = e.replace(/\s*[,，](?:\s*[,，])+/g, ",").replace(/^\s*[,，]+|[,，]+\s*$/g, "").replace(/\s*[,，]\s*/g, ", ")
       .replace(/(^|\s)(?:까지|에서|에|부터)(?=[\s,]|$)/g, " ").replace(/\s+/g, " ").replace(/^[\s,]+|[\s,]+$/g, "").trim();
+    // 끝의 부탁·지시 말만 뺀다(2026-12-17 사용자: "~해 주세요, ~하세요, ~하기 등은 한정적으로 삭제해도 됨"): 칸마다 끝에서만
+    e = e.split(", ").map(politeTail).join(", ");
     return e || String(text || "").trim();
   }
   let s = " " + normVerb(text).replace(/^\s*[0-9]{1,2}[.)]\s+(?=\S)/, "") + " ";   // 쪽지 목록 번호 "7. " 빼기
@@ -649,6 +651,14 @@ function cleanTitle(text, cut) {
   return s.length >= 2 ? s : String(text || "").trim();
 }
 // 말하듯 적은 끝말 다듬기(수정 57): "계획서를 제출해 주세요" → "계획서 제출", "교육이 있습니다" → "교육", "제출 부탁드립니다" → "제출"
+// 할 일 이름 끝의 부탁·지시 말: "입력해 주세요" → "입력", "제출 바랍니다" → "제출", "준비하세요·준비하기" → "준비"
+function politeTail(x) {
+  const t0 = x;
+  x = normVerb(x).replace(/\s*(?:좀\s*)?(?:해|하여)?\s*(?:주세요|주시기\s*바랍니다|주십시오|주시면\s*(?:됩니다|돼요)|줘요|줘)$/, "")
+    .replace(/\s*(?:부탁\s*(?:드립니다|드려요|드림|해요|합니다)|바랍니다|바람|요망)$/, "")
+    .replace(/(\S)\s*(?:하세요|하십시오|합시다|하기|할\s*것)$/, "$1").trim();
+  return x.length >= 2 ? x : t0;
+}
 function spokenTail(s) {
   const t0 = s;
   s = s.replace(/\s*(?:좀\s*)?(?:해|하여)?\s*(?:주세요|주시기\s*바랍니다|주십시오|주시면\s*(?:됩니다|돼요)|줘요|줘)$/, "");
