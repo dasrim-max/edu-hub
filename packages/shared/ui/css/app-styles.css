@@ -1,5 +1,5 @@
 /* ==========================================================================
-   쌤허브 앱 스타일 20가지 (app-styles.css)
+   쌤허브 앱 스타일 21가지 (app-styles.css)
    - 앱 최상위 요소에 data-app-style="G4" 처럼 번호를 지정하면 돼요.
    - 변수는 --as-* 로 정의하고(지우기·위험용 빨강은 --as-danger 와 그 위의 글자색 --as-on-danger), 마지막 블록이 공통 팝업 스킨(--pop-*)에 연결해 줘요.
    - 번호 지정은 관리자 > 앱 등록 표의 "스타일 번호" 값을 그대로 쓰면 돼요.
@@ -464,6 +464,25 @@
   --as-fh: 'Black Han Sans','Noto Sans KR',sans-serif;
   --as-pat: repeating-linear-gradient(45deg,#fff4e0 0 14px,#ffe8c2 14px 28px);
   --as-danger: #d92d20;
+  --as-on-danger: #ffffff;
+}
+
+/* STYLE-G10 양피지 바다 모험 — 양피지 바탕에 갈색 테, 파란 확인·주황 고르기 단추. 보물 지도 모험 느낌. (어울림: 땅따먹기 · 탐험 · 모둠 대항 게임) */
+[data-app-style="G10"] {
+  --as-bg: #F2E5CB;
+  --as-ink: #3E2F1E;
+  --as-card: #FDF7EA;
+  --as-acc: #1D8CE0;
+  --as-on-acc: #ffffff;
+  --as-acc2: #F28C28;
+  --as-on2: #ffffff;
+  --as-bd: #C8A464;
+  --as-bw: 2px;
+  --as-rad: 18px;
+  --as-sh: 0 4px 0 rgba(62,47,30,.15), inset 0 2px 0 rgba(255,255,255,.8);
+  --as-ff: 'CookieRun','Noto Sans KR',sans-serif;
+  --as-fh: 'CookieRun','Noto Sans KR',sans-serif;
+  --as-danger: #D9534F;
   --as-on-danger: #ffffff;
 }
 

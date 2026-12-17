@@ -26,7 +26,7 @@ student.html            학생: 코드 → 이전 학생 확인 → 이름 → �
 
 css/tokens.css          디자인 토큰(색·글꼴·간격·모서리·그림자) + 팔레트 A~F + 공통 팝업 스킨 변수
 css/components.css      공통 컴포넌트 (모든 규칙이 :where() 라서 앱 CSS 가 쉽게 덮어써요)
-css/app-styles.css      앱 스타일 20가지 (data-app-style="Q1" … "G9")
+css/app-styles.css      앱 스타일 21가지 (data-app-style="Q1" … "G10")
 css/landing.css         첫 화면 전용
 css/auth.css            로그인·교사 인증 전용
 css/home.css            교사 홈 전용
@@ -154,7 +154,7 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 |---|---|
 | 설문·퀴즈 | Q1 퀴즈쇼 · Q2 시험지 · Q3 연습장 · Q4 깔끔 모던 · Q5 파스텔 노트 |
 | 보드·협업 | B1 스티커 메모 · B2 칠판 아이디어 · B3 코르크 게시판 · B4 화이트보드 마커 · B5 블루프린트 · B6 종이 콜라주 |
-| 게임 | G1 하늘 도트 · G2 별밤 · G3 정글 모험 · G4 캔디 팝 · G5 레트로 아케이드 · G6 마법 학교 · G7 우주 정거장 · G8 바닷속 · G9 운동회 |
+| 게임 | G1 하늘 도트 · G2 별밤 · G3 정글 모험 · G4 캔디 팝 · G5 레트로 아케이드 · G6 마법 학교 · G7 우주 정거장 · G8 바닷속 · G9 운동회 · G10 양피지 바다 모험 |
 
 각 스타일은 `--as-bg, --as-ink, --as-card, --as-acc, --as-on-acc, --as-acc2, --as-on2, --as-bd, --as-bw,
 --as-rad, --as-sh, --as-ff, --as-fh, --as-danger, --as-on-danger` 변수를 정의해요. **`--as-danger` 는 지우기·위험(×, 삭제 단추)용 빨강 바탕, `--as-on-danger` 는 그 위의 글자·× 색**이에요(스타일마다 카드 위에서 3:1 이상, 글자는 4.5:1 이상으로 맞춰 둠. 밝은 바탕 스타일은 `#d92d20`+흰색, 어두운 바탕 스타일은 밝은 빨강+진한 글자). 스타일 번호가 없을 때(애플 기본)는 쌤허브 빨강(`--ap-red`)이 들어와요. 앱이 빨강을 따로 정하지 않아요:
