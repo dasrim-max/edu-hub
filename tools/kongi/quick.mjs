@@ -97,18 +97,30 @@ export const halfDay = (text) => { const m = String(text || "").match(/(오전|�
 //  - 숫자 날짜: 270115·20270115 → 2027.1.15, 27115 → 2027.1.15, "27, 1, 15"·"27. 1. 15" → 2027.1.15
 //  - 스페이스 두 번 이상도 칸 나누기
 //  - 글자 뒤 마침표는 칸 나누기(쉼표와 같게): "영재협의회. 창성중." → "영재협의회, 창성중"
-function normQuick(text) {
+//  - 연도는 올해~2년 뒤만 날짜로(2026-12-17 점검): "21, 3, 5반"·"220315"(지난 해)는 적은 그대로
+//  - 마침표는 한글·괄호 뒤, 또는 세 글자 이상 영어 낱말 뒤만: "Mr. Kim"·"e.g." 는 그대로
+function normQuick(text, today) {
   let s = String(text || "");
+  const now = (today instanceof Date ? today : new Date()).getFullYear();
   const Y = (y) => (y.length === 2 ? "20" + y : y);
-  s = s.replace(/(^|[^0-9])((?:20)?2[0-9])(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])(?![0-9])/g, (w, a, y, m, d) => `${a}${Y(y)}.${+m}.${+d}`);
-  s = s.replace(/(^|[^0-9.\/:-])(2[0-9])([1-9])(0[1-9]|[12][0-9]|3[01])(?![0-9])/g, (w, a, y, m, d) => `${a}${Y(y)}.${m}.${+d}`);
-  s = s.replace(/(^|[^0-9])((?:20)?2[0-9])\s*[.,]\s*(0?[1-9]|1[0-2])\s*[.,]\s*(0?[1-9]|[12][0-9]|3[01])(?![0-9])\.?/g, (w, a, y, m, d) => `${a}${Y(y)}.${+m}.${+d}`);
+  const ok = (y) => +Y(y) >= now && +Y(y) <= now + 2;
+  s = s.replace(/(^|[^0-9])((?:20)?2[0-9])(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])(?![0-9])/g, (w, a, y, m, d) => (ok(y) ? `${a}${Y(y)}.${+m}.${+d}` : w));
+  s = s.replace(/(^|[^0-9.\/:-])(2[0-9])([1-9])(0[1-9]|[12][0-9]|3[01])(?![0-9])/g, (w, a, y, m, d) => (ok(y) ? `${a}${Y(y)}.${m}.${+d}` : w));
+  s = s.replace(/(^|[^0-9])((?:20)?2[0-9])\s*[.,]\s*(0?[1-9]|1[0-2])\s*[.,]\s*(0?[1-9]|[12][0-9]|3[01])(?![0-9])\.?/g, (w, a, y, m, d) => (ok(y) ? `${a}${Y(y)}.${+m}.${+d}` : w));
   s = s.replace(/(\S)[ \t\u3000]{2,}(?=\S)/g, "$1, ");   // 스페이스 두 번 이상도 칸 나누기(2026-12-17): "영재협의회  창성중  270115"
-  s = s.replace(/([가-힣A-Za-z)\]])\s*\.+(?=\s*\S)/g, "$1, ").replace(/([가-힣A-Za-z)\]])\s*\.+\s*$/, "$1");
+  const P = /(^|[^A-Za-z.])([가-힣)\]]|[A-Za-z]{3,})\s*\.+(?=\s*\S)/g;
+  s = s.replace(P, "$1$2, ").replace(P, "$1$2, ").replace(/([가-힣)\]]|(?<![A-Za-z.])[A-Za-z]{3,})\s*\.+\s*$/, "$1");
   return s;
 }
 export function readQuick(text, today = new Date()) {
-  text = normQuick(text);
+  const r = readQuick0(text, today);
+  // 날짜 없이 시각만 적으면(2026-12-17 점검 "회의 3시  교무실"): 그 시각이 지나지 않았으면 오늘, 지났으면 내일
+  if (r.time && !r.date) { const [h, m] = r.time.split(":").map(Number), t = new Date(today); const d = day0(today); if (t.getHours() * 60 + t.getMinutes() >= h * 60 + m) d.setDate(d.getDate() + 1); r.date = ymd(d); }
+  r.cut.today = today;
+  return r;
+}
+function readQuick0(text, today = new Date()) {
+  text = normQuick(text, today);
   // 수정 103: 쉼표로 나눠 적으면 날짜·시각·장소·받는 사람만 있는 칸은 정보로, 나머지 칸은 그대로 이름으로(순서 상관없음)
   // 예: "2-1 음악이 흐르는 교실 방송, 내일 3시, 방송실" → 이름 "2-1 음악이 흐르는 교실 방송" · 내일 15:00 · 장소 방송실
   const segs = String(text || "").split(/[,，]/);
@@ -140,12 +152,12 @@ export function readQuick(text, today = new Date()) {
       // 이름 칸이 둘 이상이면 첫 칸이 이름, 뒤 칸 중 장소·사람 낱말이 든 칸(이름이 "제출·회신…"이면 아무 칸이나)은 제출처·장소(2026-12-17)
       // 예: "보고서 제출하기, 행정실 바구니, 27.01.15" → 이름 "보고서 제출" · 제출처 "행정실 바구니" · 1/15
       const names = segs.map((seg, i) => (fs[i] || !seg.trim() ? null : seg.trim())).filter(Boolean);
-      if (!out.place && names.length >= 2) {
+      if (!out.place && names.length >= 2 && !/^[0-9\s\-~·학년반]+$/.test(names[0])) {   // "2-1, 2-2 반 시험지 배부"는 한 이름(2026-12-17 점검)
         const act = new RegExp(ACT + "|보내").test(names[0]);
         const spot = new RegExp("(?:^|\\s)(?:" + PLACE_WORD.source + "|" + SITE_WORD.source + "|" + WHO + "|" + DEPT + ")(?=\\s|$)");
         for (const n of names.slice(1)) {
           const c = n.replace(/\s*(?:으로|로|에게|께|한테|에서|에)$/, "").trim();
-          if (c.length > 20 || c.split(/\s+/).length > 4 || readQuick1(n, today).date) continue;
+          if (c.length > 20 || c.split(/\s+/).length > 4 || readQuick1(n, today).date || NOT_TO.test(c)) continue;   // "메일·이메일로"는 방법이라 이름에 둠(2026-12-17 점검)
           if (act || spot.test(c)) { out.place = c; out.cut.push(n); break; }
         }
       }
@@ -179,13 +191,13 @@ function readQuick1(text, today = new Date()) {
     }
   }
   if (!out.time) {
-    const m = s.match(/(오전|오후)?\s*([0-9]{1,2})\s*(?:시\s*(?:([0-9]{1,2})\s*분|반)?|:\s*([0-9]{2}))/);
+    const m = s.match(/(오전|오후)?\s*([0-9]{1,2})\s*(?:시(?![간수기험각])\s*(?:([0-9]{1,2})\s*분|반)?|:\s*([0-9]{2}))/);
     if (m && !/일|월/.test(s.slice(m.index + m[0].length, m.index + m[0].length + 1))) {
       let h = +m[2]; const mi = m[3] ? +m[3] : m[4] ? +m[4] : /반/.test(m[0]) ? 30 : 0;
       if (m[1] === "오후" && h < 12) h += 12; if (!m[1] && h >= 1 && h <= 6) h += 12;
       if (h < 24 && mi < 60) { out.time = String(h).padStart(2, "0") + ":" + String(mi).padStart(2, "0"); out.cut.push(m[0]); }
     }
-  } else { const m = s.match(/(오전|오후)?\s*[0-9]{1,2}\s*(?:시\s*(?:[0-9]{1,2}\s*분|반)?|:\s*[0-9]{2})/); if (m) out.cut.push(m[0]); }
+  } else { const m = s.match(/(오전|오후)?\s*[0-9]{1,2}\s*(?:시(?![간수기험각])\s*(?:[0-9]{1,2}\s*분|반)?|:\s*[0-9]{2})/); if (m) out.cut.push(m[0]); }
   if (!out.time) out.hint = halfDay(s);
   if (out.hint) out.cut.push(out.hint);
   // 제출처(수정 91): 날짜·시각을 뺀 나머지에서 받는 사람·곳을 찾고, 없으면 장소
@@ -200,10 +212,13 @@ function readQuick1(text, today = new Date()) {
   return out;
 }
 export function cleanTitle(text, cut) {
-  text = normQuick(text);
+  text = normQuick(text, cut && cut.today);
   if (cut && cut.exact) {   // 쉼표로 나눠 적은 글(2026-12-17 사용자: "쉼표로 연결해서 직접 적은 것은 줄이지 말기"): 정보 칸·날짜만 빼고 적은 그대로
-    let e = " " + String(text || "").replace(/^\s*[0-9]{1,2}[.)]\s*(?=[가-힣A-Za-z])/, "") + " ";   // 목록 번호 "7." 빼기
-    for (const w of cut.filter(Boolean).sort((a, b) => b.length - a.length)) e = e.replace(w, " ");
+    // 정보 칸은 칸 통째로 뺀다(같은 말이 이름 칸에 있어도 그대로: "영재교육원 협의회, 1월 5일, 영재교육원", 2026-12-17 점검)
+    const parts = String(text || "").split(/[,，]/).map((x) => x.trim()), more = [];
+    for (const w of cut.filter(Boolean)) { const i = parts.lastIndexOf(w.trim()); if (i >= 0) parts[i] = ""; else more.push(w); }
+    let e = " " + parts.filter(Boolean).join(", ").replace(/^\s*[0-9]{1,2}[.)]\s*(?=[가-힣A-Za-z])/, "") + " ";   // 목록 번호 "7." 빼기
+    for (const w of more.sort((a, b) => b.length - a.length)) e = e.replace(w, " ");
     e = e.replace(/\s*[,，](?:\s*[,，])+/g, ",").replace(/^\s*[,，]+|[,，]+\s*$/g, "").replace(/\s*[,，]\s*/g, ", ")
       .replace(/(^|\s)(?:까지|에서|에|부터)(?=[\s,]|$)/g, " ").replace(/\s+/g, " ").replace(/^[\s,]+|[\s,]+$/g, "").trim();
     // 끝의 부탁·지시 말만 뺀다(2026-12-17 사용자: "~해 주세요, ~하세요, ~하기 등은 한정적으로 삭제해도 됨"): 칸마다 끝에서만
@@ -226,7 +241,7 @@ function politeTail(x) {
   const t0 = x;
   x = normVerb(x).replace(/\s*(?:좀\s*)?(?:해|하여)?\s*(?:주세요|주시기\s*바랍니다|주십시오|주시면\s*(?:됩니다|돼요)|줘요|줘)$/, "")
     .replace(/\s*(?:부탁\s*(?:드립니다|드려요|드림|해요|합니다)|바랍니다|바람|요망)$/, "")
-    .replace(/(\S)\s*(?:하세요|하십시오|합시다|하기|할\s*것)$/, "$1").trim();
+    .replace(/(\S)\s*(?:하세요|하십시오|합시다|할\s*것)$/, "$1").replace(/([가-힣]{2,}|[가-힣A-Za-z0-9]\s)\s*하기$/, "$1").trim();   // "말하기"는 그대로(2026-12-17 점검)
   return x.length >= 2 ? x : t0;
 }
 function spokenTail(s) {
@@ -235,6 +250,7 @@ function spokenTail(s) {
   s = s.replace(/\s*(?:부탁\s*(?:드립니다|드려요|드림|해요|합니다|함)|바랍니다|하세요|합니다|해요|하기로\s*(?:함|했어요|했음)|해야\s*(?:함|해|합니다|돼|됨|된다))$/, "");
   s = s.replace(/^(.*?\S{2,}?)(?:이|가)?\s+(?:있습니다|있어요|있음|있대요|있다|예정입니다|예정이에요|예정임|예정)$/, "$1");
   s = s.replace(/(\S)(?:입니다|이에요|예요)$/, "$1");
+  s = s.replace(/([가-힣]{2,})\s*하기$/, "$1");   // "점검하기"·"회신 하기" → 끝 "하기" 빼기("말하기"는 그대로, 2026-12-17 점검)
   s = s.replace(/(\S{2,})(?:을|를)\s+(\S+)$/, "$1 $2");
   s = s.replace(/(?:^|\s)(?:에서|에|까지|부터|은|는|이|가|을|를|로|으로|에게)(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
   return s.length >= 2 ? s : t0;
