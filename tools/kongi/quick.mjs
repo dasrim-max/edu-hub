@@ -17,7 +17,9 @@ function nextWeekday(today, wd, weekOffset) {
   return addDays(monday, weekOffset * 7 + ((wd + 6) % 7));
 }
 
-const PLACE_WORD = /(?:(?:본관|별관|신관|후관|[0-9]+층)\s?)?(?:[가-힣A-Za-z0-9]{0,8}(?:실|관|강당|운동장|교실|도서관|체육관|연수원|교육청|센터|홀|본관|별관|청사)|[0-9]+층)/;
+const PLACE_WORD = /(?:(?:본관|별관|신관|후관|[0-9]+층)\s?)?(?:[가-힣A-Za-z0-9]{0,8}(?:실|관|강당|운동장|교실|도서관|체육관|연수원|교육청|센터|홀|본관|별관|청사)|[가-힣A-Za-z0-9]{1,8}(?:초등학교|중학교|고등학교|대학교)|[0-9]+층)/;   // 학교 이름("창성중학교") 장소로(2026-12-17)
+// 쉼표로 나눈 칸 하나가 통째로 기관·학교 이름이면 장소(2026-12-17): "협의회, 1월 5일, 창성중학교·창성중·영재교육원·○○교육지원청"
+const SITE_WORD = /[가-힣A-Za-z0-9]{1,10}(?:초등학교|중학교|고등학교|대학교|학교|교육원|교육지원청|지원청|연구원|연구소|문화원|회관|시청|구청|군청|도청|박물관|미술관|기념관|공원|호텔|수련원|야영장|초|중|고|역)/;
 export function findPlace(text) {
   const s = String(text || "");
   let m = s.match(/장\s*소\s*[:：]\s*([^\n,·]{1,24})/); if (m) return m[1].trim().replace(/[.。]$/, "");
@@ -26,7 +28,7 @@ export function findPlace(text) {
   // 번호·층이 붙은 교실은 한 덩어리 장소: "2-1 교실", "2학년 1반 교실", "본관 2층 교실에서"
   let c = q.match(/(?:^|\s)((?:(?:본관|별관|신관|후관)\s*)?(?:[0-9]+층\s*)?(?:[0-9]+\s*(?:-|학년)\s*[0-9]+\s*반?\s*)?교실)(?=\s*(?:에서|으로|로|에)?(?:[\s,.)]|$))/);
   if (c && /[0-9]|관/.test(c[1])) return c[1].trim();
-  const re = new RegExp("(" + PLACE_WORD.source + ")\\s*(?:에서|으로|로|에)?(?=[\\s,.)]|$)", "g");
+  const re = new RegExp("(" + PLACE_WORD.source + "(?:\\s+" + PLACE_WORD.source + ")*)\\s*(?:에서|으로|로|에)?(?=[\\s,.)]|$)", "g");   // 이어진 장소는 한 덩어리: "창성중학교 재능개발실"(2026-12-17)
   while ((m = re.exec(q))) {
     const w = m[1].trim(), tail = m[0].slice(m[1].length).trim();
     if (/교무실로|보내|제출/.test(q.slice(m.index, m.index + m[0].length + 4))) return "";
@@ -98,8 +100,12 @@ export function readQuick(text, today = new Date()) {
   if (segs.length > 1) {
     const field = (seg) => {
       const t = seg.trim(); if (!t) return null;
-      const who = t.match(new RegExp("^(" + WHO + "|" + DEPT + "|" + PLACE_WORD.source + ")\\s*(?:으로|로|에게|께|한테|에서|에)?$"));
-      if (who && okTo(who[1]) && (who[1].trim().length >= 3 || isPerson(who[1]) || new RegExp("^" + PLACE_WORD.source + "$").test(who[1].trim()))) return { date: "", time: "", hint: "", place: who[1].trim(), cut: [t] };
+      const PL = "(?:" + PLACE_WORD.source + "|" + SITE_WORD.source + ")";
+      // 칸이 통째로 장소 낱말 여러 개면 한 장소: "창성중학교 재능개발실", "본관 2층 시청각실"(2026-12-17)
+      const many = t.match(new RegExp("^(" + PL + "(?:\\s+" + PL + ")+)\\s*(?:에서|으로|로|에)?$"));
+      if (many) return { date: "", time: "", hint: "", place: many[1].trim(), cut: [t] };
+      const who = t.match(new RegExp("^(" + WHO + "|" + DEPT + "|" + PLACE_WORD.source + "|" + SITE_WORD.source + ")\\s*(?:으로|로|에게|께|한테|에서|에)?$"));
+      if (who && okTo(who[1]) && (who[1].trim().length >= 3 || isPerson(who[1]) || new RegExp("^(?:" + PLACE_WORD.source + "|" + SITE_WORD.source + ")$").test(who[1].trim()))) return { date: "", time: "", hint: "", place: who[1].trim(), cut: [t] };
       const r = readQuick1(t, today);
       let rest = t; for (const w of r.cut.filter(Boolean).sort((x, y) => y.length - x.length)) rest = rest.replace(w, " ");
       rest = rest.replace(/장\s*소\s*[:：]?|제출\s*처\s*[:：]?|(?:에서|까지|부터|에게|께|한테|으로|로|에)(?=\s|$)|[.。!~·:：\s]/g, "");
@@ -116,7 +122,20 @@ export function readQuick(text, today = new Date()) {
         if (r.date && !out.date) { out.date = r.date; if (r.time && !out.time) out.time = r.time; out.cut.push(...r.cut.filter((w) => w && w !== r.place)); }
         else if (r.time && !out.time) { out.time = r.time; out.cut.push(...r.cut.filter((w) => w && w !== r.place)); }
       });
+      // 이름 칸이 둘 이상이면 첫 칸이 이름, 뒤 칸 중 장소·사람 낱말이 든 칸(이름이 "제출·회신…"이면 아무 칸이나)은 제출처·장소(2026-12-17)
+      // 예: "보고서 제출하기, 행정실 바구니, 27.01.15" → 이름 "보고서 제출" · 제출처 "행정실 바구니" · 1/15
+      const names = segs.map((seg, i) => (fs[i] || !seg.trim() ? null : seg.trim())).filter(Boolean);
+      if (!out.place && names.length >= 2) {
+        const act = new RegExp(ACT + "|보내").test(names[0]);
+        const spot = new RegExp("(?:^|\\s)(?:" + PLACE_WORD.source + "|" + SITE_WORD.source + "|" + WHO + "|" + DEPT + ")(?=\\s|$)");
+        for (const n of names.slice(1)) {
+          const c = n.replace(/\s*(?:으로|로|에게|께|한테|에서|에)$/, "").trim();
+          if (c.length > 20 || c.split(/\s+/).length > 4 || readQuick1(n, today).date) continue;
+          if (act || spot.test(c)) { out.place = c; out.cut.push(n); break; }
+        }
+      }
       if (out.time) out.hint = "";
+      out.cut.exact = true;   // 쉼표로 나눠 직접 적은 이름은 줄이지 않는다(cleanTitle, 2026-12-17)
       return out;
     }
   }
@@ -166,6 +185,15 @@ function readQuick1(text, today = new Date()) {
   return out;
 }
 export function cleanTitle(text, cut) {
+  if (cut && cut.exact) {   // 쉼표로 나눠 적은 글(2026-12-17 사용자: "쉼표로 연결해서 직접 적은 것은 줄이지 말기"): 정보 칸·날짜만 빼고 적은 그대로
+    let e = " " + String(text || "").replace(/^\s*[0-9]{1,2}[.)]\s*(?=[가-힣A-Za-z])/, "") + " ";   // 목록 번호 "7." 빼기
+    for (const w of cut.filter(Boolean).sort((a, b) => b.length - a.length)) e = e.replace(w, " ");
+    e = e.replace(/\s*[,，](?:\s*[,，])+/g, ",").replace(/^\s*[,，]+|[,，]+\s*$/g, "").replace(/\s*[,，]\s*/g, ", ")
+      .replace(/(^|\s)(?:까지|에서|에|부터)(?=[\s,]|$)/g, " ").replace(/\s+/g, " ").replace(/^[\s,]+|[\s,]+$/g, "").trim();
+    // 끝의 부탁·지시 말만 뺀다(2026-12-17 사용자: "~해 주세요, ~하세요, ~하기 등은 한정적으로 삭제해도 됨"): 칸마다 끝에서만
+    e = e.split(", ").map(politeTail).join(", ");
+    return e || String(text || "").trim();
+  }
   let s = " " + normVerb(text).replace(/^\s*[0-9]{1,2}[.)]\s+(?=\S)/, "") + " ";   // 쪽지 목록 번호 "7. " 빼기
   for (const w of cut.filter(Boolean).sort((a, b) => b.length - a.length)) s = s.replace(w, " ");
   s = s.replace(/\s*[,，](?:\s*[,，])+/g, ",").replace(/^\s*[,，]+|[,，]+\s*$/g, "").replace(/\s*[,，]\s*/g, ", ");   // 쉼표 칸을 뺀 자리 정리(수정 103)
@@ -177,7 +205,15 @@ export function cleanTitle(text, cut) {
   s = s.replace(new RegExp("([^생])님\\s+(" + ACT + "|보내기)$"), "$1 $2");   // 수정 97: "교감님 보고" → "교감 보고"
   return s.length >= 2 ? s : String(text || "").trim();
 }
-export function spokenTail(s) {
+export // 할 일 이름 끝의 부탁·지시 말: "입력해 주세요" → "입력", "제출 바랍니다" → "제출", "준비하세요·준비하기" → "준비"
+function politeTail(x) {
+  const t0 = x;
+  x = normVerb(x).replace(/\s*(?:좀\s*)?(?:해|하여)?\s*(?:주세요|주시기\s*바랍니다|주십시오|주시면\s*(?:됩니다|돼요)|줘요|줘)$/, "")
+    .replace(/\s*(?:부탁\s*(?:드립니다|드려요|드림|해요|합니다)|바랍니다|바람|요망)$/, "")
+    .replace(/(\S)\s*(?:하세요|하십시오|합시다|하기|할\s*것)$/, "$1").trim();
+  return x.length >= 2 ? x : t0;
+}
+function spokenTail(s) {
   const t0 = s;
   s = s.replace(/\s*(?:좀\s*)?(?:해|하여)?\s*(?:주세요|주시기\s*바랍니다|주십시오|주시면\s*(?:됩니다|돼요)|줘요|줘)$/, "");
   s = s.replace(/\s*(?:부탁\s*(?:드립니다|드려요|드림|해요|합니다|함)|바랍니다|하세요|합니다|해요|하기로\s*(?:함|했어요|했음)|해야\s*(?:함|해|합니다|돼|됨|된다))$/, "");
