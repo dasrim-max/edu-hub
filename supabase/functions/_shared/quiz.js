@@ -1,0 +1,97 @@
+// 쌤허브 문제 만들기 공통 모듈(순수 함수, DOM 없음): 게임 앱들이 화면과 서버(Deno)에서 함께 쓴다.
+//   화면: import { normPack, packLabel, makeQuestion, isRight } from "/shared/quiz.js";
+//   서버: import { normPack, makeQuestion, isRight } from "../_shared/quiz.js";
+// 꾸러미(pack) = 교사가 고른 범위. { v: 2, lessons: ["m1-1-3-4", ...] } (차시 id) 또는 { v: 2, kinds: ["add.le9"] } (유형 id).
+//   옛 섬피스 꾸러미 { ops: ["add","sub"], levels: [1,2] } 도 읽는다(같은 범위의 유형으로 바꿈).
+// makeQuestion(pack, rnd) → { t: "7 + 8", a: 15 }. 정답 a 는 학생에게 보내지 않는다(서버 채점).
+// 단원·차시 표는 quiz-curriculum.js, 문제 유형은 quiz-kinds.js. 서버 사본은 supabase/functions/_shared/ 에 똑같이 둔다.
+import { KIND, KINDS } from "./quiz-kinds.js";
+import { CURRICULUM } from "./quiz-curriculum.js";
+
+export { KINDS, CURRICULUM };
+
+/** 차시 id → { lesson, unit, sem, grade } */
+export const LESSON = {};
+/** 단원 id → { unit, sem, grade } */
+export const UNIT = {};
+for (const g of CURRICULUM) for (const s of g.sems) for (const u of s.units) {
+  UNIT[u.id] = { unit: u, sem: s, grade: g };
+  for (const l of u.lessons) LESSON[l.id] = { lesson: l, unit: u, sem: s, grade: g };
+}
+
+/** 학기 하나의 숫자 문제가 있는 차시 id 들 (학기 전체 고르기) */
+export const lessonsOfSem = (grade, sem) => CURRICULUM.find((g) => g.grade === grade)?.sems.find((s) => s.sem === sem)?.units.flatMap((u) => lessonsOfUnit(u.id)) || [];
+/** 단원 하나의 숫자 문제가 있는 차시 id 들 (단원 전체 고르기) */
+export const lessonsOfUnit = (unitId) => (UNIT[unitId]?.unit.lessons || []).filter((l) => l.kinds.length).map((l) => l.id);
+
+export const DEFAULT_PACK = Object.freeze({ v: 2, kinds: ["add.le9", "sub.le9", "add.make10", "sub.from10", "add.1d.carry", "sub.teen.borrow"] });
+
+// 옛 섬피스 단계(1~5) × 셈 → 같은 범위의 유형
+const LEGACY = {
+  add: { 1: ["add.le9", "add.make10"], 2: ["add.1d.carry"], 3: ["add.2d1d", "add.tens"], 4: ["add.2d2d"], 5: ["add.2d2d.carry"] },
+  sub: { 1: ["sub.le9", "sub.from10"], 2: ["sub.teen.borrow"], 3: ["sub.2d1d", "sub.tens"], 4: ["sub.2d2d"], 5: ["sub.2d2d.borrow"] },
+};
+const uniq = (a) => [...new Set(a)];
+
+/** 교사가 고른 값을 검사해 고친 꾸러미를 돌려준다. 고를 것이 하나도 없으면 null */
+export function normPack(p) {
+  if (!p || typeof p !== "object") return null;
+  if (Array.isArray(p.ops) || Array.isArray(p.levels)) {   // 옛 형식
+    const ops = (p.ops || []).filter((o) => LEGACY[o]);
+    const levels = (p.levels || []).map(Number);
+    const kinds = uniq(ops.flatMap((o) => levels.flatMap((l) => LEGACY[o][l] || [])));
+    return kinds.length ? { v: 2, kinds } : null;
+  }
+  const lessons = Array.isArray(p.lessons) ? uniq(p.lessons.filter((id) => LESSON[id]?.lesson.kinds.length)) : [];
+  const kinds = Array.isArray(p.kinds) ? uniq(p.kinds.filter((id) => KIND[id])) : [];
+  if (!lessons.length && !kinds.length) return null;
+  const out = { v: 2 };
+  if (lessons.length) out.lessons = sortLessons(lessons);
+  if (kinds.length) out.kinds = kinds;
+  return out;
+}
+
+const ORDER = {};
+Object.keys(LESSON).forEach((id, i) => { ORDER[id] = i; });
+const sortLessons = (ids) => [...ids].sort((a, b) => ORDER[a] - ORDER[b]);
+
+/** 꾸러미에서 나올 수 있는 유형 id 들(중복 없음, 차시 순) */
+export function kindsOf(pack) {
+  const p = normPack(pack) || DEFAULT_PACK;
+  return uniq([...(p.lessons || []).flatMap((id) => LESSON[id].lesson.kinds), ...(p.kinds || [])]);
+}
+
+/** 꾸러미를 사람이 읽는 한 줄로: "1-1 3단원 덧셈과 뺄셈(2·4차시) · 2-2 2단원 곱셈구구" */
+export function packLabel(pack) {
+  const p = normPack(pack) || DEFAULT_PACK;
+  const parts = [];
+  if (p.lessons) {
+    const byUnit = new Map();
+    for (const id of p.lessons) {
+      const { unit } = LESSON[id];
+      if (!byUnit.has(unit.id)) byUnit.set(unit.id, []);
+      byUnit.get(unit.id).push(LESSON[id].lesson);
+    }
+    for (const [uid, ls] of byUnit) {
+      const { unit, sem, grade } = UNIT[uid];
+      const all = ls.length === lessonsOfUnit(uid).length;
+      parts.push(`${grade.grade}-${sem.sem} ${unit.no}단원 ${unit.name}${all ? "" : `(${ls.map((l) => l.no).join("·")}차시)`}`);
+    }
+  }
+  if (p.kinds) parts.push(p.kinds.map((k) => KIND[k].label).join(", "));
+  return parts.join(" · ");
+}
+
+/** 문제 하나: { t: "7 + 8", a: 15, k: "add.1d.carry" }. 화면에는 t 뒤에 " = ?" 를 붙여 보여 준다. 같은 rnd 면 같은 문제 */
+export function makeQuestion(pack, rnd = Math.random) {
+  const kinds = kindsOf(pack);
+  const k = kinds[Math.floor(rnd() * kinds.length)];
+  return { ...KIND[k].gen(rnd), k };
+}
+
+/** 학생이 낸 답(글자·숫자)이 맞는지. 숫자가 아니면 틀림 */
+export function isRight(q, input) {
+  const s = String(input ?? "").trim();
+  if (!/^\d{1,4}$/.test(s)) return false;
+  return Number(s) === q?.a;
+}
