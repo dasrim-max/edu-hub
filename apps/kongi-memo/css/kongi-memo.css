@@ -281,3 +281,6 @@ html[data-km-mode="pc"] .km-main { max-width: 1080px; }
 .km-ed__msg:empty { display: none; }
 .km-ed__step .km-ed__when { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 6px; }
 .km-ed__step .km-ed__when .ss-input { font-size: 15px; padding-left: 10px; padding-right: 6px; }
+/* PC 로 가는 중인 메모: 눌러서 고치기·지우기(v1.8.2) */
+.km-sent__item.is-tap { cursor: pointer; }
+.km-sent__item.is-tap:active { background: var(--km-fill); }
