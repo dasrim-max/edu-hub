@@ -59,6 +59,7 @@
 | 학생 초대(QR·참여 코드) | `/shared/invite.js` 의 `openInvite` |
 | 내가 만든 활동 | `hub.recordActivity` / `hub.removeActivity` |
 | 교사 소속 학교(학교 단위 순위·대항) | 서버 `_shared/school.ts` 의 `schoolOf(admin, 교사 id)`·`schoolsOf(admin, ids)`(→ `{ code, name, region, alias, label }`, 미등록은 없음)·`sameSchool(admin, a, b)`·`homeroomsOf(admin, ids)`(담임 반·우리 반 별명)·`classLabel(학년, 반, 별명)`. 다른 학교 화면에는 `label`(별명 학교가 있으면 별명)과 학급 이름("4학년 2반 · 햇살반")만, 교사·학생 이름 없음. 학교 등록·변경 화면은 포털 내 정보(`/me.html#school`)에만 |
+| 문제 만들기(숫자 답 게임 앱) | 교사 설정 패널 `mountQuizPicker({ root, value, onChange })`(`/shared/quiz-picker.js`: 학년→학기→단원→차시, 여러 개·전체 한 번에), 화면·서버 공통 순수 함수 `normPack`·`packLabel`·`makeQuestion(pack, rnd)`·`isRight`(`/shared/quiz.js`, 서버 `_shared/quiz.js` — 원본은 `packages/shared/`, 사본이 같은지 `quiz.test.mjs` 가 확인). 1단계는 2022 개정 국정 수학 1~2학년 덧셈·뺄셈·곱셈. 옛 섬피스 꾸러미 `{ ops, levels }` 도 읽음. 자세한 것: `docs/문제-만들기-공통.md` |
 | 사진·영상·파일 | 화면 `/shared/files.js`, 서버 `_shared/files.ts` (설계: `docs/파일-저장-설계.md`) |
 
 - **파일 규칙**: 앱 전용 버킷을 새로 만들지 않는다. Storage API·버킷 이름을 앱에서 직접 부르지 않는다. DB에는 파일 **경로만** 저장한다(서명·공개 주소 저장 금지). 보기 주소는 그때그때 받는다. Supabase 전용 기능(이미지 변환 등)은 쓰지 않는다. → 나중에 R2로 옮길 때 공통 모듈 한 곳만 바꾸면 되게 하려는 것이다.

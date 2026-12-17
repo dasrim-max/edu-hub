@@ -206,6 +206,7 @@ SSTheme.set('e');   // 바로 적용 + 브라우저에 저장 + 'ss:palette' 이
 | 긴 글 문서 | `.ss-doc`(제목·조항 `h2`·표 `ss-table`·목차 `__toc`·시행일 `__meta`, 작성 필요 표시 `__todo`) — 개인정보처리방침(`/privacy.html`) |
 | 학생 초대 QR | `.ss-invite`(`__main`·`__opts`·`__link`·`__coderow`·`__hint`, QR `__qr` 250px, 끈 상태 `.is-off`, 글이 많은 큰 QR `.ss-invite__qr--big` 440px — 교실 태블릿에 실명 넣기, 가운데 맞춘 QR 상자 `.ss-qrcenter`(+ 굵은 안내 `__note`), 학급으로 입장 안내 + [QR 새로 만들기] `.ss-invite__classnote`) — `/shared/invite.js` 의 `openInvite`·`qrSvg` |
 | 학생 고르기 화면 | `.ss-pick`(제목 `__title`, 안내 `__text`, 목록 `__list`, 항목 `__item`) — `/shared/pick.js` 의 `pickContent` (글자 20px 이상·터치 52px 이상) |
+| 문제 범위 고르기 | `.ss-quiz`(학년 단추 `__grades`·`__grade[aria-pressed]`, 목록 `__list`·`__sem`·`__semhead`, 단원 `__unit.is-open`·`__unithead`·`__tog`·`__draft`, 차시 `__lessons`·`__lesson`, 한 줄 요약 `__foot`·`__sum`(빈 상태 `.is-empty`)·`__ex`) — `/shared/quiz-picker.js` 의 `mountQuizPicker`. 색은 `--as-*`(없으면 `--ss-*`), 게임 앱 설정 패널(480~640px) 안, 높이 520px 넘으면 목록만 스크롤 |
 | 마우스 반응 | 애플 방식: 카드는 살짝 떠오르고 버튼은 살짝 어두워져요(`skin-apple.css` 맨 아래). 흔들림은 쓰지 않아요 |
 
 ## 5. 동작 (ui.js)
