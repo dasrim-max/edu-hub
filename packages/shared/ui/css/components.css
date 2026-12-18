@@ -180,7 +180,8 @@
 @media (max-width: 720px) { :where(.ss-pick) { padding: 16px 16px 32px; } :where(.ss-pick__title) { font-size: 24px; } }
 
 /* ---- 문제 범위 고르기(/shared/quiz-picker.js, 게임 앱 설정 패널 안 · 태블릿 칸 480~640px) ---- */
-:where(.ss-quiz) { display: flex; flex-direction: column; gap: 10px; max-height: min(520px, 70dvh); color: var(--as-ink, var(--ss-ink)); font-size: 15px; }
+/* container(너비 판단) 때문에 내용 너비로 정해지는 자리에서 0 으로 줄지 않게 width: 100% */
+:where(.ss-quiz) { container: ss-quiz / inline-size; width: 100%; display: flex; flex-direction: column; gap: 10px; max-height: min(520px, 70dvh); color: var(--as-ink, var(--ss-ink)); font-size: 15px; }
 :where(.ss-quiz__grades) { display: flex; gap: 6px; flex-wrap: wrap; }
 :where(.ss-quiz__grade) { min-height: 40px; padding: 0 16px; font: inherit; font-weight: 700; cursor: pointer; border-radius: 980px;
   background: var(--as-card, var(--ss-cell)); color: var(--as-ink, var(--ss-ink)); border: 1px solid var(--as-bd, var(--ss-line)); }
@@ -196,13 +197,21 @@
 :where(.ss-quiz__semhead) { display: flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 700; cursor: pointer; }
 :where(.ss-quiz input[type="checkbox"]) { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--as-acc, var(--ss-ink)); }
 :where(.ss-quiz__unit) { border-radius: var(--as-rad, var(--ss-radius)); background: var(--as-card, var(--ss-cell)); border: 1px solid var(--as-bd, var(--ss-line)); }
-:where(.ss-quiz__unithead) { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 2px 10px; }
-:where(.ss-quiz__tog) { flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 0; text-align: left;
+:where(.ss-quiz__unithead) { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 2px 10px; }
+/* 단원 이름이 두 줄로 접혀도 개수("2/5차시")가 이름 끝 바로 뒤에 오게 글줄(inline) 흐름으로 */
+:where(.ss-quiz__tog) { flex: 1; min-width: 0; min-height: 40px; display: block; padding: 9px 0; text-align: left; line-height: 1.35; overflow-wrap: anywhere;
   font: inherit; font-weight: 700; color: inherit; background: none; border: 0; cursor: pointer; }
-:where(.ss-quiz__tog)::before { content: "›"; width: 12px; flex: none; transition: transform .15s; }
+:where(.ss-quiz__tog)::before { content: "›"; display: inline-block; width: 12px; margin-right: 8px; transition: transform .15s; }
+:where(.ss-quiz__tog small) { margin-left: 6px; white-space: nowrap; }
 :where(.ss-quiz__unit.is-open .ss-quiz__tog)::before { transform: rotate(90deg); }
 :where(.ss-quiz__tog small, .ss-quiz__lesson small, .ss-quiz__ex, .ss-quiz__grade small) { font-weight: 400; font-size: 13px; opacity: .75; }
 :where(.ss-quiz__lessons) { display: grid; padding: 0 10px 6px 38px; }
+/* 단원 2열(섬피스 요청·운영 교사 확인, 2026-12-18): 고르기 칸이 520px 이상일 때만. 학기 제목·"전체" 줄과 펼친 단원은 한 줄 전체.
+   휴대폰·좁은 모달처럼 고르기 칸이 좁으면 1열(화면 너비가 아니라 칸 너비로 판단) */
+@container ss-quiz (min-width: 520px) {
+  :where(.ss-quiz__sem) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
+  :where(.ss-quiz__sem > .ss-quiz__semhead, .ss-quiz__sem > .ss-quiz__unit.is-open) { grid-column: 1 / -1; }
+}
 :where(.ss-quiz__lesson) { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
 :where(.ss-quiz__lesson span) { flex: 1; min-width: 0; }
 :where(.ss-quiz__lesson small) { white-space: nowrap; }
