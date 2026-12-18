@@ -177,7 +177,7 @@ test("5·6학년 아이스크림미디어: 출판사별 표·요약·세부 유�
 test("5·6학년 지학사", () => {
   assert.equal(packLabel({ lessons: ["jh51-6:tri"] }), "5-1(지학사) 6단원 다각형의 둘레와 넓이(9~10차시)");
   assert.deepEqual(kindsOf({ lessons: ["jh52-1:use"] }), ["range.count", "round", "mc.range"]);
-  assert.deepEqual([...new Set(lessonsOfSem("6jh", 2).map((id) => id.split(":")[0]))], ["jh62-1", "jh62-2", "jh62-3", "jh62-4", "jh62-5"]);
+  assert.deepEqual([...new Set(lessonsOfSem("6jh", 2).map((id) => id.split(":")[0]))], ["jh62-1", "jh62-2", "jh62-3", "jh62-4", "jh62-5", "jh62-6"]);
   assert.ok(!lessonsOfUnit("jh61-6").includes("jh61-6:cm3"));
 });
 
@@ -415,7 +415,7 @@ test("객관식 차시 연결: 새 단원·차시, 확인 차시, 성취기준",
   assert.deepEqual(lessonsOfUnit("cj51-4"), ["cj51-4:eq", "cj51-4:reduce", "cj51-4:lcd", "cj51-4:cmp", "cj51-4:fd", "cj51-4:review"]);
   assert.deepEqual(kindsOf({ lessons: ["6수04-04"] }), ["mc.chance"]);
   assert.ok(kindsOf({ lessons: ["4수01-02"] }).includes("mc.cmp.big") && kindsOf({ lessons: ["4수01-02"] }).includes("big.skip"));
-  assert.deepEqual(lessonsOfSem("3cj2", 2).map((id) => id.split(":")[0]).filter((v, i, a) => a.indexOf(v) === i), ["cj232-1", "cj232-2", "cj232-3", "cj232-4", "cj232-5"]);
+  assert.deepEqual(lessonsOfSem("3cj2", 2).map((id) => id.split(":")[0]).filter((v, i, a) => a.indexOf(v) === i), ["cj232-1", "cj232-2", "cj232-3", "cj232-4", "cj232-5", "cj232-6"]);
   // 지도안으로 좁힌 차시
   assert.deepEqual(kindsOf({ lessons: ["cj42-2:s3"] }), ["fr.sub.msame.b"]);
   assert.deepEqual(kindsOf({ lessons: ["cj231-1:s1"] }), ["sub3.b0"]);
@@ -474,7 +474,7 @@ test("객관식 차시 연결: 새 단원·차시, 확인 차시, 성취기준",
 // ── 도형 그림 문제(quiz-kinds-geo.js): 답이 그림 치수와 맞는지
 test("도형 그림 문제: 그림 설명 q.g 와 답이 맞고, 단위·차시 연결", () => {
   const r = seeded(71), geo = KINDS.filter((k) => k.id.startsWith("g.") && k.id !== "g.view");   // g.view 는 객관식(아래 따로)
-  assert.equal(geo.length, 25);
+  assert.equal(geo.length, 28);
   const want = {
     rect: (g, t) => (t.includes("둘레") ? 2 * (g.w + g.h) : g.w * g.h), reg: (g) => g.n * g.s, para: (g) => g.b * g.h, tri: (g) => (g.b * g.h) / 2,
     trap: (g) => ((g.a + g.b) * g.h) / 2, rhom: (g) => (g.p * g.q) / 2, angt: (g) => 180 - g.a - g.b, angq: (g) => g.C, angl: (g) => 180 - g.x,
@@ -482,6 +482,8 @@ test("도형 그림 문제: 그림 설명 q.g 와 답이 맞고, 단위·차시 
     box: (g, t) => (t.includes("부피") ? g.a * g.b * g.c : 2 * (g.a * g.b + g.b * g.c + g.c * g.a)), cubes: (g) => g.m.reduce((x, y) => x + y, 0),
     top: (g) => g.m.flat().reduce((x, y) => x + y, 0), sym: (g) => (g.ask === "roof" ? 5 * g.k : g.wall),
     psym: (g) => (g.ask === "ang" ? g.ang : g[g.ask]), net: (g) => g[g.ask],
+    pnet: (g) => (g.ask === "strip" ? g.n * g.s : g[g.ask]), cnet: (g) => (g.ask === "w" ? 2 * g.r * 3.14 : g.r),
+    pic: (g, t) => { if (t.includes("모두")) return g.v.reduce((x, y) => x + y, 0); const m = t.match(/요\. (.+?)[은는] (.+?)보다/); if (m) return g.v[g.cats.indexOf(m[1])] - g.v[g.cats.indexOf(m[2])]; return g.v[g.cats.indexOf(t.match(/요\. (.+?)의 /)[1])]; },
     band: (g, t) => (g.miss >= 0 ? 100 - g.pct.reduce((x, y, i) => x + (i === g.miss ? 0 : y), 0) : (Number(t.match(/학생 (\d+)명/)[1]) * g.pct[g.cats.findIndex((c) => t.includes(` ${c}을`) || t.includes(` ${c}를`))]) / 100),
     pie: (g, t) => (g.miss >= 0 ? 100 - g.pct.reduce((x, y, i) => x + (i === g.miss ? 0 : y), 0) : (Number(t.match(/학생 (\d+)명/)[1]) * g.pct[g.cats.findIndex((c) => t.includes(` ${c}을`) || t.includes(` ${c}를`))]) / 100),
     cong: (g, t) => { const L2 = ["ㄹ", "ㅁ", "ㅂ"], m = t.match(/변 (.)(.)은/); if (m) { const i = L2.indexOf(m[1]), j = L2.indexOf(m[2]); return g.s[[[0, 1], [1, 2], [2, 0]].findIndex(([x, y]) => (x === i && y === j) || (x === j && y === i))]; } return g.ang[L2.indexOf(t.match(/각 .(.).은/)[1])]; },
@@ -580,4 +582,20 @@ test("위·앞·옆에서 본 모양: 보기 중 정답이 정확히 하나, 뒷
   assert.ok(kindsOf({ lessons: ["ic52-3:review"] }).includes("g.psym"));
   assert.deepEqual(kindsOf({ lessons: ["cj52-5:net"] }), ["g.net"]);
   assert.deepEqual(kindsOf({ lessons: ["6수04-02"] }), ["g.band", "g.pie"]);
+});
+
+test("각기둥·각뿔 구성 요소 수, 전개도·그림그래프 차시 연결", () => {
+  const r = seeded(57), N = { 삼: 3, 사: 4, 오: 5, 육: 6, 칠: 7, 팔: 8 };
+  for (let i = 0; i < 300; i++) {
+    const q = K("solid.count").gen(r), [, c, solid, part] = q.t.match(/^(.)각(기둥|뿔)의 (꼭짓점|면|모서리)/), n = N[c];
+    assert.equal(q.a, solid === "기둥" ? { 꼭짓점: 2 * n, 면: n + 2, 모서리: 3 * n }[part] : { 꼭짓점: n + 1, 면: n + 1, 모서리: 2 * n }[part], q.t);
+    const p = K("g.pic").gen(r);
+    assert.ok(p.g.v.every((v) => v >= 11 && v <= 48) && new Set(p.g.v).size === 4 && Number(p.a) > 0, JSON.stringify(p));
+  }
+  assert.deepEqual(kindsOf({ lessons: ["cj61-2:net"] }), ["g.pnet"]);
+  assert.deepEqual(kindsOf({ lessons: ["ic62-6:net"] }), ["g.cnet"]);
+  assert.ok(kindsOf({ lessons: ["cj261-2:review"] }).includes("solid.count"));
+  assert.deepEqual(kindsOf({ lessons: ["jh32-6:use"] }), ["g.pic"]);
+  assert.deepEqual(kindsOf({ lessons: ["4수04-01"] }), ["g.pic", "g.bar"]);
+  assert.deepEqual(kindsOf({ lessons: ["6수03-08"] }), ["g.cnet"]);
 });
