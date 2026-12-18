@@ -263,6 +263,10 @@ function render() {
   const FILT = { today: [isToday, "오늘"], soon: [isNext, "곧"], none: [isNone, "미정"], over: [isOver, "지난 일정"], ...hooks.filters };
   const cnt = Object.fromEntries(Object.entries(FILT).map(([k, [f]]) => [k, open.filter(f).length]));
   document.querySelectorAll(".tile").forEach((b) => { b.querySelector("b").textContent = cnt[b.dataset.f]; b.classList.toggle("on", listFilter === b.dataset.f); b.classList.toggle("zero", !cnt[b.dataset.f]); });
+  // 달력 보기: 패널을 넓히고 목록 대신 달력(2026-12-17)
+  $("#panel").toggleAttribute("data-cal", calOn);
+  document.querySelectorAll(".vsw button").forEach((b) => { const on = (b.dataset.cv === "cal") === calOn; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+  if (calOn) { renderCal(mine); setCount(open); return; }
   if (hooks.listView && hooks.listView(ul)) { setCount(open); moreCheck(); return; }   // 프로그램: [👥 그룹] 탭이면 그룹이 목록을 그림
   if (listFilter) {
     const [f, name] = FILT[listFilter] || FILT.today, items = open.filter(f).sort(byPri);
@@ -320,6 +324,166 @@ const catOf = (t) => CAT_NAME[t.cat] ? t.cat : t.collect ? "class" : "me";
 let listCat = CAT_NAME[localStorage.getItem("kongi-cat")] ? localStorage.getItem("kongi-cat") : "";
 const defCat = () => listCat || "me";   // 학교 탭을 보고 있을 때 넣은 할 일은 학교로
 function setCat(c) { listCat = c; try { localStorage.setItem("kongi-cat", c); } catch {} if ($('[data-view="add"]').hidden) mCat.set(defCat()); render(); }
+
+/* ----- 달력 보기(시안 2026-12-17 · 사용자 결정 "달력 모드일 때는 패널을 넓혀야 해") -----
+   분류 탭 오른쪽 [☰ | 📅]. 달력일 때 패널을 넓히고(좁으면 색 점), 상태 칸은 접고 한 줄 넣기는 그대로.
+   월 보기(일~토, 칸마다 3줄 + "외 n개") · 주 보기(월~일, 하루 한 줄). 날짜를 누르면 아래에 그날 할 일(목록과 같은 줄) + [＋ 이 날에 넣기].
+   단계가 있는 할 일은 단계마다 그 단계 날짜에 "이름 1/2", 끝낸 일·끝낸 단계는 안 보임, 날짜 없는 할 일은 아래 한 줄로 안내. */
+// 공휴일(인터넷 없이, 해마다 한 번 고침): 날짜 → 이름
+const HOLI = {
+  "2026-01-01": "신정", "2026-02-16": "설 연휴", "2026-02-17": "설날", "2026-02-18": "설 연휴", "2026-03-01": "삼일절", "2026-03-02": "대체 공휴일",
+  "2026-05-05": "어린이날", "2026-05-24": "부처님 오신 날", "2026-05-25": "대체 공휴일", "2026-06-03": "지방 선거", "2026-06-06": "현충일",
+  "2026-08-15": "광복절", "2026-08-17": "대체 공휴일", "2026-09-24": "추석 연휴", "2026-09-25": "추석", "2026-09-26": "추석 연휴",
+  "2026-10-03": "개천절", "2026-10-05": "대체 공휴일", "2026-10-09": "한글날", "2026-12-25": "성탄절",
+  "2027-01-01": "신정", "2027-02-06": "설 연휴", "2027-02-07": "설날", "2027-02-08": "설 연휴", "2027-02-09": "대체 공휴일", "2027-03-01": "삼일절",
+  "2027-05-05": "어린이날", "2027-05-13": "부처님 오신 날", "2027-06-06": "현충일", "2027-08-15": "광복절", "2027-08-16": "대체 공휴일",
+  "2027-09-14": "추석 연휴", "2027-09-15": "추석", "2027-09-16": "추석 연휴", "2027-10-03": "개천절", "2027-10-04": "대체 공휴일",
+  "2027-10-09": "한글날", "2027-10-11": "대체 공휴일", "2027-12-25": "성탄절", "2027-12-27": "대체 공휴일",
+};
+let calOn = localStorage.getItem("kongi-cal") === "1", calMode = localStorage.getItem("kongi-calm") === "w" ? "w" : "m";
+let calSel = todayYmd(), calRef = todayYmd(), calPick = null, calNarrow = false; const calScroll = { l: 0, r: 0, k: null };
+const QIN_PH = $("#qIn")?.placeholder || "";
+function setCal(on) {
+  calOn = on; try { localStorage.setItem("kongi-cal", on ? "1" : "0"); } catch {}
+  if (on) { calSel = todayYmd(); calRef = calSel; listFilter = ""; }
+  if (!on && $("#qIn")) $("#qIn").placeholder = QIN_PH;
+  render(); placeFloat();
+}
+document.querySelectorAll(".vsw button").forEach((b) => (b.onclick = () => setCal(b.dataset.cv === "cal")));
+const addDay = (d, n) => { const x = parseDay(d); x.setDate(x.getDate() + n); return ymd(x); };
+// 이 할 일이 달력에 놓일 자리: [{ d, label, step }] (끝낸 일·끝낸 단계는 없음)
+function calSpots(t) {
+  if (t.done) return [];
+  const st = (t.steps || []).filter((s) => s.due);
+  if (st.length) { const n = t.steps.length; return t.steps.map((s, i) => (!s.done && s.due ? { d: s.due, time: s.time, label: `${t.title} ${i + 1}/${n}`, step: s, si: i + 1, sn: n } : null)).filter(Boolean); }
+  return t.due ? [{ d: t.due, time: t.time, label: t.title }] : [];
+}
+function renderCal(mine) {
+  const box = $("#cal"); if (!box) return;
+  const scroll = box.scrollTop;
+  box.replaceChildren();
+  const today = todayYmd();
+  const gx = hooks.calItems ? hooks.calItems() : null;   // 프로그램: 👥 그룹 일정 { only, items: [{ key, d, time, label, pri, row() }] }
+  const only = !!gx?.only;
+  // 날짜별로 모으기
+  const by = {}; let noDate = 0;
+  const put = (d, e) => (by[d] ||= []).push(e);
+  if (!only) for (const t of mine) {
+    if (t.done) continue;
+    const sp = calSpots(t); if (!sp.length && !t.due && !(t.steps || []).some((s) => s.due)) { if (!t.info) noDate++; continue; }
+    for (const s of sp) put(s.d, { t, d: s.d, si: s.si, sn: s.sn, time: s.time || "", label: s.label, cat: t.info ? "info" : catOf(t), pri: t.pri, over: !t.info && dayGap(s.d) < 0 });
+  }
+  if (gx && (only || !listCat)) for (const g of gx.items) if (g.d) put(g.d, { g, d: g.d, time: g.time || "", label: g.label, cat: "grp", pri: g.pri });
+  for (const k in by) by[k].sort((a, b) => (b.pri || 0) - (a.pri || 0) || (a.time || "99").localeCompare(b.time || "99"));
+  // 머리줄: ◀ 2026년 12월 ▶ [오늘] [월|주]
+  const ref = parseDay(calRef);
+  let start, days;
+  if (calMode === "m") { const f = new Date(ref.getFullYear(), ref.getMonth(), 1); start = ymd(new Date(f.getFullYear(), f.getMonth(), 1 - f.getDay())); const last = new Date(ref.getFullYear(), ref.getMonth() + 1, 0); days = Math.ceil((f.getDay() + last.getDate()) / 7) * 7; }
+  else { start = addDay(calRef, -((ref.getDay() + 6) % 7)); days = 7; }
+  const head = el("div", "calh");
+  const nav = (txt, lab, n) => { const b = el("button", "cnav", txt); b.type = "button"; b.setAttribute("aria-label", lab); b.onclick = () => { if (calMode === "m") { const x = new Date(ref.getFullYear(), ref.getMonth() + n, 1); calRef = ymd(x); } else calRef = addDay(calRef, 7 * n); render(); }; return b; };
+  const end = addDay(start, days - 1), e0 = parseDay(end), s0 = parseDay(start);
+  const ttl = el("b", "cttl", calMode === "m" ? `${ref.getFullYear()}년 ${ref.getMonth() + 1}월` : `${s0.getMonth() + 1}월 ${s0.getDate()}일 ~ ${e0.getMonth() !== s0.getMonth() ? e0.getMonth() + 1 + "월 " : ""}${e0.getDate()}일`);
+  const tb = el("button", "ctoday", "오늘"); tb.type = "button"; tb.onclick = () => { calSel = today; calRef = today; render(); };
+  const mw = el("span", "cmw"); mw.setAttribute("role", "group"); mw.setAttribute("aria-label", "월·주");
+  for (const [k, n] of [["m", "월"], ["w", "주"]]) { const b = el("button", calMode === k ? "on" : null, n); b.type = "button"; b.setAttribute("aria-pressed", String(calMode === k)); b.onclick = () => { calMode = k; calRef = calSel; try { localStorage.setItem("kongi-calm", k); } catch {} render(); }; mw.append(b); }
+  // 색 안내: 분류 색(개인 초록·학교 파랑·학급 주황·그룹 보라) + 지난 일정 빨간 줄
+  const lg = el("span", "clg"); lg.setAttribute("aria-hidden", "true");
+  for (const [c, n] of [["me", "개인"], ["school", "학교"], ["class", "학급"], ...(gx && gx.items.length ? [["grp", "그룹"]] : []), ["over", "지난 일정"]]) { const x = el("span"); x.append(el("i", "c-" + c), n); lg.append(x); }
+  head.append(nav("◀", calMode === "m" ? "지난달" : "지난주", -1), ttl, nav("▶", calMode === "m" ? "다음 달" : "다음 주", 1), lg, tb, mw);
+  box.append(head);
+  const pick = (d, key) => { if (d !== calSel) { calScroll.l = 0; calScroll.r = 0; } calSel = d; calPick = key || null; if (calMode === "m" && d.slice(0, 7) !== calRef.slice(0, 7)) calRef = d; render(); };
+  const chip = (e, big) => {
+    const c = el("button", "cev c-" + e.cat + (e.over ? " over" : "") + (e.pri ? " pri" + e.pri : ""));
+    c.type = "button";
+    if (big && e.time) c.append(el("i", "ctm", e.time));
+    c.append(e.label);
+    if (big && e.t?.place) c.append(el("i", "cpl", " · " + e.t.place));
+    c.title = (e.time ? e.time + " " : "") + e.label + (e.t?.place ? " · " + e.t.place : "");
+    c.onclick = (ev) => { ev.stopPropagation(); pick(e.d, e.t ? e.t.id : "g:" + e.g.key); };
+    return c;
+  };
+  if (calMode === "m") {
+    const g = el("div", "calgrid");
+    for (let i = 0; i < 7; i++) g.append(el("div", "cdw" + (i === 0 ? " sun" : i === 6 ? " sat" : ""), WDN[i]));
+    for (let i = 0; i < days; i++) {
+      const d = addDay(start, i), dt = parseDay(d), es = by[d] || [];
+      const c = el("div", "cc" + (dt.getMonth() !== ref.getMonth() ? " out" : "") + (d === today ? " td" : "") + (d === calSel ? " sel" : "") + (dt.getDay() === 0 || HOLI[d] ? " sun" : dt.getDay() === 6 ? " sat" : ""));
+      c.setAttribute("role", "button"); c.tabIndex = 0; c.setAttribute("aria-label", `${dt.getMonth() + 1}월 ${dt.getDate()}일 ${WDN[dt.getDay()]}요일${HOLI[d] ? " " + HOLI[d] : ""}, 할 일 ${es.length}개`);
+      c.onclick = () => pick(d); c.ondblclick = () => { if (!only) calAdd(d); }; c.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(d); } };
+      const dn = el("div", "cdn"); dn.append(el("b", null, String(dt.getDate()))); if (HOLI[d]) dn.append(el("span", "chol", HOLI[d])); c.append(dn);
+      const evs = el("div", "cevs"); es.slice(0, 3).forEach((e) => evs.append(chip(e))); if (es.length > 3) evs.append(el("span", "cmore", `외 ${es.length - 3}개`)); c.append(evs);
+      const dots = el("div", "cdots"); es.slice(0, 4).forEach((e) => dots.append(el("i", "cdot c-" + (e.over ? "over" : e.cat)))); c.append(dots);
+      g.append(c);
+    }
+    box.append(g);
+  } else {
+    const w = el("div", "cweek");
+    // 주 보기 높이 = 같은 달 월 보기 높이(사용자 2026-12-18: "주간 달력 높이도 월 달력과 같이") — 요일 줄 + 주 수 × 칸 높이
+    { const f = new Date(ref.getFullYear(), ref.getMonth(), 1), n = Math.ceil((f.getDay() + new Date(ref.getFullYear(), ref.getMonth() + 1, 0).getDate()) / 7); w.style.setProperty("--weeks", String(n)); }
+    for (let i = 0; i < 7; i++) {
+      const d = addDay(start, i), dt = parseDay(d), es = by[d] || [];
+      const r = el("div", "cwr" + (d === today ? " td" : "") + (d === calSel ? " sel" : "") + (dt.getDay() === 0 || HOLI[d] ? " sun" : dt.getDay() === 6 ? " sat" : ""));
+      r.setAttribute("role", "button"); r.tabIndex = 0; r.onclick = () => pick(d); r.ondblclick = () => { if (!only) calAdd(d); }; r.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(d); } };
+      const wd = el("div", "cwd"); wd.append(WDN[dt.getDay()], el("b", null, String(dt.getDate()))); r.append(wd);
+      const evs = el("div", "cwes"); if (HOLI[d]) evs.append(el("span", "chol", HOLI[d]));
+      es.forEach((e) => evs.append(chip(e, true))); if (!es.length && !HOLI[d]) evs.append(el("span", "cemp", "—"));
+      r.append(evs); w.append(r);
+    }
+    box.append(w);
+  }
+  // 아래 칸(시안 2, 2026-12-18): 왼쪽 = 고른 날 할 일 한 줄씩(칸 높이 고정, 휠로, 막대 없음) · 오른쪽 = 고른 할 일 세부. 50 : 50, 두 칸 위 높이 같게.
+  // 패널이 좁으면(점 보기) 예전처럼 아래에 목록 줄(펼치기)
+  const sd = parseDay(calSel), list = by[calSel] || [];
+  const items = []; { const seen = new Set(); for (const e of list) { const k = e.g ? "g:" + e.g.key : e.t.id; if (seen.has(k)) continue; seen.add(k); items.push({ ...e, key: k }); } }
+  if (!items.some((x) => x.key === calPick)) calPick = items[0]?.key || null;
+  const low = el("div", "clow" + (calNarrow ? " one" : ""));
+  const h = el("div", "cdh");
+  h.append(el("b", null, `${sd.getMonth() + 1}월 ${sd.getDate()}일 (${WDN[sd.getDay()]})${calSel === today ? " · 오늘" : ""}`), el("span", "n", items.length ? `${items.length}개` : ""));
+  if (HOLI[calSel]) h.append(el("span", "chol", HOLI[calSel]));
+  if (!only) { const add = el("button", "cadd", "＋ 넣기"); add.type = "button"; add.title = `${sd.getMonth() + 1}월 ${sd.getDate()}일에 할 일 넣기`; add.onclick = () => calAdd(calSel); h.append(add); }
+  const left = el("ul", "cdl");
+  if (calNarrow) {
+    for (const e of items) left.append(e.g ? e.g.row() : row(e.t));
+  } else {
+    for (const e of items) {
+      const t = e.t, li = el("li", "cli" + (e.key === calPick ? " on" : "") + (e.cat === "grp" ? " grp" : ""));
+      const ck = el("button", "ck"); ck.type = "button";
+      const nx = t ? nextStep(t) : null;
+      ck.setAttribute("aria-label", e.g ? "내가 끝냄" : nx ? "다음 단계 완료: " + nx.title : "완료");
+      ck.onclick = (ev) => { ev.stopPropagation(); if (e.g) { e.g.done(); return; } if (nx) toggleStep(t, nx.id); else updTodo(t.id, { done: true, doneAt: Date.now() }); };
+      const tt = el("span", "clt"); if (t?.pri) tt.append(el("span", "pri", PRI_ICON[t.pri] + " ")); tt.append(e.g ? e.g.label : t.title); tt.title = e.g ? e.g.label : t.title;
+      const pill = t ? ((e.si ? `${e.si}/${e.sn} · ` : "") + (e.time && calSel !== today ? e.time + " · " : "") + (pillText(t) || "")) : (e.time || "");
+      li.append(ck, tt); if (pill) li.append(el("span", "dd " + (t ? pillTone(t) : "later"), pill));
+      li.tabIndex = 0; li.setAttribute("role", "button");
+      li.onclick = () => { calPick = e.key; render(); }; li.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); li.onclick(); } };
+      left.append(li);
+    }
+  }
+  if (!items.length) left.append(el("li", "empty cempty", only ? "이날 그룹 일정이 없어요." : "이날 할 일이 없어요."));
+  if (noDate) { const nd = el("li", "cnod"); const go = el("button", null, "☰ 목록"); go.type = "button"; go.onclick = () => setCal(false); nd.append(`날짜 없는 할 일 ${noDate}개는 `, go, "에서 보여요"); left.append(nd); }
+  const lw = el("div", "clw"); lw.append(left);
+  low.append(h, lw);
+  if (!calNarrow) {
+    const right = el("div", "cdet"), cur = items.find((x) => x.key === calPick);
+    if (cur) {
+      const li = cur.g ? cur.g.row(true) : row(cur.t);   // 펼친 모양은 이 칸에서만(openIds 에 넣지 않음 → ☰ 목록으로 가면 접혀 있음, 2026-12-18)
+      li.classList.add("open"); li.querySelectorAll(":scope > .tx, :scope > .dd").forEach((x) => { x.onclick = null; x.onmouseenter = null; x.removeAttribute("role"); x.removeAttribute("tabindex"); });
+      const ul = el("ul", "cdetl"); ul.append(li); right.append(ul);
+    } else right.append(el("p", "cdemp", items.length ? "왼쪽에서 할 일을 고르면 여기에 자세히 보여요." : only ? "이날은 그룹 일정이 없어요." : "이날은 비어 있어요. [＋ 넣기]로 할 일을 넣어요."));
+    low.append(right);
+  }
+  box.append(low);
+  if (calNarrow) box.scrollTop = scroll;
+  else { lw.scrollTop = calScroll.l; const r = low.querySelector(".cdet"); if (r && calScroll.k === calPick) r.scrollTop = calScroll.r; }
+  calScroll.k = calPick;
+  lw.addEventListener("scroll", () => { calScroll.l = lw.scrollTop; }, { passive: true });
+  low.querySelector(".cdet")?.addEventListener("scroll", (ev) => { calScroll.r = ev.target.scrollTop; }, { passive: true });
+  const q = $("#qIn"); if (q) q.placeholder = only ? QIN_PH : `${sd.getMonth() + 1}월 ${sd.getDate()}일(${WDN[sd.getDay()]})에 넣기 · 할 일 적고 Enter`;
+}
+function calAdd(d) { view("add"); mPick.patch({ date: d }); mTouched.date = true; mAutoVals.date = ""; }
+// 좁으면(오른쪽에 붙인 좁은 패널·작은 창) 칸에 글자 대신 색 점 + 아래는 목록 줄
+{ const box = $("#cal"); if (box) { const fit = () => { if (!box.clientWidth) return; const n = box.clientWidth < 460; box.classList.toggle("narrow", n); if (n !== calNarrow) { calNarrow = n; if (calOn) render(); } }; try { new ResizeObserver(fit).observe(box); } catch {} addEventListener("resize", fit); } }
 // 아래에 더 있으면 끝을 흐리게 + "▼ n개 더"(누르면 한 화면 아래로)
 function moreCheck() {
   const ul = $("#list"), b = $("#moreBelow"); if (!ul || !b) return;
@@ -1423,7 +1587,8 @@ qIn.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || e.isComposing) return;
   if (dict?.active()) { e.preventDefault(); dictThenAdd = true; dict.stop().catch(() => {}); return; }
   const text = qIn.value.trim(); if (!text) { view("add"); return; }
-  $("#mTitle").value = text; mAuto(); lastAdded = []; addManual(); qIn.value = "";
+  $("#mTitle").value = text; mAuto(); if (calOn && !mPick.get().date) mPick.patch({ date: calSel });   // 달력에서 날짜를 고른 채 적으면 그 날로
+  lastAdded = []; addManual(); qIn.value = "";
   // 무엇으로 들어갔는지 알려 주기(말로 넣었을 때 특히): 되돌리기·고치기(수정 57)
   const t = store.todos.find((x) => x.id === lastAdded[0]); if (!t) return;
   freshIds.add(t.id); render(); setTimeout(() => { freshIds.delete(t.id); render(); }, 4000);
@@ -1540,25 +1705,31 @@ let pdrag = null;
 function fitPanel() {
   const p = $("#panel"); if (!p) return;
   const W = innerWidth, H = innerHeight;
-  if (!pbox) { ["--pr", "--pt", "--pw", "--ph"].forEach((k) => p.style.removeProperty(k)); return; }
+  if (!pbox) { ["--pr", "--pt", "--pw", "--ph", "--pcw"].forEach((k) => p.style.removeProperty(k)); return; }
   const w = Math.max(220, Math.min(W - 16, pbox.w)), h = Math.max(260, Math.min(H - 16, pbox.h));
   const r = Math.max(0, Math.min(W - w, pbox.r)), t = Math.max(0, Math.min(H - h, pbox.t));
   p.style.setProperty("--pr", r + "px"); p.style.setProperty("--pt", t + "px"); p.style.setProperty("--pw", w + "px"); p.style.setProperty("--ph", h + "px");
+  // 달력 폭은 목록 폭과 따로(사용자 2026-12-18: "월 달력을 가로로 키우면 목록 보기로 돌아갈 때 폭이 그대로 유지됨 → 목록 보기는 원래 폭으로")
+  if (pbox.cw) p.style.setProperty("--pcw", Math.max(300, Math.min(W - 16, pbox.cw)) + "px"); else p.style.removeProperty("--pcw");
 }
 function resetPanel() { pbox = null; try { localStorage.removeItem("kongi-panel"); } catch {} fitPanel(); toast("목록 칸을 오른쪽 끝으로 돌려놓았어요"); }
 function startPanelDrag(e, mode) {
   if (!overlay || DOCK !== "right" || e.button !== 0) return;
   if (mode === "move" && e.target.closest("button, input, textarea, select, a, label")) return;   // label: 수업모드 스위치(수정 99)
   const p = $("#panel"), b = p.getBoundingClientRect();
-  pdrag = { mode, sx: e.clientX, sy: e.clientY, r: innerWidth - b.right, t: b.top, w: b.width, h: b.height };
+  const cal = p.hasAttribute("data-cal");
+  pdrag = { mode, sx: e.clientX, sy: e.clientY, r: innerWidth - b.right, t: b.top, w: b.width, h: b.height, cal, lw: cal ? (pbox?.w ?? 266) : b.width, cw: cal ? b.width : pbox?.cw };
   e.currentTarget.setPointerCapture(e.pointerId); e.preventDefault(); setHit(true);
   document.documentElement.classList.add("pdragging");
 }
 function movePanelDrag(e) {
   if (!pdrag) return;
   const dx = e.clientX - pdrag.sx, dy = e.clientY - pdrag.sy, s = pdrag;
-  if (s.mode === "move") pbox = { r: s.r - dx, t: s.t + dy, w: s.w, h: s.h };
-  else pbox = { r: s.r, t: s.t, w: s.mode.includes("l") ? s.w - dx : s.w, h: s.mode.includes("b") ? s.h + dy : s.h };
+  const keepW = s.lw ?? s.w, keepCw = s.cw;   // 달력일 때 끈 폭은 달력 폭(cw)에만, 목록일 때는 목록 폭(w)에만
+  const nw = s.mode.includes("l") ? s.w - dx : s.w;
+  if (s.mode === "move") pbox = { r: s.r - dx, t: s.t + dy, w: keepW, h: s.h, cw: keepCw };
+  else pbox = { r: s.r, t: s.t, w: s.cal ? keepW : nw, h: s.mode.includes("b") ? s.h + dy : s.h, cw: s.cal ? nw : keepCw };
+  if (!pbox.cw) delete pbox.cw;
   fitPanel();
 }
 function endPanelDrag() {
