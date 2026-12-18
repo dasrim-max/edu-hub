@@ -542,3 +542,121 @@ li.it.open .tx small.nextl{display:none}
 #hoverTip{position:fixed;z-index:60;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px 12px;font-size:0.867rem;font-weight:700;max-width:280px;display:grid;gap:4px}
 #hoverTip[hidden]{display:none}
 #hoverTip .htrow{display:flex;gap:6px;align-items:baseline}
+/* ----- 달력 보기(2026-12-17): 달력일 때 패널을 넓힘, 좁으면 색 점 ----- */
+.lbar{display:flex;gap:5px;align-items:center;margin-bottom:6px}
+.lbar .cats{flex:1;margin-bottom:0;min-width:0}
+.vsw{display:flex;gap:2px;background:var(--fill);border-radius:12px;padding:3px;flex:none}
+.vsw button{border:0;background:none;border-radius:9px;padding:4px 7px;font:inherit;font-size:0.867rem;line-height:1.2;color:var(--sub);cursor:pointer}
+.vsw button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+#cal{display:none}
+#panel[data-cal] #cal{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;margin:0 -6px -12px;padding:0 6px 12px;overscroll-behavior:contain;scrollbar-width:thin}
+#cal .calh,#cal .calgrid,#cal .cweek{flex:none}
+#panel[data-cal] #list,#panel[data-cal] .tiles,#panel[data-cal] #moreBelow{display:none!important}
+#panel[data-cal]{width:min(760px,calc(100vw - 16px))}
+.overlay.dockR #panel.float[data-cal]{width:var(--pcw,min(760px,calc(100vw - 16px)))}
+.calh{display:flex;align-items:center;gap:6px;margin:2px 0 6px}
+.cnav{width:28px;height:28px;border:0;border-radius:50%;background:var(--fill);color:var(--sub);font-size:0.75rem;cursor:pointer;flex:none}
+.cttl{flex:1;text-align:center;font-size:1.07rem;white-space:nowrap}
+.ctoday{border:0;border-radius:999px;padding:3px 11px;background:var(--blue-t);color:var(--blue);font:inherit;font-size:0.8rem;font-weight:700;cursor:pointer;flex:none}
+.cmw{display:flex;background:var(--fill);border-radius:9px;padding:2px;flex:none}
+.cmw button{border:0;background:none;border-radius:7px;padding:2px 9px;font:inherit;font-size:0.8rem;color:var(--sub);cursor:pointer}
+.cmw button.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.cnav:hover,.cmw button:hover,.vsw button:hover{color:var(--ink)}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);border-radius:4px;background:var(--row)}
+.cdw{font-size:0.75rem;text-align:center;color:var(--sub);padding:3px 0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--fill)}
+.cdw.sun,.cc.sun .cdn b,.cwr.sun .cwd{color:var(--red)}.cdw.sat,.cc.sat .cdn b,.cwr.sat .cwd{color:var(--blue)}
+.cc{min-height:92px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px 3px 4px;display:flex;flex-direction:column;gap:2px;min-width:0;cursor:pointer;outline:none}
+.cc:hover{background:var(--blue-t)}
+.cc.out{background:color-mix(in srgb,var(--fill) 45%,transparent)}.cc.out > *{opacity:.5}
+.cc.sel{background:var(--blue-t);box-shadow:inset 0 0 0 2px var(--blue)}
+.cc:focus-visible{box-shadow:inset 0 0 0 2px var(--blue)}
+.cdn{display:flex;align-items:center;gap:4px;font-size:0.8rem;min-width:0}
+.cdn b{min-width:22px;height:22px;display:inline-grid;place-items:center;border-radius:999px;padding:0 4px}
+.cc.td .cdn b{background:var(--blue);color:#fff!important}
+.chol{font-size:0.7rem;color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cevs{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cev{display:block;width:100%;text-align:left;border:0;font:inherit;font-size:0.75rem;line-height:1.5;border-radius:5px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;min-width:0}
+.cev:hover{filter:brightness(.95);text-decoration:underline}
+.cev.c-me{background:var(--okb);color:var(--ok)}.cev.c-school{background:var(--blue-t);color:var(--blue)}.cev.c-class{background:var(--warnb);color:var(--warn)}
+.cev.c-grp{background:light-dark(rgba(122,79,214,.13),rgba(170,140,255,.22));color:light-dark(#6a3fc8,#c4b0ff)}
+.cev.c-info{background:var(--fill);color:var(--sub)}
+.cev.over{box-shadow:inset 3px 0 0 var(--red)}
+.cev.pri1::before{content:"❗";margin-right:1px}.cev.pri2::before{content:"‼️";margin-right:1px}
+.cev .ctm{font-style:normal;font-weight:700;margin-right:5px;opacity:.85}.cev .cpl{font-style:normal;opacity:.75}
+.cmore{font-size:0.7rem;color:var(--sub);padding-left:4px}
+.cdots{display:none}
+#cal.narrow .cc{min-height:46px;align-items:center;padding-top:4px;border:0;background:none;box-shadow:none}
+#cal.narrow .calgrid{border:0;background:none}#cal.narrow .cdw{border:0;background:none}
+#cal.narrow .cevs,#cal.narrow .chol{display:none}
+#cal.narrow .cdots{display:flex;gap:2px;justify-content:center;flex-wrap:wrap;max-width:34px}
+#cal.narrow .cdn{justify-content:center}
+#cal.narrow .cc.sel .cdn b{background:var(--ink);color:var(--card)!important}
+#cal.narrow .cc.td.sel .cdn b{background:var(--blue);color:#fff!important}
+#cal.narrow .calh{gap:4px}#cal.narrow .cttl{font-size:0.95rem}
+.cdot{width:6px;height:6px;border-radius:50%;display:block}
+.cdot.c-me{background:var(--ok)}.cdot.c-school{background:var(--blue)}.cdot.c-class{background:#ff9500}.cdot.c-grp{background:#7a4fd6}.cdot.c-info{background:var(--sub)}.cdot.c-over{background:var(--red)}
+/* 주 보기도 월 보기처럼 칸을 나눔(사용자 2026-12-18: "주간 일정도 영역이 지정 안 되어 있어 구별이 힘들어, 월 달력과 같게") */
+.cweek{min-height:calc(1.4rem + var(--weeks,5) * 93px);display:flex;flex-direction:column;border-top:1px solid var(--line);border-left:1px solid var(--line);border-radius:4px;background:var(--row)}
+.cwr{flex:1 1 0;display:flex;align-items:stretch;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-height:44px;cursor:pointer;outline:none}
+.cwr:hover{background:var(--blue-t)}.cwr.sel{background:var(--blue-t);box-shadow:inset 0 0 0 2px var(--blue)}
+.cwr:focus-visible{box-shadow:inset 0 0 0 2px var(--blue)}
+/* 날마다 더 잘 구별되게(사용자 2026-12-18: "주간 달력 일별 구별이 불명확해"): 줄 사이 선을 진하게, 하루씩 번갈아 옅은 바탕, 토·일은 옅은 파랑·빨강 */
+.cweek{border-color:color-mix(in srgb,var(--ink) 22%,transparent)}
+.cwr{border-bottom:1.5px solid color-mix(in srgb,var(--ink) 22%,transparent);border-right-color:color-mix(in srgb,var(--ink) 22%,transparent)}
+.cwr:nth-child(even){background:color-mix(in srgb,var(--fill) 55%,transparent)}
+.cwr.sat{background:color-mix(in srgb,var(--blue) 6%,transparent)}.cwr.sun{background:color-mix(in srgb,var(--red) 6%,transparent)}
+.cwr .cwd{border-right:1.5px solid color-mix(in srgb,var(--ink) 22%,transparent)}
+.cwr:hover{background:var(--blue-t)}.cwr.sel{background:var(--blue-t)}
+.cwd{width:46px;flex:none;text-align:center;font-size:0.75rem;color:var(--sub);background:var(--fill);border-right:1px solid var(--line);padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cwd b{display:block;font-size:1.05rem;color:var(--ink);line-height:1.5}
+.cwr.sun .cwd b{color:var(--red)}.cwr.sat .cwd b{color:var(--blue)}
+.cwr.td .cwd b{background:var(--blue);color:#fff;border-radius:999px;width:28px;height:28px;line-height:28px}
+.cwes{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;padding:5px 6px}
+.cwes .cev{font-size:0.85rem;padding:2px 8px;border-radius:7px}
+.cemp{color:var(--sub);opacity:.5;font-size:0.8rem}
+/* 달력 아래 칸(시안 2, 2026-12-18): 날짜 줄 → 왼쪽 할 일 한 줄씩 | 오른쪽 세부, 50 : 50, 두 칸 위 높이 같게, 칸 높이 고정(휠로, 막대 없음) */
+.clow{flex:1 1 auto;min-height:230px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:38px minmax(0,1fr);column-gap:10px;margin-top:4px}
+.clow.one{display:block;min-height:0;margin-top:10px;border-top:1px solid var(--line);padding-top:4px}
+.cdh{grid-column:1;grid-row:1;display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
+.cdh b{font-size:0.95rem}.cdh .n{color:var(--sub);font-size:0.8rem;flex:1}
+.cdh .chol{flex:none}
+.cadd{border:0;border-radius:999px;background:var(--blue);color:#fff;font:inherit;font-size:0.8rem;font-weight:700;padding:3px 11px;cursor:pointer;flex:none}
+.cadd:hover{filter:brightness(1.08)}
+.clw{grid-column:1;grid-row:2;min-height:0;overflow-y:auto;scrollbar-width:none;background:var(--fill);border-radius:12px;padding:5px;-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
+.clw::-webkit-scrollbar{display:none}
+.clow.one .clw{overflow:visible;background:none;padding:0;-webkit-mask-image:none;mask-image:none}
+.cdl{list-style:none;margin:0;padding:0 0 14px}
+.cli{display:flex;align-items:center;gap:7px;background:var(--row);border-radius:9px;padding:5px 7px;margin-bottom:4px;box-shadow:0 1px 2px rgba(0,0,0,.06);cursor:pointer;min-width:0}
+.cli:hover{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--blue) 40%,transparent)}
+.cli.on{background:color-mix(in srgb,var(--blue) 14%,var(--row));box-shadow:inset 3px 0 0 var(--blue)}
+.cli.grp{border-left:3px solid #7a4fd6}
+.cli .ck{width:18px;height:18px}
+.clt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:0.87rem}
+.cli .dd{font-size:0.7rem;padding:1px 7px}
+.cempty{list-style:none;padding:10px 6px;color:var(--sub);font-size:0.85rem}
+.cnod{list-style:none;margin:6px 0 0;font-size:0.75rem;color:var(--sub);text-align:center}
+.cnod button{border:0;background:none;padding:0;font:inherit;color:var(--blue);font-weight:700;cursor:pointer}
+.cdet{grid-column:2;grid-row:2;min-height:0;overflow-y:auto;scrollbar-width:none;border:1px solid var(--line);border-radius:12px;background:var(--row)}
+.cdet::-webkit-scrollbar{display:none}
+.cdetl{list-style:none;margin:0;padding:0}
+.cdetl > .it{margin:0;background:none;border-radius:0;padding:8px 10px 0;display:flex!important;flex-wrap:wrap}
+.cdetl > .it > .tx{font-size:0.95rem;-webkit-line-clamp:3;cursor:default}
+.cdetl > .it > .tx:hover{color:inherit}
+.cdetl > .it > .dd{cursor:default}
+.cdetl .dacts{position:sticky;bottom:0;margin:6px -10px 0;padding:7px 10px;background:var(--row);border-top:1px solid var(--line);flex-wrap:wrap;gap:5px}
+.cdemp{margin:0;padding:18px 14px;color:var(--sub);font-size:0.85rem;text-align:center}
+.cdetl > .it > .tx .prog{display:none}   /* 달력 오른쪽 세부: 끝낸 수(0/4) 대신 아래 단계 목록으로(단계 표시는 "몇 번째 단계" 하나로, 2026-12-18) */
+/* 월 보기도 주 보기처럼 칸이 잘 보이게(사용자 2026-12-18): 칸 선을 진하게, 토·일 칸은 옅은 파랑·빨강 바탕 */
+.calgrid{border-color:color-mix(in srgb,var(--ink) 22%,transparent)}
+.calgrid .cdw,.calgrid .cc{border-color:color-mix(in srgb,var(--ink) 22%,transparent)}
+.calgrid .cdw{border-bottom-width:1.5px}
+.calgrid .cc.sat:not(.out){background:color-mix(in srgb,var(--blue) 6%,transparent)}
+.calgrid .cc.sun:not(.out){background:color-mix(in srgb,var(--red) 6%,transparent)}
+.calgrid .cc:hover,.calgrid .cc.sel{background:var(--blue-t)}
+/* 색 안내(사용자 2026-12-18: "월 달력에 파란색, 녹색은?") */
+.clg{display:flex;gap:8px;align-items:center;font-size:0.7rem;color:var(--sub);white-space:nowrap;flex:none}
+.clg span{display:inline-flex;align-items:center;gap:3px}
+.clg i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.clg .c-me{background:var(--ok)}.clg .c-school{background:var(--blue)}.clg .c-class{background:#ff9500}.clg .c-grp{background:#7a4fd6}.clg .c-over{background:var(--red);width:3px;border-radius:0}
+#cal.narrow .clg{display:none}
+.cdetl .det,.cdetl .detin{transition:none!important}   /* 달력 오른쪽 세부는 늘 펼친 채로(다시 그릴 때 펼치는 움직임 없이) */

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>콩이 달력 보기 시안</title>
+<style>
+  :root{--bg:#eef3fa;--card:#fff;--ink:#1d1d1f;--sub:#6e6e73;--line:rgba(60,60,67,.14);--fill:rgba(118,118,128,.12);--row:#fff;
+    --blue:#2f7de0;--blue-t:rgba(47,125,224,.12);--red:#d70015;--ok:#248a3d;--okb:rgba(52,199,89,.14);--warn:#c93400;--warnb:rgba(255,149,0,.16);
+    --grp:#7a4fd6;--grpb:rgba(122,79,214,.13);--sat:#2f7de0}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"CookieRun","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.45}
+  header{padding:26px 24px 4px;max-width:1320px;margin:0 auto}
+  h1{font-size:24px;margin:0 0 6px}
+  header p{margin:0;color:var(--sub)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:18px;max-width:1320px;margin:16px auto 20px;padding:0 24px;align-items:start}
+  .card{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.05);display:flex;flex-direction:column;gap:10px}
+  .card h2{margin:0;font-size:19px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .tag{font-size:12px;background:#e8f1fd;color:var(--blue);border-radius:999px;padding:2px 10px}
+  .note{margin:0;color:var(--sub);font-size:13.5px}
+  .note b{color:var(--ink)}
+  .stage{background:linear-gradient(135deg,#bcd4ef,#dfe9f5 60%,#f3f6fb);border-radius:16px;padding:16px;display:flex;justify-content:center}
+
+  /* 콩이 패널 흉내 */
+  .panel{width:400px;background:var(--card);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.22),0 2px 8px rgba(0,0,0,.08);overflow:hidden;font-size:15px}
+  .panel.narrow{width:266px;border-radius:14px}
+  .ph{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .ph b{font-size:16px}.ph .cnt{color:var(--sub);font-size:13px;flex:1}.ph .ic{color:var(--sub);font-size:14px;padding:0 3px}
+  .pb{padding:10px 12px 12px}
+  .bar1{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+  .cats{display:flex;gap:3px;background:var(--fill);border-radius:12px;padding:3px;flex:1}
+  .cats span{flex:1;text-align:center;border-radius:9px;padding:4px 0;font-size:13px;color:var(--sub);white-space:nowrap}
+  .cats span.on{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .vsw{display:flex;background:var(--fill);border-radius:12px;padding:3px;gap:2px}
+  .vsw span{border-radius:9px;padding:4px 7px;font-size:14px;color:var(--sub)}
+  .vsw span.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.12);color:var(--ink)}
+  .hl{outline:3px solid #ff9f0a;outline-offset:2px;border-radius:12px}
+
+  .mhead{display:flex;align-items:center;gap:6px;margin:2px 0 6px}
+  .mhead .nav{width:28px;height:28px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:12px;color:var(--sub)}
+  .mhead .ttl{font-weight:700;font-size:16px;flex:1;text-align:center}
+  .mhead .today{font-size:12.5px;border-radius:999px;padding:3px 10px;background:var(--blue-t);color:var(--blue);font-weight:700}
+  .mw{display:flex;background:var(--fill);border-radius:9px;padding:2px;font-size:12.5px}
+  .mw span{padding:2px 9px;border-radius:7px;color:var(--sub)}.mw span.on{background:var(--card);color:var(--ink);font-weight:700}
+
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line)}
+  .cal .dw{font-size:11.5px;text-align:center;color:var(--sub);padding:2px 0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#f6f8fb}
+  .cal .dw.sun,.cal .sun>.dn{color:var(--red)}.cal .dw.sat,.cal .sat>.dn{color:var(--sat)}
+  .cal .c{min-height:76px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:2px 2px 3px;display:flex;flex-direction:column;gap:2px;min-width:0;position:relative}
+  .cal .c.out{background:#fafbfc}.cal .c.out>*{opacity:.45}
+  .cal .c.sel{background:#eaf2fe;box-shadow:inset 0 0 0 2px var(--blue)}
+  .cal .dn{font-size:12px;font-weight:700;padding-left:2px;display:flex;align-items:center;gap:3px}
+  .cal .c.td .dn b{background:var(--blue);color:#fff;border-radius:999px;min-width:20px;height:20px;display:inline-grid;place-items:center;padding:0 4px}
+  .cal .hol{font-size:10px;color:var(--red);font-weight:400;white-space:nowrap;overflow:hidden}
+  .ev{font-size:11px;border-radius:5px;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.55}
+  .ev.me{background:var(--okb);color:var(--ok)}.ev.school{background:var(--blue-t);color:var(--blue)}.ev.class{background:var(--warnb);color:var(--warn)}.ev.grp{background:var(--grpb);color:var(--grp)}
+  .ev.over{box-shadow:inset 3px 0 0 var(--red)}
+  .ev.star::before{content:"★";color:#e0a100;margin-right:1px}
+  .more{font-size:10.5px;color:var(--sub);padding-left:3px}
+
+  /* 점 보기(폰·좁은 패널) */
+  .cal.dots .c{min-height:48px;align-items:center;padding-top:4px}
+  .cal.dots .dn{padding:0;justify-content:center}
+  .cal.dots .c.sel{background:none;box-shadow:none}
+  .cal.dots .c.sel .dn b{background:var(--ink);color:#fff;border-radius:999px;min-width:24px;height:24px;display:inline-grid;place-items:center}
+  .cal.dots .c.td .dn b{min-width:24px;height:24px}
+  .cal.dots{border:0}.cal.dots .dw,.cal.dots .c{border:0;background:none}
+  .dotrow{display:flex;gap:2px;justify-content:center;flex-wrap:wrap;max-width:36px}
+  .dot{width:6px;height:6px;border-radius:50%}
+  .dot.me{background:var(--ok)}.dot.school{background:var(--blue)}.dot.class{background:#ff9500}.dot.grp{background:var(--grp)}.dot.over{background:var(--red)}
+  .cal.dots .hol{display:none}
+
+  /* 그날 목록 */
+  .day{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+  .day h3{margin:0 0 6px;font-size:14.5px;display:flex;gap:6px;align-items:center}
+  .day h3 small{color:var(--sub);font-weight:400}
+  .it{display:flex;gap:8px;align-items:flex-start;background:#fff;border-radius:12px;padding:7px 9px;box-shadow:0 1px 2px rgba(0,0,0,.07);margin-bottom:5px;font-size:14px}
+  .it .ck{width:18px;height:18px;border-radius:50%;border:2px solid #c7c7cc;flex:none;margin-top:1px}
+  .it .tx{flex:1;min-width:0}.it .sub{color:var(--sub);font-size:12px}
+  .it.g{background:var(--grpb)}
+  .ctag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:0 6px;margin-right:4px}
+  .ctag.me{background:var(--okb);color:var(--ok)}.ctag.school{background:var(--blue-t);color:var(--blue)}.ctag.class{background:var(--warnb);color:var(--warn)}.ctag.grp{background:var(--grpb);color:var(--grp)}
+  .add{display:block;text-align:center;border:1.5px dashed rgba(47,125,224,.45);color:var(--blue);border-radius:12px;padding:6px;font-size:13.5px;font-weight:700}
+  .nodate{margin-top:8px;font-size:12.5px;color:var(--sub);text-align:center}
+  .nodate u{color:var(--blue);text-decoration:none;font-weight:700}
+
+  /* 주 보기 */
+  .wk{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+  .wr{display:flex;gap:8px;border-bottom:1px solid var(--line);padding:6px 2px;min-height:40px;align-items:flex-start}
+  .wr .wd{width:42px;flex:none;text-align:center;font-size:12px;color:var(--sub)}
+  .wr .wd b{display:block;font-size:17px;color:var(--ink)}
+  .wr.td .wd b{background:var(--blue);color:#fff;border-radius:999px;width:30px;height:30px;line-height:30px;margin:0 auto}
+  .wr.sun .wd,.wr.sun .wd b{color:var(--red)}.wr.sat .wd,.wr.sat .wd b{color:var(--sat)}
+  .wr .es{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+  .wr .ev{font-size:13px;padding:2px 7px;border-radius:7px}
+  .wr .ev i{font-style:normal;opacity:.8;margin-left:4px;font-size:12px}
+  .wr .emp{color:#c0c4cc;font-size:12px;padding-top:6px}
+
+  /* 폰 */
+  .phone{width:300px;border-radius:34px;background:#111;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .screen{background:#f2f4f8;border-radius:26px;overflow:hidden;font-size:14px;height:600px;display:flex;flex-direction:column}
+  .sbar{display:flex;justify-content:space-between;padding:8px 18px 2px;font-size:11.5px;font-weight:700}
+  .ptop{padding:4px 12px 6px;display:flex;align-items:center;gap:6px}
+  .ptop b{font-size:17px;flex:1}.ptop .rf{font-size:11px;color:var(--sub);background:var(--fill);border-radius:999px;padding:2px 8px}
+  .pbody{padding:0 10px 10px;overflow:hidden;flex:1}
+  .phone .cats span{font-size:12px;padding:4px 0}
+  .phone .cal .dw{background:none;border:0;font-size:11px}
+  .phone .day{background:#fff;border-radius:14px;padding:8px;margin-top:6px;border:0}
+  .phone .it{box-shadow:none;background:#f6f8fb}
+
+  .decide{max-width:1320px;margin:0 auto 40px;padding:0 24px}
+  .decide .card{gap:6px}
+  .decide ol{margin:0;padding-left:20px;font-size:14.5px}
+  .decide li{margin:4px 0}
+  .decide li em{font-style:normal;color:var(--sub)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--sub)}
+  .legend span{display:flex;align-items:center;gap:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>할 일 콩이 · 달력 보기 시안 (2026-12-17)</h1>
+  <p>추천안으로 그린 그림입니다. 오늘은 12월 17일(목)로 그렸고, 할 일은 예시입니다. 주황 테두리는 새로 생기는 단추입니다.</p>
+  <div class="legend">
+    <span><i class="dot me"></i>개인</span><span><i class="dot school"></i>학교</span><span><i class="dot class"></i>학급</span><span><i class="dot grp"></i>👥 그룹</span><span><i class="dot over"></i>지난 일정(안 끝냄)</span><span>★ 중요</span>
+  </div>
+</header>
+
+<div class="grid">
+  <section class="card">
+    <h2>① PC 콩이 · 월 보기 <span class="tag">추천</span></h2>
+    <p class="note">분류 탭 오른쪽 <b>[☰ | 📅]</b>로 목록 ↔ 달력. 달력일 때는 상태 칸(오늘·곧·미정·지난 일정)을 접고 한 줄 넣기는 그대로. 칸마다 <b>3줄 + "외 n개"</b>, 고른 날(23일)의 할 일이 아래에 나오고 <b>[＋ 이 날에 넣기]</b>.</p>
+    <div class="stage">
+      <div class="panel">
+        <div class="ph"><b>할 일</b><span class="cnt">14</span><span class="ic">⚙</span><span class="ic">✕</span></div>
+        <div class="pb">
+          <div class="bar1"><div class="cats"><span class="on">전체</span><span>개인</span><span>학교</span><span>학급</span><span>👥</span></div><div class="vsw hl"><span>☰</span><span class="on">📅</span></div></div>
+          <div class="mhead"><span class="nav">◀</span><span class="ttl">2026년 12월</span><span class="nav">▶</span><span class="today">오늘</span><span class="mw"><span class="on">월</span><span>주</span></span></div>
+          <div class="cal" id="calA"></div>
+          <div class="day">
+            <h3>12월 23일 (수) <small>4개</small></h3>
+            <div class="it"><i class="ck"></i><div class="tx"><span class="ctag school">학교</span>방학식 준비물 점검</div></div>
+            <div class="it"><i class="ck"></i><div class="tx"><span class="ctag class">학급</span>학급 문집 원고 걷기<div class="sub">📋 학급 수합 · 18/25</div></div></div>
+            <div class="it"><i class="ck"></i><div class="tx"><span class="ctag me">개인</span>동학년 송년회 <span class="sub">18:30</span></div></div>
+            <div class="it g"><i class="ck"></i><div class="tx"><span class="ctag grp">👥 3학년</span>3학년 협의회 <span class="sub">15:00 · 3학년 연구실</span></div></div>
+            <span class="add hl">＋ 12월 23일에 넣기</span>
+            <div class="nodate">날짜 없는 할 일 3개는 <u>☰ 목록</u>에서 보여요</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>② PC 콩이 · 주 보기</h2>
+    <p class="note">달력 위 <b>[월 | 주]</b>에서 주를 고르면 이번 주(월~일)를 한 줄에 하루씩. 패널이 좁아도 제목이 다 보이고 <b>시각·장소</b>까지 보입니다. 날짜 줄을 누르면 ①처럼 그날 목록 + 넣기.</p>
+    <div class="stage">
+      <div class="panel">
+        <div class="ph"><b>할 일</b><span class="cnt">14</span><span class="ic">⚙</span><span class="ic">✕</span></div>
+        <div class="pb">
+          <div class="bar1"><div class="cats"><span class="on">전체</span><span>개인</span><span>학교</span><span>학급</span><span>👥</span></div><div class="vsw"><span>☰</span><span class="on">📅</span></div></div>
+          <div class="mhead"><span class="nav">◀</span><span class="ttl">12월 14일 ~ 20일</span><span class="nav">▶</span><span class="today">오늘</span><span class="mw"><span>월</span><span class="on">주</span></span></div>
+          <div class="wk">
+            <div class="wr"><div class="wd">월<b>14</b></div><div class="es"><span class="ev school over">생활기록부 점검 <i>지난 일정</i></span></div></div>
+            <div class="wr"><div class="wd">화<b>15</b></div><div class="es"><span class="emp">—</span></div></div>
+            <div class="wr"><div class="wd">수<b>16</b></div><div class="es"><span class="ev me">치과 예약 <i>17:30</i></span></div></div>
+            <div class="wr td"><div class="wd">목<b>17</b></div><div class="es"><span class="ev school star">연수 이수증 제출 <i>📤 2반</i></span><span class="ev class">학부모 상담 <i>16:00 · 교실</i></span></div></div>
+            <div class="wr"><div class="wd">금<b>18</b></div><div class="es"><span class="ev class">독서 감상문 걷기 <i>📋 수합</i></span><span class="ev school">교원평가 결과 확인</span></div></div>
+            <div class="wr sat"><div class="wd">토<b>19</b></div><div class="es"><span class="emp">—</span></div></div>
+            <div class="wr sun"><div class="wd">일<b>20</b></div><div class="es"><span class="ev me">김장 돕기</span></div></div>
+          </div>
+          <div class="nodate">날짜 없는 할 일 3개는 <u>☰ 목록</u>에서 보여요</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>③ 콩이 메모(폰) · 월 보기 <span class="tag">추천</span></h2>
+    <p class="note">폰은 칸이 작아 <b>색 점</b>만(분류 색, 지난 일정은 빨강, 4개까지). 날짜를 누르면 아래에 그날 목록과 <b>[＋ 이 날에 넣기]</b>. 체크·펼치기·고치기는 목록과 똑같이.</p>
+    <div class="stage">
+      <div class="phone"><div class="screen">
+        <div class="sbar"><span>9:41</span><span>● ● ▮</span></div>
+        <div class="ptop"><b>콩이 메모</b><span class="rf">↻ 방금</span></div>
+        <div class="pbody">
+          <div class="bar1"><div class="cats"><span class="on">전체</span><span>개인</span><span>학교</span><span>학급</span><span>👥</span></div><div class="vsw hl"><span>☰</span><span class="on">📅</span></div></div>
+          <div class="mhead"><span class="nav">◀</span><span class="ttl">2026년 12월</span><span class="nav">▶</span><span class="today">오늘</span></div>
+          <div class="cal dots" id="calC"></div>
+          <div class="day">
+            <h3>12월 17일 (목) · 오늘 <small>2개</small></h3>
+            <div class="it"><i class="ck"></i><div class="tx"><span class="ctag school">학교</span>★ 연수 이수증 제출<div class="sub">📤 제출처: 2반</div></div></div>
+            <div class="it"><i class="ck"></i><div class="tx"><span class="ctag class">학급</span>학부모 상담 <span class="sub">16:00</span></div></div>
+            <span class="add hl">＋ 12월 17일에 넣기</span>
+          </div>
+        </div>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>④ PC 콩이 · 오른쪽에 붙인 좁은 패널</h2>
+    <p class="note">패널을 화면 오른쪽에 붙여 좁게 쓰는 경우(266px)는 글자가 들어가지 않으므로 <b>폰과 같은 점 보기</b>로 자동으로 바뀝니다. 패널을 넓히면 다시 ①처럼 글자 줄.</p>
+    <div class="stage">
+      <div class="panel narrow">
+        <div class="ph"><b>할 일</b><span class="cnt">14</span><span class="ic">⚙</span></div>
+        <div class="pb">
+          <div class="bar1"><div class="cats"><span class="on">전체</span><span>개인</span><span>학교</span><span>학급</span></div><div class="vsw"><span>☰</span><span class="on">📅</span></div></div>
+          <div class="mhead"><span class="nav">◀</span><span class="ttl">12월</span><span class="nav">▶</span><span class="today">오늘</span></div>
+          <div class="cal dots" id="calD"></div>
+          <div class="day">
+            <h3>12월 22일 (화) <small>2개</small></h3>
+            <div class="it"><i class="ck"></i><div class="tx"><span class="ctag school">학교</span>성적 처리<div class="sub">단계 1/2 · 수행평가 입력</div></div></div>
+            <div class="it"><i class="ck"></i><div class="tx"><span class="ctag me">개인</span>택배 반품</div></div>
+            <span class="add">＋ 12월 22일에 넣기</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="decide">
+  <section class="card">
+    <h2>그림에서 정한 것 (바꿀 곳이 있으면 번호로 알려 주세요)</h2>
+    <ol>
+      <li><b>여는 곳</b>: 분류 탭 오른쪽 [☰ 목록 | 📅 달력]. 마지막으로 본 쪽을 기억해 다음에 열 때도 그대로. <em>(PC·폰 같음)</em></li>
+      <li><b>달력일 때 상태 칸</b>(오늘·곧·미정·지난 일정)은 숨김, <b>한 줄 넣기</b>는 남김 — 날짜를 고른 상태에서 날짜 없이 적으면 그 날짜로 들어감.</li>
+      <li><b>분류 탭</b>은 달력에도 그대로 걸림(학교만 보기 등). 👥 그룹 일정은 [전체]·[👥]에서 보라색으로, 개인·학교·학급 탭에서는 안 보임(지금 목록과 같은 규칙).</li>
+      <li><b>단계가 있는 할 일</b>은 단계마다 그 단계 날짜 칸에 "성적 처리 1/2"처럼. 끝낸 단계는 안 보임.</li>
+      <li><b>끝낸 할 일은 달력에 안 보임</b>. 지난 날짜인데 안 끝낸 일은 왼쪽 빨간 줄(점은 빨강).</li>
+      <li><b>날짜 없는 할 일</b>은 달력에 못 넣으므로 아래에 "날짜 없는 할 일 n개는 ☰ 목록에서" 한 줄.</li>
+      <li><b>공휴일</b>(성탄절 등)은 빨간 글씨로 날짜 옆에 — 인터넷 없이도 되게 콩이 안에 공휴일 표를 넣음(해마다 한 번 고침).</li>
+      <li><b>주는 월요일부터?</b> 그림은 월 보기 일~토(달력 관례), 주 보기 월~일(학교 주간). <em>둘 다 일요일 시작 / 둘 다 월요일 시작으로 맞출 수도 있어요.</em></li>
+      <li><b>할 일을 끌어서 다른 날로 옮기기</b>는 이번에는 넣지 않음(실수로 옮겨지기 쉬움) — 고치기에서 날짜 바꾸기. <em>원하시면 PC 에만 넣을 수 있어요.</em></li>
+      <li><b>순서</b>: PC 콩이 먼저 시험판(claude/kongi-cal-test)으로 확인 → 콩이 메모 → 일괄 반영. 서버·동기화는 바뀌는 것 없음(보기만 새로).</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+// 그림용 예시 할 일 (실제 데이터 아님)
+const E = {
+  '2026-11-30':[['me','월세 이체']],
+  '2026-12-01':[['school','교육과정 설문']],
+  '2026-12-03':[['class','현장 체험 동의서']],
+  '2026-12-08':[['school','학교 평가 회의']],
+  '2026-12-10':[['me','건강 검진']],
+  '2026-12-14':[['school','생활기록부 점검','over']],
+  '2026-12-16':[['me','치과 예약']],
+  '2026-12-17':[['school','연수 이수증 제출','star'],['class','학부모 상담']],
+  '2026-12-18':[['class','독서 감상문 걷기'],['school','교원평가 결과 확인']],
+  '2026-12-20':[['me','김장 돕기']],
+  '2026-12-21':[['school','도서 구입 신청']],
+  '2026-12-22':[['school','성적 처리 1/2'],['me','택배 반품']],
+  '2026-12-23':[['school','방학식 준비물 점검'],['class','학급 문집 원고 걷기'],['me','동학년 송년회'],['grp','3학년 협의회']],
+  '2026-12-24':[['school','성적 처리 2/2']],
+  '2026-12-29':[['grp','학년 업무 인수인계']],
+  '2026-12-30':[['school','방학식','star']],
+  '2027-01-05':[['school','영재교육원 협의회']],
+  '2027-01-07':[['me','연수 신청']]
+};
+const HOL = {'2026-12-25':'성탄절','2027-01-01':'새해'};
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function month(el,{dots=false,sel=''}){
+  const t='2026-12-17', first=new Date(2026,11,1), start=new Date(first); start.setDate(1-first.getDay());
+  ['일','월','화','수','목','금','토'].forEach((w,i)=>{const d=document.createElement('div');d.className='dw'+(i==0?' sun':i==6?' sat':'');d.textContent=w;el.appendChild(d)});
+  for(let i=0;i<42;i++){
+    const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d);
+    if(i>=35&&d.getMonth()!==11)break;
+    const c=document.createElement('div');
+    c.className='c'+(d.getMonth()!==11?' out':'')+(k===t?' td':'')+(k===sel?' sel':'')+(d.getDay()==0||HOL[k]?' sun':d.getDay()==6?' sat':'');
+    const dn=document.createElement('div');dn.className='dn';const b=document.createElement('b');b.textContent=d.getDate();dn.appendChild(b);
+    if(HOL[k]){const h=document.createElement('span');h.className='hol';h.textContent=HOL[k];dn.appendChild(h)}
+    c.appendChild(dn);
+    const es=E[k]||[];
+    if(dots){
+      const r=document.createElement('div');r.className='dotrow';
+      es.slice(0,4).forEach(e=>{const s=document.createElement('i');s.className='dot '+(e[2]==='over'?'over':e[0]);r.appendChild(s)});
+      c.appendChild(r);
+    }else{
+      es.slice(0,3).forEach(e=>{const s=document.createElement('div');s.className='ev '+e[0]+(e[2]?' '+e[2]:'');s.textContent=e[1];c.appendChild(s)});
+      if(es.length>3){const m=document.createElement('div');m.className='more';m.textContent='외 '+(es.length-3)+'개';c.appendChild(m)}
+    }
+    el.appendChild(c);
+  }
+}
+month(document.getElementById('calA'),{sel:'2026-12-23'});
+month(document.getElementById('calC'),{dots:true,sel:'2026-12-17'});
+month(document.getElementById('calD'),{dots:true,sel:'2026-12-22'});
+</script>
+</body>
+</html>

@@ -267,6 +267,17 @@
     ul.append(...paintTab());
     return true;
   };
+  // 달력 보기(2026-12-17): [전체]에서는 처음 화면에 보이기를 켠 그룹, [👥 그룹] 탭에서는 모든 그룹의 남은 일정만(보라색)
+  K.hooks.calItems = () => {
+    document.documentElement.classList.toggle("kgmode", mode);
+    if (mode) document.querySelectorAll(".cats button").forEach((b) => { const on = b === tab; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    const items = [];
+    for (const gid of order()) {
+      if (!mode && G[gid].show === false) continue;
+      for (const t of openOf(gid)) if (t.due) items.push({ key: gid + "|" + t.id, d: t.due, time: t.time || "", label: t.title, pri: t.pri || 0, done: () => toggleDone(gid, t.id), row: (open) => { const k = gid + "|" + t.id, had = opened.has(k); if (open) opened.add(k); const li = row(gid, t, true); if (open && !had) opened.delete(k); return li; } });
+    }
+    return { only: mode, items };
+  };
   const LI = (cls, ...xs) => { const li = el("li", cls); li.append(...xs); return li; };
 
   function paintTab() {

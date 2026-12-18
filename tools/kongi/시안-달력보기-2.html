@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>콩이 달력 보기 시안 2</title>
+<style>
+  :root{--bg:#eef3fa;--card:#fff;--ink:#1d1d1f;--sub:#6e6e73;--line:rgba(60,60,67,.14);--fill:rgba(118,118,128,.12);
+    --blue:#2f7de0;--blue-t:rgba(47,125,224,.12);--red:#d70015;--ok:#248a3d;--okb:rgba(52,199,89,.14);--warn:#c93400;--warnb:rgba(255,149,0,.16);--grp:#7a4fd6;--grpb:rgba(122,79,214,.13)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"CookieRun","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.45}
+  header{padding:24px 24px 6px;max-width:1240px;margin:0 auto}
+  h1{font-size:23px;margin:0 0 6px}header p{margin:0;color:var(--sub);font-size:14px}
+  .wrap{display:flex;gap:22px;max-width:1240px;margin:14px auto 40px;padding:0 24px;align-items:flex-start;flex-wrap:wrap}
+  .stage{background:linear-gradient(135deg,#bcd4ef,#dfe9f5 60%,#f3f6fb);border-radius:16px;padding:16px}
+  .panel{width:760px;height:900px;background:var(--card);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+  .ph{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line)}
+  .ph b{font-size:15px}.ph .cnt{flex:1;text-align:right;color:var(--sub);font-size:12.5px}.ph .ic{color:var(--sub)}
+  .top{padding:9px 12px 0;flex:none}
+  .lbar{display:flex;gap:5px;margin-bottom:6px}
+  .cats{display:flex;gap:3px;background:var(--fill);border-radius:12px;padding:3px;flex:1}
+  .cats span{flex:1;text-align:center;border-radius:9px;padding:4px 0;font-size:13px;color:var(--sub)}
+  .cats span.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .vsw{display:flex;background:var(--fill);border-radius:12px;padding:3px;gap:2px}.vsw span{padding:3px 7px;border-radius:9px;color:var(--sub)}.vsw span.on{background:#fff}
+  .quick{background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.08);padding:6px 10px;color:var(--sub);font-size:13px;margin-bottom:6px}
+  .quick b{color:var(--blue);margin-right:8px}
+  .calh{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+  .nav{width:26px;height:26px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:11px;color:var(--sub)}
+  .ttl{flex:1;text-align:center;font-weight:700;font-size:16px}
+  .today{font-size:12px;border-radius:999px;padding:2px 10px;background:var(--blue-t);color:var(--blue);font-weight:700}
+  .mw{display:flex;background:var(--fill);border-radius:9px;padding:2px;font-size:12px}.mw span{padding:1px 8px;border-radius:7px;color:var(--sub)}.mw span.on{background:#fff;color:var(--ink);font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+  .dw{font-size:11.5px;text-align:center;color:var(--sub);padding:2px 0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#f4f6f9}
+  .dw.sun,.sun .dn{color:var(--red)}.dw.sat,.sat .dn{color:var(--blue)}
+  .c{height:72px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:2px 3px;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .c.out{background:#fafbfc}.c.out>*{opacity:.45}
+  .c.sel{background:var(--blue-t);box-shadow:inset 0 0 0 2px var(--blue)}
+  .dn{font-size:12px;font-weight:700;display:flex;gap:4px;align-items:center}
+  .c.td .dn b{background:var(--blue);color:#fff;border-radius:999px;min-width:20px;height:20px;display:inline-grid;place-items:center}
+  .hol{font-weight:400;font-size:10.5px;color:var(--red)}
+  .ev{font-size:11px;border-radius:5px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.55}
+  .ev.me{background:var(--okb);color:var(--ok)}.ev.school{background:var(--blue-t);color:var(--blue)}.ev.class{background:var(--warnb);color:var(--warn)}
+  .ev.on{outline:2px solid var(--blue);outline-offset:-1px;font-weight:700}
+
+  .low{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:40px minmax(0,1fr);column-gap:10px;padding:0 12px 12px;margin-top:4px}
+  .lh{grid-column:1;grid-row:1;display:flex;align-items:center;gap:6px;font-weight:700;font-size:14.5px;white-space:nowrap}.lh small{color:var(--sub);font-weight:400;font-size:12.5px;flex:1}.lh .plus{border-radius:999px;background:var(--blue);color:#fff;font-size:12.5px;padding:3px 10px}
+  .lst{grid-column:1;grid-row:2;overflow-y:auto;scrollbar-width:none;padding:6px;background:#f7f9fc;border:1px solid var(--line);border-radius:12px;position:relative}
+  .lst::-webkit-scrollbar{display:none}
+  .li{display:flex;gap:7px;align-items:center;background:#fff;border-radius:9px;padding:6px 8px;margin-bottom:4px;box-shadow:0 1px 2px rgba(0,0,0,.06);font-size:13.5px;height:34px}
+  .li .ck{width:16px;height:16px;border-radius:50%;border:2px solid #c7c7cc;flex:none}
+  .li.on{background:var(--blue-t);box-shadow:inset 3px 0 0 var(--blue)}
+  .li .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .li .d{font-size:11px;color:var(--warn);font-weight:700;white-space:nowrap;flex:none;background:var(--warnb);border-radius:999px;padding:1px 7px}
+  .li .d.g{color:var(--sub);background:var(--fill)}
+  .fade{position:sticky;bottom:-6px;height:22px;margin:0 -6px;background:linear-gradient(transparent,#f7f9fc);pointer-events:none}
+  .add{margin:0 8px 8px;border:1.5px dashed rgba(47,125,224,.45);color:var(--blue);border-radius:10px;padding:6px;font-size:12.5px;font-weight:700;text-align:center}
+
+  .right{grid-column:2;grid-row:2;display:flex;flex-direction:column;min-height:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}.rsc{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:8px 12px 12px;display:flex;flex-direction:column;gap:8px}.rsc::-webkit-scrollbar{display:none}
+  .rt{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);flex:none}
+  .rt h3{margin:0;font-size:15.5px;flex:1;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ctag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 7px;margin-right:6px;vertical-align:2px;background:var(--blue-t);color:var(--blue)}
+  .dd{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--warnb);color:var(--warn);white-space:nowrap}
+  .rows{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;font-size:13.5px;align-items:start}
+  .rows .k{color:var(--sub)}
+  .box{background:#f6f8fb;border-radius:12px;padding:9px 11px}
+  .box h4{margin:0 0 6px;font-size:13px;color:var(--sub)}
+  .st{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:14px}
+  .st .ck{width:17px;height:17px;border-radius:50%;border:2px solid #c7c7cc;flex:none}
+  .st.done .ck{background:var(--ok);border-color:var(--ok)}.st.done span{color:var(--sub);text-decoration:line-through}
+  .st.next span{font-weight:700}.st small{margin-left:auto;color:var(--sub)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12.5px}
+  .acts{display:flex;gap:5px;align-items:center;border-top:1px solid var(--line);padding:7px 10px;background:#fff;flex:none}
+  .btn{border-radius:999px;padding:4px 10px;font-size:12.5px;white-space:nowrap;font-weight:700;background:var(--fill)}
+  .btn.p{background:var(--blue);color:#fff}
+  .sp{flex:1}
+  .prisel{display:flex;background:var(--fill);border-radius:999px;padding:2px;font-size:12px}.prisel span{padding:2px 9px;border-radius:999px}.prisel span.on{background:#fff;font-weight:700}
+
+  .side{flex:1;min-width:300px;display:flex;flex-direction:column;gap:12px}
+  .card{background:#fff;border-radius:18px;padding:16px 18px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+  .card h2{margin:0 0 6px;font-size:17px}
+  .card ol,.card ul{margin:0;padding-left:20px;font-size:14px}.card li{margin:4px 0}
+  .card em{font-style:normal;color:var(--sub)}
+  .hl{outline:3px solid #ff9f0a;outline-offset:3px;border-radius:6px}.hl2{outline:3px solid #34c759;outline-offset:2px;border-radius:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>할 일 콩이 · 달력 보기 시안 2 (2026-12-18)</h1>
+  <p>(12/18 다시 고침) 아래는 50 : 50, 왼쪽 목록은 한 줄씩, 목록 칸과 세부 칸의 위를 같은 높이로. 넣기 단추는 날짜 줄 오른쪽 [＋ 넣기](초록 테두리). 왼쪽은 고른 날의 할 일 목록(마우스 휠로 올라감, 스크롤 막대 없음), 오른쪽은 고른 할 일의 세부 내용. 할 일은 보내 주신 화면의 예시입니다.</p>
+</header>
+<div class="wrap">
+  <div class="stage">
+    <div class="panel">
+      <div class="ph"><b>할 일</b><span class="ic">수업모드 ○</span><span class="cnt">남은 일 9</span><span class="ic">⚙ ✕</span></div>
+      <div class="top">
+        <div class="lbar"><div class="cats"><span class="on">전체</span><span>개인</span><span>학교</span><span>학급</span><span>👥 그룹</span></div><div class="vsw"><span>☰</span><span class="on">📅</span></div></div>
+        <div class="quick hl2"><b>＋</b>12월 23일(수)에 넣기 · 할 일 적고 Enter (다른 날이면 날짜도 적기)</div>
+        <div class="calh"><span class="nav">◀</span><span class="ttl">2026년 12월</span><span class="nav">▶</span><span class="today">오늘</span><span class="mw"><span class="on">월</span><span>주</span></span></div>
+        <div class="grid" id="g"></div>
+      </div>
+      <div class="low">
+        <div class="lh hl2">12월 23일 (수) <small>8개</small><span class="plus">＋ 넣기</span></div>
+          <div class="lst hl">
+            <div class="li on"><i class="ck"></i><span class="t">겨울학기 평가 파일 제출</span><span class="d ">1/5 · D-5</span></div>
+            <div class="li "><i class="ck"></i><span class="t">꿈지락 방송 송출 여부 점검, 확인내용 전달 및 결과 보고서 제출</span><span class="d ">D-5</span></div>
+            <div class="li "><i class="ck"></i><span class="t">학급 문집 원고 걷기</span><span class="d ">D-5</span></div>
+            <div class="li "><i class="ck"></i><span class="t">동학년 송년회</span><span class="d g">18:30</span></div>
+            <div class="li "><i class="ck"></i><span class="t">3학년 협의회 자료 준비 및 회의록 정리</span><span class="d ">D-5</span></div>
+            <div class="li "><i class="ck"></i><span class="t">방학 중 학생 연락망 확인</span><span class="d ">D-5</span></div>
+            <div class="li "><i class="ck"></i><span class="t">교실 환경 정리, 사물함 비우기 안내</span><span class="d ">D-5</span></div>
+            <div class="li "><i class="ck"></i><span class="t">도서실 대출 도서 반납 확인</span><span class="d ">D-5</span></div>
+            <div class="fade"></div>
+          </div>
+        <div class="right hl">
+          <div class="rt"><h3><span class="ctag">학교</span>겨울학기 평가 파일 제출</h3><span class="dd">D-5</span></div>
+          <div class="rsc">
+          <div class="rows">
+            <span class="k">📅 일정</span><span>12/23(수) · 다음 단계 "평가 계획서 올리기"</span>
+            <span class="k">📤 제출처</span><span>교무부장 교감선생님</span>
+            <span class="k">📍 장소</span><span>—</span>
+          </div>
+          <div class="box">
+            <h4>📋 단계 1/5</h4>
+            <div class="st done"><i class="ck"></i><span>평가 문항 정리</span><small>12/19</small></div>
+            <div class="st next"><i class="ck"></i><span>평가 계획서 올리기</span><small>12/23</small></div>
+            <div class="st"><i class="ck"></i><span>채점 기준표 만들기</span><small>12/26</small></div>
+            <div class="st"><i class="ck"></i><span>결과 입력</span><small>12/29</small></div>
+            <div class="st"><i class="ck"></i><span>최종 파일 제출</span><small>12/30</small></div>
+          </div>
+          <div class="box"><h4>📝 메모</h4>파일 이름은 "학년-반-과목" 으로. 한글 파일(hwpx)로 올리기.</div>
+          <div class="box"><h4>📎 파일 · 🔗 링크</h4><div class="chips"><span class="chip">📄 겨울학기평가계획.hwpx</span><span class="chip">📁 평가 폴더</span><span class="chip">🔗 제출 폼</span><span class="chip">＋ 파일 붙이기</span></div></div>
+          </div>
+          <div class="acts"><span class="prisel"><span class="on">보통</span><span>❗</span><span>‼️</span></span><span class="sp"></span><span class="btn">고치기</span><span class="btn">지우기</span><span class="btn p">✓ 단계 끝</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="side">
+    <div class="card"><h2>달라지는 것</h2>
+      <ol>
+        <li><b>달력은 위에 고정</b>: 아래 목록을 굴려도 달력은 움직이지 않음. 달력 칸 높이는 조금 줄임(6주 달인 달도 들어가게).</li>
+        <li><b>아래는 50 : 50</b> (12/18 고침): 왼쪽 = 고른 날 할 일을 <b>한 줄씩</b>(길면 "…", 오른쪽 끝에 단계·D-day), 칸 높이는 고정이라 아래로 늘어나지 않음 — 많으면 마우스 휠로 올라가고 <b>스크롤 막대 없음</b>(아래 끝이 흐려짐). 날짜 줄은 목록 위에 따로, 오른쪽 [＋ 넣기].</li>
+        <li><b>오른쪽</b>: 왼쪽 목록 칸과 <b>위 높이를 맞춤</b>(달력과 세부 칸 사이는 날짜 줄 높이만큼 비움). 왼쪽에서 고른 할 일의 세부 내용을 통째로 — 일정·제출처·장소, 단계 전체(체크 가능), 메모, 파일·링크. 길면 오른쪽도 휠로 굴림(막대 없음). <b>중요도·고치기·지우기·완료 단추는 맨 아래 고정</b>.</li>
+        <li><b>처음에는</b> 그날 첫 할 일이 골라져 있음. 달력 칸 안의 할 일을 누르면 그 날 + 그 할 일이 바로 오른쪽에.</li>
+        <li>그날 할 일이 없으면 왼쪽 "할 일이 없어요" + 넣기, 오른쪽은 비워 둠(콩이 안내 한 줄).</li>
+      </ol>
+    </div>
+    <div class="card"><h2>넣기 단추 — 어느 쪽이 좋은가</h2>
+      <ul>
+        <li><b>가. 달력 위에 떠오르는 [＋ 일정 넣기]</b>: 날짜를 누를 때마다 떠서 달력 칸·할 일을 가림, 날짜만 보려고 눌러도 떠서 번거로움, 한 번 더 닫아야 함.</li>
+        <li><b>나. 아래 날짜 줄 오른쪽 [＋ 넣기] (추천, 그림)</b>: 늘 같은 자리, 한 번 누르면 그 날짜가 채워진 넣기 화면. 달력을 가리지 않음.</li>
+        <li><b>더하기 1 — 위 한 줄 넣기 칸</b>: 날짜를 고르면 안내 글이 "12월 23일(수)에 넣기 · 할 일 적고 Enter"로 바뀜 → 적고 Enter 만 하면 그 날로(이미 되는 기능을 눈에 보이게).</li>
+        <li><b>더하기 2 — 달력 칸 두 번 누르기(더블클릭)</b>: 바로 그 날짜 넣기 화면(빠른 길, 몰라도 불편 없음).</li>
+      </ul>
+    </div>
+    <div class="card"><h2>정할 것</h2>
+      <ol>
+        <li>왼쪽에 <b>그날 할 일만</b>? 아니면 <b>그 주 전체</b>(날짜 머리줄로 나눠)? <em>추천: 그날만 — 달력에서 날짜를 고르는 흐름과 맞음</em></li>
+        <li>패널이 좁아지면(오른쪽에 붙여 좁게 쓸 때) 50:50 이 너무 좁음 → <b>좁을 때는 지금처럼 아래 목록 펼치기</b>로. <em>추천</em></li>
+        <li>주 보기에서도 같은 50:50 아래 칸을 쓸지. <em>추천: 같게</em></li>
+      </ol>
+    </div>
+  </div>
+</div>
+<script>
+const E={'2026-12-21':[['me','수행평가 마무리 하기']],'2026-12-23':[['school','겨울학기 평가 파일 제출','on'],['me','꿈지락 방송 송출 여부 점검'],['class','학급 문집 원고 걷기']],'2026-12-24':[['me','2-1반 음악이 흐르는 교실']],'2026-12-30':[['school','겨울학기 평가 파일 제출 5/5']]};
+const H={'2026-12-25':'성탄절','2027-01-01':'신정'};
+const g=document.getElementById('g');const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+'일월화수목금토'.split('').forEach((w,i)=>{const x=document.createElement('div');x.className='dw'+(i==0?' sun':i==6?' sat':'');x.textContent=w;g.appendChild(x)});
+const s=new Date(2026,10,29);for(let i=0;i<35;i++){const d=new Date(s);d.setDate(s.getDate()+i);const k=iso(d);const c=document.createElement('div');
+c.className='c'+(d.getMonth()!==11?' out':'')+(k==='2026-12-18'?' td':'')+(k==='2026-12-23'?' sel':'')+(d.getDay()==0||H[k]?' sun':d.getDay()==6?' sat':'');
+const dn=document.createElement('div');dn.className='dn';const b=document.createElement('b');b.textContent=d.getDate();dn.appendChild(b);if(H[k]){const h=document.createElement('span');h.className='hol';h.textContent=H[k];dn.appendChild(h)}c.appendChild(dn);
+(E[k]||[]).slice(0,3).forEach(e=>{const v=document.createElement('div');v.className='ev '+e[0]+(e[2]?' '+e[2]:'');v.textContent=e[1];c.appendChild(v)});g.appendChild(c)}
+</script>
+</body>
+</html>

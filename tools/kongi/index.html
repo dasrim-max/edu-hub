@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-ver="12/17-2">
+<html lang="ko" data-ver="12/18-1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -83,9 +83,10 @@
     <div class="ph"><b>할 일</b><span id="count"></span><button class="icon" data-go="set" aria-label="설정">⚙</button><button class="icon" id="close" aria-label="닫기">✕</button></div>
     <div class="pb">
       <div data-view="list">
-        <div class="cats" role="group" aria-label="분류"><button type="button" data-c="">전체</button><button type="button" data-c="me">개인</button><button type="button" data-c="school">학교</button><button type="button" data-c="class">학급</button></div>
+        <div class="lbar"><div class="cats" role="group" aria-label="분류"><button type="button" data-c="">전체</button><button type="button" data-c="me">개인</button><button type="button" data-c="school">학교</button><button type="button" data-c="class">학급</button></div><div class="vsw" role="group" aria-label="보기"><button type="button" data-cv="list" aria-label="목록으로 보기" title="목록으로 보기">☰</button><button type="button" data-cv="cal" aria-label="달력으로 보기" title="달력으로 보기">📅</button></div></div>
         <div class="tiles"><button class="tile" data-f="today"><b>0</b><span>오늘</span></button><button class="tile" data-f="soon"><b>0</b><span>곧</span></button><button class="tile" data-f="none"><b>0</b><span>미정</span></button><button class="tile" data-f="over"><b>0</b><span>지난 일정</span></button></div>
         <div class="quick"><button class="qplus" id="qPlus" aria-label="날짜·장소 골라서 넣기" title="날짜·장소 골라서 넣기">＋</button><input type="text" id="qIn" placeholder="쪽지 붙여넣기 · 할 일, 날짜, 장소" aria-label="쪽지 붙여넣기 또는 할 일 적기" autocomplete="off"><button type="button" class="qmic" id="qMic" aria-label="말로 할 일 넣기" title="말로 할 일 넣기">🎤</button></div>
+        <div id="cal" aria-label="달력"></div>
         <ul id="list"></ul>
         <button type="button" id="moreBelow" class="morebelow" hidden></button>
       </div>
@@ -398,6 +399,6 @@
 </div>
 <div id="toast" hidden></div>
 <script src="deadline.js?v=46"></script>
-<script src="kongi.js?v=63"></script>
+<script src="kongi.js?v=64"></script>
 </body>
 </html>
