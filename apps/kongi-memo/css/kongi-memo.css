@@ -326,3 +326,18 @@ html[data-km-mode="pc"] .km-main { max-width: 1080px; }
 .km-cd.is-today b { background: var(--as-acc); color: var(--as-on-acc); }
 .km-cd[aria-pressed="true"] b { background: var(--as-ink); color: var(--as-card); }
 .km-cd:focus-visible b, .km-sd:focus-visible { outline: 2px solid var(--as-acc); outline-offset: 2px; }
+
+/* ---- 👥 그룹 보기(2026-12-18): [전체] 맨 아래 그룹 묶음 · [👥 그룹] 탭 — 내 할 일과 섞이지 않게 둘째 강조색 바탕·테두리로 묶음 ---- */
+.km-cats button { min-width: 0; padding: 0 2px; white-space: nowrap; }
+.km-cats button[data-cat="group"] { flex: none; min-width: 44px; padding: 0 6px; font-size: 18px; }   /* 그룹 탭은 👥 만(좁은 폰에서도 다섯 칸이 한 줄에) */
+.km-gblock { margin-top: 12px; padding: 4px 6px 8px; border-radius: var(--km-r); background: color-mix(in srgb, var(--as-acc2) 45%, transparent); box-shadow: inset 0 0 0 1.5px var(--as-acc2); }
+.km-gblock .km-gh { color: var(--as-on2); }
+.km-gmore { width: 100%; }
+.km-tag--group { max-width: 9em; overflow: hidden; text-overflow: ellipsis; background: color-mix(in srgb, var(--as-acc2) 60%, transparent); color: var(--as-on2); }
+.km-item--g { box-shadow: inset 3px 0 0 var(--as-on2), var(--as-sh); }
+.km-dot--group { background: var(--as-card); box-shadow: inset 0 0 0 1.5px var(--as-on2); }
+.km-gchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 4px 0; }
+.km-gchip { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--km-fill); color: var(--as-ink); font: inherit; font-size: 15px; cursor: pointer; }
+.km-gchip[aria-pressed="true"] { background: var(--as-acc2); color: var(--as-on2); font-weight: 700; }
+.km-gmeta { margin-left: auto; font-weight: 400; font-size: 13px; }
+.km-gnote { margin: 4px 0 0; font-size: 13px; }

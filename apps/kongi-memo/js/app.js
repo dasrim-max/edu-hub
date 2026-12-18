@@ -10,7 +10,7 @@ import { local } from "/shared/local.js";
 import { h } from "/shared/ui.js";
 import { ask, openModal } from "/shared/dialog.js";
 import { call, SyncError } from "./api.js";
-import { seal, open as unseal, aadItem, AAD_INBOX, isKeyText, normalizeRecoveryCode, keyFromRecoveryCode } from "./kcrypto.js";
+import { seal, open as unseal, aadItem, AAD_INBOX, isKeyText, normalizeRecoveryCode, keyFromRecoveryCode, groupFromCode, aadGroupItem, aadGroupName } from "./kcrypto.js";
 import { voiceTodo, submitLine } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
@@ -284,7 +284,7 @@ const S = {
   cursor: store.get("cursor", null),
   outbox: store.get("outbox", []),     // 보내지 못한 것: { t: "memo", cid, cipher, title, due, time, at } | { t: "item", id, cipher, edited_at, deleted }
   sent: store.get("sent", []),         // 보낸 메모: { id, title, due, time, at, done }
-  tab: store.get("tab", "all"),        // 분류 탭: all | me | school | class (새 메모의 분류도 이것, 전체면 개인)
+  tab: store.get("tab", "all"),        // 분류 탭: all | me | school | class | group (새 메모의 분류도 이것, 전체·그룹이면 개인)
   filter: "",                          // 상태 칸: "" | today | soon | none | over
   opened: new Map(),                   // 잠근 글 → 연 값(이 화면에서만)
   openRow: "",                         // 펼친 할 일 id
@@ -305,7 +305,7 @@ const saveS = () => {
   store.set("sent", S.sent.slice(0, 50));
 };
 const token = () => store.get("token");
-const newCat = () => (S.tab === "all" ? "me" : S.tab);
+const newCat = () => (S.tab === "all" || S.tab === "group" ? "me" : S.tab);
 
 async function startPhone() {
   show("phone");
@@ -411,6 +411,8 @@ async function sync() {
       const still = new Set(r.waiting);
       for (const s of S.sent) if (!s.done && waiting.includes(s.id) && !still.has(s.id)) { s.done = true; changed = true; }
     }
+    try { if (await syncGroups()) changed = true; }
+    catch (e) { if (!(e instanceof SyncError && e.offline)) console.warn("그룹 받기", e); }   // 그룹이 안 돼도 내 할 일은 그대로
     S.last = Date.now();
     saveS();
   } catch (e) {
@@ -425,12 +427,14 @@ async function sync() {
 }
 
 /* ----- 분류 탭 ----- */
+function paintTabs() { document.querySelectorAll("[data-km-cats] [data-cat]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === S.tab))); }
 function setupTabs() {
-  const tabs = [...document.querySelectorAll("[data-km-cats] [data-cat]")];
-  const paint = () => tabs.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cat === S.tab)));
   // 분류 탭을 누르면 상태 칸(오늘·곧·미정·지난 일정) 고른 것도 풀어서 그 분류의 할 일을 모두 보여 준다(같은 탭을 다시 눌러도)
-  tabs.forEach((b) => { b.onclick = () => { S.tab = b.dataset.cat; S.filter = ""; store.set("tab", S.tab); paint(); paintPreview(); render(); }; });
-  paint();
+  $("[data-km-cats]").onclick = (e) => {
+    const b = e.target.closest("[data-cat]"); if (!b) return;
+    S.tab = b.dataset.cat; S.filter = ""; S.openRow = ""; store.set("tab", S.tab); paintTabs(); paintPreview(); render();
+  };
+  paintTabs();
 }
 
 /* ----- 한 줄 넣기 ----- */
@@ -794,13 +798,14 @@ function spotsOf(t) {
   return t.due ? [{ d: t.due }] : [];
 }
 /** 날짜 → [{ id, t, si, sn }] (분류 탭에 맞는 것만) */
-function byDay(todo) {
+function byDay(todo, gl = []) {
   const m = new Map();
   for (const [id, t] of todo) for (const s of spotsOf(t)) { if (!m.has(s.d)) m.set(s.d, []); m.get(s.d).push({ id, t, si: s.si, sn: s.sn }); }
+  for (const x of gl) if (x.t.due) { if (!m.has(x.t.due)) m.set(x.t.due, []); m.get(x.t.due).push({ id: x.id, t: x.t, gid: x.gid }); }
   for (const v of m.values()) v.sort((a, b) => (b.t.pri || 0) - (a.t.pri || 0) || (a.t.time || "99").localeCompare(b.t.time || "99"));
   return m;
 }
-const dotKind = (e, d) => (!e.t.info && d < todayYmd() ? "over" : e.t.info ? "info" : (e.t.cat || "me"));
+const dotKind = (e, d) => (!e.t.info && d < todayYmd() ? "over" : e.gid ? "group" : e.t.info ? "info" : (e.t.cat || "me"));
 function dots(list, d) { return h("span", { class: "km-dots2", "aria-hidden": "true" }, (list || []).slice(0, 4).map((e) => h("i", { class: "km-dot km-dot--" + dotKind(e, d) }))); }
 /** 지금 고른 날(새로 넣는 할 일의 날짜가 됨): 달력 보기면 달력에서 고른 날, 목록이면 주 띠에서 고른 날 */
 const selDay = () => (S.view === "cal" ? S.calSel : S.day) || "";
@@ -848,7 +853,7 @@ function paintCal(map) {
 function daySection(d, list, more) {
   const head = h("h2", { class: "km-gh" }, longDay(d) + (d === todayYmd() ? " · 오늘" : ""), h("span", { class: "km-gh__n", text: String(list.length) }), more);
   const seen = new Set(), rows = [];
-  for (const e of list) { if (seen.has(e.id)) continue; seen.add(e.id); rows.push(row(e.id, e.t, e.si ? `${e.si}/${e.sn}` : null)); }
+  for (const e of list) { const k = (e.gid || "") + "|" + e.id; if (seen.has(k)) continue; seen.add(k); rows.push(e.gid ? gRow(e.gid, e, true) : row(e.id, e.t, e.si ? `${e.si}/${e.sn}` : null)); }
   return h("section", {}, head, rows.length ? h("ul", { class: "km-items" }, rows) : empty("이날 할 일이 없어요", "위 칸에 적으면 이날로 들어가요."));
 }
 function setupViews() {
@@ -874,17 +879,21 @@ async function render() {
   if (!list) return;
   const open = [];
   S.bad = 0;
+  GS.gd = new Set();
   for (const it of S.items.values()) {
     if (it.deleted) continue;
     const t = await openItem(it);
     if (!t) { S.bad++; continue; }
+    if (isGroupRow(it.id)) { if (it.id.startsWith("gd_") && t.gdone) GS.gd.add(it.id); continue; }   // PC 콩이가 싣는 그룹 줄(gk_ 코드, gd_ 내가 끝냄)은 할 일이 아님
     open.push([it.id, t]);
   }
+  paintGroupTab();
+  const gTab = S.tab === "group", gOpen = gAll().filter((x) => !x.done);
   const out = [];
   if (S.bad) out.push(h("div", { class: "ss-alert ss-alert--warn", role: "status", text: `열쇠가 맞지 않는 할 일 ${S.bad}개를 열지 못했어요. ⋯ → [📷 QR 다시 찍기]로 PC 콩이의 QR 을 다시 찍어 주세요.` }));
 
   const pending = S.outbox.filter((x) => x.t === "memo");
-  const synced = open.length > 0;
+  const synced = open.length > 0 || gIds().length > 0;
   // 보낸 메모(동기화를 껐으면 전부, 켰으면 아직 PC 로 가는 중인 것만)
   const sentShow = [
     ...pending.map((m) => ({ cid: m.cid, text: m.text, title: m.title, due: m.due, time: m.time, place: m.place, note: m.note, steps: m.steps, state: "wait" })),
@@ -909,10 +918,10 @@ async function render() {
 
   // 상태 칸(동기화한 할 일이 있을 때만)
   const tiles = $("[data-km-tiles]");
-  const inTab = open.filter(([, t]) => S.tab === "all" || (t.cat || "me") === S.tab);
+  const inTab = gTab ? [] : open.filter(([, t]) => S.tab === "all" || (t.cat || "me") === S.tab);
   const todo = inTab.filter(([, t]) => !t.done && !t.info);
-  tiles.hidden = !synced;
-  if (synced) {
+  tiles.hidden = !synced || gTab;
+  if (synced && !gTab) {
     const n = Object.fromEntries(GROUPS.map(([k, , f]) => [k, todo.filter(([, t]) => f(t)).length]));
     tiles.replaceChildren(...TILES.map((k) => {
       const b = h("button", { class: "km-tile" + (n[k] ? "" : " is-zero"), type: "button", "data-f": k, "aria-pressed": String(S.filter === k) },
@@ -928,13 +937,13 @@ async function render() {
   const cal = synced && S.view === "cal";
   calBox.hidden = !cal; strip.hidden = !synced || cal;
   if (cal) tiles.hidden = true;
-  const dmap = synced ? byDay(todo) : new Map();
+  const dmap = synced ? byDay(todo, S.tab === "all" || gTab ? gOpen : []) : new Map();
   if (cal) {
     if (!S.calSel) S.calSel = todayYmd();
     if (!S.calRef) S.calRef = S.calSel;
     paintCal(dmap);
     out.push(daySection(S.calSel, dmap.get(S.calSel) || [], null));
-    const nd = todo.filter(([, t]) => !spotsOf(t).length && !t.info).length;
+    const nd = todo.filter(([, t]) => !spotsOf(t).length && !t.info).length + (S.tab === "all" || gTab ? gOpen.filter((x) => !x.t.due).length : 0);
     if (nd) out.push(h("p", { class: "km-hint", text: `날짜 없는 할 일 ${nd}개는 ☰ 목록에서 보여요.` }));
     list.replaceChildren(...out);
     showPending("");
@@ -950,7 +959,9 @@ async function render() {
     return;
   }
 
-  if (synced) {
+  if (gTab) {
+    out.push(...groupTab());
+  } else if (synced) {
     const byDue = (a, b) => ((a[1].due || "9") + (a[1].time || "99")).localeCompare((b[1].due || "9") + (b[1].time || "99"));
     let shown = 0;
     // 목록 묶음은 지난 일정·오늘·곧 셋(PC 콩이와 같게, 2026-12-16): 내일부터는 '곧'에 날짜순, 날짜 없는 것은 '곧' 맨 끝. 상태 칸을 누르면 그 칸만
@@ -963,6 +974,7 @@ async function render() {
         h("h2", { class: "km-gh" }, name, h("span", { class: "km-gh__n", text: String(items.length) })),
         h("ul", { class: "km-items" }, items.map(([id, t]) => row(id, t)))));
     }
+    if (!shown && S.tab === "all" && !S.filter && gOpen.length) shown = -1;   // 내 할 일은 없어도 그룹 일정이 아래에 있으면 빈 안내는 빼기
     if (!shown) out.push(S.filter
       ? empty("여기에는 할 일이 없어요", "위 칸을 한 번 더 누르면 전체를 다시 보여 줘요.")
       : empty("남은 할 일이 없어요", "모두 끝냈어요. 새 할 일은 위 칸에 한 줄 적어 넣으세요."));
@@ -974,11 +986,202 @@ async function render() {
         h("h2", { class: "km-gh" }, "완료", h("span", { class: "km-gh__n", text: String(done.length) }), tg),
         S.doneOpen ? h("ul", { class: "km-items" }, done.slice(0, 30).map(([id, t]) => row(id, t))) : null));
     }
+    if (S.tab === "all" && !S.filter) out.push(...groupBlocks());
   } else if (!sentShow.length) {
     out.push(empty("아직 적은 메모가 없어요", "위 칸에 한 줄 적고 [넣기]를 누르면 PC 할 일 콩이에 들어가요. PC 콩이에서 동기화를 켜면 여기에서 내 할 일도 볼 수 있어요."));
   }
   list.replaceChildren(...out);
   showPending("");
+}
+
+/* ----- 👥 그룹 보기(2026-12-18 운영 교사: "폰 그룹 보기 넣어줘") — PC 콩이 그룹(수정 108)을 폰에서 보기 + 내가 끝냄 -----
+   - 그룹 코드는 PC 콩이가 내 개인 동기화에 싣는 gk_<그룹 id> 줄(내 열쇠로 잠금)에서 얻는다 → 폰에서 코드를 따로 넣지 않음.
+     코드 → 그룹 열쇠(이 폰에만) · 서버에는 그룹 id 로 group_list·group_pull 만(docs/콩이-동기화-서버.md 11장, 서버는 바꾸지 않음).
+   - 그룹 일정은 내 할 일과 섞지 않고 이 폰에 따로 저장(local "groups"). [전체] 맨 아래 그룹 묶음(5개까지) + [👥 그룹] 탭 + 달력.
+   - 동그라미 = 내가 끝냄(나만): PC 와 같은 gd_<그룹 id 앞 8글자>_<일정 id> 줄을 내 개인 동기화로 → 내 PC 콩이에도 같이.
+   - 일정 넣기·고치기·지우기·그룹 만들기·들어가기·나가기는 PC 콩이에서(만든 사람·관리자). */
+const GS = { list: store.get("groups", {}) || {}, keys: new Map(), gone: new Set(), listAt: 0, gd: new Set(), pick: store.get("gpick", ""), doneOpen: false };
+const saveG = () => { store.set("groups", GS.list); store.set("gpick", GS.pick); };
+const isGroupRow = (id) => /^g[kd]_/.test(id);
+const gdId = (gid, id) => `gd_${gid.slice(0, 8)}_${id}`;
+const gIds = () => Object.keys(GS.list).sort((a, b) => String(GS.list[a].name).localeCompare(String(GS.list[b].name), "ko"));
+const gName = (gid) => GS.list[gid]?.name || "그룹";
+/** 모든 그룹 일정: [{ gid, id, t, done }] (날짜순) */
+function gAll(only) {
+  const out = [];
+  for (const gid of only ? [only] : gIds()) for (const [id, x] of Object.entries(GS.list[gid]?.items || {})) out.push({ gid, id, t: x.p, done: GS.gd.has(gdId(gid, id)) });
+  return out.sort((a, b) => ((a.t.due || "9") + (a.t.time || "99")).localeCompare((b.t.due || "9") + (b.t.time || "99")));
+}
+async function gKey(gid, code) {
+  if (!GS.keys.has(gid)) GS.keys.set(gid, (await groupFromCode(code)).key);
+  return GS.keys.get(gid);
+}
+/** 내 개인 동기화에서 그룹 코드 줄(gk_) 읽기: 그룹 id → { code, name } */
+async function groupRows() {
+  const m = new Map();
+  for (const it of S.items.values()) {
+    if (it.deleted || !it.id.startsWith("gk_")) continue;
+    const p = await openItem(it);
+    if (p && p.group && normalizeRecoveryCode(p.code)) m.set(it.id.slice(3), { code: p.code, name: String(p.name || "그룹").slice(0, 40) });
+  }
+  return m;
+}
+const GFIELDS = ["title", "due", "time", "place", "pri", "note", "memo", "links", "by"];
+function gClean(p) {
+  const o = {};
+  for (const k of GFIELDS) if (p[k] !== undefined && p[k] !== null && p[k] !== "") o[k] = p[k];
+  o.title = String(o.title || "").slice(0, 300);
+  if (o.due && !isDay(o.due)) delete o.due;
+  if (o.time && !isHm(o.time)) delete o.time;
+  if (o.links && !Array.isArray(o.links)) delete o.links;
+  return o;
+}
+async function pullGroup(gid, code) {
+  const g = GS.list[gid], key = await gKey(gid, code);
+  let after = "", changed = false;
+  for (let i = 0; i < 20; i++) {
+    let r;
+    try { r = await call(token(), { action: "group_pull", group_id: gid, ...(after ? { after } : g.cur ? { since: g.cur } : {}) }); }
+    catch (e) { if (e instanceof SyncError && e.code === "not_member") { delete GS.list[gid]; GS.gone.add(gid); return true; } throw e; }
+    for (const it of r.items || []) {
+      const ex = g.items[it.id];
+      if (ex && ex.e >= it.edited_at) continue;
+      if (it.deleted) { if (ex) { delete g.items[it.id]; changed = true; } continue; }
+      let p = null; try { p = await unseal(key, it.cipher, aadGroupItem(gid, it.id)); } catch { p = null; }
+      if (!p || typeof p !== "object" || !p.title) continue;
+      g.items[it.id] = { p: gClean(p), e: it.edited_at }; changed = true;
+    }
+    if (r.cursor) g.cur = r.cursor;
+    if (r.more && r.cursor) { after = r.cursor; continue; }
+    break;
+  }
+  return changed;
+}
+/** 그룹 받기(개인 받기 뒤, 같은 15초 주기). 바뀐 것이 있으면 참 */
+async function syncGroups() {
+  const rows = await groupRows();
+  let changed = false;
+  for (const gid of Object.keys(GS.list)) if (!rows.has(gid)) { delete GS.list[gid]; changed = true; }   // PC 에서 나온 그룹
+  if (!rows.size) { if (changed) saveG(); return changed; }
+  const fresh = [...rows.keys()].some((gid) => !GS.list[gid] && !GS.gone.has(gid));
+  if (fresh || Date.now() - GS.listAt > 60_000) {   // 구성원인지·그룹 이름은 1분에 한 번(새 그룹이 보이면 바로)
+    const r = await call(token(), { action: "group_list" });
+    GS.listAt = Date.now();
+    const by = new Map((r.groups || []).map((g) => [g.group_id, g]));
+    for (const [gid, row] of rows) {
+      const g = by.get(gid);
+      if (!g) { GS.gone.add(gid); if (GS.list[gid]) { delete GS.list[gid]; changed = true; } continue; }
+      GS.gone.delete(gid);
+      const cur = GS.list[gid] || (GS.list[gid] = { name: row.name, cur: "", items: {} }, changed = true, GS.list[gid]);
+      let name = row.name;
+      try { const nm = await unseal(await gKey(gid, row.code), g.name_cipher, aadGroupName(gid)); if (nm) name = String(nm).slice(0, 40); } catch { /* 이름을 못 열면 PC 가 적은 이름 */ }
+      if (cur.name !== name) { cur.name = name; changed = true; }
+      cur.members = g.members || 0;
+    }
+  }
+  for (const gid of Object.keys(GS.list)) if (rows.has(gid)) changed = (await pullGroup(gid, rows.get(gid).code)) || changed;
+  saveG();
+  return changed;
+}
+/** 내가 끝냄(나만): gd_ 줄을 내 개인 동기화로 */
+async function gToggle(gid, id) {
+  const d = gdId(gid, id);
+  if (d.length > 64) return;
+  if (GS.gd.has(d)) {
+    const now = Date.now();
+    S.items.set(d, { id: d, cipher: null, edited_at: now, deleted: true });
+    S.outbox = S.outbox.filter((x) => !(x.t === "item" && x.id === d));
+    S.outbox.push({ t: "item", id: d, edited_at: now, deleted: true });
+    saveS();
+    await render();
+    toast("다시 할 일로 옮겼어요(나만 보여요)");
+  } else {
+    if (!(await saveItem(d, { gdone: true, at: Date.now() }))) return;
+    toast("✓ 내가 끝냄 · 나만 보여요", { action: "되돌리기 (5초)", timeout: 5000, onAction: () => gToggle(gid, id) });
+  }
+  await sendSoon();
+}
+/** 그룹 일정 한 줄(그룹 묶음·그룹 탭·달력 같이 씀) */
+function gRow(gid, x, withTag) {
+  const { id, t } = x, done = GS.gd.has(gdId(gid, id)), key = `g:${gid}|${id}`, open = S.openRow === key;
+  const ck = h("button", { class: "km-ck", type: "button", "aria-pressed": String(done), "aria-label": done ? `'${t.title}' 다시 할 일로(나만)` : `'${t.title}' 내가 끝냄(나만 보여요)` });
+  ck.onclick = () => gToggle(gid, id);
+  const sub = [t.place, t.by].filter(Boolean).join(" · ");
+  const tx = h("span", { class: "km-item__tx" }, h("span", { class: "km-item__title", text: (t.pri ? "★ " : "") + t.title }),
+    sub && !open ? h("small", { class: "km-item__next", text: sub }) : null);
+  const main = h("button", { class: "km-item__main", type: "button", "aria-expanded": String(open) },
+    withTag ? h("span", { class: "km-tag km-tag--group", text: "👥 " + gName(gid) }) : null, tx);
+  main.onclick = () => { S.openRow = open ? "" : key; render(); };
+  const det = h("div", { class: "km-det" }, open ? gDetail(gid, x, done) : []);
+  det.hidden = !open;
+  return h("li", { class: "km-item km-item--g" + (done ? " is-done" : "") + (open ? " is-open" : "") }, ck, main, dueBadge({ ...t, done }) || h("span"), det);
+}
+function gDetail(gid, x, done) {
+  const { id, t } = x;
+  const r = (icon, text) => h("div", { class: "km-det__row" }, h("span", { class: "km-det__i", "aria-hidden": "true", text: icon }), h("span", { class: "km-det__v", text }));
+  const out = [r("📅", fmtLong(t)), r("👥", gName(gid))];
+  if (t.place) out.push(r("📍", t.place));
+  if (t.by) out.push(r("✍", "넣은 사람: " + t.by));
+  for (const s of [t.note, t.memo]) if (typeof s === "string" && s.trim()) out.push(r("📝", s.trim()));
+  const links = (Array.isArray(t.links) ? t.links : []).filter((k) => k && /^https?:\/\//i.test(k.url || ""));
+  if (links.length) out.push(h("div", { class: "km-det__row" }, h("span", { class: "km-det__i", "aria-hidden": "true", text: "🔗" }),
+    h("span", { class: "km-det__v km-links" }, links.map((k) => h("a", { class: "ss-btn ss-btn--sm", href: k.url, target: "_blank", rel: "noopener noreferrer", text: k.label || "링크" })))));
+  const b = h("button", { class: "ss-btn ss-btn--sm" + (done ? " ss-btn--ghost" : ""), type: "button", text: done ? "다시 할 일로" : "✓ 내가 끝냄" });
+  b.onclick = (e) => { e.stopPropagation(); gToggle(gid, id); };
+  out.push(h("div", { class: "km-det__acts" }, b), h("p", { class: "km-hint km-gnote", text: "내가 끝냄은 나만 보여요. 일정 넣기·고치기는 PC 콩이에서(만든 사람·관리자) 🔒" }));
+  return out;
+}
+/** [전체] 맨 아래 그룹 묶음(PC 콩이와 같게: 남은 일정이 있는 그룹만, 5개까지) */
+function groupBlocks() {
+  const out = [];
+  for (const gid of gIds()) {
+    const items = gAll(gid).filter((x) => !x.done);
+    if (!items.length) continue;
+    const go = h("button", { class: "ss-btn ss-btn--sm ss-btn--ghost", type: "button", text: "그룹 탭에서 보기 ›" });
+    go.onclick = () => { S.tab = "group"; GS.pick = gid; S.filter = ""; S.day = ""; S.openRow = ""; store.set("tab", S.tab); saveG(); paintTabs(); paintPreview(); render(); };
+    const rows = items.slice(0, 5).map((x) => gRow(gid, x, false));
+    if (items.length > 5) { const more = h("button", { class: "ss-btn ss-btn--sm ss-btn--ghost km-gmore", type: "button", text: `나머지 ${items.length - 5}개는 그룹 탭에서` }); more.onclick = go.onclick; rows.push(h("li", {}, more)); }
+    out.push(h("section", { class: "km-gblock" },
+      h("h2", { class: "km-gh" }, "👥 " + gName(gid), h("span", { class: "km-gh__n", text: String(items.length) }), go),
+      h("ul", { class: "km-items" }, rows)));
+  }
+  return out;
+}
+/** [👥 그룹] 탭 */
+function groupTab() {
+  const ids = gIds(), out = [];
+  if (!ids.length) {
+    out.push(empty("그룹이 없어요", "그룹은 PC 할 일 콩이 → 👥 그룹에서 만들거나 들어가요. 들어가면 이 폰에도 저절로 보여요."));
+    return out;
+  }
+  if (!GS.list[GS.pick]) GS.pick = ids[0];
+  if (ids.length > 1) out.push(h("div", { class: "km-gchips", role: "group", "aria-label": "그룹 고르기" }, ids.map((gid) => {
+    const b = h("button", { class: "km-gchip", type: "button", "aria-pressed": String(gid === GS.pick), text: `${gName(gid)} ${gAll(gid).filter((x) => !x.done).length}` });
+    b.onclick = () => { GS.pick = gid; S.openRow = ""; saveG(); render(); };
+    return b;
+  })));
+  const gid = GS.pick, all = gAll(gid), open = all.filter((x) => !x.done), done = all.filter((x) => x.done);
+  const g = GS.list[gid];
+  out.push(h("h2", { class: "km-gh" }, "👥 " + gName(gid), h("span", { class: "km-gh__n", text: String(open.length) }),
+    h("small", { class: "km-gmeta", text: (g.members ? `구성원 ${g.members}명 · ` : "") + "보기 · 내가 끝냄" })));
+  out.push(open.length ? h("ul", { class: "km-items" }, open.map((x) => gRow(gid, x, false)))
+    : empty(all.length ? "남은 그룹 일정이 없어요" : "아직 그룹 일정이 없어요", "만든 사람·관리자가 PC 콩이에서 일정을 넣으면 여기에 보여요."));
+  if (done.length) {
+    const tg = h("button", { class: "ss-btn ss-btn--sm ss-btn--ghost", type: "button", "aria-expanded": String(GS.doneOpen), text: GS.doneOpen ? "접기" : "보기" });
+    tg.onclick = () => { GS.doneOpen = !GS.doneOpen; render(); };
+    out.push(h("section", {}, h("h2", { class: "km-gh" }, "내가 끝낸 것", h("span", { class: "km-gh__n", text: String(done.length) }), tg),
+      GS.doneOpen ? h("ul", { class: "km-items" }, done.map((x) => gRow(gid, x, false))) : null));
+  }
+  return out;
+}
+/** 분류 탭 줄에 [👥 그룹]: 그룹이 있을 때만 */
+function paintGroupTab() {
+  const cats = $("[data-km-cats]"); if (!cats) return;
+  let b = cats.querySelector('[data-cat="group"]');
+  const has = gIds().length > 0;
+  if (has && !b) { b = h("button", { type: "button", "data-cat": "group", "aria-pressed": "false", "aria-label": "그룹 일정", title: "그룹", text: "👥" }); cats.append(b); }
+  if (!has && b) { b.remove(); if (S.tab === "group") { S.tab = "all"; store.set("tab", S.tab); } }
+  paintTabs();
 }
 
 /* ----- ⋯ 메뉴: 이 폰 연결 정보 ----- */
@@ -1003,7 +1206,7 @@ function openMenu() {
     if (!(await ask({ title: "이 폰 연결을 끊을까요?", text: "이 폰에 저장된 열쇠·목록을 지워요. PC 의 할 일은 그대로 남아요. 다시 쓰려면 PC 콩이의 QR 을 다시 찍으세요.", ok: "연결 끊기", danger: true }))) return;
     const dev = store.get("device");
     try { if (dev) await call(token(), { action: "revoke", device_id: dev }); } catch { /* 인터넷이 안 되어도 이 폰에서는 지운다(PC 에서 끊을 수 있음) */ }
-    for (const k of ["token", "device", "key", "items", "cursor", "outbox", "sent", "setup"]) store.remove(k);
+    for (const k of ["token", "device", "key", "items", "cursor", "outbox", "sent", "setup", "groups", "gpick"]) store.remove(k);
     location.replace(location.pathname);
   };
 }
