@@ -180,7 +180,8 @@
 @media (max-width: 720px) { :where(.ss-pick) { padding: 16px 16px 32px; } :where(.ss-pick__title) { font-size: 24px; } }
 
 /* ---- 문제 범위 고르기(/shared/quiz-picker.js, 게임 앱 설정 패널 안 · 태블릿 칸 480~640px) ---- */
-:where(.ss-quiz) { container: ss-quiz / inline-size; display: flex; flex-direction: column; gap: 10px; max-height: min(520px, 70dvh); color: var(--as-ink, var(--ss-ink)); font-size: 15px; }
+/* container(너비 판단) 때문에 내용 너비로 정해지는 자리에서 0 으로 줄지 않게 width: 100% */
+:where(.ss-quiz) { container: ss-quiz / inline-size; width: 100%; display: flex; flex-direction: column; gap: 10px; max-height: min(520px, 70dvh); color: var(--as-ink, var(--ss-ink)); font-size: 15px; }
 :where(.ss-quiz__grades) { display: flex; gap: 6px; flex-wrap: wrap; }
 :where(.ss-quiz__grade) { min-height: 40px; padding: 0 16px; font: inherit; font-weight: 700; cursor: pointer; border-radius: 980px;
   background: var(--as-card, var(--ss-cell)); color: var(--as-ink, var(--ss-ink)); border: 1px solid var(--as-bd, var(--ss-line)); }
