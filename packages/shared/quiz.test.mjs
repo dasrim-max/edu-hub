@@ -331,7 +331,8 @@ test("분수·소수 차시: 모든 출판사 표에 연결, 한대희 표, 차�
   const pubs = (gr) => CURRICULUM.filter((g) => g.grade === gr).map((g) => g.pub);
   for (const gr of [3, 4, 5, 6]) { const p = pubs(gr); assert.equal(p.indexOf("cj2"), p.indexOf("cj") + 1, `${gr}학년 ${p}`); }
   assert.equal(packLabel({ lessons: ["cj52-4:dd1", "cj52-4:dd2"] }), "5-2(천재) 4단원 소수의 곱셈(4, 5차시)");
-  assert.equal(packLabel({ lessons: ["cj252-2:ff"] }), "5-2(천재 한대희) 2단원 분수의 곱셈(6~8차시)");
+  assert.equal(packLabel({ lessons: ["cj252-2:ff", "cj252-2:ff2"] }), "5-2(천재 한대희) 2단원 분수의 곱셈(6, 7차시)");
+  assert.deepEqual(kindsOf({ lessons: ["cj252-2:mm"] }), ["fr.mul.mixed"]);
   assert.deepEqual(kindsOf({ lessons: ["ic42-1:review"] }), ["fr.add.same", "fr.add.msame", "fr.sub.same", "fr.sub.msame", "fr.sub.whole"]);
   assert.deepEqual(kindsOf({ lessons: ["cj232-5:review"] }), ["u.wt", "two.wt", "u.vol", "two.vol"]);
   const r = seeded(31);
