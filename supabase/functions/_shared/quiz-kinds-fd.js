@@ -158,6 +158,16 @@ export const KINDS_FD = [
   { id: "fr.div.mn", label: "(대분수)÷(자연수)", ex: "2 2/5 ÷ 3", gen: (r) => { const x = proper(r, 2, 9), w = int(r, 1, 4), k = int(r, 2, 9); return frQ(`${fr(w, ...x)} ÷ ${k}`, div(ofMixed(w, ...x), [k, 1])); } },
   { id: "fr.div.nf", label: "(자연수)÷(분수)", ex: "6 ÷ 3/4", gen: (r) => { const x = proper(r, 2, 9), k = int(r, 1, 9); return frQ(`${k} ÷ ${fr(0, ...x)}`, div([k, 1], x)); } },
   { id: "fr.div.ff", label: "(분수)÷(분수)", ex: "3/4 ÷ 2/5", gen: (r) => { const x = proper(r, 2, 9), y = proper(r, 2, 9); return frQ(`${fr(0, ...x)} ÷ ${fr(0, ...y)}`, div(x, y)); } },
+  // 천재 한대희 6-2 지도 계획: 분모가 같은(분자끼리 나누어떨어짐/아님)·분모가 다른 (분수)÷(분수)로 차시가 나뉨
+  { id: "fr.div.same.e", label: "분자끼리 나누어떨어지는 분모가 같은 (분수)÷(분수)", ex: "6/7 ÷ 2/7", gen: (r) => {
+    for (;;) { const d = int(r, 3, 12), b = int(r, 1, Math.floor((d - 1) / 2)), a = b * int(r, 2, Math.floor((d - 1) / b)); if (a < d) return frQ(`${fr(0, a, d)} ÷ ${fr(0, b, d)}`, red(a, b)); }
+  } },
+  { id: "fr.div.same.r", label: "분자끼리 나누어떨어지지 않는 분모가 같은 (분수)÷(분수)", ex: "5/9 ÷ 2/9", gen: (r) => {
+    for (;;) { const d = int(r, 4, 12), a = int(r, 1, d - 1), b = int(r, 2, d - 1); if (a !== b && a % b) return frQ(`${fr(0, a, d)} ÷ ${fr(0, b, d)}`, red(a, b)); }
+  } },
+  { id: "fr.div.diff", label: "분모가 다른 (분수)÷(분수)", ex: "3/4 ÷ 2/5", gen: (r) => {
+    for (;;) { const x = proper(r, 2, 9), y = proper(r, 2, 9); if (x[1] !== y[1]) return frQ(`${fr(0, ...x)} ÷ ${fr(0, ...y)}`, div(x, y)); }
+  } },
   { id: "fr.div.mixed", label: "대분수의 나눗셈", ex: "2 1/4 ÷ 3/4", gen: (r) => {
     const x = proper(r, 2, 9), y = proper(r, 2, 9), w = int(r, 1, 3); return frQ(`${fr(w, ...x)} ÷ ${fr(0, ...y)}`, div(ofMixed(w, ...x), y));
   } },

@@ -336,6 +336,10 @@ test("분수·소수 차시: 모든 출판사 표에 연결, 한대희 표, 차�
   for (let i = 0, r3 = seeded(63); i < 200; i++) {
     let q = K("fr.divnn.lt1").gen(r3); assert.ok(q.a[0] < q.a[1], q.t);
     q = K("fr.divnn.gt1").gen(r3); assert.ok(q.a[0] > q.a[1] && q.a[1] > 1, q.t);
+    const two = (t) => t.match(/\[(\d+)\/(\d+)\] ÷ \[(\d+)\/(\d+)\]/).slice(1).map(Number);
+    let [a, b, c, d] = two((q = K("fr.div.same.e").gen(r3)).t); assert.ok(b === d && a % c === 0 && q.a[1] === 1 && q.a[0] === a / c, q.t);
+    [a, b, c, d] = two((q = K("fr.div.same.r").gen(r3)).t); assert.ok(b === d && a % c !== 0 && q.a[0] * c === q.a[1] * a, q.t);
+    [a, b, c, d] = two((q = K("fr.div.diff").gen(r3)).t); assert.ok(b !== d && q.a[0] * b * c === q.a[1] * a * d, q.t);
   }
   assert.deepEqual(kindsOf({ lessons: ["ic42-1:review"] }), ["fr.add.same", "fr.add.msame", "fr.sub.same", "fr.sub.msame", "fr.sub.whole"]);
   assert.deepEqual(kindsOf({ lessons: ["cj232-5:review"] }), ["u.wt", "two.wt", "u.vol", "two.vol"]);
