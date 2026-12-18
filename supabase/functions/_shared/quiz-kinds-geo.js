@@ -56,6 +56,17 @@ function scaled(r, n, lo, hi) {
   for (;;) { const v = Array.from({ length: n }, () => step * int(r, Math.ceil(lo / step), Math.floor(hi / step))); if (new Set(v).size >= n - 1) return { v, step }; }
 }
 
+// ── 위·앞·옆에서 본 모양: 두 줄로 쌓은 쌓기나무(앞줄 0~2층, 뒷줄은 앞줄보다 낮지 않게 → 숨은 칸 없음)
+/** 본 모양 = 칸의 높이 목록(왼쪽부터). 위는 [앞줄 칸들, 뒷줄 칸들] 의 있음(1)/없음(0) */
+const viewOf = (m, dir) => {
+  const [front, back] = m, n = front.length;
+  if (dir === "앞") return Array.from({ length: n }, (_, i) => Math.max(front[i], back[i]));
+  if (dir === "옆") return [Math.max(...front), Math.max(...back)];   // 오른쪽에서 보면 왼쪽이 앞줄
+  return [front.map((v) => (v ? 1 : 0)), back.map((v) => (v ? 1 : 0))];
+};
+const keyOf = (v) => JSON.stringify(v);
+const LETTERS = ["가", "나", "다", "라"];
+
 export const KINDS_GEO = [
   // ── 직사각형·정사각형·정다각형
   { id: "g.rect.per", label: "그림 보고 직사각형(정사각형)의 둘레", ex: "가로 9cm, 세로 5cm 그림", gen: (r) => {
@@ -164,8 +175,49 @@ export const KINDS_GEO = [
       ])();
     }
   } },
+  { id: "g.view", label: "위·앞·옆에서 본 모양 고르기 (쌓기나무)", ex: "앞에서 본 모양은 가~라 중 어느 것?", gen: (r) => {
+    for (;;) {
+      const n = int(r, 2, 3), front = Array.from({ length: n }, () => int(r, 0, 2)), back = front.map((f) => int(r, Math.max(1, f), 3));
+      if (front.every((v) => !v)) continue;
+      const m = [front, back], dir = pick(r, ["앞", "옆", "위"]), right = viewOf(m, dir);
+      // 틀린 보기: 다른 방향에서 본 모양, 좌우로 뒤집은 모양, 한 칸만 다른 모양
+      const flip = dir === "위" ? right.map((row) => [...row].reverse()) : [...right].reverse();
+      const bump = dir === "위" ? right.map((row, i) => (i ? row : row.map((v, j) => (j === 0 ? 1 - v : v)))) : right.map((v, i) => (i === right.length - 1 ? (v > 1 ? v - 1 : v + 1) : v));
+      const others = (dir === "위" ? [] : ["앞", "옆"].filter((d) => d !== dir).map((d) => viewOf(m, d))).filter((v) => v.length === right.length);
+      const opts = [right]; for (const o of [...others, flip, bump]) if (opts.length < 4 && !opts.some((x) => keyOf(x) === keyOf(o))) opts.push(o);
+      if (opts.length < 3) continue;
+      for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+      const c = LETTERS.slice(0, opts.length), a = c[opts.findIndex((x) => keyOf(x) === keyOf(right))];
+      return { t: `쌓기나무로 쌓은 모양을 ${dir}에서 본 모양은 어느 것인가요?${dir === "옆" ? " (오른쪽 옆)" : ""}`, a, c, f: "choice", g: { t: "view", m, dir, opts } };
+    }
+  } },
+  // ── 점대칭도형(평행사변형): 대칭의 중심, 대응변·대응각
+  { id: "g.psym", label: "점대칭도형의 대응변·대응각", ex: "평행사변형, 대칭의 중심", gen: (r) => {
+    const a = int(r, 5, 12), b = int(r, 3, 9), ang = int(r, 9, 15) * 5, side = r() < 0.7, k = int(r, 0, 1);
+    return { t: "점대칭도형이에요. □ 안에 알맞은 수는 몇인가요?", a: side ? [a, b][k] : ang, g: { t: "psym", a, b, ang, ask: side ? ["a", "b"][k] : "ang" }, u: side ? "cm" : "°" };
+  } },
+  // ── 직육면체의 전개도: 가로 a, 세로 b, 높이 c — 한 모서리의 길이를 □
+  { id: "g.net", label: "직육면체의 전개도에서 모서리 길이", ex: "전개도의 □ 의 길이", gen: (r) => {
+    for (;;) { const a = int(r, 3, 9), b = int(r, 2, 7), c = int(r, 2, 6); if (a === b && b === c) continue; const ask = pick(r, ["a", "b", "c"]); return { t: "직육면체의 전개도예요. □ 안에 알맞은 수는 몇인가요?", a: { a, b, c }[ask], g: { t: "net", a, b, c, ask }, u: "cm" }; }
+  } },
+  // ── 띠그래프·원그래프(백분율): 빈 칸의 %, 전체 수에서 항목의 수
+  { id: "g.band", label: "띠그래프 읽기", ex: "□ 의 백분율, 전체 40명 중 몇 명", gen: (r) => ratioGraph(r, "band") },
+  { id: "g.pie", label: "원그래프 읽기", ex: "□ 의 백분율, 전체 40명 중 몇 명", gen: (r) => ratioGraph(r, "pie") },
   { id: "g.cubes", label: "그림 보고 쌓기나무의 개수 (숨은 쌓기나무 없음)", ex: "한 줄로 쌓은 모양", gen: (r) => {
     const n = int(r, 3, 6), m = Array.from({ length: n }, () => int(r, 1, 4));
     return { t: "쌓기나무는 모두 몇 개인가요? (보이지 않는 쌓기나무는 없어요)", a: m.reduce((x, y) => x + y, 0), g: { t: "cubes", m }, u: "개" };
   } },
 ];
+
+/** 띠·원그래프 문제: 항목 4개(5% 단위, 10% 이상, 합 100). 빈 칸(□)의 % 또는 전체 학생 수에서 한 항목의 학생 수 */
+function ratioGraph(r, t) {
+  const [title, , cats0] = pick(r, BAR_THEMES), cats = cats0.slice(0, 4), kind = t === "band" ? "띠그래프" : "원그래프";
+  for (;;) {
+    const p = [int(r, 2, 8), int(r, 2, 8), int(r, 2, 8)].map((x) => x * 5), last = 100 - p[0] - p[1] - p[2];
+    if (last < 10) continue;
+    const pct = [...p, last];
+    if (r() < 0.5) { const miss = int(r, 0, 3); return { t: `${jo(title, "을", "를")} 나타낸 ${kind}예요. □ 안에 알맞은 수는 몇인가요?`, a: pct[miss], g: { t, cats, pct, miss }, u: "%" }; }
+    const N = pick(r, [20, 40, 60, 80, 100, 200]), i = int(r, 0, 3);
+    return { t: `학생 ${N}명의 ${jo(title, "을", "를")} 조사한 ${kind}예요. ${jo(cats[i], "을", "를")} 고른 학생은 몇 명인가요?`, a: (N * pct[i]) / 100, g: { t, cats, pct, miss: -1 }, u: "명" };
+  }
+}
