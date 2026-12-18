@@ -162,7 +162,8 @@ export const isPrivacyVersion = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d
 
 /** 학생 이름표: "7번 · 파란고래", 별명 전이면 "7번". 서버(_shared/pseudonym.ts studentLabel)와 같은 규칙 */
 export function studentLabel(s) {
-  if (!s || !s.number) return "학생";
+  if (!s) return "학생";
+  if (!s.number) return s.nickname || "학생";   // 별명으로 입장한 학생(번호 없음)은 별명만
   return s.nickname ? `${s.number}번 · ${s.nickname}` : `${s.number}번`;
 }
 /**

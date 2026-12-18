@@ -4,6 +4,8 @@
 // 모든 글자는 textContent 로만 넣는다(활동 제목은 교사가 입력한 글).
 // 입장 방식(2026-12-16): "학생별"(번호·비밀 그림, 기본) | "학급으로"(번호 없이 "○학년 ○반"). 학급으로는 관리자 앱 등록에서
 // "학급으로 입장 허용"을 켠 앱만(앱 바구니는 든 앱 모두) 고를 수 있다. 학급 링크는 [QR 새로 만들기](renew_share_link)로 퍼진 QR 을 막는다.
+// "별명으로"(2026-12-18): 학생 명단 없이 별명만 골라 학생마다 참여. "별명으로 입장 허용"을 켠 앱만. 들어온 때부터 1시간,
+// 링크를 끄거나 QR 을 새로 만들면 별명 학생과 그 앱 기록이 지워진다(한 시간짜리 수업용).
 import { QR_URL } from "./config.js";
 import { h } from "./ui.js";
 import { studentLink, isUuid, isSlug } from "./util.js";
@@ -20,8 +22,9 @@ async function selectLink(run) {
   return r;
 }
 
-/** 이 링크로 열리는 앱들이 모두 "학급으로 입장 허용"인지(앱 바구니는 든 앱 모두, 앱이 아직 없으면 허용). 칸이 없거나 못 읽으면 false */
-async function classAllowed(hub, appSlug, contentId) {
+/** 이 링크로 열리는 앱들이 모두 "학급으로 입장 허용"(col "class_entry") 또는 "별명으로 입장 허용"(col "nick_entry")인지
+ *  (앱 바구니는 든 앱 모두, 앱이 아직 없으면 허용). 칸이 없거나 못 읽으면 false */
+async function entryAllowed(hub, appSlug, contentId, col) {
   try {
     let slugs = [appSlug];
     if (appSlug === "flow") {
@@ -30,8 +33,8 @@ async function classAllowed(hub, appSlug, contentId) {
       slugs = [...new Set((st.data || []).map((x) => x.app_slug))];
       if (!slugs.length) return true;
     }
-    const r = await hub.sb.from("apps").select("slug, class_entry").in("slug", slugs);
-    return !r.error && r.data.length === slugs.length && r.data.every((a) => a.class_entry === true);
+    const r = await hub.sb.from("apps").select(`slug, ${col}`).in("slug", slugs);
+    return !r.error && r.data.length === slugs.length && r.data.every((a) => a[col] === true);
   } catch { return false; }
 }
 const inflight = new Map(); // 같은 활동에 링크가 두 개 생기지 않도록 동시 생성을 막는다
@@ -104,8 +107,11 @@ export async function openInvite(hub, { appSlug, contentId, title = "" } = {}) {
   const closeBtn = () => h("button", { class: "ss-btn ss-btn--main", type: "button", text: "닫기", onclick: close });
   modal.replaceChildren(head(null), h("div", { class: "ss-modal__body" }, h("p", { class: "ss-invite__hint", text: "불러오는 중…" })));
 
-  let link, canClass = false;
-  try { [link, canClass] = await Promise.all([getOrCreateLink(hub, appSlug, contentId), classAllowed(hub, appSlug, contentId)]); }
+  let link, canClass = false, canNick = false;
+  try {
+    [link, canClass, canNick] = await Promise.all([getOrCreateLink(hub, appSlug, contentId),
+      entryAllowed(hub, appSlug, contentId, "class_entry"), entryAllowed(hub, appSlug, contentId, "nick_entry")]);
+  }
   catch (e) {
     console.error("openInvite:", e?.message || e);
     modal.replaceChildren(head(null),
@@ -148,12 +154,12 @@ export async function openInvite(hub, { appSlug, contentId, title = "" } = {}) {
     };
 
     // 입장 방식(학생별 | 학급으로) · 반 입력 방식 · 유효 기간
-    const isClass = link.entry_mode === "class";
+    const isClass = link.entry_mode === "class", isNick = link.entry_mode === "nick";
     const radio = (value, label) => h("label", { class: "ss-check" },
       h("input", { type: "radio", name: `ss-inv-mode-${n}`, value, checked: link.class_mode === value, onchange: () => patch({ class_mode: value }) }), ` ${label}`);
     const entryRadio = (value, label, disabled = false) => h("label", { class: "ss-check" },
       h("input", { type: "radio", name: `ss-inv-entry-${n}`, value, disabled, checked: (link.entry_mode || "student") === value, onchange: () => patch({ entry_mode: value }) }), ` ${label}`);
-    const showEntry = "entry_mode" in link && (canClass || isClass);
+    const showEntry = "entry_mode" in link && (canClass || isClass || canNick || isNick);
     const classWord = hub.profile.homeroom_grade != null && link.class_mode === "auto" ? `${hub.profile.homeroom_grade}학년 ${hub.profile.homeroom_class}반` : "고른 반";
     const renewBtn = h("button", { class: "ss-btn ss-btn--sm", type: "button", text: "QR 새로 만들기" });
     renewBtn.onclick = async () => {
@@ -192,6 +198,9 @@ export async function openInvite(hub, { appSlug, contentId, title = "" } = {}) {
         isClass && !canClass && h("div", { class: "ss-alert ss-alert--warn", text: "학급으로 입장을 허용하지 않은 앱이 들어 있어 학생이 들어올 수 없어요. 입장 방식을 \"학생별\"로 바꿔 주세요." }),
         isClass && h("div", { class: "ss-alert ss-invite__classnote" },
           h("span", { text: `이 QR로 들어온 기기는 번호 없이 ${classWord} 기록으로 인정돼요. QR 사진이 밖으로 퍼졌으면 새로 만들어 주세요.` }), renewBtn),
+        isNick && !canNick && h("div", { class: "ss-alert ss-alert--warn", text: "별명으로 입장을 허용하지 않은 앱이 들어 있어 학생이 들어올 수 없어요. 입장 방식을 \"학생별\"로 바꿔 주세요." }),
+        isNick && h("div", { class: "ss-alert ss-invite__classnote" },
+          h("span", { text: `학생 명단 없이 ${classWord} 학생이 별명만 골라 참여해요. 들어온 때부터 1시간이 지나거나 링크를 끄면 별명 학생과 기록이 지워져요.` }), renewBtn),
         status,
         h("div", { class: "ss-invite" },
           h("div", { class: "ss-invite__main" },
@@ -202,10 +211,11 @@ export async function openInvite(hub, { appSlug, contentId, title = "" } = {}) {
               h("div", { class: "ss-invite__coderow" }, h("span", { class: "ss-invite__hint", text: "QR을 못 쓰는 기기는 코드로 들어와요." }), codeBtn)),
             showEntry && h("div", { class: "ss-invite__opts" },
               h("div", { role: "radiogroup", "aria-label": "입장 방식" }, h("span", { class: "ss-label", text: "입장 방식" }),
-                entryRadio("student", "학생별 (내 번호로)"), entryRadio("class", "학급으로 (번호 없이 바로)", !canClass && !isClass))),
+                entryRadio("student", "학생별 (내 번호로)"), entryRadio("class", "학급으로 (번호 없이 바로)", !canClass && !isClass),
+                (canNick || isNick) && entryRadio("nick", "별명으로 (명단 없이, 1시간)", !canNick && !isNick))),
             h("div", { class: "ss-invite__opts" },
               h("div", {}, h("span", { class: "ss-label", text: "반 입력 방식" }),
-                ...(isClass ? [radio("auto", "자동 (내 담임 반)"), radio("manual", "학생이 학년·반 고르기")]
+                ...(isClass || isNick ? [radio("auto", "자동 (내 담임 반)"), radio("manual", "학생이 학년·반 고르기")]
                   : [radio("auto", "자동 (내 담임 반, 이름만)"), radio("manual", "학생이 학년·반·이름 입력")])),
               h("div", {}, h("label", { class: "ss-label", for: expId, text: "유효 기간" }), exp))),
           qrBox)),

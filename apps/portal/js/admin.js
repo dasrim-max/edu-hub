@@ -31,13 +31,16 @@ function rowFor(app) {
   const a = app || { slug: "", name: "", url: "", icon: "", shot: null, color: null, category: "learning", style_code: null,
     sort_order: Math.max(0, ...rows.map((r) => r.v.sort_order)) + 10, description: "", is_active: true, show_activities: false,
     min_verify: rows.some((r) => r.v.min_verify !== undefined) ? "none" : undefined,
-    class_entry: rows.some((r) => r.v.class_entry !== undefined) ? false : undefined };
+    class_entry: rows.some((r) => r.v.class_entry !== undefined) ? false : undefined,
+    nick_entry: rows.some((r) => r.v.nick_entry !== undefined) ? false : undefined };
   const v = { slug: a.slug, name: a.name, url: a.url, icon: a.icon || null, shot: a.shot || null, color: a.color ?? null, category: a.category || "learning",
     style_code: a.style_code || null, sort_order: a.sort_order ?? 0, description: a.description || null, is_active: !!a.is_active, show_activities: a.show_activities !== false };
   // 학생 확인 최소 수준(DB 변경 뒤에 생기는 칸): 칸이 있는 DB 에서만 저장한다
   if (a.min_verify !== undefined) v.min_verify = a.min_verify === "picture" ? "picture" : "none";
   // 학급으로 입장 허용(DB 변경 20261216205936_class_entry 뒤에 생기는 칸): 칸이 있는 DB 에서만 저장한다
   if (a.class_entry !== undefined) v.class_entry = a.class_entry === true;
+  // 별명으로 입장 허용(DB 변경 20261218090000_nick_entry 뒤에 생기는 칸)
+  if (a.nick_entry !== undefined) v.nick_entry = a.nick_entry === true;
   const r = { app, isNew: !app, v, original: JSON.stringify(v), blob: null, local: null, item: null };
   r.dirty = () => r.isNew || !!r.blob || JSON.stringify(r.v) !== r.original;
   return r;
@@ -87,6 +90,7 @@ function select(r, { scroll = false } = {}) {
   F.is_active.checked = v.is_active; F.show_activities.checked = v.show_activities;
   F.min_verify.value = v.min_verify || "none"; F.min_verify.disabled = v.min_verify === undefined;
   F.class_entry.checked = v.class_entry === true; F.class_entry.disabled = v.class_entry === undefined;
+  F.nick_entry.checked = v.nick_entry === true; F.nick_entry.disabled = v.nick_entry === undefined;
   F.slug.readOnly = !r.isNew;
   paintShot(); paintHead(); rows.forEach(paintItem);
   if (scroll && matchMedia("(max-width: 1000px)").matches) editor.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -102,6 +106,7 @@ function readForm() {
   });
   if (v.min_verify !== undefined) v.min_verify = F.min_verify.value === "picture" ? "picture" : "none";
   if (v.class_entry !== undefined) v.class_entry = F.class_entry.checked;
+  if (v.nick_entry !== undefined) v.nick_entry = F.nick_entry.checked;
   if (cur.isNew) v.slug = F.slug.value.trim().toLowerCase();
   // 주소 칸을 직접 고치면 넣어 둔 새 사진 대신 그 주소를 쓴다
   const typed = F.shot.value.trim() || null;

@@ -9,12 +9,17 @@
 //   action "class_enter": "학급으로 입장" 링크(entry_mode 'class')만. 번호·별명·비밀 그림 없이 "○학년 ○반" 학급 세션을 준다
 //                         (자동: 교사 담임 반 / 수동: 학생이 학년·반만 고름). 같은 기기에 같은 링크·같은 반의 학급 세션이 있으면 그대로 이어 쓴다.
 //                         링크의 앱(앱 바구니면 든 앱 모두)이 "학급으로 입장 허용"일 때만. 학생을 모르는 세션이라 학생 정보는 하나도 받지 않는다
+//   action "nick_enter": "별명으로 입장" 링크(entry_mode 'nick')만(2026-12-18). 학생 명단 없이 별명만 고르면 그 링크에 묶인 임시 학생
+//                         (번호·비밀 그림 없음)을 만들고 학생 세션을 준다. resume=true 면 이 기기가 이 링크로 만든 별명으로 이어 들어온다
+//                         (device_key: 기기에만 있는 무작위 열쇠, 서버에는 해시만). 별명 링크의 info·nicknames 도 이 방식으로 답한다.
+//                         링크의 앱이 모두 "별명으로 입장 허용"일 때만. 처음 들어온 때부터 1시간이면 세션이 끝나고(이어 들어오기도 안 됨),
+//                         링크를 끄거나 바꾸거나 기간이 끝나거나 1시간이 지나면 임시 학생은 지워진다(DB)
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { adminClient, hmacKey, json, preflight } from "../_shared/common.ts";
 import { safeEqual } from "../_shared/code.ts";
-import { appsAllowClass, findSession, touchSession } from "../_shared/student-session.ts";
+import { appsAllowClass, appsAllowNick, findSession, touchSession } from "../_shared/student-session.ts";
 import {
-  classLabel, ipHash, isLinkToken, newToken, normJoinCode, parseGradeClass, SESSION_IDLE_MS, SESSION_MAX_MS, tokenHash,
+  classLabel, ipHash, isLinkToken, isSessionToken, newToken, NICK_MAX_MS, nickDeviceHash, normJoinCode, parseGradeClass, SESSION_IDLE_MS, SESSION_MAX_MS, tokenHash,
 } from "../_shared/student.ts";
 import {
   isListedNickname, MAX_SECRET_FAILS, parseNumber, parseSecret, requiredLevel, secretMac, studentLabel, suggestNicknames,
@@ -25,10 +30,12 @@ const WINDOW_MS = 10 * 60 * 1000;
 const MAX_FAIL_PER_IP = 100;   // 학교는 한 IP를 학급 전체가 함께 쓴다
 const MAX_FAIL_PER_LINK = 60;
 const MAX_CLASS_SESSIONS_PER_LINK = 100;   // 학급 링크 하나로 동시에 들어와 있을 수 있는 기기 수(교실 태블릿은 넉넉히 40대 안팎)
-const ACTIONS = new Set(["info", "numbers", "start", "nicknames", "setup", "enter", "class_enter"]);
+const MAX_NICK_STUDENTS_PER_LINK = 60;      // 별명 링크 하나로 만들 수 있는 별명 학생 수(한 반 + 여유)
+const ACTIONS = new Set(["info", "numbers", "start", "nicknames", "setup", "enter", "class_enter", "nick_enter"]);
+const NICK_ACTIONS = new Set(["info", "nicknames", "nick_enter"]);
 
 type Link = {
-  id: string; teacher_id: string; app_slug: string; content_id: string; class_mode: "auto" | "manual"; entry_mode: "student" | "class";
+  id: string; teacher_id: string; app_slug: string; content_id: string; class_mode: "auto" | "manual"; entry_mode: "student" | "class" | "nick";
   teacher: { teacher_status: string; homeroom_grade: number | null; homeroom_class: number | null; student_verify: string | null };
 };
 type Student = {
@@ -50,6 +57,11 @@ const MSG = {
   studentOnly: { error: "student_link", message: "이 QR 은 내 번호로 들어가는 QR 이에요. 다시 찍어 주세요." },
   classApps: { error: "class_not_allowed", message: "이 활동은 학급으로 들어갈 수 없어요. 선생님께 알려 주세요." },
   classFull: { error: "class_full", message: "이 QR 로 들어온 기기가 너무 많아요. 선생님께 알려 주세요." },
+  nickOnly: { error: "nick_link", message: "이 QR 은 별명으로 들어가는 QR 이에요. 다시 찍어 주세요." },
+  nickApps: { error: "nick_not_allowed", message: "이 활동은 별명으로 들어갈 수 없어요. 선생님께 알려 주세요." },
+  nickFull: { error: "nick_full", message: "이 QR 로 들어온 학생이 너무 많아요. 선생님께 알려 주세요." },
+  nickPick: { error: "bad_nickname", message: "보기에서 별명을 골라 주세요." },
+  device: { error: "bad_request", message: "다시 시도해 주세요." },
 };
 
 async function findLink(admin: SupabaseClient, b: Record<string, unknown>): Promise<Link | null> {
@@ -96,6 +108,13 @@ async function classOk(admin: SupabaseClient, link: Link): Promise<boolean> {
   const slugs = await linkSlugs(admin, link);
   if (!slugs.length) return link.app_slug === "flow";
   return appsAllowClass(admin, slugs);
+}
+
+/** 별명으로 입장할 수 있는 링크인지: 앱이 모두 허락. 앱이 아직 없는 앱 바구니는 들어가서 기다린다 */
+async function nickOk(admin: SupabaseClient, link: Link): Promise<boolean> {
+  const slugs = await linkSlugs(admin, link);
+  if (!slugs.length) return link.app_slug === "flow";
+  return appsAllowNick(admin, slugs);
 }
 
 async function redirectFor(admin: SupabaseClient, link: Link): Promise<string> {
@@ -199,11 +218,83 @@ Deno.serve(async (req: Request) => {
     if (error) return json(req, MSG.server, 500);
     return out(token, expires_at);
   }
+
+  // ── 별명으로 입장 링크(학생 명단 없이, 그 링크에 묶인 임시 학생) ──
+  if (link.entry_mode === "nick") {
+    if (!NICK_ACTIONS.has(b.action as string)) return json(req, MSG.nickOnly, 400);
+    if (!(await nickOk(admin, link))) return json(req, MSG.nickApps, 403);
+    const deviceHash = isSessionToken(b.device_key) ? await nickDeviceHash(key, link.id, b.device_key) : null;
+    // 이 기기가 이 링크로 만든 별명 학생: 살아 있는 세션이 있으면 그 학생, 세션이 끝났으면 기기 열쇠로 찾는다
+    type Nick = { id: string; grade: number; class_no: number; number: number | null; nickname: string | null; created_at: string };
+    const NICK_COLS = "id, grade, class_no, number, nickname, created_at";
+    const endsAt = (st: Nick) => new Date(st.created_at).getTime() + NICK_MAX_MS;   // 처음 들어온 때부터 1시간
+    let mine: Nick | null = null;
+    if (current && current.kind === "student" && current.nick_link?.id === link.id) {
+      const { data } = await admin.from("students").select(NICK_COLS).eq("id", current.student_id).maybeSingle();
+      mine = data;
+    } else if (deviceHash) {
+      const { data } = await admin.from("students").select(NICK_COLS).eq("link_id", link.id).eq("secret_hash", deviceHash).maybeSingle();
+      mine = data;
+    }
+    if (mine && endsAt(mine) <= Date.now() + 60_000) mine = null;   // 1시간이 (거의) 지났으면 이어 들어오지 않는다
+    if (b.action === "info") {
+      const { data: app } = await admin.from("apps").select("name").eq("slug", link.app_slug).maybeSingle();
+      return json(req, { ok: true, entry_mode: "nick", class_mode: link.class_mode, fixed, app_name: app?.name ?? null,
+        current: mine ? { ...pub(mine), can_resume: true } : null });
+    }
+    // 세션 발급(이 기기의 이전 세션은 끝낸다)
+    const issueNick = async (st: Nick) => {
+      await log(admin, link.id, ip, true);
+      if (current && current.id) await admin.from("student_sessions").delete().eq("id", current.id);
+      const token = newToken();
+      const now = Date.now();
+      const max = Math.min(endsAt(st), now + SESSION_MAX_MS);
+      const expires_at = new Date(Math.min(now + SESSION_IDLE_MS, max)).toISOString();
+      const { error } = await admin.from("student_sessions").insert({
+        token_hash: await tokenHash(key, token), student_id: st.id, teacher_id: link.teacher_id,
+        expires_at, max_expires_at: new Date(max).toISOString(), verify_level: "none",
+      });
+      if (error) return json(req, MSG.server, 500);
+      return json(req, { ok: true, session_token: token, expires_at, ends_at: new Date(endsAt(st)).toISOString(),
+        student: { ...pub(st), nick: true }, redirect: await redirectFor(admin, link) });
+    };
+    if (b.action === "nick_enter" && b.resume === true) {
+      if (!mine) return json(req, { error: "nick_gone", message: "이 기기에서 쓰던 별명이 없어요. 별명을 새로 골라 주세요." }, 404);
+      return issueNick(mine);
+    }
+    let ngc: { grade: number; class_no: number } | null;
+    if (link.class_mode === "auto") {
+      ngc = fixed;
+      if (!ngc) return json(req, MSG.homeroom, 409);
+    } else {
+      ngc = parseGradeClass(b.grade, b.class_no);
+      if (!ngc) return json(req, MSG.gc, 400);
+    }
+    if (b.action === "nicknames") return json(req, { ok: true, nicknames: await suggestFor(admin, link.teacher_id, ngc) });
+    // nick_enter: 새 별명 학생
+    if (!deviceHash) return json(req, MSG.device, 400);
+    const { adjs, nouns } = await nicknameWords(admin);
+    if (!isListedNickname(adjs, nouns, b.nickname)) return json(req, MSG.nickPick, 400);
+    const { count } = await admin.from("students").select("id", { count: "exact", head: true }).eq("link_id", link.id);
+    if ((count ?? 0) >= MAX_NICK_STUDENTS_PER_LINK) return json(req, MSG.nickFull, 429);
+    // 이 기기의 예전 별명은 지우지 않고 기기 연결만 푼다(같은 기기를 친구가 이어 쓰면 친구 기록이 남게)
+    if (mine) await admin.from("students").update({ secret_hash: null }).eq("id", mine.id).eq("link_id", link.id);
+    const { data: made, error } = await admin.from("students").insert({
+      teacher_id: link.teacher_id, grade: ngc.grade, class_no: ngc.class_no, number: null, nickname: b.nickname,
+      link_id: link.id, secret_hash: deviceHash,
+    }).select(NICK_COLS).single();
+    if (error?.code === "23505") {
+      return json(req, { error: "nickname_taken", message: "방금 친구가 고른 별명이에요. 다른 별명을 골라 주세요.", nicknames: await suggestFor(admin, link.teacher_id, ngc) }, 409);
+    }
+    if (error || !made) return json(req, MSG.server, 500);
+    return issueNick(made);
+  }
   if (b.action === "class_enter") return json(req, MSG.studentOnly, 400);
+  if (b.action === "nick_enter") return json(req, MSG.studentOnly, 400);
 
   const level = await levelFor(admin, link);
   // 같은 기기의 이전 학생(학생별 입장 세션만. 학급 세션은 학생을 모른다)
-  const sameTeacher = current && current.kind === "student" && current.teacher_id === link.teacher_id ? current : null;
+  const sameTeacher = current && current.kind === "student" && !current.nick_link && current.teacher_id === link.teacher_id ? current : null;
   // 같은 기기에서 "네, 맞아요"로 이어 들어오기: 확인 없음(none)일 때만. 비밀 그림이면 같은 학생·같은 기기라도 매번 다시 묻는다
   // (1인 1대 태블릿이 교실에 함께 있거나 전담 시간에 기기가 바뀌어도 남의 이름으로 들어가지 못하게).
   const canResume = () => level === "none";

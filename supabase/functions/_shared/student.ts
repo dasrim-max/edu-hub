@@ -5,6 +5,7 @@ import { hmacHex } from "./code.ts";
 export const SESSION_IDLE_MS = 20 * 60 * 1000;   // 마지막 갱신 뒤 20분이면 만료
 export const REFRESH_BELOW_MS = 10 * 60 * 1000;  // 남은 시간이 10분 미만일 때만 연장
 export const SESSION_MAX_MS = 4 * 60 * 60 * 1000; // 최대 4시간
+export const NICK_MAX_MS = 60 * 60 * 1000;         // 별명으로 입장한 학생: 처음 들어온 때부터 1시간(수업 한 시간 단위, 그 뒤 학생 줄도 지워짐)
 
 /** 수업 흐름의 한 단계 = 앱 하나. 학생이 이 번호로 들어오면 앱 첫 화면(포털 /shared/config.js 의 APP_ENTRY_ID 와 같은 값) */
 export const APP_ENTRY_ID = "00000000-0000-4000-8000-00000000a99a";
@@ -55,3 +56,6 @@ export function parseGradeClass(g: unknown, c: unknown): { grade: number; class_
   if (!Number.isInteger(class_no) || class_no < 1 || class_no > 30) return null;
   return { grade, class_no };
 }
+
+/** 별명으로 입장한 기기의 열쇠 해시(링크마다 다름). 세션이 끝나도 같은 기기면 같은 별명으로 이어 들어온다. 열쇠 원문은 학생 기기에만 */
+export const nickDeviceHash = (key: string, linkId: string, deviceKey: string) => hmacHex(key, `nick-device:v1:${linkId}:${deviceKey}`);

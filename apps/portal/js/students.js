@@ -162,7 +162,7 @@ $("[data-rows]").addEventListener("keydown", (e) => {
 $("[data-clear-class]").addEventListener("click", async () => {
   const rows = inView();
   if (!(await ask({ title: "이 반 학생을 모두 지울까요?", text: `${view.grade}학년 ${view.cls}반 학생 ${rows.length}명이 모두 지워져요. 지운 번호로는 입장할 수 없고, 앱에 남은 그 학생 기록도 함께 지워질 수 있어요.`, ok: "모두 삭제", danger: true }))) return;
-  const { error } = await hub.sb.from("students").delete().eq("grade", view.grade).eq("class_no", view.cls);
+  const { error } = await hub.sb.from("students").delete().eq("grade", view.grade).eq("class_no", view.cls).not("number", "is", null);   // 별명으로 입장한 임시 학생(번호 없음)은 그 수업이 끝나면 저절로 지워진다
   if (error) { SSUI.toast("삭제하지 못했어요. 다시 시도해 주세요."); return; }
   await removeNames(rows.map((s) => s.id));
   all = all.filter((s) => !(s.grade === view.grade && s.class_no === view.cls)); render();
