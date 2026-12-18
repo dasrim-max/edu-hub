@@ -3,7 +3,7 @@
 //   서버: import { normPack, makeQuestion, isRight } from "../_shared/quiz.js";
 // 꾸러미(pack) = 교사가 고른 범위. { v: 2, lessons: ["m1-1-3-4", ...] } (차시 id) 또는 { v: 2, kinds: ["add.le9"] } (유형 id).
 //   옛 섬피스 꾸러미 { ops: ["add","sub"], levels: [1,2] } 도 읽는다(같은 범위의 유형으로 바꿈).
-// makeQuestion(pack, rnd) → { t: "7 + 8", a: 15, k: 유형 id, s: "7 + 8 = ?" }. 학생 화면에는 s(문장·빈칸 문제는 그대로)를 보여 준다.
+// makeQuestion(pack, rnd) → { t: "7 + 8", a: 15, k: 유형 id, s: "7 + 8 = ?" } (+ 분수·소수·두 칸 답이면 f·u·lowest·mixed — isRight 참고). 학생 화면에는 s(문장·빈칸 문제는 그대로)를 보여 준다.
 //   정답 a 는 학생에게 보내지 않는다(서버 채점).
 // 1~2학년은 국정 교과서 단원·차시, 3~6학년은 교육과정 성취기준(학년군 → 영역 → 소제목 → 성취기준)으로 고른다.
 // 단원·차시 표는 quiz-curriculum.js, 문제 유형은 quiz-kinds.js. 서버 사본은 supabase/functions/_shared/ 에 똑같이 둔다.
@@ -111,9 +111,54 @@ export function questionText(q) {
   return t.includes("□") || t.endsWith("?") ? t : `${t} = ?`;
 }
 
-/** 학생이 낸 답(글자·숫자)이 맞는지. 숫자가 아니면 틀림 */
+/** 분수 표시 [2 5/12] 를 글자 "2 5/12" 로(문제 글자만 필요한 곳 — 화면은 quiz-answer.js 의 renderQuestion 이 쌓아 그림) */
+export const plainText = (s) => String(s ?? "").replace(/\[(\d+ )?(\d+)\/(\d+)\]/g, (m, w, n, d) => `${w || ""}${n}/${d}`);
+
+const gcdN = (a, b) => (b ? gcdN(b, a % b) : a);
+const digitsOnly = (v) => String(v ?? "").trim().replace(/,/g, "");
+
+/** 분수 답 읽기: { w, n, d }(입력칸) 또는 "2 10/24"·"29/12"·"3"(글자) → { w, n, d } 정수, 못 읽으면 null */
+export function readFraction(v) {
+  if (v && typeof v === "object" && !Array.isArray(v)) {
+    const w = digitsOnly(v.w), n = digitsOnly(v.n), d = digitsOnly(v.d);
+    if (![w, n, d].every((x) => x === "" || /^\d{1,6}$/.test(x))) return null;
+    if (n === "" && d === "") return w === "" ? null : { w: Number(w), n: 0, d: 1 };
+    if (n === "" || d === "" || Number(d) === 0) return null;
+    return { w: Number(w || 0), n: Number(n), d: Number(d) };
+  }
+  const m = digitsOnly(v).match(/^(?:(\d{1,6})\s+)?(\d{1,6})(?:\/(\d{1,6}))?$/);
+  if (!m) return null;
+  if (m[3] === undefined) return m[1] === undefined ? { w: Number(m[2]), n: 0, d: 1 } : null;
+  if (Number(m[3]) === 0) return null;
+  return { w: Number(m[1] || 0), n: Number(m[2]), d: Number(m[3]) };
+}
+
+/** 학생이 낸 답이 맞는지. 답 형식은 q.f 를 따른다:
+ *  (없음) 정수 — "15", 15, "10,000"
+ *  "frac" — { w, n, d } 또는 "2 5/12". 크기가 같으면 맞음(가분수·약분 안 한 답 포함). q.lowest 면 기약분수만, q.mixed 면 대분수(분자 < 분모)만
+ *  "dec"  — "2.4"·"2.40"·2.4
+ *  "two"  — [4, 15] 또는 "4,15"·"4 15" */
 export function isRight(q, input) {
-  const s = String(input ?? "").trim().replace(/,/g, "");   // "10,000" 도 받음
+  if (!q) return false;
+  if (q.f === "frac") {
+    const x = readFraction(input), [an, ad] = q.a || [];
+    if (!x || !ad) return false;
+    if ((x.w * x.d + x.n) * ad !== an * x.d) return false;
+    if (q.lowest && x.n && gcdN(x.n, x.d) !== 1) return false;
+    if (q.mixed && x.n >= x.d) return false;
+    return true;
+  }
+  if (q.f === "dec") {
+    const s = digitsOnly(input);
+    if (!/^\d{1,9}(\.\d{1,6})?$/.test(s)) return false;
+    const [ai, af = ""] = String(q.a).split("."), [si, sf = ""] = s.split("."), len = Math.max(af.length, sf.length);
+    return BigInt(ai + af.padEnd(len, "0")) === BigInt(si + sf.padEnd(len, "0"));
+  }
+  if (q.f === "two") {
+    const parts = Array.isArray(input) ? input.map(digitsOnly) : String(input ?? "").trim().split(/[\s,]+/);   // 쉼표는 칸 나눔
+    return parts.length === 2 && parts.every((p) => /^\d{1,6}$/.test(p)) && Number(parts[0]) === q.a[0] && Number(parts[1]) === q.a[1];
+  }
+  const s = digitsOnly(input);   // "10,000" 도 받음
   if (!/^\d{1,9}$/.test(s)) return false;
-  return Number(s) === q?.a;
+  return Number(s) === q.a;
 }

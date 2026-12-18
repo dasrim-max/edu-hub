@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { josa, ro } from "./quiz-kinds-56.js";
-import { CURRICULUM, DEFAULT_PACK, KINDS, LESSON, isRight, questionText, kindsOf, lessonsOfSem, lessonsOfUnit, makeQuestion, normPack, packLabel } from "./quiz.js";
+import { CURRICULUM, DEFAULT_PACK, KINDS, LESSON, isRight, questionText, plainText, readFraction, kindsOf, lessonsOfSem, lessonsOfUnit, makeQuestion, normPack, packLabel } from "./quiz.js";
 
 // 같은 씨앗이면 같은 수열
 const seeded = (s) => () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
@@ -12,6 +12,7 @@ test("모든 유형: 답이 0 이상의 정수, 식을 계산하면 답과 같�
   const r = seeded(7);
   for (const k of KINDS) for (let i = 0; i < 1000; i++) {
     const q = k.gen(r);
+    if (q.f) continue;   // 분수·소수·두 칸 답은 아래 시험
     assert.ok(Number.isInteger(q.a) && q.a >= 0 && q.a < 1e9, `${k.id} ${q.t}`);
     if (/^[\d +−×÷()]+$/.test(q.t)) assert.equal(eval(q.t.replaceAll("−", "-").replaceAll("×", "*").replaceAll("÷", "/")), q.a, `${k.id} ${q.t}`);
   }
@@ -86,7 +87,7 @@ test("isRight", () => {
 });
 
 test("서버 사본이 화면 원본과 똑같음", () => {
-  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-34.js", "quiz-kinds-56.js", "quiz-curriculum.js"]) {
+  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-34.js", "quiz-kinds-56.js", "quiz-kinds-fd.js", "quiz-curriculum.js"]) {
     const a = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
     const b = readFileSync(new URL(`../../supabase/functions/_shared/${f}`, import.meta.url), "utf8");
     assert.equal(b, a, `supabase/functions/_shared/${f} 를 packages/shared/${f} 로 다시 복사하세요`);
@@ -127,7 +128,7 @@ test("5~6 성취기준: 45개 모두 있고, 숫자 문제가 있는 것만 고�
   const all = g.sems.flatMap((s2) => s2.units.flatMap((u) => u.lessons));
   assert.equal(all.length, 45);
   assert.ok(all.every((l) => /^6수0[1-4]-\d\d$/.test(l.id)));
-  assert.deepEqual(lessonsOfSem(56, 2), ["6수02-04", "6수02-05"]);
+  assert.deepEqual(lessonsOfSem(56, 2), ["6수02-03", "6수02-04", "6수02-05"]);
   assert.equal(packLabel({ lessons: ["6수01-04", "6수01-05"] }), "5~6 성취기준 약수와 배수");
   assert.equal(packLabel({ lessons: ["6수03-11", "6수03-13"] }), "5~6 성취기준 다각형의 둘레와 넓이(6수03-11, 6수03-13)");
 });
@@ -250,4 +251,63 @@ test("3·4학년 아이스크림: 곱셈 올림 위치, 나머지 나눗셈 내�
     q = K("div.22.q2r").gen(r); [a, b] = nums(q.t); assert.ok(Math.floor(a / b) >= 10 && a % b, q.t);
   }
   assert.equal(packLabel({ lessons: ["ic31-4:ct"] }), "3-1(아이스크림) 4단원 곱셈(4차시)");
+});
+
+// ── 분수·소수·두 칸 답
+/** 식 글자를 분수로 계산: "[1 2/3] + [3/4]" → [분자, 분모] (+ − × ÷ 왼쪽부터 같은 우선순위 — 두 수 식만 씀) */
+function evalFrac(t) {
+  const g = (a, b) => (b ? g(b, a % b) : a), R = ([n, d]) => { const k = g(Math.abs(n), d); return [n / k, d / k]; };
+  const tok = t.match(/\[[^\]]+\]|\d+|[+−×÷]/g).map((x) => {
+    if (/^[+−×÷]$/.test(x)) return x;
+    const m = x.match(/^\[(?:(\d+) )?(\d+)\/(\d+)\]$/); return m ? [Number(m[1] || 0) * Number(m[3]) + Number(m[2]), Number(m[3])] : [Number(x), 1];
+  });
+  let [v, ...rest] = tok;
+  for (let i = 0; i < rest.length; i += 2) {
+    const [a, b] = v, [c, d] = rest[i + 1], op = rest[i];
+    v = R(op === "+" ? [a * d + c * b, b * d] : op === "−" ? [a * d - c * b, b * d] : op === "×" ? [a * c, b * d] : [a * d, b * c]);
+  }
+  return v;
+}
+test("분수 유형: 식을 계산하면 답과 같음, 답은 양수, 1000번", () => {
+  const r = seeded(41);
+  for (const k of KINDS.filter((x) => /^fr\.(add|sub|mul|div)/.test(x.id))) for (let i = 0; i < 1000; i++) {
+    const q = k.gen(r); assert.equal(q.f, "frac");
+    assert.deepEqual(q.a, evalFrac(q.t), `${k.id} ${q.t}`); assert.ok(q.a[0] > 0, q.t);
+  }
+});
+test("소수 유형: 식을 계산하면 답과 같음(정수로 계산), 1000번", () => {
+  const r = seeded(43), toInt = (x, p) => { const [i, f = ""] = x.split("."); return BigInt(i + f.padEnd(p, "0")); };
+  for (const k of KINDS.filter((x) => /^dec\.(add|sub|mul\.(dn|nd|dd)|div\.(dn|dd|nd))/.test(x.id))) for (let i = 0; i < 1000; i++) {
+    const q = k.gen(r), [a, op, b] = q.t.split(" "), P = 6, A = toInt(a, P), B = toInt(b, P), X = toInt(q.a, P), S = 10n ** BigInt(P);
+    const want = op === "+" ? A + B : op === "−" ? A - B : op === "×" ? (A * B) / S : (A * S) / B;
+    assert.equal(X, want, `${k.id} ${q.t} → ${q.a}`);
+    assert.ok(!/\.\d*0$/.test(q.a), q.a);
+  }
+});
+test("두 칸 답: 단위를 바꿔 계산하면 같음", () => {
+  const r = seeded(47);
+  for (const id of ["two.time.add", "two.time.sub", "two.vol", "two.wt"]) for (let i = 0; i < 500; i++) {
+    const q = K(id).gen(r), per = q.u[1] === "분" || q.u[1] === "초" ? 60 : 1000, n = nums(q.t);
+    const x = n[0] * per + n[1], y = n[2] * per + n[3], z = q.t.includes(" + ") ? x + y : x - y;
+    assert.deepEqual(q.a, [Math.floor(z / per), z % per], q.t); assert.ok(z > 0 && n[1] < per && n[3] < per);
+  }
+});
+test("isRight: 분수(크기가 같으면 맞음, 기약·대분수 조건), 소수, 두 칸", () => {
+  const q = { f: "frac", a: [29, 12] };
+  for (const ok of [{ w: "2", n: "5", d: "12" }, { w: "2", n: "10", d: "24" }, { w: "", n: "29", d: "12" }, "2 5/12", "29/12", "58/24"]) assert.ok(isRight(q, ok), JSON.stringify(ok));
+  for (const no of [{ w: "2", n: "5", d: "" }, { w: "2", n: "5", d: "0" }, "2 5/13", "", null, "2.4", { w: "a", n: "1", d: "2" }]) assert.ok(!isRight(q, no), JSON.stringify(no));
+  const low = { f: "frac", a: [3, 4], lowest: true };
+  assert.ok(isRight(low, "3/4") && !isRight(low, "6/8"));
+  const mx = { f: "frac", a: [29, 12], mixed: true };
+  assert.ok(isRight(mx, "2 5/12") && !isRight(mx, "29/12"));
+  const whole = { f: "frac", a: [6, 1] };
+  assert.ok(isRight(whole, { w: "6", n: "", d: "" }) && isRight(whole, "6") && isRight(whole, "12/2"));
+  const d = { f: "dec", a: "2.4" };
+  assert.ok(isRight(d, "2.4") && isRight(d, "2.40") && isRight(d, 2.4) && !isRight(d, "2.04") && !isRight(d, "24") && !isRight(d, ".4"));
+  assert.ok(isRight({ f: "dec", a: "20" }, "20") && isRight({ f: "dec", a: "20" }, "20.0"));
+  const t = { f: "two", a: [4, 15], u: ["시간", "분"] };
+  assert.ok(isRight(t, ["4", "15"]) && isRight(t, "4,15") && isRight(t, "4 15") && !isRight(t, ["4", "16"]) && !isRight(t, ["4"]));
+  assert.ok(isRight({ a: 15 }, "15"));   // 정수(옛 문제) 그대로
+  assert.deepEqual(readFraction("3 1/2"), { w: 3, n: 1, d: 2 });
+  assert.equal(plainText("[1 2/3] + [3/4] = ?"), "1 2/3 + 3/4 = ?");
 });
