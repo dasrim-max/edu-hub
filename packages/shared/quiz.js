@@ -8,9 +8,9 @@
 // 1~2학년은 국정 교과서 단원·차시, 3~6학년은 교육과정 성취기준(학년군 → 영역 → 소제목 → 성취기준)으로 고른다.
 // 단원·차시 표는 quiz-curriculum.js, 문제 유형은 quiz-kinds.js. 서버 사본은 supabase/functions/_shared/ 에 똑같이 둔다.
 import { KIND, KINDS } from "./quiz-kinds.js";
-import { CURRICULUM } from "./quiz-curriculum.js";
+import { CURRICULUM, PUB_BUTTON } from "./quiz-curriculum.js";
 
-export { KINDS, CURRICULUM };
+export { KINDS, CURRICULUM, PUB_BUTTON };
 
 /** 차시 id → { lesson, unit, sem, grade } */
 export const LESSON = {};
