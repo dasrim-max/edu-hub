@@ -80,7 +80,7 @@ export function mountQuizPicker({ root, value = null, onChange, grades } = {}) {
         h("button", { type: "button", class: "ss-quiz__tog", "aria-expanded": String(isOpen),
           onclick: () => { isOpen ? open.delete(u.id) : open.add(u.id); draw(); } },
           `${u.no}. ${u.name}`, h("small", { text: on ? `${on}/${ids.length}차시` : `${ids.length}차시` })),
-        u.checked ? null : h("span", { class: "ss-badge ss-quiz__draft", text: "초안", title: "교사용 지도서 차례로 아직 확인하지 않은 단원이에요" })),
+        u.checked ? null : h("span", { class: "ss-badge ss-quiz__draft", text: "초안", title: "운영 교사가 진도표로 아직 확인하지 않은 단원이에요" })),
       isOpen ? h("div", { class: "ss-quiz__lessons" }, ids.map((id) => {
         const l = LESSON[id].lesson;
         return h("label", { class: "ss-quiz__lesson" }, check([id], `${l.no}차시 ${l.name}`),

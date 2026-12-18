@@ -75,7 +75,7 @@ export function packLabel(pack) {
     for (const [uid, ls] of byUnit) {
       const { unit, sem, grade } = UNIT[uid];
       const all = ls.length === lessonsOfUnit(uid).length;
-      parts.push(`${grade.grade}-${sem.sem} ${unit.no}단원 ${unit.name}${all ? "" : `(${ls.map((l) => l.no).join("·")}차시)`}`);
+      parts.push(`${grade.grade}-${sem.sem} ${unit.no}단원 ${unit.name}${all ? "" : `(${ls.map((l) => l.no).join(", ")}차시)`}`);
     }
   }
   if (p.kinds) parts.push(p.kinds.map((k) => KIND[k].label).join(", "));

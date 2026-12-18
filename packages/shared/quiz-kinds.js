@@ -29,8 +29,10 @@ export const KINDS = [
     const a = int(r, 1, 9), c = int(r, 1, 9);
     return r() < 0.5 ? { t: `${a} + ${10 - a} + ${c}`, a: 10 + c } : { t: `${c} + ${a} + ${10 - a}`, a: 10 + c };
   } },
-  { id: "n3.le9", label: "세 수의 덧셈·뺄셈 (9까지)", ex: "2 + 3 + 1, 8 − 2 − 3", gen: (r) => {
-    if (r() < 0.5) { const a = int(r, 1, 7), b = int(r, 1, 8 - a), c = int(r, 1, 9 - a - b); return { t: `${a} + ${b} + ${c}`, a: a + b + c }; }
+  { id: "add.3n.le9", label: "세 수의 덧셈 (합이 9까지)", ex: "2 + 3 + 1", gen: (r) => {
+    const a = int(r, 1, 7), b = int(r, 1, 8 - a), c = int(r, 1, 9 - a - b); return { t: `${a} + ${b} + ${c}`, a: a + b + c };
+  } },
+  { id: "sub.3n.le9", label: "세 수의 뺄셈 (9까지)", ex: "8 − 2 − 3", gen: (r) => {
     const a = int(r, 3, 9), b = int(r, 1, a - 2), c = int(r, 1, a - b - 1); return { t: `${a} − ${b} − ${c}`, a: a - b - c };
   } },
   // ── 1학년: 받아올림·받아내림 한 자리
@@ -70,7 +72,7 @@ export const KINDS = [
     return op2 === "+" ? { t: `${a} + ${b} + ${c}`, a: a + b + c } : { t: `${a} + ${b} − ${c}`, a: a + b - c };
   } },
   // ── 2학년: 곱셈
-  { id: "mul.intro", label: "곱셈식 (몇의 몇 배)", ex: "3 × 4", gen: (r) => mul(int(r, 2, 9), int(r, 2, 5)) },
+  { id: "mul.intro", label: "곱셈식 (곱하는 수 2~5)", ex: "3 × 4", gen: (r) => mul(int(r, 2, 9), int(r, 2, 5)) },
   { id: "mul.2", label: "2단", ex: "2 × 7", gen: dan(2) },
   { id: "mul.5", label: "5단", ex: "5 × 3", gen: dan(5) },
   { id: "mul.3", label: "3단", ex: "3 × 6", gen: dan(3) },

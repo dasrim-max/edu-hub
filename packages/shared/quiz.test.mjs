@@ -45,7 +45,7 @@ test("옛 섬피스 꾸러미를 같은 범위로 읽음", () => {
 });
 
 test("normPack: 모르는 id·숫자 문제 없는 차시는 빼고, 차시 순으로", () => {
-  assert.deepEqual(normPack({ lessons: ["m12-4:sub", "m11-3:gather", "없음", "m11-3:add", "m11-3:add"] }), { v: 2, lessons: ["m11-3:add", "m12-4:sub"] });
+  assert.deepEqual(normPack({ lessons: ["m12-4:sub1", "m11-3:gather", "없음", "m11-3:add1", "m11-3:add1"] }), { v: 2, lessons: ["m11-3:add1", "m12-4:sub1"] });
   assert.equal(normPack({ lessons: ["m11-3:gather"] }), null);
   assert.equal(normPack(null), null);
   assert.equal(normPack("x"), null);
@@ -57,9 +57,14 @@ test("학기 전체·단원 전체 고르기", () => {
   assert.deepEqual(lessonsOfSem(9, 9), []);
 });
 
+test("수학이랑 확인해요: 단원의 다른 유형을 모두 섞음", () => {
+  assert.deepEqual(kindsOf({ lessons: ["m12-2:review"] }), ["add.3n.le9", "sub.3n.le9", "add.make10", "sub.from10", "add.3n.10"]);
+  assert.deepEqual(kindsOf({ lessons: ["m21-6:review"] }), ["mul.intro"]);
+});
+
 test("packLabel", () => {
   assert.equal(packLabel({ lessons: lessonsOfUnit("m22-2") }), "2-2 2단원 곱셈구구");
-  assert.match(packLabel({ lessons: ["m11-3:add", "m11-3:zero"] }), /^1-1 3단원 덧셈과 뺄셈\(\d+·\d+차시\)$/);
+  assert.equal(packLabel({ lessons: ["m11-3:add2", "m11-3:zero"] }), "1-1 3단원 덧셈과 뺄셈(6~7, 11차시)");
   assert.equal(packLabel({ ops: ["add"], levels: [2] }), "받아올림 있는 (몇)+(몇)");
   assert.ok(packLabel(null).length > 0);
 });
