@@ -118,6 +118,21 @@ export const KINDS_FD = [
     const [x, y] = twoDen(r), w1 = int(r, 2, 6), w2 = int(r, 1, w1 - 1);
     return frQ(`${fr(w1, ...x)} − ${fr(w2, ...y)}`, sub(ofMixed(w1, ...x), ofMixed(w2, ...y)));
   } },
+  // 차시가 더 잘게 나뉜 교과서용(천재 한대희 5-1 지도 계획: 받아올림 없는/있는 진분수 덧셈, 받아내림 없는/있는 대분수 뺄셈 — 모두 분모가 다름)
+  { id: "fr.add.diff.lt1", label: "받아올림이 없는 분모가 다른 진분수의 덧셈", ex: "1/4 + 2/5", gen: (r) => {
+    for (;;) { const [x, y] = twoDen(r), s2 = add(x, y); if (s2[0] < s2[1]) return frQ(`${fr(0, ...x)} + ${fr(0, ...y)}`, s2); }
+  } },
+  { id: "fr.add.diff.gt1", label: "받아올림이 있는 분모가 다른 진분수의 덧셈", ex: "3/4 + 2/3", gen: (r) => {
+    for (;;) { const [x, y] = twoDen(r), s2 = add(x, y); if (s2[0] > s2[1]) return frQ(`${fr(0, ...x)} + ${fr(0, ...y)}`, s2); }
+  } },
+  { id: "fr.sub.mdiff.nb", label: "받아내림이 없는 분모가 다른 대분수의 뺄셈", ex: "3 3/4 − 1 1/6", gen: (r) => {
+    for (;;) { const [x, y] = twoDen(r); if (!bigger(x, y)) continue; const w1 = int(r, 2, 6), w2 = int(r, 1, w1 - 1);
+      return frQ(`${fr(w1, ...x)} − ${fr(w2, ...y)}`, sub(ofMixed(w1, ...x), ofMixed(w2, ...y))); }
+  } },
+  { id: "fr.sub.mdiff.b", label: "받아내림이 있는 분모가 다른 대분수의 뺄셈", ex: "3 1/4 − 1 2/3", gen: (r) => {
+    for (;;) { const [x, y] = twoDen(r); if (!bigger(y, x)) continue; const w1 = int(r, 2, 6), w2 = int(r, 1, w1 - 1);
+      return frQ(`${fr(w1, ...x)} − ${fr(w2, ...y)}`, sub(ofMixed(w1, ...x), ofMixed(w2, ...y))); }
+  } },
   // ── 6수01-09 분수의 곱셈
   { id: "fr.mul.fn", label: "(분수)×(자연수)", ex: "3/4 × 6", gen: (r) => { const x = proper(r), k = int(r, 2, 9); return frQ(`${fr(0, ...x)} × ${k}`, mul(x, [k, 1])); } },
   { id: "fr.mul.nf", label: "(자연수)×(분수)", ex: "8 × 2/3", gen: (r) => { const x = proper(r), k = int(r, 2, 9); return frQ(`${k} × ${fr(0, ...x)}`, mul([k, 1], x)); } },

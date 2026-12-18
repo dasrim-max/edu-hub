@@ -412,6 +412,16 @@ test("객관식 차시 연결: 새 단원·차시, 확인 차시, 성취기준",
   assert.deepEqual(kindsOf({ lessons: ["cj231-1:s1"] }), ["sub3.b0"]);
   assert.deepEqual(kindsOf({ lessons: ["cj232-1:m1"] }), ["mul.31.c0"]);
   assert.deepEqual(kindsOf({ lessons: ["cj232-2:21b"] }), ["div.21.n"]);
+  assert.deepEqual(kindsOf({ lessons: ["cj251-5:sub3"] }), ["fr.sub.mdiff.b"]);
+  const r2 = seeded(62), fv2 = (w, n, d) => +w + n / d;
+  for (let i = 0; i < 200; i++) {
+    let q = K("fr.add.diff.lt1").gen(r2); assert.ok(q.a[0] < q.a[1], q.t);
+    q = K("fr.add.diff.gt1").gen(r2); assert.ok(q.a[0] > q.a[1], q.t);
+    for (const [id, nb] of [["fr.sub.mdiff.nb", true], ["fr.sub.mdiff.b", false]]) {
+      q = K(id).gen(r2); const m = q.t.match(/\[(\d+) (\d+)\/(\d+)\] − \[(\d+) (\d+)\/(\d+)\]/).slice(1).map(Number);
+      assert.equal(m[1] / m[2] >= m[4] / m[5], nb, q.t); assert.ok(Math.abs(q.a[0] / q.a[1] - (fv2(m[0], m[1], m[2]) - fv2(m[3], m[4], m[5]))) < 1e-9, q.t);
+    }
+  }
   const r = seeded(61);
   for (let i = 0; i < 200; i++) {
     let q = K("fr.add.same.lt1").gen(r), [a, b] = q.t.match(/\[(\d+)\/(\d+)\] \+ \[(\d+)\//).slice(1).map(Number); void b;
