@@ -145,8 +145,8 @@ test("숫자 뒤 조사", () => {
 test("5·6학년 천재교과서: 차시별 유형, 확인해요는 단원 섞어서, 요약", () => {
   assert.deepEqual(kindsOf({ lessons: ["cj51-6:tri"] }), ["area.tri"]);
   assert.deepEqual(kindsOf({ lessons: ["cj51-1:review"] }), ["mix.as", "mix.md", "mix.asm", "mix.asd", "mix.all"]);
-  assert.equal(packLabel({ lessons: ["cj51-1:as", "cj51-1:md"] }), "5-1 1단원 자연수의 혼합 계산(2, 3차시)");
-  assert.equal(packLabel({ lessons: lessonsOfUnit("cj62-4") }), "6-2 4단원 비례식과 비례배분");
+  assert.equal(packLabel({ lessons: ["cj51-1:as", "cj51-1:md"] }), "5-1(천재) 1단원 자연수의 혼합 계산(2, 3차시)");
+  assert.equal(packLabel({ lessons: lessonsOfUnit("cj62-4") }), "6-2(천재) 4단원 비례식과 비례배분");
   assert.ok(!lessonsOfUnit("cj51-2").includes("cj51-2:mul"));
   const r = seeded(9);
   for (let i = 0; i < 300; i++) {
@@ -154,4 +154,20 @@ test("5·6학년 천재교과서: 차시별 유형, 확인해요는 단원 섞�
     assert.match(makeQuestion({ lessons: ["cj52-1:ud"] }, r).s, /(올림|버림)하여/);
     assert.match(makeQuestion({ lessons: ["cj51-6:trap"] }, r).s, /사다리꼴/);
   }
+});
+
+test("5·6학년 아이스크림미디어: 출판사별 표·요약·세부 유형", () => {
+  assert.deepEqual(lessonsOfSem("5ic", 2), ["ic52-1:ie", "ic52-1:ou", "ic52-1:range", "ic52-1:up", "ic52-1:down", "ic52-1:h", "ic52-1:round", "ic52-1:review", "ic52-6:mean1", "ic52-6:mean2", "ic52-6:mean3", "ic52-6:review"]);
+  assert.ok(lessonsOfSem("5cj", 1).every((id) => id.startsWith("cj")));
+  assert.equal(packLabel({ lessons: ["ic51-6:tri1", "ic51-6:tri2"] }), "5-1(아이스크림) 6단원 다각형의 둘레와 넓이(10, 11차시)");
+  assert.deepEqual(kindsOf({ lessons: ["ic52-6:review"] }), ["mean"]);
+  const r = seeded(4);
+  for (let i = 0; i < 300; i++) {
+    assert.match(makeQuestion({ lessons: ["ic52-1:up"] }, r).s, /올림하여/);
+    assert.match(makeQuestion({ lessons: ["ic52-1:down"] }, r).s, /버림하여/);
+    assert.match(makeQuestion({ lessons: ["ic51-6:reg"] }, r).s, /한 변이 \d+cm인 정/);
+    assert.match(makeQuestion({ lessons: ["ic51-6:quad"] }, r).s, /직사각형|평행사변형|마름모/);
+  }
+  const q = K("round.up").gen(seeded(8)), [n, place] = [Number(q.t.match(/^\d+/)[0]), q.t.includes("천의") ? 1000 : q.t.includes("백의") ? 100 : 10];
+  assert.equal(q.a, Math.ceil(n / place) * place, q.t);
 });

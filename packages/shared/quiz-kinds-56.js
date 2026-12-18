@@ -50,6 +50,15 @@ function round(r, hows) {
   const down = Math.floor(n / p) * p, a = how === "버림" ? down : how === "올림" ? (n % p ? down + p : n) : Math.round(n / p) * p;
   return q(`${josa(n, "을", "를")} ${how}하여 ${name}의 자리까지 나타내면 얼마인가요?`, a);
 }
+/** 둘레: 직사각형·정사각형·정다각형·평행사변형 (perim 은 이 순서로 고름 — 이미 나간 문제와 같은 rnd 순서) */
+const PERIM = [
+  (r) => { const x = int(r, 3, 20), y = int(r, 2, x - 1); return q(`가로 ${x}cm, 세로 ${y}cm인 직사각형의 둘레는 몇 cm인가요?`, 2 * (x + y)); },
+  (r) => { const x = int(r, 2, 25); return q(`한 변이 ${x}cm인 정사각형의 둘레는 몇 cm인가요?`, 4 * x); },
+  (r) => { const [n, name] = pick(r, POLY), x = int(r, 2, 15); return q(`한 변이 ${x}cm인 ${name}의 둘레는 몇 cm인가요?`, n * x); },
+  (r) => { const x = int(r, 4, 15), y = int(r, 2, x - 1); return q(`두 변의 길이가 ${x}cm, ${y}cm인 평행사변형의 둘레는 몇 cm인가요?`, 2 * (x + y)); },
+];
+const PERIM_QUAD = [PERIM[0], PERIM[3], (r) => { const x = int(r, 2, 20); return q(`한 변이 ${x}cm인 마름모의 둘레는 몇 cm인가요?`, 4 * x); }];
+
 /** 넓이: 평행사변형·삼각형·사다리꼴·마름모 (답이 정수가 되게 짝수를 고름) */
 const AREA = [
   (r) => { const b = int(r, 3, 20), h = int(r, 2, 15); return q(`밑변이 ${b}cm, 높이가 ${h}cm인 평행사변형의 넓이는 몇 cm²인가요?`, b * h); },
@@ -96,6 +105,8 @@ export const KINDS_56 = [
   // ── 6수01-03 올림·버림·반올림
   { id: "round", label: "올림·버림·반올림", ex: "3847을 반올림하여 백의 자리까지", gen: (r) => round(r, ["올림", "버림", "반올림"]) },
   { id: "round.ud", label: "올림·버림", ex: "3847을 올림하여 백의 자리까지", gen: (r) => round(r, ["올림", "버림"]) },
+  { id: "round.up", label: "올림", ex: "3841을 올림하여 백의 자리까지", gen: (r) => round(r, ["올림"]) },
+  { id: "round.down", label: "버림", ex: "3847을 버림하여 백의 자리까지", gen: (r) => round(r, ["버림"]) },
   { id: "round.h", label: "반올림", ex: "3847을 반올림하여 백의 자리까지", gen: (r) => round(r, ["반올림"]) },
   // ── 6수01-04·05 약수와 배수
   { id: "div.count", label: "약수의 개수", ex: "18의 약수는 몇 개?", gen: (r) => {
@@ -120,13 +131,9 @@ export const KINDS_56 = [
     return q(`${josa((a + b) * k, "을", "를")} ${a} : ${ro(b)} 비례배분하면 ${first ? "앞" : "뒤"}의 양은 얼마인가요?`, (first ? a : b) * k);
   } },
   // ── 6수03-11 둘레
-  { id: "perim", label: "평면도형의 둘레", ex: "가로 7cm, 세로 4cm인 직사각형의 둘레", gen: (r) => {
-    const w = int(r, 0, 3);
-    if (w === 0) { const x = int(r, 3, 20), y = int(r, 2, x - 1); return q(`가로 ${x}cm, 세로 ${y}cm인 직사각형의 둘레는 몇 cm인가요?`, 2 * (x + y)); }
-    if (w === 1) { const x = int(r, 2, 25); return q(`한 변이 ${x}cm인 정사각형의 둘레는 몇 cm인가요?`, 4 * x); }
-    if (w === 2) { const [n, name] = pick(r, POLY), x = int(r, 2, 15); return q(`한 변이 ${x}cm인 ${name}의 둘레는 몇 cm인가요?`, n * x); }
-    const x = int(r, 4, 15), y = int(r, 2, x - 1); return q(`두 변의 길이가 ${x}cm, ${y}cm인 평행사변형의 둘레는 몇 cm인가요?`, 2 * (x + y));
-  } },
+  { id: "perim", label: "평면도형의 둘레", ex: "가로 7cm, 세로 4cm인 직사각형의 둘레", gen: (r) => PERIM[int(r, 0, 3)](r) },
+  { id: "perim.reg", label: "정다각형의 둘레", ex: "한 변이 5cm인 정육각형의 둘레", gen: (r) => PERIM[r() < 0.3 ? 1 : 2](r) },
+  { id: "perim.quad", label: "사각형(직사각형·평행사변형·마름모)의 둘레", ex: "가로 7cm, 세로 4cm인 직사각형의 둘레", gen: (r) => PERIM_QUAD[int(r, 0, 2)](r) },
   // ── 6수03-12·18 넓이·부피 단위
   { id: "unit.area", label: "넓이 단위 바꾸기 (cm², m², km²)", ex: "3m² = □cm²", gen: (r) => {
     const n = int(r, 2, 9), w = int(r, 0, 3);
