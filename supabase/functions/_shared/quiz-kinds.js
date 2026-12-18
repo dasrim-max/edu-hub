@@ -3,6 +3,8 @@
 // 교과서 문제를 옮기지 않고, 차시마다 "유형"만 정해 그때그때 새 수를 고른다(저작권).
 // 서버 사본: supabase/functions/_shared/quiz-kinds.js (똑같아야 함 — quiz.test.mjs 가 확인)
 
+import { KINDS_56 } from "./quiz-kinds-56.js";
+
 const int = (rnd, lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
 const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
 const add = (a, b) => ({ t: `${a} + ${b}`, a: a + b });
@@ -84,6 +86,8 @@ export const KINDS = [
   { id: "mul.1", label: "1단", ex: "1 × 5", gen: dan(1) },
   { id: "mul.0", label: "0의 곱", ex: "0 × 4, 7 × 0", gen: (r) => (r() < 0.5 ? mul(0, int(r, 0, 9)) : mul(int(r, 1, 9), 0)) },
   { id: "mul.all", label: "곱셈구구 섞어서 (2~9단)", ex: "7 × 8", gen: (r) => mul(int(r, 2, 9), int(r, 1, 9)) },
+  // ── 5~6학년(성취기준): quiz-kinds-56.js
+  ...KINDS_56,
 ];
 
 export const KIND = Object.fromEntries(KINDS.map((k) => [k.id, k]));

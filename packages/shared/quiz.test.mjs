@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CURRICULUM, DEFAULT_PACK, KINDS, LESSON, isRight, kindsOf, lessonsOfSem, lessonsOfUnit, makeQuestion, normPack, packLabel } from "./quiz.js";
+import { josa, ro } from "./quiz-kinds-56.js";
+import { CURRICULUM, DEFAULT_PACK, KINDS, LESSON, isRight, questionText, kindsOf, lessonsOfSem, lessonsOfUnit, makeQuestion, normPack, packLabel } from "./quiz.js";
 
 // 같은 씨앗이면 같은 수열
 const seeded = (s) => () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
@@ -11,8 +12,8 @@ test("모든 유형: 답이 0 이상의 정수, 식을 계산하면 답과 같�
   const r = seeded(7);
   for (const k of KINDS) for (let i = 0; i < 1000; i++) {
     const q = k.gen(r);
-    assert.ok(Number.isInteger(q.a) && q.a >= 0 && q.a < 10000, `${k.id} ${q.t}`);
-    assert.equal(eval(q.t.replaceAll("−", "-").replaceAll("×", "*")), q.a, `${k.id} ${q.t}`);
+    assert.ok(Number.isInteger(q.a) && q.a >= 0 && q.a < 1e9, `${k.id} ${q.t}`);
+    if (/^[\d +−×÷()]+$/.test(q.t)) assert.equal(eval(q.t.replaceAll("−", "-").replaceAll("×", "*").replaceAll("÷", "/")), q.a, `${k.id} ${q.t}`);
   }
 });
 
@@ -85,9 +86,58 @@ test("isRight", () => {
 });
 
 test("서버 사본이 화면 원본과 똑같음", () => {
-  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-curriculum.js"]) {
+  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-56.js", "quiz-curriculum.js"]) {
     const a = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
     const b = readFileSync(new URL(`../../supabase/functions/_shared/${f}`, import.meta.url), "utf8");
     assert.equal(b, a, `supabase/functions/_shared/${f} 를 packages/shared/${f} 로 다시 복사하세요`);
   }
+});
+
+// ── 5~6학년(성취기준)
+const K = (id) => KINDS.find((k) => k.id === id);
+const nums = (t) => (t.match(/\d+/g) || []).map(Number);
+const gcdT = (a, b) => (b ? gcdT(b, a % b) : a);
+
+test("5~6: 문장·빈칸 문제의 답을 다시 계산해 확인, 1000번씩", () => {
+  const r = seeded(11);
+  for (let i = 0; i < 1000; i++) {
+    let q = K("gcd").gen(r), [a, b] = nums(q.t); assert.equal(q.a, gcdT(a, b), q.t); assert.ok(a <= 96 && b <= 96 && a !== b);
+    q = K("lcm").gen(r); [a, b] = nums(q.t); assert.equal(q.a, (a * b) / gcdT(a, b), q.t);
+    q = K("ratio.box").gen(r); const v = q.t.replace("□", String(q.a)).split(/ [:=] /).map(Number); assert.equal(v[0] * v[3], v[1] * v[2], q.t);
+    q = K("ratio.share").gen(r); const [tot, x, y] = nums(q.t); assert.equal(q.a, q.t.includes("앞") ? (tot * x) / (x + y) : (tot * y) / (x + y), q.t);
+    q = K("mean").gen(r); const xs = nums(q.t); assert.equal(q.a * xs.length, xs.reduce((s2, n) => s2 + n, 0), q.t);
+    q = K("range.count").gen(r); const [lo, hi] = nums(q.t); let c = 0;
+    for (let n = 1; n <= 200; n++) if ((q.t.includes("이상") ? n >= lo : n > lo) && (q.t.includes("이하") ? n <= hi : n < hi)) c++;
+    assert.equal(q.a, c, q.t);
+    q = K("round").gen(r); assert.equal(q.a % (q.t.includes("천의") ? 1000 : q.t.includes("백의") ? 100 : 10), 0, q.t);
+    q = K("area.poly").gen(r); assert.ok(Number.isInteger(q.a) && q.a > 0, q.t);
+    q = K("div.count").gen(r); const [n0] = nums(q.t); assert.equal(q.a, Array.from({ length: n0 }, (_, j) => j + 1).filter((d) => n0 % d === 0).length);
+  }
+});
+
+test("questionText: 식은 = ?, 문장·빈칸은 그대로", () => {
+  assert.equal(questionText({ t: "7 + 8" }), "7 + 8 = ?");
+  assert.equal(questionText({ t: "3 : 4 = □ : 20" }), "3 : 4 = □ : 20");
+  assert.equal(questionText({ t: "12와 18의 최대공약수는 얼마인가요?" }), "12와 18의 최대공약수는 얼마인가요?");
+  const q = makeQuestion({ lessons: ["6수01-04"] }, seeded(5)); assert.equal(q.s, questionText(q));
+});
+
+test("5~6 성취기준: 45개 모두 있고, 숫자 문제가 있는 것만 고를 수 있음", () => {
+  const g = CURRICULUM.find((x) => x.grade === 56);
+  const all = g.sems.flatMap((s2) => s2.units.flatMap((u) => u.lessons));
+  assert.equal(all.length, 45);
+  assert.ok(all.every((l) => /^6수0[1-4]-\d\d$/.test(l.id)));
+  assert.deepEqual(lessonsOfSem(56, 2), ["6수02-04", "6수02-05"]);
+  assert.equal(packLabel({ lessons: ["6수01-04", "6수01-05"] }), "5~6학년 약수와 배수");
+  assert.equal(packLabel({ lessons: ["6수03-11", "6수03-13"] }), "5~6학년 다각형의 둘레와 넓이(6수03-11, 6수03-13)");
+});
+
+test("isRight: 큰 수·쉼표", () => {
+  assert.ok(isRight({ a: 30000 }, "30,000") && isRight({ a: 5000000 }, "5000000"));
+});
+
+test("숫자 뒤 조사", () => {
+  assert.deepEqual([12, 10, 3, 6, 100, 1000, 20000, 15].map((n) => josa(n, "과", "와")), ["12와", "10과", "3과", "6과", "100과", "1000과", "20000과", "15와"]);
+  assert.deepEqual([3847, 3842].map((n) => josa(n, "을", "를")), ["3847을", "3842를"]);
+  assert.deepEqual([4, 7, 3, 6, 10, 2].map(ro), ["4로", "7로", "3으로", "6으로", "10으로", "2로"]);
 });

@@ -3,13 +3,14 @@
 //   const picker = mountQuizPicker({ root: "#quiz", value: saved.pack, onChange: (pack) => { saved.pack = pack; } });
 //   picker.get()  → 지금 꾸러미(아무것도 안 골랐으면 null — 앱은 저장·시작 단추를 막는다)
 //   picker.set(pack)  → 바깥에서 값 바꾸기
+// 1~2학년은 학기 → 단원 → 차시, 3~6학년(성취기준)은 영역 → 소제목 → 성취기준으로 같은 틀에 보인다.
 // 학년 단추로 학년을 바꿔도 고른 것은 남는다(1학년 + 2학년 함께). 학기·단원 체크 상자로 한꺼번에 고르고, 단원 이름을 누르면 차시가 펼쳐진다.
 // 숫자로 답하는 문제가 없는 차시는 나오지 않는다. 아래 한 줄 요약은 packLabel 과 같다.
 // 옛 꾸러미나 유형만 있는 꾸러미(kinds)는 요약에만 보이고, 교사가 차시를 고르면 차시 꾸러미로 바뀐다.
 // 단원·차시 표가 코드 안에 있어 불러오는 중·오류 상태는 없다. 빈 상태는 "차시를 하나 이상 골라 주세요".
 import { h } from "./ui.js";
 import { ensureDesignCss } from "./design.js";
-import { CURRICULUM, KINDS, LESSON, kindsOf, lessonsOfSem, lessonsOfUnit, normPack, packLabel } from "./quiz.js";
+import { CURRICULUM, KINDS, LESSON, gradeLabel, kindsOf, lessonsOfSem, lessonsOfUnit, normPack, packLabel, semLabel } from "./quiz.js";
 
 const EX = Object.fromEntries(KINDS.map((k) => [k.id, k.ex]));
 
@@ -54,13 +55,13 @@ export function mountQuizPicker({ root, value = null, onChange, grades } = {}) {
     const g = shown.find((x) => x.grade === grade);
     const tabs = h("div", { class: "ss-quiz__grades", role: "group", "aria-label": "학년" },
       shown.map((x) => h("button", { type: "button", class: "ss-quiz__grade", "aria-pressed": String(x.grade === grade),
-        onclick: () => { grade = x.grade; draw(); } }, `${x.grade}학년`, count(x) ? h("small", { text: ` ${count(x)}` }) : null)));
+        onclick: () => { grade = x.grade; draw(); } }, gradeLabel(x), count(x) ? h("small", { text: ` ${count(x)}` }) : null)));
     const list = h("div", { class: "ss-quiz__list" }, (g?.sems || []).map((s) => {
       const all = lessonsOfSem(g.grade, s.sem);
       if (!all.length) return null;
       return h("section", { class: "ss-quiz__sem" },
-        h("label", { class: "ss-quiz__semhead" }, check(all, `${g.grade}학년 ${s.sem}학기 전체`), `${s.sem}학기 전체`),
-        s.units.map((u) => unit(u)));
+        h("label", { class: "ss-quiz__semhead" }, check(all, `${gradeLabel(g)} ${semLabel(s)} 전체`), `${semLabel(s)} 전체`),
+        s.units.map((u) => unit(u, g.std)));
     }));
     const p = current();
     const sum = h("div", { class: "ss-quiz__foot", "aria-live": "polite" },
@@ -69,22 +70,23 @@ export function mountQuizPicker({ root, value = null, onChange, grades } = {}) {
     el.replaceChildren(tabs, list, sum);
   }
 
-  function unit(u) {
+  function unit(u, std) {
     const ids = lessonsOfUnit(u.id);
     if (!ids.length) return null;
     const isOpen = open.has(u.id);
     const on = ids.filter((id) => sel.has(id)).length;
     return h("div", { class: `ss-quiz__unit${isOpen ? " is-open" : ""}` },
       h("div", { class: "ss-quiz__unithead" },
-        check(ids, `${u.no}단원 ${u.name} 전체`),
+        check(ids, std ? `${u.no} ${u.name} 전체` : `${u.no}단원 ${u.name} 전체`),
         h("button", { type: "button", class: "ss-quiz__tog", "aria-expanded": String(isOpen),
           onclick: () => { isOpen ? open.delete(u.id) : open.add(u.id); draw(); } },
-          `${u.no}. ${u.name}`, h("small", { text: on ? `${on}/${ids.length}차시` : `${ids.length}차시` })),
+          std ? `${u.no} ${u.name}` : `${u.no}. ${u.name}`, h("small", { text: `${on ? `${on}/` : ""}${ids.length}${std ? "개" : "차시"}` })),
         u.checked ? null : h("span", { class: "ss-badge ss-quiz__draft", text: "초안", title: "운영 교사가 진도표로 아직 확인하지 않은 단원이에요" })),
       isOpen ? h("div", { class: "ss-quiz__lessons" }, ids.map((id) => {
         const l = LESSON[id].lesson;
-        return h("label", { class: "ss-quiz__lesson" }, check([id], `${l.no}차시 ${l.name}`),
-          h("span", { text: `${l.no}차시 ${l.name}` }), h("small", { text: EX[l.kinds[0]] }));
+        const name = std ? `${l.no} ${l.name}` : `${l.no}차시 ${l.name}`;
+        return h("label", { class: "ss-quiz__lesson" }, check([id], name),
+          h("span", { text: name }), h("small", { text: EX[l.kinds[0]] }));
       })) : null);
   }
 

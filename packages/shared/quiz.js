@@ -3,7 +3,9 @@
 //   서버: import { normPack, makeQuestion, isRight } from "../_shared/quiz.js";
 // 꾸러미(pack) = 교사가 고른 범위. { v: 2, lessons: ["m1-1-3-4", ...] } (차시 id) 또는 { v: 2, kinds: ["add.le9"] } (유형 id).
 //   옛 섬피스 꾸러미 { ops: ["add","sub"], levels: [1,2] } 도 읽는다(같은 범위의 유형으로 바꿈).
-// makeQuestion(pack, rnd) → { t: "7 + 8", a: 15 }. 정답 a 는 학생에게 보내지 않는다(서버 채점).
+// makeQuestion(pack, rnd) → { t: "7 + 8", a: 15, k: 유형 id, s: "7 + 8 = ?" }. 학생 화면에는 s(문장·빈칸 문제는 그대로)를 보여 준다.
+//   정답 a 는 학생에게 보내지 않는다(서버 채점).
+// 1~2학년은 국정 교과서 단원·차시, 3~6학년은 교육과정 성취기준(학년군 → 영역 → 소제목 → 성취기준)으로 고른다.
 // 단원·차시 표는 quiz-curriculum.js, 문제 유형은 quiz-kinds.js. 서버 사본은 supabase/functions/_shared/ 에 똑같이 둔다.
 import { KIND, KINDS } from "./quiz-kinds.js";
 import { CURRICULUM } from "./quiz-curriculum.js";
@@ -61,6 +63,10 @@ export function kindsOf(pack) {
   return uniq([...(p.lessons || []).flatMap((id) => LESSON[id].lesson.kinds), ...(p.kinds || [])]);
 }
 
+/** 고르기 화면·요약에 보이는 이름: "1학년"·"5~6학년", "1학기"·"수와 연산" */
+export const gradeLabel = (g) => g.label || `${g.grade}학년`;
+export const semLabel = (s) => s.label || `${s.sem}학기`;
+
 /** 꾸러미를 사람이 읽는 한 줄로: "1-1 3단원 덧셈과 뺄셈(2·4차시) · 2-2 2단원 곱셈구구" */
 export function packLabel(pack) {
   const p = normPack(pack) || DEFAULT_PACK;
@@ -75,7 +81,8 @@ export function packLabel(pack) {
     for (const [uid, ls] of byUnit) {
       const { unit, sem, grade } = UNIT[uid];
       const all = ls.length === lessonsOfUnit(uid).length;
-      parts.push(`${grade.grade}-${sem.sem} ${unit.no}단원 ${unit.name}${all ? "" : `(${ls.map((l) => l.no).join(", ")}차시)`}`);
+      if (grade.std) parts.push(`${gradeLabel(grade)} ${unit.name}${all ? "" : `(${ls.map((l) => l.id).join(", ")})`}`);
+      else parts.push(`${grade.grade}-${sem.sem} ${unit.no}단원 ${unit.name}${all ? "" : `(${ls.map((l) => l.no).join(", ")}차시)`}`);
     }
   }
   if (p.kinds) parts.push(p.kinds.map((k) => KIND[k].label).join(", "));
@@ -86,12 +93,20 @@ export function packLabel(pack) {
 export function makeQuestion(pack, rnd = Math.random) {
   const kinds = kindsOf(pack);
   const k = kinds[Math.floor(rnd() * kinds.length)];
-  return { ...KIND[k].gen(rnd), k };
+  const q = KIND[k].gen(rnd);
+  return { ...q, k, s: questionText(q) };
+}
+
+/** 학생에게 보여 줄 문구: 식이면 "7 + 8 = ?", 문장("…인가요?")·빈칸("3 : 4 = □ : 20")이면 그대로.
+ *  makeQuestion 이 돌려주는 q.s 와 같다(옛 문제 { t, a } 에도 쓸 수 있게 따로 둠) */
+export function questionText(q) {
+  const t = String(q?.t ?? "");
+  return t.includes("□") || t.endsWith("?") ? t : `${t} = ?`;
 }
 
 /** 학생이 낸 답(글자·숫자)이 맞는지. 숫자가 아니면 틀림 */
 export function isRight(q, input) {
-  const s = String(input ?? "").trim();
-  if (!/^\d{1,4}$/.test(s)) return false;
+  const s = String(input ?? "").trim().replace(/,/g, "");   // "10,000" 도 받음
+  if (!/^\d{1,9}$/.test(s)) return false;
   return Number(s) === q?.a;
 }
