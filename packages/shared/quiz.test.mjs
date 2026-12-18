@@ -336,6 +336,10 @@ test("분수·소수 차시: 모든 출판사 표에 연결, 한대희 표, 차�
   for (let i = 0, r3 = seeded(63); i < 200; i++) {
     let q = K("fr.divnn.lt1").gen(r3); assert.ok(q.a[0] < q.a[1], q.t);
     q = K("fr.divnn.gt1").gen(r3); assert.ok(q.a[0] > q.a[1] && q.a[1] > 1, q.t);
+    const two = (t) => t.match(/\[(\d+)\/(\d+)\] ÷ \[(\d+)\/(\d+)\]/).slice(1).map(Number);
+    let [a, b, c, d] = two((q = K("fr.div.same.e").gen(r3)).t); assert.ok(b === d && a % c === 0 && q.a[1] === 1 && q.a[0] === a / c, q.t);
+    [a, b, c, d] = two((q = K("fr.div.same.r").gen(r3)).t); assert.ok(b === d && a % c !== 0 && q.a[0] * c === q.a[1] * a, q.t);
+    [a, b, c, d] = two((q = K("fr.div.diff").gen(r3)).t); assert.ok(b !== d && q.a[0] * b * c === q.a[1] * a * d, q.t);
   }
   assert.deepEqual(kindsOf({ lessons: ["ic42-1:review"] }), ["fr.add.same", "fr.add.msame", "fr.sub.same", "fr.sub.msame", "fr.sub.whole"]);
   assert.deepEqual(kindsOf({ lessons: ["cj232-5:review"] }), ["u.wt", "two.wt", "u.vol", "two.vol"]);
@@ -418,6 +422,35 @@ test("객관식 차시 연결: 새 단원·차시, 확인 차시, 성취기준",
   assert.deepEqual(kindsOf({ lessons: ["cj232-1:m1"] }), ["mul.31.c0"]);
   assert.deepEqual(kindsOf({ lessons: ["cj232-2:21b"] }), ["div.21.n"]);
   assert.deepEqual(kindsOf({ lessons: ["cj251-5:sub3"] }), ["fr.sub.mdiff.b"]);
+  assert.deepEqual(kindsOf({ lessons: ["jh42-1:s1"] }), ["fr.sub.same", "fr.sub.one"]);
+  assert.deepEqual(kindsOf({ lessons: ["jh61-1:fn3"] }), ["fr.div.mn"]);
+  for (let i = 0, r4 = seeded(64); i < 200; i++) for (const [id, p1, p2] of [["dec.mul.dn1", 1, 0], ["dec.mul.dn2", 2, 0], ["dec.mul.nd1", 0, 1], ["dec.mul.nd2", 0, 2]]) {
+    const q = K(id).gen(r4), [x, y] = q.t.split(" × "), places = (v) => (v.split(".")[1] || "").length;
+    assert.ok(places(x) === p1 && places(y) === p2, q.t);
+    assert.ok(Math.abs(Number(q.a) - Number(x) * Number(y)) < 1e-9, q.t);
+  }
+  for (let i = 0, r6 = seeded(66); i < 300; i++) for (const id of ["dec.div.dn.e", "dec.div.dn.ne", "dec.div.dn.lt1", "dec.div.dn.z", "dec.div.dn.0"]) {
+    const q = K(id).gen(r6), [x, k] = q.t.split(" ÷ "), a = Number(q.a), pl = (v) => (v.split(".")[1] || "").length;
+    assert.ok(Math.abs(a * Number(k) - Number(x)) < 1e-9 && !x.endsWith("0") && x.includes("."), `${id} ${q.t} ${q.a}`);
+    const digits = x.replace(".", "").replace(/^0+/, "");
+    if (id === "dec.div.dn.e") assert.ok([...digits].every((c) => Number(c) % Number(k) === 0), q.t);
+    if (id === "dec.div.dn.ne") assert.ok(a > 1 && ![...digits].every((c) => Number(c) % Number(k) === 0) && pl(q.a) === pl(x) && q.a.split(".")[1][0] !== "0", q.t);
+    if (id === "dec.div.dn.lt1") assert.ok(a < 1, q.t);
+    if (id === "dec.div.dn.z") assert.ok(pl(q.a) === pl(x) + 1, q.t);
+    if (id === "dec.div.dn.0") assert.ok(q.a.split(".")[1][0] === "0" && a > 1, q.t);
+  }
+  for (let i = 0, r7 = seeded(67); i < 300; i++) {
+    let q = K("dec.div.dd2").gen(r7), [x, y] = q.t.split(" ÷ "); assert.ok(x.split(".")[1]?.length === 2 && y.split(".")[1]?.length === 2 && Math.abs(Number(q.a) * Number(y) - Number(x)) < 1e-9, q.t);
+    q = K("dec.div.ddx").gen(r7); [x, y] = q.t.split(" ÷ "); assert.ok(x.split(".")[1].length === 2 && y.split(".")[1].length === 1 && Math.abs(Number(q.a) * Number(y) - Number(x)) < 1e-9, q.t);
+    q = K("dec.div.round").gen(r7); const [, A, k, pl] = q.t.match(/^([\d.]+) ÷ (\d+)의 몫을 반올림하여 소수 (첫째|둘째)/), p = pl === "첫째" ? 1 : 2;
+    assert.ok(Math.abs(Number(q.a) - Math.round((Number(A) / Number(k)) * 10 ** p + 1e-9) / 10 ** p) < 1e-9, `${q.t} ${q.a}`);
+    q = K("dec.div.rem").gen(r7); const [, tot, per] = q.t.match(/ ([\d.]+)[a-zA-Z]+[을를] 한 사람에게 (\d+)/);
+    const rest = Number(tot) - Math.floor(Number(tot) / Number(per)) * Number(per); assert.ok(Math.abs(Number(q.a) - rest) < 1e-9 && rest > 0, `${q.t} ${q.a}`);
+  }
+  for (let i = 0, r5 = seeded(65); i < 200; i++) {
+    const q = K("dec.mul.ddx").gen(r5), [x, y] = q.t.split(" × "), pl = [x, y].map((v) => (v.split(".")[1] || "").length).sort();
+    assert.deepEqual(pl, [1, 2], q.t); assert.ok(Math.abs(Number(q.a) - Number(x) * Number(y)) < 1e-9, q.t);
+  }
   const r2 = seeded(62), fv2 = (w, n, d) => +w + n / d;
   for (let i = 0; i < 200; i++) {
     let q = K("fr.add.diff.lt1").gen(r2); assert.ok(q.a[0] < q.a[1], q.t);

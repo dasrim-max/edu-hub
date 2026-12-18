@@ -158,6 +158,16 @@ export const KINDS_FD = [
   { id: "fr.div.mn", label: "(대분수)÷(자연수)", ex: "2 2/5 ÷ 3", gen: (r) => { const x = proper(r, 2, 9), w = int(r, 1, 4), k = int(r, 2, 9); return frQ(`${fr(w, ...x)} ÷ ${k}`, div(ofMixed(w, ...x), [k, 1])); } },
   { id: "fr.div.nf", label: "(자연수)÷(분수)", ex: "6 ÷ 3/4", gen: (r) => { const x = proper(r, 2, 9), k = int(r, 1, 9); return frQ(`${k} ÷ ${fr(0, ...x)}`, div([k, 1], x)); } },
   { id: "fr.div.ff", label: "(분수)÷(분수)", ex: "3/4 ÷ 2/5", gen: (r) => { const x = proper(r, 2, 9), y = proper(r, 2, 9); return frQ(`${fr(0, ...x)} ÷ ${fr(0, ...y)}`, div(x, y)); } },
+  // 천재 한대희 6-2 지도 계획: 분모가 같은(분자끼리 나누어떨어짐/아님)·분모가 다른 (분수)÷(분수)로 차시가 나뉨
+  { id: "fr.div.same.e", label: "분자끼리 나누어떨어지는 분모가 같은 (분수)÷(분수)", ex: "6/7 ÷ 2/7", gen: (r) => {
+    for (;;) { const d = int(r, 3, 12), b = int(r, 1, Math.floor((d - 1) / 2)), a = b * int(r, 2, Math.floor((d - 1) / b)); if (a < d) return frQ(`${fr(0, a, d)} ÷ ${fr(0, b, d)}`, red(a, b)); }
+  } },
+  { id: "fr.div.same.r", label: "분자끼리 나누어떨어지지 않는 분모가 같은 (분수)÷(분수)", ex: "5/9 ÷ 2/9", gen: (r) => {
+    for (;;) { const d = int(r, 4, 12), a = int(r, 1, d - 1), b = int(r, 2, d - 1); if (a !== b && a % b) return frQ(`${fr(0, a, d)} ÷ ${fr(0, b, d)}`, red(a, b)); }
+  } },
+  { id: "fr.div.diff", label: "분모가 다른 (분수)÷(분수)", ex: "3/4 ÷ 2/5", gen: (r) => {
+    for (;;) { const x = proper(r, 2, 9), y = proper(r, 2, 9); if (x[1] !== y[1]) return frQ(`${fr(0, ...x)} ÷ ${fr(0, ...y)}`, div(x, y)); }
+  } },
   { id: "fr.div.mixed", label: "대분수의 나눗셈", ex: "2 1/4 ÷ 3/4", gen: (r) => {
     const x = proper(r, 2, 9), y = proper(r, 2, 9), w = int(r, 1, 3); return frQ(`${fr(w, ...x)} ÷ ${fr(0, ...y)}`, div(ofMixed(w, ...x), y));
   } },
@@ -177,6 +187,14 @@ export const KINDS_FD = [
   { id: "dec.mul.dn", label: "(소수)×(자연수)", ex: "0.6 × 4", gen: (r) => { const p = int(r, 1, 2), a = nz(r, 1, p === 1 ? 99 : 999), k = int(r, 2, 9); return decQ(`${dec(a, p)} × ${k}`, dec(a * k, p)); } },
   { id: "dec.mul.nd", label: "(자연수)×(소수)", ex: "7 × 0.3", gen: (r) => { const p = int(r, 1, 2), a = nz(r, 1, p === 1 ? 99 : 999), k = int(r, 2, 9); return decQ(`${k} × ${dec(a, p)}`, dec(a * k, p)); } },
   { id: "dec.mul.dd", label: "(소수)×(소수)", ex: "0.4 × 0.7, 1.2 × 2.5", gen: (r) => { const a = nz(r, 1, 99), b = nz(r, 1, 99); return decQ(`${dec(a, 1)} × ${dec(b, 1)}`, dec(a * b, 2)); } },
+  // 천재 한대희 5-2 지도 계획: 소수 한 자리/두 자리, 자릿수가 다른 (소수)×(소수)로 차시가 나뉨
+  { id: "dec.mul.dn1", label: "(소수 한 자리 수)×(자연수)", ex: "0.6 × 4", gen: (r) => { const a = nz(r, 1, 99), k = int(r, 2, 9); return decQ(`${dec(a, 1)} × ${k}`, dec(a * k, 1)); } },
+  { id: "dec.mul.dn2", label: "(소수 두 자리 수)×(자연수)", ex: "1.25 × 3", gen: (r) => { const a = nz(r, 1, 999), k = int(r, 2, 9); return decQ(`${dec(a, 2)} × ${k}`, dec(a * k, 2)); } },
+  { id: "dec.mul.nd1", label: "(자연수)×(소수 한 자리 수)", ex: "7 × 0.3", gen: (r) => { const a = nz(r, 1, 99), k = int(r, 2, 9); return decQ(`${k} × ${dec(a, 1)}`, dec(a * k, 1)); } },
+  { id: "dec.mul.nd2", label: "(자연수)×(소수 두 자리 수)", ex: "4 × 0.35", gen: (r) => { const a = nz(r, 1, 999), k = int(r, 2, 9); return decQ(`${k} × ${dec(a, 2)}`, dec(a * k, 2)); } },
+  { id: "dec.mul.ddx", label: "자릿수가 서로 다른 (소수)×(소수)", ex: "1.2 × 0.35", gen: (r) => {
+    const a = nz(r, 1, 99), b = nz(r, 1, 299); return r() < 0.5 ? decQ(`${dec(a, 1)} × ${dec(b, 2)}`, dec(a * b, 3)) : decQ(`${dec(b, 2)} × ${dec(a, 1)}`, dec(a * b, 3));
+  } },
   { id: "dec.mul.shift", label: "곱의 소수점 위치", ex: "3.47 × 100, 52 × 0.01", gen: (r) => {
     const p = pick(r, [1, 2, 3]);
     if (r() < 0.5) { const a = nz(r, 101, 999), q = int(r, 1, 2); return decQ(`${dec(a, q)} × ${10 ** p}`, dec(a * 10 ** p, q)); }
@@ -187,7 +205,54 @@ export const KINDS_FD = [
     for (;;) { const b = pick(r, [2, 4, 5, 8]), a = int(r, 1, 30); if (a % b) { const s = 1000; return decQ(`${a} ÷ ${b}의 몫을 소수로 나타내세요`, dec((a * s) / b, 3)); } }
   } },
   { id: "dec.div.dn", label: "(소수)÷(자연수)", ex: "8.4 ÷ 3", gen: (r) => { const k = int(r, 2, 9), y = nz(r, 1, 999), p = 2; return decQ(`${dec(y * k, p)} ÷ ${k}`, dec(y, p)); } },
+  // 천재 한대희 6-1 지도 계획: (소수)÷(자연수)를 다섯 경우로 나눔. 몫·나눠지는 수는 100배(소수 두 자리)로 다룬다
+  { id: "dec.div.dn.e", label: "각 자리에서 나누어떨어지는 (소수)÷(자연수)", ex: "6.48 ÷ 2", gen: (r) => {
+    for (;;) {
+      const k = int(r, 2, 4), top = Math.floor(9 / k), p = int(r, 1, 2), n = p + 1;
+      const ds = Array.from({ length: n }, (_, i) => (i === 0 ? int(r, 1, top) : int(r, i === n - 1 ? 1 : 0, top)));
+      const q = Number(ds.join("")); return decQ(`${dec(q * k, p)} ÷ ${k}`, dec(q, p));
+    }
+  } },
+  { id: "dec.div.dn.ne", label: "각 자리에서 나누어떨어지지 않는 (소수)÷(자연수)", ex: "8.4 ÷ 3", gen: (r) => {
+    for (;;) {
+      const k = int(r, 2, 9), p = int(r, 1, 2), q = nz(r, 10 ** p + 1, 10 ** p * 20 - 1), d = q * k;
+      if (d % 10 === 0 || Math.floor(q / 10 ** (p - 1)) % 10 === 0) continue;   // 0 을 내리는 경우·몫 소수 첫째 자리 0 은 따로
+      if (String(d).split("").every((c) => Number(c) % k === 0)) continue;   // 각 자리에서 나누어떨어지면 따로
+      return decQ(`${dec(d, p)} ÷ ${k}`, dec(q, p));
+    }
+  } },
+  { id: "dec.div.dn.lt1", label: "몫이 1보다 작은 (소수)÷(자연수)", ex: "2.45 ÷ 5", gen: (r) => {
+    for (;;) { const k = int(r, 2, 9), q = nz(r, 11, 99), d = q * k; if (d % 10 && Math.floor(q / 10)) return decQ(`${dec(d, 2)} ÷ ${k}`, dec(q, 2)); }
+  } },
+  { id: "dec.div.dn.z", label: "소수점 아래 0을 내려 계산하는 (소수)÷(자연수)", ex: "6.3 ÷ 2", gen: (r) => {
+    for (;;) { const k = pick(r, [2, 4, 5, 6, 8]), a = nz(r, 11, 199); if ((a * 10) % k === 0 && a % k) return decQ(`${dec(a, 1)} ÷ ${k}`, dec((a * 10) / k, 2)); }
+  } },
+  { id: "dec.div.dn.0", label: "몫의 소수 첫째 자리에 0이 있는 (소수)÷(자연수)", ex: "8.16 ÷ 4", gen: (r) => {
+    for (;;) { const k = int(r, 2, 9), q = int(r, 1, 9) * 100 + int(r, 1, 9), d = q * k; if (d % 10) return decQ(`${dec(d, 2)} ÷ ${k}`, dec(q, 2)); }
+  } },
   { id: "dec.div.dd", label: "(소수)÷(소수)", ex: "4.8 ÷ 1.2", gen: (r) => { const e = nz(r, 2, 49), q = int(r, 2, 30); return decQ(`${dec(e * q, 1)} ÷ ${dec(e, 1)}`, String(q)); } },
+  // 천재 한대희 6-2 지도 계획: 소수 두 자리끼리, 자릿수가 다른 (소수)÷(소수), 몫을 반올림, 남는 양
+  { id: "dec.div.dd2", label: "(소수 두 자리 수)÷(소수 두 자리 수)", ex: "1.56 ÷ 0.12", gen: (r) => {
+    for (;;) { const e = nz(r, 2, 99), q = int(r, 2, 30), d = e * q; if (d % 10) return decQ(`${dec(d, 2)} ÷ ${dec(e, 2)}`, String(q)); }
+  } },
+  { id: "dec.div.ddx", label: "자릿수가 다른 (소수)÷(소수)", ex: "3.84 ÷ 1.2", gen: (r) => {
+    for (;;) { const e = nz(r, 2, 49), q = nz(r, 11, 99), d = e * q; if (d % 10) return decQ(`${dec(d, 2)} ÷ ${dec(e, 1)}`, dec(q, 1)); }
+  } },
+  { id: "dec.div.round", label: "나눗셈의 몫을 반올림하여 나타내기", ex: "7 ÷ 3의 몫을 반올림하여 소수 첫째 자리까지", gen: (r) => {
+    for (;;) {
+      const k = pick(r, [3, 6, 7, 9, 11, 12]), A = nz(r, 11, 299), p = int(r, 1, 2);   // A 는 나눠지는 수의 10배
+      const N = A * 10 ** p, D = 10 * k; if ((N * 10) % D === 0) continue;               // 반올림할 자리 아래까지 나누어떨어지면 다시
+      const q = Math.floor((2 * N + D) / (2 * D));
+      return decQ(`${dec(A, 1)} ÷ ${k}의 몫을 반올림하여 소수 ${p === 1 ? "첫째" : "둘째"} 자리까지 나타내세요`, dec(q, p));
+    }
+  } },
+  { id: "dec.div.rem", label: "나누어 주고 남는 양 (몫을 자연수까지)", ex: "8.5 ÷ 3 → 남는 양 2.5", gen: (r) => {
+    for (;;) {
+      const k = int(r, 2, 9), A = nz(r, 21, 999), q = Math.floor(A / (10 * k)), rem = A - q * 10 * k; if (q < 1 || rem <= 0) continue;
+      const [thing, u, j] = pick(r, [["주스", "L", "를"], ["리본", "m", "를"], ["설탕", "kg", "을"], ["물", "L", "를"], ["끈", "m", "를"]]);   // 리터·미터 → 를, 킬로그램 → 을
+      return decQ(`${thing} ${dec(A, 1)}${u}${j} 한 사람에게 ${k}${u}씩 나누어 줄 때, 나누어 주고 남는 양은 몇 ${u}인가요?`, dec(rem, 1));
+    }
+  } },
   { id: "dec.div.nd", label: "(자연수)÷(소수)", ex: "6 ÷ 1.5", gen: (r) => {
     for (;;) { const e = pick(r, [2, 4, 5, 15, 25, 12, 8]), q = int(r, 2, 40); if ((e * q) % 10 === 0) return decQ(`${(e * q) / 10} ÷ ${dec(e, 1)}`, String(q)); }
   } },
