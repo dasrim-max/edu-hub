@@ -2,6 +2,8 @@
 //  ① 참여 코드(QR·링크로 왔으면 건너뜀) → ② 같은 기기의 이전 학생이면 "7번 · 파란고래 맞나요?" → ③ 학년·반(담임 반 링크면 건너뜀)
 //  → 내 번호(1~30) → 처음이면 별명 고르기 + 비밀 그림 2개 정하기 / 다음부터는 비밀 그림 2개(확인 방식이 (다)면 번호만)
 //  학급 QR(입장 방식 "학급으로"): ① → ③ 학년·반(담임 반 링크면 건너뜀) → "3학년 2반으로 들어가요" [들어가기] → 앱. 번호·별명·비밀 그림 없음
+//  별명 QR(입장 방식 "별명으로", 2026-12-18): ① → (이 기기에서 쓰던 별명이면 "초록거북 맞나요?") → ③ 학년·반(담임 반 링크면 건너뜀)
+//    → 별명 고르기 → 앱. 학생 명단·번호·비밀 그림 없음, 처음 들어온 때부터 1시간. 이 기기 열쇠(hub:nickDevice)로 같은 별명에 이어 들어온다
 //  ④ 수업 중(?as=student&c=<수업 흐름 id>): 앱만 화면 전체에. 교사가 바꾸면 새 앱이 처음부터. 수업이 아니면 대기·안내 3종.
 //  링크 토큰·참여 코드는 주소의 # 뒤로만 받아(서버 기록에 남지 않게) 읽은 뒤 지운다. 별명은 textContent 로만 넣는다.
 import { studentCall, loadStudent, saveStudent, clearStudent, studentLogout, getClient, startIdleLogout } from "/shared/index.js";
@@ -29,7 +31,22 @@ const WAIT = {
   prep: ["⏳", ["선생님이 활동을", "준비하고 있어요"], "잠시만 기다려 주세요."],
   no: ["🔒", ["지금은 참여할 수", "없어요"], "선생님께 확인해 주세요."],
   cls: ["🔒", ["이 활동은 학급으로", "참여할 수 없어요"], "선생님께 확인해 주세요."],
+  nck: ["🔒", ["이 활동은 별명으로", "참여할 수 없어요"], "선생님께 확인해 주세요."],
 };
+
+/** 이 기기의 별명 입장 열쇠(무작위, 서버에는 링크별 해시만). 저장이 막힌 기기는 이번 탭에서만 */
+let memDeviceKey = null;
+function deviceKey() {
+  try {
+    let k = localStorage.getItem("hub:nickDevice");
+    if (!/^[A-Za-z0-9_-]{43}$/.test(k || "")) { k = newKey(); localStorage.setItem("hub:nickDevice", k); }
+    return k;
+  } catch { return (memDeviceKey ??= newKey()); }
+}
+function newKey() {
+  const b = crypto.getRandomValues(new Uint8Array(32));
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
 const lines = (el, arr) => el.replaceChildren(...arr.flatMap((t, i) => (i ? [h("br"), t] : [t])));
 
 function go(view) {
@@ -75,7 +92,7 @@ function entry() {
   /** 입장 서버 함수 부르기(링크·반·이 기기 세션을 붙여서) */
   const join = (action, extra = {}) => {
     const s = loadStudent();
-    return studentCall("student-join", { action, ...ref, session_token: s?.token, ...(gc || {}), ...extra });
+    return studentCall("student-join", { action, ...ref, session_token: s?.token, device_key: deviceKey(), ...(gc || {}), ...extra });
   };
   /** 버튼을 잠깐 막고 부른다(두 번 누르기 방지) */
   async function busyCall(view, fn) {
@@ -98,6 +115,12 @@ function entry() {
       if (info.current) { gc = { grade: info.current.grade, class_no: info.current.class_no }; showClassGo(); return; }
       chooseClass(); return;
     }
+    if (info.entry_mode === "nick" && info.current) {
+      // 이 기기에서 이 QR 로 쓰던 별명이 있으면 "초록거북 맞나요?"
+      $("[data-prev-label]").textContent = info.current.label;
+      $("[data-prev-class]").textContent = `${info.current.grade}학년 ${info.current.class_no}반`;
+      go("confirm"); return;
+    }
     if (info.current) {
       // 교사가 이 교실 태블릿에 실명 표를 넣어 두었으면 실명으로("김민준 맞나요?")
       try { await loadTabletRoster(); } catch { /* 저장소가 막혀 있으면 이름표 */ }
@@ -110,10 +133,27 @@ function entry() {
   function chooseClass() {
     const auto = info.class_mode === "auto" && info.fixed;
     $("[data-back-class]").hidden = !!auto;
-    if (auto) { gc = { grade: info.fixed.grade, class_no: info.fixed.class_no }; isClassLink() ? showClassGo() : showNumbers(); }
+    if (auto) { gc = { grade: info.fixed.grade, class_no: info.fixed.class_no }; afterClass(); }
     else go("class-pick");
   }
   const isClassLink = () => info?.entry_mode === "class";
+  const isNickLink = () => info?.entry_mode === "nick";
+  const afterClass = () => (isClassLink() ? showClassGo() : isNickLink() ? showNickPick() : showNumbers());
+
+  /* 별명으로 입장: 학생 명단 없이 별명만 고른다 */
+  async function showNickPick() {
+    $("[data-nicks]").replaceChildren(loadingBox());
+    go("nick");
+    const r = await join("nicknames");
+    if (!r.data.ok) { $("[data-nicks]").replaceChildren(errorBox(r.data.message || MSG.net, showNickPick)); return; }
+    showNicks(r.data.nicknames);
+  }
+  async function nickEnter() {
+    const r = await busyCall("nick", () => join("nick_enter", { nickname: nick }));
+    if (r.data.ok) { done(r.data); return; }
+    if (r.data.error === "nickname_taken") { showNicks(r.data.nicknames); err("nick", r.data.message); return; }
+    err("nick", r.data.message || MSG.net);
+  }
 
   /* 학급으로 입장: "3학년 2반으로 들어가요" → [들어가기] */
   function showClassGo() {
@@ -167,7 +207,9 @@ function entry() {
   /* 별명 고르기 */
   function showNicks(list) {
     nick = null;
-    $("[data-nick-number]").textContent = `${gc.grade}학년 ${gc.class_no}반 ${number}번`;
+    $("[data-nick-sub]").textContent = isNickLink()
+      ? `${gc.grade}학년 ${gc.class_no}반 · 친구들 화면에는 별명만 보여요. 들어온 때부터 1시간 동안 참여해요.`
+      : `${gc.grade}학년 ${gc.class_no}반 ${number}번 · 친구들 화면에는 번호와 별명이 보여요.`;
     $("[data-nick-next]").disabled = true;
     const box = $("[data-nicks]");
     if (!list?.length) box.replaceChildren(emptyBox("고를 수 있는 별명이 없어요", "선생님께 알려 주세요."));
@@ -223,7 +265,7 @@ function entry() {
 
   function done(d) {
     const st = d.student;
-    saveStudent({ token: d.session_token, kind: st.kind === "class" ? "class" : "student", id: st.id ?? null, number: st.number ?? null, nickname: st.nickname ?? null, grade: st.grade, class_no: st.class_no });
+    saveStudent({ token: d.session_token, kind: st.kind === "class" ? "class" : "student", id: st.id ?? null, number: st.number ?? null, nickname: st.nickname ?? null, grade: st.grade, class_no: st.class_no, nick: st.nick === true });
     forget();
     location.replace(d.redirect || PATHS.landing);
   }
@@ -241,6 +283,11 @@ function entry() {
   $("[data-yes]").addEventListener("click", async () => {
     const cur = info.current;
     gc = { grade: cur.grade, class_no: cur.class_no };
+    if (isNickLink()) {
+      const r = await busyCall("confirm", () => join("nick_enter", { resume: true }));
+      if (r.data.ok) { done(r.data); return; }
+      info.current = null; showNickPick(); return;            // 1시간이 지났거나 지워진 별명: 새로 고르기
+    }
     if (cur.can_resume) {
       const r = await busyCall("confirm", () => join("enter", { resume: true }));
       if (r.data.ok) { done(r.data); return; }
@@ -255,7 +302,7 @@ function entry() {
   $("#class-form").addEventListener("submit", (e) => {
     e.preventDefault();
     gc = { grade: Number($("#s-grade").value), class_no: Number($("#s-class").value) };
-    isClassLink() ? showClassGo() : showNumbers();
+    afterClass();
   });
   $("[data-back-class]").addEventListener("click", () => go("class-pick"));
   $("[data-classgo]").addEventListener("click", classGo);
@@ -268,7 +315,7 @@ function entry() {
     $("[data-nick-next]").disabled = false;
   });
   $("[data-more-nicks]").addEventListener("click", moreNicks);
-  $("[data-nick-next]").addEventListener("click", () => { if (!nick) return; if (setup.picture) showPic("setup"); else saveSetup(); });
+  $("[data-nick-next]").addEventListener("click", () => { if (!nick) return; if (isNickLink()) nickEnter(); else if (setup.picture) showPic("setup"); else saveSetup(); });
   $("[data-pics]").addEventListener("click", (e) => { const b = e.target.closest("[data-pic]"); if (b) tapPic(Number(b.dataset.pic)); });
   $("[data-pic-reset]").addEventListener("click", () => showPic(pic.mode === "confirm" ? "setup" : pic.mode));
   $("[data-locked-back]").addEventListener("click", () => showNumbers());
@@ -311,6 +358,7 @@ async function lesson(flowId) {
       shownNo = st.switch_no;
       if (!st.live) return wait("off");
       if (st.class_blocked) return wait("cls");
+      if (st.nick_blocked) return wait("nck");
       if (!st.step) return wait("prep");
       // 새 틀을 만들어 앱이 처음부터 시작되게 한다
       stage.replaceChildren(h("iframe", { src: frameUrl(st.step.url, st.step.content_id), title: st.step.title, allow: "fullscreen; clipboard-write; camera; microphone", referrerpolicy: "no-referrer" }));

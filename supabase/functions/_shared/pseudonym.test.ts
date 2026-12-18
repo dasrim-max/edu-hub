@@ -51,6 +51,8 @@ test("별명 제안: 반에서 안 쓰는 것만, 겹치지 않게", () => {
 test("이름표", () => {
   assert.equal(studentLabel({ number: 7, nickname: "파란고래" }), "7번 · 파란고래");
   assert.equal(studentLabel({ number: 7, nickname: null }), "7번");
+  assert.equal(studentLabel({ number: null, nickname: "파란고래" }), "파란고래");   // 별명으로 입장(번호 없음)
+  assert.equal(studentLabel({ number: null, nickname: null }), "학생");
 });
 
 test("미리보기 주소만 허용(쌤허브 Cloudflare 프로젝트)", async () => {

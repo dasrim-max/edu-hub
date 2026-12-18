@@ -6,13 +6,17 @@
 //   const r = await studentRequest(req, "landgame", { classEntry: true });
 //   r.s.kind === "class" 면 학생을 모른다: r.s.student_id 는 null, r.s.teacher_id·r.s.grade·r.s.class_no 로 학급 기록
 //   classEntry 를 주지 않은 앱에 학급 세션이 오면 403 "class_not_allowed"(r.s 는 늘 학생 세션)
+// "별명으로 입장"한 학생(2026-12-18)은 학생 세션 그대로다(r.s.student_id 있음, r.s.student.number 는 null, r.s.nick_link 있음).
+//   관리자 앱 등록에서 "별명으로 입장 허용"을 켠 앱만 통과한다(앱 코드 옵션은 없음). 수업이 끝나면 그 학생 줄이 지워지므로
+//   앱 표의 student_id 외래 키는 cascade(함께 지움) 또는 set null 이어야 한다. 여러 차시 기록(시즌 순위 등)에는 r.s.nick_link 가 있는 학생을 넣지 않는다
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { adminClient, hmacKey, json, preflight } from "./common.ts";
-import { appsAllowClass, contentAllowed, findSession, isUuid, type StudentKindSession, type StudentSession } from "./student-session.ts";
+import { contentAllowed, entryBlocked, findSession, isUuid, type StudentKindSession, type StudentSession } from "./student-session.ts";
 
 export type StudentRequest<S extends StudentSession = StudentKindSession> = { admin: SupabaseClient; s: S; b: Record<string, unknown>; content_id: string };
 
 export const CLASS_NOT_ALLOWED = { error: "class_not_allowed", message: "이 활동은 학급으로 들어와서는 참여할 수 없어요. 선생님께 확인해 주세요." };
+export const NICK_NOT_ALLOWED = { error: "nick_not_allowed", message: "이 활동은 별명으로 들어와서는 참여할 수 없어요. 선생님께 확인해 주세요." };
 
 export async function studentRequest(req: Request, appSlug: string, opt?: { entry?: boolean; classEntry?: false }): Promise<{ res: Response } | StudentRequest<StudentKindSession>>;
 export async function studentRequest(req: Request, appSlug: string, opt: { entry?: boolean; classEntry: true }): Promise<{ res: Response } | StudentRequest<StudentSession>>;
@@ -27,7 +31,8 @@ export async function studentRequest(req: Request, appSlug: string, { entry = fa
   const admin = adminClient();
   const s = await findSession(admin, await hmacKey(), b.session_token);
   if (!s) return { res: json(req, { error: "session_expired", message: "입장 시간이 끝났어요. 다시 들어와 주세요." }, 401) };
-  if (s.kind === "class" && !(classEntry && await appsAllowClass(admin, [appSlug]))) return { res: json(req, CLASS_NOT_ALLOWED, 403) };
+  const blocked = await entryBlocked(admin, s, appSlug, classEntry);
+  if (blocked) return { res: json(req, blocked === "class" ? CLASS_NOT_ALLOWED : NICK_NOT_ALLOWED, 403) };
   if (!(await contentAllowed(admin, s, appSlug, b.content_id, { entry }))) {
     return { res: json(req, { error: "not_allowed", message: "이 활동은 지금 참여할 수 없어요. 선생님께 확인해 주세요." }, 403) };
   }

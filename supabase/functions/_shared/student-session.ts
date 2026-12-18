@@ -1,5 +1,7 @@
 // 학생 세션 조회·연장 (student-join, student-session 함수가 함께 쓴다)
 // 세션은 두 가지: kind "student"(학생별 입장, 학생 id 가 있음) · kind "class"(학급으로 입장, 학생을 모름 — 학년·반·교사·링크만)
+// 별명으로 입장한 학생(2026-12-18)도 kind "student" 다: 학생 표의 임시 학생(번호 없음, 별명·링크만)이라 학생 id 가 있다.
+//   그 세션은 nick_link 가 있고, 들어온 그 링크(앱 바구니면 진행 중인 단계)로만 들어갈 수 있다.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { contentIdsFor, isSessionToken, REFRESH_BELOW_MS, SESSION_IDLE_MS, tokenHash } from "./student.ts";
 
@@ -12,6 +14,8 @@ export type StudentKindSession = SessionBase & {
   kind: "student"; student_id: string; link_id: null;
   verify_level: "none" | "picture" | null;   // 입장할 때 확인한 수준(예전 이름 입장 세션은 null)
   student: { grade: number; class_no: number; number: number | null; nickname: string | null };
+  /** 별명으로 입장한 임시 학생이면 들어온 링크(아니면 null) */
+  nick_link: { id: string; app_slug: string; content_id: string } | null;
 };
 /** 학급으로 입장한 세션: 어느 학생인지 모른다(학생 id·번호·별명 없음) */
 export type ClassKindSession = SessionBase & {
@@ -21,7 +25,7 @@ export type ClassKindSession = SessionBase & {
 export type StudentSession = StudentKindSession | ClassKindSession;
 
 const COLS = "id, kind, student_id, teacher_id, expires_at, max_expires_at, verify_level, grade, class_no, link_id, "
-  + "student:students(grade, class_no, number, nickname), teacher:profiles(teacher_status), "
+  + "student:students(grade, class_no, number, nickname, link_id, nick:share_links(id, app_slug, content_id, entry_mode, is_active, expires_at)), teacher:profiles(teacher_status), "
   + "link:share_links(app_slug, content_id, entry_mode, is_active, expires_at)";
 
 const linkUsable = (l: { is_active: boolean; expires_at: string | null } | null | undefined) =>
@@ -47,8 +51,16 @@ export async function findSession(admin: SupabaseClient, key: string, token: unk
       grade: d.grade, class_no: d.class_no, link: { app_slug: d.link.app_slug, content_id: d.link.content_id } };
   }
   if (!d.student || !d.student_id) return null;
+  let nick_link: StudentKindSession["nick_link"] = null;
+  if (d.student.link_id) {
+    // 별명 학생: 들어온 링크가 지금도 "별명으로 입장"이고 사용 중일 때만(링크를 끄면 바로 끝)
+    const l = d.student.nick;
+    if (!linkUsable(l) || l.entry_mode !== "nick") return null;
+    nick_link = { id: l.id, app_slug: l.app_slug, content_id: l.content_id };
+  }
+  const { grade, class_no, number, nickname } = d.student;
   return { ...base, kind: "student", student_id: d.student_id, link_id: null, verify_level: d.verify_level ?? null,
-    student: d.student, grade: d.student.grade, class_no: d.student.class_no };
+    student: { grade, class_no, number, nickname }, grade, class_no, nick_link };
 }
 
 /** 남은 시간이 10분 미만일 때만 20분 뒤로 연장(최대 시각을 넘지 않음) */
@@ -70,7 +82,8 @@ export async function touchSession(admin: SupabaseClient, s: { id: string; expir
  */
 export async function contentAllowed(admin: SupabaseClient, s: StudentSession, app_slug: string, content_id: string, { entry = false } = {}): Promise<boolean> {
   const ids = contentIdsFor(content_id, entry && app_slug !== "flow");
-  if (s.kind === "class") return classContentAllowed(admin, s, app_slug, ids);
+  if (s.kind === "class") return linkContentAllowed(admin, s.link, s.teacher_id, app_slug, ids);
+  if (s.nick_link) return linkContentAllowed(admin, s.nick_link, s.teacher_id, app_slug, ids);
   if (await hasUsableLink(admin, s.teacher_id, app_slug, ids)) return true;
   if (app_slug === "flow") return false;
   // 진행 중(is_live)인 수업 흐름에 든 활동만. 끝난 수업의 활동에는 들어갈 수 없다
@@ -80,21 +93,33 @@ export async function contentAllowed(admin: SupabaseClient, s: StudentSession, a
   return flowIds.length > 0 && await hasUsableLink(admin, s.teacher_id, "flow", flowIds);
 }
 
-async function classContentAllowed(admin: SupabaseClient, s: ClassKindSession, app_slug: string, ids: string[]): Promise<boolean> {
-  const link = s.link;
+/** 들어온 그 링크로만(학급 세션·별명 학생): 앱 링크면 그 활동, 앱 바구니 링크면 그 바구니의 진행 중인 단계 */
+async function linkContentAllowed(admin: SupabaseClient, link: { app_slug: string; content_id: string }, teacher_id: string, app_slug: string, ids: string[]): Promise<boolean> {
   if (link.app_slug === app_slug) return ids.includes(link.content_id.toLowerCase());
   if (link.app_slug !== "flow" || app_slug === "flow") return false;
   const { data: steps } = await admin.from("lesson_flow_steps").select("flow_id, flow:lesson_flows!inner(is_live)")
-    .eq("flow_id", link.content_id).eq("teacher_id", s.teacher_id).eq("app_slug", app_slug).in("content_id", ids).eq("flow.is_live", true);
+    .eq("flow_id", link.content_id).eq("teacher_id", teacher_id).eq("app_slug", app_slug).in("content_id", ids).eq("flow.is_live", true);
   return (steps ?? []).length > 0;
 }
 
 /** 앱들이 모두 "학급으로 입장"을 허락했는지(관리자 앱 등록 표 apps.class_entry). 앱이 없으면 false */
-export async function appsAllowClass(admin: SupabaseClient, slugs: string[]): Promise<boolean> {
+export const appsAllowClass = (admin: SupabaseClient, slugs: string[]) => appsAllow(admin, slugs, "class_entry");
+/** 앱들이 모두 "별명으로 입장"을 허락했는지(관리자 앱 등록 표 apps.nick_entry). 앱이 없으면 false */
+export const appsAllowNick = (admin: SupabaseClient, slugs: string[]) => appsAllow(admin, slugs, "nick_entry");
+
+async function appsAllow(admin: SupabaseClient, slugs: string[], col: "class_entry" | "nick_entry"): Promise<boolean> {
   const list = [...new Set(slugs)];
   if (!list.length) return false;
-  const { data } = await admin.from("apps").select("slug, class_entry").in("slug", list);
-  return (data ?? []).length === list.length && (data ?? []).every((a) => a.class_entry === true);
+  const { data } = await admin.from("apps").select(`slug, ${col}`).in("slug", list);
+  // deno-lint-ignore no-explicit-any
+  return (data ?? []).length === list.length && (data ?? []).every((a: any) => a[col] === true);
+}
+
+/** 이 세션이 이 앱에 들어갈 수 없는 입장 방식인지: 학급 세션은 학급 허용(+앱 서버 classEntry), 별명 학생은 별명 허용 앱만 */
+export async function entryBlocked(admin: SupabaseClient, s: StudentSession, app_slug: string, classEntry = true): Promise<"class" | "nick" | null> {
+  if (s.kind === "class") return classEntry && await appsAllowClass(admin, [app_slug]) ? null : "class";
+  if (s.nick_link) return await appsAllowNick(admin, [app_slug]) ? null : "nick";
+  return null;
 }
 
 async function hasUsableLink(admin: SupabaseClient, teacher_id: string, app_slug: string, content_ids: string[]): Promise<boolean> {

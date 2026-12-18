@@ -50,7 +50,8 @@ export const secretMac = (key: string, studentId: string, s: [number, number]) =
 
 /** 화면에 보이는 학생 이름표: "7번 · 파란고래", 별명 전이면 "7번" */
 export function studentLabel(s: { number?: number | null; nickname?: string | null } | null | undefined): string {
-  if (!s || !s.number) return "학생";
+  if (!s) return "학생";
+  if (!s.number) return s.nickname || "학생";   // 별명으로 입장한 학생(번호 없음)은 별명만
   return s.nickname ? `${s.number}번 · ${s.nickname}` : `${s.number}번`;
 }
 

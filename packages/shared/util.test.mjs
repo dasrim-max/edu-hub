@@ -156,6 +156,7 @@ test("학생 이름표와 ★ 나", () => {
   assert.equal(studentLabel({ number: 7, nickname: "파란고래" }), "7번 · 파란고래");
   assert.equal(studentLabel({ number: 7, nickname: null }), "7번");
   assert.equal(studentLabel(null), "학생");
+  assert.equal(studentLabel({ number: null, nickname: "파란고래" }), "파란고래");   // 별명으로 입장(번호 없음)
   const me = { id: "x" };
   assert.equal(labelFor({ id: "x", number: 7, nickname: "파란고래" }, me), "★ 나");
   assert.equal(labelFor({ id: "y", number: 8, nickname: "노란펭귄" }, me), "8번 · 노란펭귄");

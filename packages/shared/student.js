@@ -57,6 +57,8 @@ function blockPage(msg) {
 /**
  * 학생 화면 입구. me = { kind, id, grade, class_no, number, nickname, label("7번 · 파란고래"), token, call, logout, … } (실명 없음). 세션이 없거나 끝났으면 입장 화면으로 보낸다.
  * me.kind: "student"(학생별 입장) | "class"(학급으로 입장: 학생을 모른다 → me.id·number·nickname 은 null, me.label 은 "3학년 2반").
+ * me.nick: 별명으로 입장한 학생(학생 명단 없이 별명만, me.kind "student", me.id 있음, me.number null, me.label "초록거북").
+ *   그 수업 QR 이 끝나면 학생과 앱 기록이 지워지는 임시 학생이다 → 여러 차시 기록(시즌 순위 등)에 넣지 않는다.
  * 학급으로 입장한 기기는 관리자 앱 등록에서 "학급으로 입장 허용"을 켠 앱에만 들어간다(아니면 서버가 막는다).
  * appSlug·contentId를 주면 그 활동에 같은 교사의 사용 가능한 링크가 있는지도 서버가 확인한다.
  * 돌려주는 me 에는 me.call(fn, body)가 있다: 학생용 서버 함수를 세션 토큰·content_id 와 함께 부르고, 입장 시간이 끝났으면(401) 알아서
@@ -84,6 +86,7 @@ export async function initStudent({ appSlug, contentId, idle = {} } = {}) {
     kind: isClass ? "class" : "student",
     id: isClass ? null : st.id, grade: st.grade, class_no: st.class_no, number: isClass ? null : st.number ?? null, nickname: isClass ? null : st.nickname ?? null,
     label: isClass ? (st.label || `${st.grade}학년 ${st.class_no}반`) : tabletNameOf(st) || studentLabel(st),
+    nick: !isClass && st.nick === true,
     token: s.token,
     appSlug: appSlug || null,
     contentId: contentId || null,
