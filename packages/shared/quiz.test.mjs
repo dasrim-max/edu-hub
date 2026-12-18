@@ -198,6 +198,12 @@ test("3~4: 받아올림·받아내림 횟수, 나눗셈 몫·나머지, 등호 �
     assert.equal(eval(ex[0]), eval(ex[1]), q.t); assert.ok(q.a > 0 && q.a < 100, q.t);
     q = K("ang.tri").gen(r); assert.ok(q.a > 0 && q.a < 180, q.t);
     q = K("div.21").gen(r); [a, b] = nums(q.t); assert.ok(a >= 10 && a <= 99 && a % b === 0, q.t);
+    q = K("div.t1.n").gen(r); [a, b] = nums(q.t); assert.ok(a % 10 === 0 && (a / 10) % b === 0, q.t);
+    q = K("div.t1.c").gen(r); [a, b] = nums(q.t); assert.ok(a % b === 0 && (a / 10) % b !== 0 && a / b >= 10, q.t);
+    q = K("div.21.n").gen(r); [a, b] = nums(q.t); assert.ok(Math.floor(a / 10) % b === 0 && (a % 10) % b === 0, q.t);
+    q = K("div.21.c").gen(r); [a, b] = nums(q.t); assert.ok(a % b === 0 && Math.floor(a / 10) % b !== 0 && a / b >= 10, q.t);
+    q = K("div.2by2").gen(r); [a, b] = nums(q.t); assert.ok(a <= 99 && b >= 11, q.t);
+    q = K("div.3by2").gen(r); [a, b] = nums(q.t); assert.ok(a >= 100 && a <= 999 && b >= 11, q.t);
   }
 });
 
@@ -218,4 +224,10 @@ test("normPack oneGrade: 두 표(다른 학년, 같은 학년의 다른 출판�
   assert.equal(normPack({ lessons: ["jh51-1:as", "6수01-04"] }, one), null);     // 5학년 지학사 + 성취기준
   assert.ok(normPack({ lessons: ["m11-3:add1", "m21-3:add1"] }));                 // 옵션 없으면 그대로
   assert.ok(normPack({ ops: ["add"], levels: [1, 5] }, one));                     // 옛 꾸러미(유형)는 검사하지 않음
+});
+
+test("3·4학년 천재교과서", () => {
+  assert.equal(packLabel({ lessons: ["cj32-2:t1c"] }), "3-2(천재) 2단원 나눗셈(4차시)");
+  assert.deepEqual(kindsOf({ lessons: ["cj41-4:use"] }), ["mul.3x2", "div.3by2"]);
+  assert.equal(normPack({ lessons: ["cj31-2:a0", "jh31-1:a0"] }, { oneGrade: true }), null);
 });

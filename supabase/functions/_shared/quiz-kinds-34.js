@@ -81,6 +81,18 @@ export const KINDS_34 = [
   { id: "div.t1", label: "(몇십)÷(몇)", ex: "60 ÷ 3, 80 ÷ 5", gen: (r) => {
     for (;;) { const d = int(r, 2, 9), n = int(r, 1, 9) * 10; if (n % d === 0) return q(`${n} ÷ ${d}`, n / d); }
   } },
+  { id: "div.t1.n", label: "내림이 없는 (몇십)÷(몇)", ex: "80 ÷ 4", gen: (r) => {
+    for (;;) { const d = int(r, 2, 9), t = int(r, 1, 9); if (t % d === 0) return q(`${t * 10} ÷ ${d}`, t * 10 / d); }
+  } },
+  { id: "div.t1.c", label: "내림이 있는 (몇십)÷(몇)", ex: "70 ÷ 5", gen: (r) => {
+    for (;;) { const d = int(r, 2, 9), t = int(r, 1, 9); if (t >= d && t % d !== 0 && (t * 10) % d === 0) return q(`${t * 10} ÷ ${d}`, t * 10 / d); }
+  } },
+  { id: "div.21.n", label: "내림이 없는 (몇십몇)÷(몇)", ex: "48 ÷ 4", gen: (r) => {
+    for (;;) { const d = int(r, 2, 4), t = int(r, 1, 9), o = int(r, 1, 9); if (t % d === 0 && o % d === 0) return q(`${t * 10 + o} ÷ ${d}`, (t * 10 + o) / d); }
+  } },
+  { id: "div.21.c", label: "내림이 있는 (몇십몇)÷(몇)", ex: "72 ÷ 4", gen: (r) => {
+    for (;;) { const d = int(r, 2, 9), qq = int(r, 10, Math.floor(99 / d)), n = d * qq; if ( Math.floor(n / 10) % d !== 0 && n % 10 !== 0) return q(`${n} ÷ ${d}`, qq); }
+  } },
   { id: "div.21", label: "(몇십몇)÷(몇) — 나누어떨어짐", ex: "72 ÷ 4", gen: (r) => { const d = int(r, 2, 9); return div(r, d, Math.ceil(11 / d), Math.floor(99 / d), false); } },
   { id: "div.21r", label: "나머지가 있는 (몇십몇)÷(몇)", ex: "47 ÷ 5의 몫·나머지", gen: (r) => { const d = int(r, 2, 9); return div(r, d, Math.ceil(10 / d), Math.floor((99 - d + 1) / d), true); } },
   { id: "div.31e", label: "(세 자리 수)÷(한 자리 수) — 나누어떨어짐", ex: "456 ÷ 3", gen: G.div31e },
@@ -88,6 +100,10 @@ export const KINDS_34 = [
   { id: "div.31", label: "(세 자리 수)÷(한 자리 수)", ex: "456 ÷ 3, 457 ÷ 3의 나머지", gen: (r) => (r() < 0.5 ? G.div31e : G.div31r)(r) },
   // ── 4수01-07 나눗셈 (나누는 수가 두 자리)
   { id: "div.t", label: "(몇십)으로 나누기", ex: "240 ÷ 30, 250 ÷ 30의 나머지", gen: (r) => div(r, int(r, 1, 9) * 10, 2, 9, r() < 0.5) },
+  { id: "div.2by2", label: "(두 자리 수)÷(두 자리 수)", ex: "84 ÷ 21, 87 ÷ 21의 나머지", gen: (r) => { const d = int(r, 11, 32); return div(r, d, 2, Math.floor((99 - d + 1) / d), r() < 0.5); } },
+  { id: "div.3by2", label: "(세 자리 수)÷(두 자리 수)", ex: "432 ÷ 18, 435 ÷ 21의 나머지", gen: (r) => {
+    const d = int(r, 11, 49), qlo = Math.ceil(100 / d); return div(r, d, qlo, Math.floor(999 / d) - 1, r() < 0.5);
+  } },
   { id: "div.22", label: "(몇십몇)으로 나누기", ex: "96 ÷ 24, 435 ÷ 21의 나머지", gen: (r) => { const d = int(r, 11, 49); return div(r, d, 2, Math.floor(999 / d) - 1, r() < 0.5); } },
   // ── 4수02-03 등호 (두 자리 수 범위)
   { id: "eq.box", label: "등호가 있는 식에서 □ 구하기", ex: "35 + 18 = 30 + □", gen: (r) => {
