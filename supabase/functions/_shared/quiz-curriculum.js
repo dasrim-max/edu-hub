@@ -8,7 +8,10 @@
 // 3~6학년(검정 교과서)은 교과서 대신 교육과정 성취기준으로 고른다: 학년군(grade 56 = "5~6학년", std: true) → 영역 → 소제목 → 성취기준.
 //   출처: 교육부 고시 제2022-33호 [별책 8] 수학과 교육과정(국가교육과정정보센터, 공공누리 제2유형: 출처 표시·상업적 이용 금지).
 //   성취기준 번호(no)와 영역·소제목 이름은 원문 그대로, 성취기준 이름(name)은 짧게 줄인 것.
+// 분수·소수·두 칸 답 차시 연결과 천재(한대희) 3·5·6학년 표는 quiz-curriculum-2.js 에 두고 여기서 합친다(CURRICULUM = mergeMore(BASE)).
 // 서버 사본: supabase/functions/_shared/quiz-curriculum.js (똑같아야 함)
+
+import { mergeMore } from "./quiz-curriculum-2.js";
 
 const REVIEW = "review";
 const L = (id, no, name, kinds = []) => ({ id, no: String(no), name, kinds });
@@ -28,7 +31,7 @@ function U(id, no, name, lessons) {
 /** 고르기 화면의 짧은 단추 이름(출판사 열쇠 → 이름). 전체 이름은 각 학년 항목의 pubName */
 export const PUB_BUTTON = { cj: "천재(박만구)", cj2: "천재(한대희)", ic: "아이스크림", jh: "지학사" };
 
-export const CURRICULUM = [
+const BASE = [
   { grade: 1, sems: [
     { sem: 1, units: [
       U("m11-3", 3, "덧셈과 뺄셈", [
@@ -138,7 +141,7 @@ export const CURRICULUM = [
         L("jh31-5:mm", 2, "1cm보다 작은 단위", ["u.mm"]),
         L("jh31-5:km", 3, "1m보다 큰 단위", ["u.km"]),
         L("jh31-5:sec", 6, "1분보다 작은 단위", ["u.sec"]),
-        L("jh31-5:add", "7~8", "시간의 덧셈과 뺄셈"),
+        L("jh31-5:add", "7~8", "시간의 덧셈과 뺄셈", ["two.time.add", "two.time.sub"]),
         R("jh31-5:review", 11),
       ]),
     ] },
@@ -166,9 +169,9 @@ export const CURRICULUM = [
       ]),
       U("jh32-4", 4, "무게와 들이", [
         L("jh32-4:wt", 3, "무게의 단위", ["u.wt"]),
-        L("jh32-4:wtadd", 5, "무게의 덧셈과 뺄셈"),
+        L("jh32-4:wtadd", 5, "무게의 덧셈과 뺄셈", ["two.wt"]),
         L("jh32-4:vol", 7, "들이의 단위", ["u.vol"]),
-        L("jh32-4:voladd", 9, "들이의 덧셈과 뺄셈"),
+        L("jh32-4:voladd", 9, "들이의 덧셈과 뺄셈", ["two.vol"]),
         R("jh32-4:review", 12),
       ]),
     ] },
@@ -203,7 +206,7 @@ export const CURRICULUM = [
   ] },
   // ── 3·4학년 천재교과서(박만구 외): 운영 교사가 준 나이스 업로드용 진도표(2026-12-18, 3-1·3-2·4-1). 정수 답 단원만.
   //    원본 메모: 3-2 파일의 학기 칸이 모두 "1"로 적힘(내용은 2학기), 3-2 4단원 2·3차시가 둘 다 "들이 비교하기"로 적힘 — 3차시는 "들이의 단위"(운영 교사가 천재 교사 사이트 화면으로 확인, 2026-12-18).
-  //    4-2(박만구) 진도표는 아직 받지 않음.
+  //    4-2(박만구) 분수·소수 단원은 quiz-curriculum-2.js.
   { grade: 3, label: "3학년", pub: "cj", pubName: "천재교과서(박만구 외)", pubShort: "천재", sems: [
     { sem: 1, units: [
       U("cj31-2", 2, "덧셈과 뺄셈", [
@@ -220,7 +223,7 @@ export const CURRICULUM = [
         L("cj31-3:mm", 2, "1cm보다 작은 단위", ["u.mm"]),
         L("cj31-3:km", 3, "1m보다 큰 단위", ["u.km"]),
         L("cj31-3:sec", 6, "1분보다 작은 단위", ["u.sec"]),
-        L("cj31-3:add", "7~8", "시간의 덧셈과 뺄셈"),
+        L("cj31-3:add", "7~8", "시간의 덧셈과 뺄셈", ["two.time.add", "two.time.sub"]),
         R("cj31-3:review", 11),
       ]),
       U("cj31-4", 4, "나눗셈", [
@@ -265,9 +268,9 @@ export const CURRICULUM = [
       ]),
       U("cj32-4", 4, "들이와 무게", [
         L("cj32-4:vol", 3, "들이의 단위", ["u.vol"]),
-        L("cj32-4:voladd", 5, "들이의 덧셈과 뺄셈"),
+        L("cj32-4:voladd", 5, "들이의 덧셈과 뺄셈", ["two.vol"]),
         L("cj32-4:wt", 7, "무게의 단위", ["u.wt"]),
-        L("cj32-4:wtadd", 9, "무게의 덧셈과 뺄셈"),
+        L("cj32-4:wtadd", 9, "무게의 덧셈과 뺄셈", ["two.wt"]),
         R("cj32-4:review", 12),
       ]),
     ] },
@@ -300,7 +303,7 @@ export const CURRICULUM = [
     ] },
   ] },
   // ── 4학년 천재교과서(한대희 외): 운영 교사가 준 나이스 업로드용 진도표(2026-12-18, 4-1·4-2). 같은 천재교과서의 다른 저자 교과서라 출판사 단추를 따로 둔다(cj2).
-  //    "됐다! 마무리" = 단원 확인. 4-2 는 분수·소수 덧셈과 뺄셈·삼각형·사각형·꺾은선그래프·다각형이라 정수 답 단원 없음. 3학년 진도표는 아직 받지 않음.
+  //    "됐다! 마무리" = 단원 확인. 4-2(분수·소수 덧셈과 뺄셈)와 3·5·6학년 표는 quiz-curriculum-2.js.
   { grade: 4, label: "4학년", pub: "cj2", pubName: "천재교과서(한대희 외)", pubShort: "천재 한대희", sems: [
     { sem: 1, units: [
       U("cj241-1", 1, "큰 수", [
@@ -330,7 +333,7 @@ export const CURRICULUM = [
     ] },
   ] },
   // ── 3·4학년 아이스크림미디어: 운영 교사가 준 나이스 업로드용 진도표(2026-12-18, 3-1·3-2·4-1·4-2). 정수 답 단원만.
-  //    차시가 올림·내림 위치, 몫의 자릿수까지 나뉘어 있어 세부 유형(mul.21.ct 등)을 잇는다. 4-2 는 정수 답 단원 없음.
+  //    차시가 올림·내림 위치, 몫의 자릿수까지 나뉘어 있어 세부 유형(mul.21.ct 등)을 잇는다. 4-2(분수·소수)는 quiz-curriculum-2.js.
   { grade: 3, label: "3학년", pub: "ic", pubName: "아이스크림미디어", pubShort: "아이스크림", sems: [
     { sem: 1, units: [
       U("ic31-1", 1, "덧셈과 뺄셈", [
@@ -362,7 +365,7 @@ export const CURRICULUM = [
         L("ic31-5:mm", 2, "cm보다 더 작은 단위", ["u.mm"]),
         L("ic31-5:km", 3, "m보다 더 큰 단위", ["u.km"]),
         L("ic31-5:sec", 5, "분보다 더 작은 단위", ["u.sec"]),
-        L("ic31-5:add", "6~7", "시간의 덧셈과 뺄셈"),
+        L("ic31-5:add", "6~7", "시간의 덧셈과 뺄셈", ["two.time.add", "two.time.sub"]),
         R("ic31-5:review", 11),
       ]),
     ] },
@@ -392,9 +395,9 @@ export const CURRICULUM = [
       ]),
       U("ic32-5", 5, "들이와 무게", [
         L("ic32-5:vol", 3, "들이의 단위", ["u.vol"]),
-        L("ic32-5:voladd", 5, "들이의 덧셈과 뺄셈"),
+        L("ic32-5:voladd", 5, "들이의 덧셈과 뺄셈", ["two.vol"]),
         L("ic32-5:wt", 7, "무게의 단위", ["u.wt"]),
-        L("ic32-5:wtadd", 9, "무게의 덧셈과 뺄셈"),
+        L("ic32-5:wtadd", 9, "무게의 덧셈과 뺄셈", ["two.wt"]),
         R("ic32-5:review", 12),
       ]),
     ] },
@@ -465,7 +468,7 @@ export const CURRICULUM = [
     ] },
   ] },
   // ── 5·6학년 천재교과서(박만구 외): 운영 교사가 준 나이스 업로드용 진도표(2026-12-18). 차시 이름은 학습 목표 부분만(이야기 제목은 쓰지 않음).
-  //    지금은 정수 답 문제가 있는 단원만. 분수·소수·도형·그래프 단원은 그 문제가 생길 때 더한다(5-2 4단원 소수의 곱셈은 진도표 학습 내용 확인 필요).
+  //    여기는 정수 답 단원. 분수·소수 단원(5-2 4단원 소수의 곱셈 포함)은 quiz-curriculum-2.js.
   //    출판사(pub)가 여럿인 학년은 고르기 화면에서 출판사를 한 번 고른다(학년마다 기억). 차시 id 앞 글자 = 출판사(cj 천재 박만구, cj2 천재 한대희, ic 아이스크림, jh 지학사).
   { grade: 5, label: "5학년", pub: "cj", pubName: "천재교과서(박만구 외)", pubShort: "천재", sems: [
     { sem: 1, units: [
@@ -726,3 +729,5 @@ export const CURRICULUM = [
     ] },
   ] },
 ];
+
+export const CURRICULUM = mergeMore(BASE);
