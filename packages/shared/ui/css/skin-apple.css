@@ -160,6 +160,7 @@
 
 /* ---- 모달 · 토스트 ---- */
 .ss-scrim { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.ss-scrim--modeless { -webkit-backdrop-filter: none; backdrop-filter: none; }   /* 뒤 화면을 쓰는 옆 창: 흐리게 하지 않음 */
 .ss-modal { overflow: hidden; }
 .ss-modal__head { padding: 18px 20px 6px; border-bottom: 0; }
 .ss-modal__head h2 { font-size: 21px; font-weight: 700; letter-spacing: -.02em; }

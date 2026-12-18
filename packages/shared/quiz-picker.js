@@ -9,10 +9,15 @@
 // 숫자로 답하는 문제가 없는 차시는 나오지 않는다. 아래 한 줄 요약은 packLabel 과 같다.
 // 옛 꾸러미나 유형만 있는 꾸러미(kinds)는 요약에만 보이고, 교사가 차시를 고르면 차시 꾸러미로 바뀐다.
 // 단원·차시 표가 코드 안에 있어 불러오는 중·오류 상태는 없다. 빈 상태는 "차시를 하나 이상 골라 주세요".
+// 문제 미리 보기(2026-12-18, 운영 교사 확인): 차시마다 "미리 보기" 단추 → 오른쪽 옆 창(넓게, 바탕 반투명, 뒤 화면을 그대로 누름)에
+// 그 차시 문제 4개. 정답은 숨김(정답 보기), 다른 문제 보기, 이전·다음 차시, 이 차시 고르기. 옆 창을 띄운 채 다른 차시 미리 보기를 누르면
+// 문제만 바뀐다. 끄려면 { preview: false }.
 import { h } from "./ui.js";
 import { ensureDesignCss } from "./design.js";
 import { local } from "./local.js";
-import { CURRICULUM, KINDS, LESSON, PUB_BUTTON, gradeLabel, kindsOf, lessonsOfSem, lessonsOfUnit, normPack, packLabel, semLabel } from "./quiz.js";
+import { openDrawer } from "./dialog.js";
+import { renderQuestion } from "./quiz-answer.js";
+import { CURRICULUM, KINDS, LESSON, PUB_BUTTON, gradeLabel, kindsOf, lessonsOfSem, lessonsOfUnit, makeQuestion, normPack, packLabel, semLabel } from "./quiz.js";
 
 const EX = Object.fromEntries(KINDS.map((k) => [k.id, k.ex]));
 
@@ -24,8 +29,9 @@ const EX = Object.fromEntries(KINDS.map((k) => [k.id, k.ex]));
  * @param {number[]} [o.grades]    보여 줄 학년(기본: 표에 있는 학년 모두)
  * @param {boolean} [o.oneGrade]   true 면 한 표(한 학년의 한 교과서, 또는 성취기준)에서만 고른다. 다른 표에서 처음 체크하면
  *                                 앞서 고른 것을 풀고 안내한다. 서버는 normPack(pack, { oneGrade: true }) 로 같은 검사
+ * @param {boolean} [o.preview=true] 차시마다 "미리 보기" 단추(옆 창에 그 차시 문제 4개)
  */
-export function mountQuizPicker({ root, value = null, onChange, grades, oneGrade = false } = {}) {
+export function mountQuizPicker({ root, value = null, onChange, grades, oneGrade = false, preview = true } = {}) {
   ensureDesignCss();
   const host = typeof root === "string" ? document.querySelector(root) : root;
   if (!host) throw new Error("mountQuizPicker: root 를 찾지 못했어요.");
@@ -62,20 +68,21 @@ export function mountQuizPicker({ root, value = null, onChange, grades, oneGrade
   function check(ids, label) {
     const on = ids.filter((id) => sel.has(id)).length;
     const box = h("input", { type: "checkbox", "aria-label": label, checked: ids.length > 0 && on === ids.length,
-      onchange: (e) => {
-        notice = "";
-        if (e.target.checked && oneGrade && ids.length) {   // 다른 표에서 처음 고르면 앞서 고른 것을 푼다
-          const key = LESSON[ids[0]].grade.key, others = [...sel].filter((id) => LESSON[id].grade.key !== key);
-          if (others.length) {
-            const was = [...new Set(others.map((id) => tableName(LESSON[id].grade)))].join(", ");
-            others.forEach((id) => sel.delete(id));
-            notice = `한 학년만 고를 수 있어요. ${was}에서 고른 것은 풀었어요.`;
-          }
-        }
-        ids.forEach((id) => (e.target.checked ? sel.add(id) : sel.delete(id))); changed();
-      } });
+      onchange: (e) => toggle(ids, e.target.checked) });
     box.indeterminate = on > 0 && on < ids.length;
     return box;
+  }
+  function toggle(ids, on) {
+    notice = "";
+    if (on && oneGrade && ids.length) {   // 다른 표에서 처음 고르면 앞서 고른 것을 푼다
+      const key = LESSON[ids[0]].grade.key, others = [...sel].filter((id) => LESSON[id].grade.key !== key);
+      if (others.length) {
+        const was = [...new Set(others.map((id) => tableName(LESSON[id].grade)))].join(", ");
+        others.forEach((id) => sel.delete(id));
+        notice = `한 학년만 고를 수 있어요. ${was}에서 고른 것은 풀었어요.`;
+      }
+    }
+    ids.forEach((id) => (on ? sel.add(id) : sel.delete(id))); changed();
   }
 
   function draw() {
@@ -120,8 +127,10 @@ export function mountQuizPicker({ root, value = null, onChange, grades, oneGrade
       isOpen ? h("div", { class: "ss-quiz__lessons" }, ids.map((id) => {
         const l = LESSON[id].lesson;
         const name = std ? `${l.no} ${l.name}` : `${l.no}차시 ${l.name}`;
-        return h("label", { class: "ss-quiz__lesson" }, check([id], name),
-          h("span", { text: name }), h("small", { text: EX[l.kinds[0]] }));
+        const row = h("label", { class: "ss-quiz__lesson" }, check([id], name), h("span", { text: name }), h("small", { text: EX[l.kinds[0]] }));
+        return preview ? h("div", { class: "ss-quiz__lrow" }, row,
+          h("button", { type: "button", class: "ss-quiz__eye", "aria-pressed": String(pv.id === id), "aria-label": `${name} 문제 미리 보기`,
+            onclick: () => showPreview(id) }, "미리 보기")) : row;
       })) : null);
   }
 
@@ -131,6 +140,63 @@ export function mountQuizPicker({ root, value = null, onChange, grades, oneGrade
     draw();
     onChange?.(current());
   }
+
+  // ── 문제 미리 보기(옆 창)
+  const pv = { m: null, id: null, show: false };
+  const lessonTitle = (id) => { const { unit: u, lesson: l, grade: g } = LESSON[id]; return g.std ? `${l.no} ${l.name}` : `${u.no}단원 ${l.no}차시 ${l.name}`; };
+  const tableLessons = (id) => { const g = LESSON[id].grade; return g.sems.flatMap((s) => lessonsOfSem(g.key, s.sem)); };
+  /** 정답 글자(분수는 [n/d] — renderQuestion 이 쌓아 그림) */
+  function answerText(q) {
+    const a = q.a, u = typeof q.u === "string" ? q.u : "";
+    if (q.f === "frac") { const [n, d] = a; if (d === 1) return `${n}`; const w = Math.floor(n / d), r = n % d; return `[${n}/${d}]${w && r ? ` = [${w} ${r}/${d}]` : ""}`; }
+    if (q.f === "two") return `${a[0]}${q.u?.[0] || ""} ${a[1]}${q.u?.[1] || ""}`;
+    return `${a}${u}`;
+  }
+  function cards(id) {
+    const kinds = kindsOf({ lessons: [id] }), start = Math.floor(Math.random() * kinds.length);
+    return Array.from({ length: 4 }, (_, i) => {   // 유형이 여럿이면 서로 다른 유형으로(계산·이야기·그림·객관식이 골고루)
+      const q = makeQuestion({ v: 2, kinds: [kinds[(start + i) % kinds.length]] });
+      const card = h("div", { class: "ss-quizpv__q" }, renderQuestion(h("div"), q));
+      if (q.f === "choice") card.append(h("div", { class: "ss-quizpv__opts" }, q.c.map((c) => renderQuestion(h("span", { class: "ss-quizpv__opt" }), { s: c }))));
+      const ans = renderQuestion(h("div", { class: "ss-quizpv__ans" }), { s: `정답 ${answerText(q)}` });
+      ans.hidden = !pv.show;
+      card.append(ans);
+      return card;
+    });
+  }
+  function fillPreview() {
+    const id = pv.id, all = tableLessons(id), at = all.indexOf(id), m = pv.m;
+    m.setTitle(`미리 보기 · ${lessonTitle(id)}`);
+    const grid = h("div", { class: "ss-quizpv__cards" }, cards(id));
+    const ansBtn = h("button", { type: "button", class: "ss-btn ss-btn--sm", "aria-pressed": String(pv.show), text: pv.show ? "정답 숨기기" : "정답 보기",
+      onclick: () => { pv.show = !pv.show; ansBtn.setAttribute("aria-pressed", String(pv.show)); ansBtn.textContent = pv.show ? "정답 숨기기" : "정답 보기";
+        grid.querySelectorAll(".ss-quizpv__ans").forEach((x) => { x.hidden = !pv.show; }); } });
+    m.body.replaceChildren(h("div", { class: "ss-quizpv" },
+      h("div", { class: "ss-quizpv__bar" }, ansBtn,
+        h("button", { type: "button", class: "ss-btn ss-btn--sm", text: "다른 문제 보기", onclick: () => grid.replaceChildren(...cards(id)) })),
+      grid));
+    const picked = sel.has(id);
+    m.foot.replaceChildren(
+      h("button", { type: "button", class: "ss-btn ss-btn--sm", text: "‹ 이전 차시", disabled: at <= 0 || null, onclick: () => showPreview(all[at - 1]) }),
+      h("button", { type: "button", class: "ss-btn ss-btn--sm", text: "다음 차시 ›", disabled: at >= all.length - 1 || null, onclick: () => showPreview(all[at + 1]) }),
+      h("button", { type: "button", class: `ss-btn${picked ? "" : " ss-btn--main"}`, text: picked ? "고른 차시에서 빼기" : "이 차시 고르기",
+        onclick: () => { toggle([id], !picked); fillPreview(); } }));
+    m.foot.hidden = false;
+  }
+  function showPreview(id) {
+    pv.id = id;
+    const { unit: u, grade: g } = LESSON[id];
+    if (realGrades(g).includes(grade) && entryOf(grade) === g) open.add(u.id);   // 이전·다음으로 넘어가면 그 단원을 펼쳐 둠
+    if (!pv.m) {
+      pv.m = openDrawer({ title: "", wide: true, modeless: true, see: true, onClose: () => { pv.m = null; pv.id = null; watch?.disconnect(); draw(); } });
+      // 고르기 화면이 닫히면(설정 팝업을 닫는 등) 옆 창도 닫는다
+      watch = new MutationObserver(() => { if (!el.isConnected) pv.m?.close(); });
+      watch.observe(document.body, { childList: true, subtree: true });
+    }
+    fillPreview();
+    draw();
+  }
+  let watch = null;
 
   load(value);
   draw();
