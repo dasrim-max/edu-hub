@@ -237,6 +237,18 @@
 :where(.ss-ans__key:disabled) { opacity: .3; cursor: default; }
 :where(.ss-ans__key:active:not(:disabled)) { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) { :where(.ss-ans__key:active) { transform: none; } }
+/* 도형 그림(q.g, /shared/quiz-figure.js): 문제 글 위에 한 줄 전체. 선·글자는 앱 글자색, 구할 것(□)·점선은 강조색 */
+:where(.ss-fig) { flex: 0 0 100%; width: min(100%, 480px); height: auto; margin: 0 auto 4px; display: block; }
+:where(.ss-fig .ss-fig__shape) { fill: color-mix(in srgb, var(--as-acc, var(--ss-ink)) 10%, var(--as-card, var(--ss-cell))); stroke: var(--as-ink, var(--ss-ink)); stroke-width: 3; stroke-linejoin: round; }
+:where(.ss-fig .ss-fig__shape--top) { fill: color-mix(in srgb, var(--as-acc, var(--ss-ink)) 22%, var(--as-card, var(--ss-cell))); }
+:where(.ss-fig .ss-fig__shape--side) { fill: color-mix(in srgb, var(--as-acc, var(--ss-ink)) 34%, var(--as-card, var(--ss-cell))); }
+:where(.ss-fig .ss-fig__line) { stroke: var(--as-ink, var(--ss-ink)); stroke-width: 3; fill: none; }
+:where(.ss-fig .ss-fig__dash) { stroke: var(--as-acc, var(--ss-ink)); stroke-width: 2.5; stroke-dasharray: 7 6; fill: none; }
+:where(.ss-fig .ss-fig__mark) { stroke: var(--as-ink, var(--ss-ink)); stroke-width: 2; fill: none; }
+:where(.ss-fig .ss-fig__arc) { stroke: var(--as-acc, var(--ss-ink)); stroke-width: 3; fill: none; }
+:where(.ss-fig .ss-fig__dot) { fill: var(--as-ink, var(--ss-ink)); }
+:where(.ss-fig .ss-fig__text) { fill: var(--as-ink, var(--ss-ink)); font: 800 30px var(--as-fh, var(--ss-font-display)); text-anchor: middle; dominant-baseline: middle; }
+:where(.ss-fig .ss-fig__text--ask) { fill: var(--as-acc, var(--ss-ink)); font-size: 36px; }
 /* 객관식 보기 단추(q.f = "choice"): 한 번 누르면 제출. 2열 기본, 짧은 보기 3개(>, =, <)는 3열, 긴 보기·5개는 1열 */
 :where(.ss-ans__choices) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(100%, 640px); }
 :where(.ss-ans__choices--3) { grid-template-columns: repeat(3, minmax(0, 1fr)); }

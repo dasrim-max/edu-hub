@@ -7,6 +7,7 @@
 //   정수(없음)·"dec" → 칸 하나(소수는 숫자판 "." 단추), 값은 글자 "15"·"2.4"
 //   "frac" → 자연수(점선, 비워도 됨)·분자·분모 세 칸, 값은 { w, n, d }
 //   "two"  → 두 칸 사이에 단위(q.u), 값은 [앞, 뒤]
+//   q.u 가 글자(도형 문제의 "cm²"·"°" 등)면 칸 옆에 단위를 보여 준다
 //   "choice" → 보기 단추(q.c). **한 번 누르면 바로 onSubmit(고른 보기 글자)** 하고 단추를 잠근다. 번호 글쇠 1~5 도 된다.
 //              채점 결과를 보여 주려면 box.mark(정답 보기 글자) — 고른 것이 정답이면 강조색, 틀리면 빨강, 정답 보기는 강조색.
 //              다음 문제는 mountAnswer 를 새로 부르거나 box.clear().
@@ -15,6 +16,7 @@
 import { h } from "./ui.js";
 import { ensureDesignCss } from "./design.js";
 import { questionText } from "./quiz.js";
+import { drawFigure } from "./quiz-figure.js";
 
 /** 글자 안의 [w n/d] 를 쌓은 분수로 바꾼 조각들 */
 function richParts(s) {
@@ -31,10 +33,11 @@ function richParts(s) {
   return parts;
 }
 
-/** q.s(없으면 questionText(q))를 그린다. [w n/d] 는 쌓은 분수 */
+/** q.s(없으면 questionText(q))를 그린다. [w n/d] 는 쌓은 분수. q.g(도형 그림 설명)가 있으면 글 위에 그림 */
 export function renderQuestion(el, q) {
   el.classList.add("ss-qtext");
-  el.replaceChildren(...richParts(q?.s || questionText(q || {})));
+  const fig = q?.g ? drawFigure(q.g) : null;
+  el.replaceChildren(...(fig ? [fig] : []), ...richParts(q?.s || questionText(q || {})));
   return el;
 }
 
@@ -65,7 +68,7 @@ export function mountAnswer({ root, q, onSubmit, submitLabel = "확인" } = {}) 
   let row;
   if (f === "frac") row = h("div", { class: "ss-ans__row" }, boxes[0], h("span", { class: "ss-ans__frac" }, boxes[1], h("span", { class: "ss-frac__bar" }), boxes[2]));
   else if (f === "two") row = h("div", { class: "ss-ans__row" }, boxes[0], h("span", { class: "ss-ans__unit", text: q.u?.[0] || "" }), boxes[1], h("span", { class: "ss-ans__unit", text: q.u?.[1] || "" }));
-  else row = h("div", { class: "ss-ans__row" }, boxes[0]);
+  else row = h("div", { class: "ss-ans__row" }, boxes[0], typeof q.u === "string" ? h("span", { class: "ss-ans__unit", text: q.u }) : null);   // 도형 문제는 단위(cm² 등)
   const hint = h("p", { class: "ss-ans__hint", "aria-live": "polite" });
   const key = (label, act, cls = "", off = false) => h("button", { type: "button", class: `ss-ans__key ${cls}`, disabled: off || null, onclick: act }, label);
   const pad = h("div", { class: "ss-ans__pad" },

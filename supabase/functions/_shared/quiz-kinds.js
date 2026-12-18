@@ -7,6 +7,7 @@ import { KINDS_34 } from "./quiz-kinds-34.js";
 import { KINDS_56 } from "./quiz-kinds-56.js";
 import { KINDS_FD } from "./quiz-kinds-fd.js";
 import { KINDS_MC } from "./quiz-kinds-mc.js";
+import { KINDS_GEO } from "./quiz-kinds-geo.js";
 
 const int = (rnd, lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
 const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
@@ -96,6 +97,7 @@ export const KINDS = [
   // ── 분수·소수·두 칸 답: quiz-kinds-fd.js
   ...KINDS_FD,
   ...KINDS_MC,
+  ...KINDS_GEO,
 ];
 
 export const KIND = Object.fromEntries(KINDS.map((k) => [k.id, k]));
