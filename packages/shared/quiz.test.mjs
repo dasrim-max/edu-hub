@@ -171,3 +171,10 @@ test("5·6학년 아이스크림미디어: 출판사별 표·요약·세부 유�
   const q = K("round.up").gen(seeded(8)), [n, place] = [Number(q.t.match(/^\d+/)[0]), q.t.includes("천의") ? 1000 : q.t.includes("백의") ? 100 : 10];
   assert.equal(q.a, Math.ceil(n / place) * place, q.t);
 });
+
+test("5·6학년 지학사", () => {
+  assert.equal(packLabel({ lessons: ["jh51-6:tri"] }), "5-1(지학사) 6단원 다각형의 둘레와 넓이(9~10차시)");
+  assert.deepEqual(kindsOf({ lessons: ["jh52-1:use"] }), ["range.count", "round"]);
+  assert.ok(lessonsOfSem("6jh", 2).every((id) => id.startsWith("jh62-4")));
+  assert.ok(!lessonsOfUnit("jh61-6").includes("jh61-6:cm3"));
+});
