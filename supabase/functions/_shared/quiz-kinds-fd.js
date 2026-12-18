@@ -205,6 +205,31 @@ export const KINDS_FD = [
     for (;;) { const b = pick(r, [2, 4, 5, 8]), a = int(r, 1, 30); if (a % b) { const s = 1000; return decQ(`${a} ÷ ${b}의 몫을 소수로 나타내세요`, dec((a * s) / b, 3)); } }
   } },
   { id: "dec.div.dn", label: "(소수)÷(자연수)", ex: "8.4 ÷ 3", gen: (r) => { const k = int(r, 2, 9), y = nz(r, 1, 999), p = 2; return decQ(`${dec(y * k, p)} ÷ ${k}`, dec(y, p)); } },
+  // 천재 한대희 6-1 지도 계획: (소수)÷(자연수)를 다섯 경우로 나눔. 몫·나눠지는 수는 100배(소수 두 자리)로 다룬다
+  { id: "dec.div.dn.e", label: "각 자리에서 나누어떨어지는 (소수)÷(자연수)", ex: "6.48 ÷ 2", gen: (r) => {
+    for (;;) {
+      const k = int(r, 2, 4), top = Math.floor(9 / k), p = int(r, 1, 2), n = p + 1;
+      const ds = Array.from({ length: n }, (_, i) => (i === 0 ? int(r, 1, top) : int(r, i === n - 1 ? 1 : 0, top)));
+      const q = Number(ds.join("")); return decQ(`${dec(q * k, p)} ÷ ${k}`, dec(q, p));
+    }
+  } },
+  { id: "dec.div.dn.ne", label: "각 자리에서 나누어떨어지지 않는 (소수)÷(자연수)", ex: "8.4 ÷ 3", gen: (r) => {
+    for (;;) {
+      const k = int(r, 2, 9), p = int(r, 1, 2), q = nz(r, 10 ** p + 1, 10 ** p * 20 - 1), d = q * k;
+      if (d % 10 === 0 || Math.floor(q / 10 ** (p - 1)) % 10 === 0) continue;   // 0 을 내리는 경우·몫 소수 첫째 자리 0 은 따로
+      if (String(d).split("").every((c) => Number(c) % k === 0)) continue;   // 각 자리에서 나누어떨어지면 따로
+      return decQ(`${dec(d, p)} ÷ ${k}`, dec(q, p));
+    }
+  } },
+  { id: "dec.div.dn.lt1", label: "몫이 1보다 작은 (소수)÷(자연수)", ex: "2.45 ÷ 5", gen: (r) => {
+    for (;;) { const k = int(r, 2, 9), q = nz(r, 11, 99), d = q * k; if (d % 10 && Math.floor(q / 10)) return decQ(`${dec(d, 2)} ÷ ${k}`, dec(q, 2)); }
+  } },
+  { id: "dec.div.dn.z", label: "소수점 아래 0을 내려 계산하는 (소수)÷(자연수)", ex: "6.3 ÷ 2", gen: (r) => {
+    for (;;) { const k = pick(r, [2, 4, 5, 6, 8]), a = nz(r, 11, 199); if ((a * 10) % k === 0 && a % k) return decQ(`${dec(a, 1)} ÷ ${k}`, dec((a * 10) / k, 2)); }
+  } },
+  { id: "dec.div.dn.0", label: "몫의 소수 첫째 자리에 0이 있는 (소수)÷(자연수)", ex: "8.16 ÷ 4", gen: (r) => {
+    for (;;) { const k = int(r, 2, 9), q = int(r, 1, 9) * 100 + int(r, 1, 9), d = q * k; if (d % 10) return decQ(`${dec(d, 2)} ÷ ${k}`, dec(q, 2)); }
+  } },
   { id: "dec.div.dd", label: "(소수)÷(소수)", ex: "4.8 ÷ 1.2", gen: (r) => { const e = nz(r, 2, 49), q = int(r, 2, 30); return decQ(`${dec(e * q, 1)} ÷ ${dec(e, 1)}`, String(q)); } },
   { id: "dec.div.nd", label: "(자연수)÷(소수)", ex: "6 ÷ 1.5", gen: (r) => {
     for (;;) { const e = pick(r, [2, 4, 5, 15, 25, 12, 8]), q = int(r, 2, 40); if ((e * q) % 10 === 0) return decQ(`${(e * q) / 10} ÷ ${dec(e, 1)}`, String(q)); }

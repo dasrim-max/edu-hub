@@ -429,6 +429,16 @@ test("객관식 차시 연결: 새 단원·차시, 확인 차시, 성취기준",
     assert.ok(places(x) === p1 && places(y) === p2, q.t);
     assert.ok(Math.abs(Number(q.a) - Number(x) * Number(y)) < 1e-9, q.t);
   }
+  for (let i = 0, r6 = seeded(66); i < 300; i++) for (const id of ["dec.div.dn.e", "dec.div.dn.ne", "dec.div.dn.lt1", "dec.div.dn.z", "dec.div.dn.0"]) {
+    const q = K(id).gen(r6), [x, k] = q.t.split(" ÷ "), a = Number(q.a), pl = (v) => (v.split(".")[1] || "").length;
+    assert.ok(Math.abs(a * Number(k) - Number(x)) < 1e-9 && !x.endsWith("0") && x.includes("."), `${id} ${q.t} ${q.a}`);
+    const digits = x.replace(".", "").replace(/^0+/, "");
+    if (id === "dec.div.dn.e") assert.ok([...digits].every((c) => Number(c) % Number(k) === 0), q.t);
+    if (id === "dec.div.dn.ne") assert.ok(a > 1 && ![...digits].every((c) => Number(c) % Number(k) === 0) && pl(q.a) === pl(x) && q.a.split(".")[1][0] !== "0", q.t);
+    if (id === "dec.div.dn.lt1") assert.ok(a < 1, q.t);
+    if (id === "dec.div.dn.z") assert.ok(pl(q.a) === pl(x) + 1, q.t);
+    if (id === "dec.div.dn.0") assert.ok(q.a.split(".")[1][0] === "0" && a > 1, q.t);
+  }
   for (let i = 0, r5 = seeded(65); i < 200; i++) {
     const q = K("dec.mul.ddx").gen(r5), [x, y] = q.t.split(" × "), pl = [x, y].map((v) => (v.split(".")[1] || "").length).sort();
     assert.deepEqual(pl, [1, 2], q.t); assert.ok(Math.abs(Number(q.a) - Number(x) * Number(y)) < 1e-9, q.t);
