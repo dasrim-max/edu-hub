@@ -16,13 +16,15 @@ export { KINDS, CURRICULUM };
 export const LESSON = {};
 /** 단원 id → { unit, sem, grade } */
 export const UNIT = {};
+for (const g of CURRICULUM) g.key = g.pub ? `${g.grade}${g.pub}` : String(g.grade);   // 학년 + 출판사(교과서가 여럿인 학년)
 for (const g of CURRICULUM) for (const s of g.sems) for (const u of s.units) {
   UNIT[u.id] = { unit: u, sem: s, grade: g };
   for (const l of u.lessons) LESSON[l.id] = { lesson: l, unit: u, sem: s, grade: g };
 }
 
 /** 학기 하나의 숫자 문제가 있는 차시 id 들 (학기 전체 고르기) */
-export const lessonsOfSem = (grade, sem) => CURRICULUM.find((g) => g.grade === grade)?.sems.find((s) => s.sem === sem)?.units.flatMap((u) => lessonsOfUnit(u.id)) || [];
+/** 학기 하나의 숫자 문제가 있는 차시 id 들. key = 학년(1, 56) 또는 학년+출판사("5cj", "5ic") */
+export const lessonsOfSem = (key, sem) => CURRICULUM.find((g) => g.key === String(key))?.sems.find((s) => s.sem === sem)?.units.flatMap((u) => lessonsOfUnit(u.id)) || [];
 /** 단원 하나의 숫자 문제가 있는 차시 id 들 (단원 전체 고르기) */
 export const lessonsOfUnit = (unitId) => (UNIT[unitId]?.unit.lessons || []).filter((l) => l.kinds.length).map((l) => l.id);
 
@@ -82,7 +84,7 @@ export function packLabel(pack) {
       const { unit, sem, grade } = UNIT[uid];
       const all = ls.length === lessonsOfUnit(uid).length;
       if (grade.std) parts.push(`${gradeLabel(grade)} ${unit.name}${all ? "" : `(${ls.map((l) => l.id).join(", ")})`}`);
-      else parts.push(`${grade.grade}-${sem.sem} ${unit.no}단원 ${unit.name}${all ? "" : `(${ls.map((l) => l.no).join(", ")}차시)`}`);
+      else parts.push(`${grade.grade}-${sem.sem}${grade.pubShort ? `(${grade.pubShort})` : ""} ${unit.no}단원 ${unit.name}${all ? "" : `(${ls.map((l) => l.no).join(", ")}차시)`}`);
     }
   }
   if (p.kinds) parts.push(p.kinds.map((k) => KIND[k].label).join(", "));
