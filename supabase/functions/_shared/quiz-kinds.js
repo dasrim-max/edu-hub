@@ -5,6 +5,7 @@
 
 import { KINDS_34 } from "./quiz-kinds-34.js";
 import { KINDS_56 } from "./quiz-kinds-56.js";
+import { KINDS_FD } from "./quiz-kinds-fd.js";
 
 const int = (rnd, lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
 const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
@@ -91,6 +92,8 @@ export const KINDS = [
   ...KINDS_34,
   // ── 5~6학년(성취기준): quiz-kinds-56.js
   ...KINDS_56,
+  // ── 분수·소수·두 칸 답: quiz-kinds-fd.js
+  ...KINDS_FD,
 ];
 
 export const KIND = Object.fromEntries(KINDS.map((k) => [k.id, k]));
