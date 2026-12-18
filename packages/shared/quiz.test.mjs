@@ -159,7 +159,7 @@ test("5·6학년 천재교과서: 차시별 유형, 확인해요는 단원 섞�
 
 test("5·6학년 아이스크림미디어: 출판사별 표·요약·세부 유형", () => {
   assert.deepEqual(lessonsOfSem("5ic", 2).filter((id) => /^ic52-[16]:/.test(id)), ["ic52-1:ie", "ic52-1:ou", "ic52-1:range", "ic52-1:up", "ic52-1:down", "ic52-1:h", "ic52-1:round", "ic52-1:review", "ic52-6:mean1", "ic52-6:mean2", "ic52-6:mean3", "ic52-6:chance", "ic52-6:review"]);
-  assert.deepEqual([...new Set(lessonsOfSem("5ic", 2).map((id) => id.split(":")[0]))], ["ic52-1", "ic52-2", "ic52-3", "ic52-4", "ic52-6"]);   // 단원 번호 순서
+  assert.deepEqual([...new Set(lessonsOfSem("5ic", 2).map((id) => id.split(":")[0]))], ["ic52-1", "ic52-2", "ic52-3", "ic52-4", "ic52-5", "ic52-6"]);   // 단원 번호 순서
   assert.ok(lessonsOfSem("5cj", 1).every((id) => id.startsWith("cj")));
   assert.equal(packLabel({ lessons: ["ic51-6:tri1", "ic51-6:tri2"] }), "5-1(아이스크림) 6단원 다각형의 둘레와 넓이(10, 11차시)");
   assert.deepEqual(kindsOf({ lessons: ["ic52-6:review"] }), ["mean", "mc.chance", "mc.chance.num"]);
@@ -473,14 +473,17 @@ test("객관식 차시 연결: 새 단원·차시, 확인 차시, 성취기준",
 
 // ── 도형 그림 문제(quiz-kinds-geo.js): 답이 그림 치수와 맞는지
 test("도형 그림 문제: 그림 설명 q.g 와 답이 맞고, 단위·차시 연결", () => {
-  const r = seeded(71), geo = KINDS.filter((k) => k.id.startsWith("g."));
-  assert.equal(geo.length, 21);
+  const r = seeded(71), geo = KINDS.filter((k) => k.id.startsWith("g.") && k.id !== "g.view");   // g.view 는 객관식(아래 따로)
+  assert.equal(geo.length, 25);
   const want = {
     rect: (g, t) => (t.includes("둘레") ? 2 * (g.w + g.h) : g.w * g.h), reg: (g) => g.n * g.s, para: (g) => g.b * g.h, tri: (g) => (g.b * g.h) / 2,
     trap: (g) => ((g.a + g.b) * g.h) / 2, rhom: (g) => (g.p * g.q) / 2, angt: (g) => 180 - g.a - g.b, angq: (g) => g.C, angl: (g) => 180 - g.x,
     circ: (g, t) => (t.includes("반지름은") ? g.r : t.includes("지름은") ? 2 * g.r : t.includes("원의 원주") ? 2 * g.r * 3.14 : g.r * g.r * 3.14),
     box: (g, t) => (t.includes("부피") ? g.a * g.b * g.c : 2 * (g.a * g.b + g.b * g.c + g.c * g.a)), cubes: (g) => g.m.reduce((x, y) => x + y, 0),
     top: (g) => g.m.flat().reduce((x, y) => x + y, 0), sym: (g) => (g.ask === "roof" ? 5 * g.k : g.wall),
+    psym: (g) => (g.ask === "ang" ? g.ang : g[g.ask]), net: (g) => g[g.ask],
+    band: (g, t) => (g.miss >= 0 ? 100 - g.pct.reduce((x, y, i) => x + (i === g.miss ? 0 : y), 0) : (Number(t.match(/학생 (\d+)명/)[1]) * g.pct[g.cats.findIndex((c) => t.includes(` ${c}을`) || t.includes(` ${c}를`))]) / 100),
+    pie: (g, t) => (g.miss >= 0 ? 100 - g.pct.reduce((x, y, i) => x + (i === g.miss ? 0 : y), 0) : (Number(t.match(/학생 (\d+)명/)[1]) * g.pct[g.cats.findIndex((c) => t.includes(` ${c}을`) || t.includes(` ${c}를`))]) / 100),
     cong: (g, t) => { const L2 = ["ㄹ", "ㅁ", "ㅂ"], m = t.match(/변 (.)(.)은/); if (m) { const i = L2.indexOf(m[1]), j = L2.indexOf(m[2]); return g.s[[[0, 1], [1, 2], [2, 0]].findIndex(([x, y]) => (x === i && y === j) || (x === j && y === i))]; } return g.ang[L2.indexOf(t.match(/각 .(.).은/)[1])]; },
     bar: (g, t) => { if (t.includes("모두")) return g.v.reduce((x, y) => x + y, 0); if (t.includes("가장")) return Math.max(...g.v); const [, a, b] = t.match(/요\. (.+?)[을를] 고른 학생은 (.+?)[을를] 고른/); return g.v[g.cats.indexOf(a)] - g.v[g.cats.indexOf(b)]; },
     lineg: (g, t) => { if (t.includes("가장")) return Math.max(...g.v); const m = t.match(/요\. (\S+?)[과와] (\S+?)의 차/); if (m) return Math.abs(g.v[g.xs.indexOf(m[1])] - g.v[g.xs.indexOf(m[2])]); return g.v[g.xs.indexOf(t.match(/요\. (\S+?)에는/)[1])]; },
@@ -559,4 +562,22 @@ test("이야기 문제: 답이 문장의 수로 다시 계산한 값과 같고, 
   assert.ok(!kindsOf({ lessons: ["jh51-5:a1"] }).some((k) => k.startsWith("w.")));   // 계산 차시에는 넣지 않음
   assert.ok(kindsOf({ lessons: ["cj32-2:review"] }).includes("w.divr"));
   assert.ok(kindsOf({ lessons: ["4수01-04"] }).includes("w.mul22"));
+});
+
+test("위·앞·옆에서 본 모양: 보기 중 정답이 정확히 하나, 뒷줄이 앞줄보다 낮지 않음(숨은 칸 없음)", () => {
+  const r = seeded(93), key = (v) => JSON.stringify(v);
+  const view = (m, d) => (d === "앞" ? m[0].map((f, i) => Math.max(f, m[1][i])) : d === "옆" ? [Math.max(...m[0]), Math.max(...m[1])] : m.map((row) => row.map((v) => (v ? 1 : 0))));
+  for (let i = 0; i < 300; i++) {
+    const q = K("g.view").gen(r), g = q.g, tag = JSON.stringify(g);
+    assert.ok(g.m[1].every((b, j) => b >= g.m[0][j] && b >= 1), tag);
+    const right = view(g.m, g.dir);
+    assert.equal(g.opts.filter((o) => key(o) === key(right)).length, 1, tag);
+    assert.equal(q.a, q.c[g.opts.findIndex((o) => key(o) === key(right))], tag);
+    assert.equal(new Set(g.opts.map(key)).size, g.opts.length, tag);
+    assert.ok(isRight(q, q.a), tag);
+  }
+  assert.ok(kindsOf({ lessons: ["cj62-2:review"] }).includes("g.view"));
+  assert.ok(kindsOf({ lessons: ["ic52-3:review"] }).includes("g.psym"));
+  assert.deepEqual(kindsOf({ lessons: ["cj52-5:net"] }), ["g.net"]);
+  assert.deepEqual(kindsOf({ lessons: ["6수04-02"] }), ["g.band", "g.pie"]);
 });

@@ -153,6 +153,68 @@ const DRAW = {
     add(label(rr[0], rr[1], g.ask === "roof" ? "□" : `${5 * g.k}`, g.ask === "roof"), label(rw[0], rw[1], g.ask === "wall" ? "□" : `${g.wall}`, g.ask === "wall"));
     return `대칭축이 세로인 집 모양 선대칭도형, 왼쪽 변 ${5 * g.k}cm와 ${g.wall}cm`;
   },
+  view(g, add) {   // 왼쪽: 두 줄로 쌓은 쌓기나무(빗각 그림), 오른쪽: 보기 가~라(본 모양)
+    const s2 = 40, d = 0.5, [front, back] = g.m, n = front.length, ox = 24, oy = 262;
+    const cube = (i, j, k) => { const x = ox + i * s2 + j * s2 * d, y = oy - k * s2 - j * s2 * d;   // 앞면 왼쪽 아래 꼭짓점
+      add(poly([[x, y - s2], [x + s2 * d, y - s2 - s2 * d], [x + s2 + s2 * d, y - s2 - s2 * d], [x + s2, y - s2]], "ss-fig__shape ss-fig__shape--top"),
+        poly([[x + s2, y], [x + s2, y - s2], [x + s2 + s2 * d, y - s2 - s2 * d], [x + s2 + s2 * d, y - s2 * d]], "ss-fig__shape ss-fig__shape--side"),
+        el("rect", { x, y: y - s2, width: s2, height: s2, class: "ss-fig__shape" })); };
+    for (const [j, row] of [[1, back], [0, front]]) row.forEach((h, i) => { for (let k = 0; k < h; k++) cube(i, j, k); });
+    add(el("text", { x: ox + (n * s2) / 2, y: oy + 26, class: "ss-fig__text ss-fig__text--sm" }, "앞"));
+    // 보기: 2×2 칸으로 나눠 그리기
+    const cell = 15, slots = [[270, 30], [390, 30], [270, 176], [390, 176]];   // 오른쪽 절반 2×2
+    g.opts.forEach((v, idx) => {
+      const [sx, sy] = slots[idx];
+      add(el("text", { x: sx - 22, y: sy + 14, class: "ss-fig__text ss-fig__text--sm" }, ["가", "나", "다", "라"][idx]));
+      if (g.dir === "위") v.forEach((row, rr) => row.forEach((on, cc) => { if (on) add(el("rect", { x: sx + cc * cell * 1.6, y: sy + (1 - rr) * cell * 1.6, width: cell * 1.6, height: cell * 1.6, class: "ss-fig__shape" })); }));
+      else v.forEach((h, cc) => { for (let k = 0; k < h; k++) add(el("rect", { x: sx + cc * cell * 1.6, y: sy + (3 - 1 - k) * cell * 1.6 + 8, width: cell * 1.6, height: cell * 1.6, class: "ss-fig__shape" })); });
+    });
+    return `두 줄로 쌓은 쌓기나무(앞줄 ${front.join(",")}층, 뒷줄 ${back.join(",")}층)와 보기 ${g.opts.length}개`;
+  },
+  psym(g, add) {   // 점대칭 평행사변형: 대칭의 중심(점), 대각선 점선, 한쪽 변·각에 수, 맞은편에 □
+    const k = Math.min(300 / (g.a + g.b * Math.cos((g.ang * Math.PI) / 180)), 200 / (g.b * Math.sin((g.ang * Math.PI) / 180)));
+    const a = g.a * k, h = g.b * k * Math.sin((g.ang * Math.PI) / 180), sx = g.b * k * Math.cos((g.ang * Math.PI) / 180);
+    const x0 = (W - a - sx) / 2, y0 = (H + h) / 2, A = [x0, y0], B = [x0 + a, y0], C = [x0 + a + sx, y0 - h], D = [x0 + sx, y0 - h], O = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2];
+    add(poly([A, B, C, D]), line(A, C, "ss-fig__dash"), line(B, D, "ss-fig__dash"), el("circle", { cx: O[0], cy: O[1], r: 5, class: "ss-fig__dot" }), arc(A, 0, (g.ang * Math.PI) / 180, 30), arc(C, Math.PI, Math.PI + (g.ang * Math.PI) / 180, 30));
+    const ask = (key, text) => (g.ask === key ? ["□", true] : [text, false]);
+    const [ta, qa] = ask("a", `${g.a}`), [tb, qb] = ask("b", `${g.b}`), [tg, qg] = ask("ang", `${g.ang}°`);
+    add(label((A[0] + B[0]) / 2, A[1] + 28, `${g.a}`), label((A[0] + D[0]) / 2 - 30, (A[1] + D[1]) / 2, `${g.b}`), label(A[0] + 58, A[1] - 18, `${g.ang}°`));
+    add(label((C[0] + D[0]) / 2, C[1] - 24, ta, qa), label((B[0] + C[0]) / 2 + 30, (B[1] + C[1]) / 2, tb, qb), label(C[0] - 58, C[1] + 20, tg, qg));
+    return `대칭의 중심이 표시된 평행사변형(변 ${g.a}cm, ${g.b}cm, 각 ${g.ang}도), 맞은편에 □`;
+  },
+  net(g, add) {   // 직육면체 전개도(십자형): 가운데 세로로 윗면·앞면·밑면·뒷면, 앞면 양옆에 옆면
+    const tot = 2 * g.b + 2 * g.c, k = Math.min(250 / tot, 280 / (g.a + 2 * g.b)), A = g.a * k, Bv = g.b * k, Cv = g.c * k;
+    const x0 = (W - (A + 2 * Bv)) / 2 + Bv, y0 = (H - tot * k) / 2;
+    const ys = [y0, y0 + Bv, y0 + Bv + Cv, y0 + 2 * Bv + Cv];   // 윗면(b) 앞면(c) 밑면(b) 뒷면(c)
+    add(el("rect", { x: x0, y: ys[0], width: A, height: Bv, class: "ss-fig__shape" }), el("rect", { x: x0, y: ys[1], width: A, height: Cv, class: "ss-fig__shape ss-fig__shape--top" }),
+      el("rect", { x: x0, y: ys[2], width: A, height: Bv, class: "ss-fig__shape" }), el("rect", { x: x0, y: ys[3], width: A, height: Cv, class: "ss-fig__shape ss-fig__shape--top" }),
+      el("rect", { x: x0 - Bv, y: ys[1], width: Bv, height: Cv, class: "ss-fig__shape ss-fig__shape--side" }), el("rect", { x: x0 + A, y: ys[1], width: Bv, height: Cv, class: "ss-fig__shape ss-fig__shape--side" }));
+    // 세 길이는 늘 보이게(뒷면 아래 가로 a, 왼쪽 옆면 위 가로 b, 왼쪽 옆면 왼쪽 세로 c), □ 는 같은 길이인 다른 모서리에
+    add(label(x0 + A / 2, ys[3] + Cv + 22, `${g.a}`), label(x0 - Bv / 2, ys[1] - 18, `${g.b}`), label(x0 - Bv - 26, ys[1] + Cv / 2, `${g.c}`));
+    const ask = { a: [x0 + A / 2, ys[0] - 20], b: [x0 + A + Bv / 2, ys[1] - 18], c: [x0 + A + 24, ys[3] + Cv / 2] }[g.ask];   // 윗면 위 가로, 오른쪽 옆면 위 가로, 뒷면 오른쪽 세로
+    add(label(ask[0], ask[1], "□", true));
+    return `가로 ${g.a}, 세로 ${g.b}, 높이 ${g.c}인 직육면체의 전개도, 한 모서리가 □`;
+  },
+  band(g, add) {   // 띠그래프: 가로 띠를 백분율만큼 나누고 칸마다 항목과 %
+    const L = 20, R = W - 20, T = 110, Hh = 110; let x = L;
+    g.pct.forEach((p, i) => { const w = ((R - L) * p) / 100;
+      add(el("rect", { x: x.toFixed(1), y: T, width: w.toFixed(1), height: Hh, class: `ss-fig__shape${i % 2 ? " ss-fig__shape--top" : ""}` }),
+        el("text", { x: (x + w / 2).toFixed(1), y: T + Hh / 2 - 18, class: "ss-fig__text ss-fig__text--sm" }, g.cats[i]),
+        label(x + w / 2, T + Hh / 2 + 20, i === g.miss ? "□" : `${p}`, i === g.miss)); x += w; });
+    add(el("text", { x: R, y: T - 18, class: "ss-fig__text ss-fig__text--sm ss-fig__text--end" }, "(%)"));
+    return `띠그래프: ${g.cats.map((c, i) => `${c} ${i === g.miss ? "□" : g.pct[i]}%`).join(", ")}`;
+  },
+  pie(g, add) {   // 원그래프: 위쪽부터 시계 방향
+    const cx = W / 2, cy = H / 2, r = 140; let a0 = -Math.PI / 2;
+    g.pct.forEach((p, i) => { const a1 = a0 + (2 * Math.PI * p) / 100, large = p > 50 ? 1 : 0;
+      const P0 = [cx + r * Math.cos(a0), cy + r * Math.sin(a0)], P1 = [cx + r * Math.cos(a1), cy + r * Math.sin(a1)], m = (a0 + a1) / 2;
+      add(el("path", { d: `M${cx},${cy} L${pts([P0])} A${r},${r} 0 ${large} 1 ${pts([P1])} Z`, class: `ss-fig__shape${i % 2 ? " ss-fig__shape--top" : ""}` }),
+        el("text", { x: (cx + r * 0.62 * Math.cos(m)).toFixed(1), y: (cy + r * 0.62 * Math.sin(m) - 14).toFixed(1), class: "ss-fig__text ss-fig__text--sm" }, g.cats[i]),
+        label(cx + r * 0.62 * Math.cos(m), cy + r * 0.62 * Math.sin(m) + 16, i === g.miss ? "□" : `${p}`, i === g.miss));
+      a0 = a1; });
+    add(el("text", { x: W - 12, y: 20, class: "ss-fig__text ss-fig__text--sm ss-fig__text--end" }, "(%)"));
+    return `원그래프: ${g.cats.map((c, i) => `${c} ${i === g.miss ? "□" : g.pct[i]}%`).join(", ")}`;
+  },
   bar(g, add) { return chart(g, add, "bar"); },
   lineg(g, add) { return chart(g, add, "line"); },
   cubes(g, add) {
