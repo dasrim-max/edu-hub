@@ -39,7 +39,7 @@ function rowFor(app) {
   if (a.min_verify !== undefined) v.min_verify = a.min_verify === "picture" ? "picture" : "none";
   // 학급으로 입장 허용(DB 변경 20261216205936_class_entry 뒤에 생기는 칸): 칸이 있는 DB 에서만 저장한다
   if (a.class_entry !== undefined) v.class_entry = a.class_entry === true;
-  // 별명으로 입장 허용(DB 변경 20261218090000_nick_entry 뒤에 생기는 칸)
+  // 별명으로 입장 허용(DB 변경 20261218150318_nick_entry 뒤에 생기는 칸)
   if (a.nick_entry !== undefined) v.nick_entry = a.nick_entry === true;
   const r = { app, isNew: !app, v, original: JSON.stringify(v), blob: null, local: null, item: null };
   r.dirty = () => r.isNew || !!r.blob || JSON.stringify(r.v) !== r.original;

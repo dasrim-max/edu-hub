@@ -1,4 +1,4 @@
--- 별명으로 입장 시험(20261218090000_nick_entry.sql 적용 뒤). 한 트랜잭션 안에서 실행하고 마지막에 롤백한다 → 가짜 데이터는 남지 않음.
+-- 별명으로 입장 시험(20261218150318_nick_entry.sql 적용 뒤). 한 트랜잭션 안에서 실행하고 마지막에 롤백한다 → 가짜 데이터는 남지 않음.
 -- 실행: Supabase SQL Editor 또는 MCP execute_sql 에 그대로 붙여 넣는다.
 -- 세션 발급·1시간·다른 링크 활동 막기(서버 함수 쪽)는 supabase/functions/_shared/student-session.test.ts 에서 본다.
 begin;
