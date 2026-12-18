@@ -24,7 +24,7 @@ function onKey(e) {
   const top = stack[stack.length - 1];
   if (!top) return;
   if (e.key === "Escape" && top.dismissible) { e.preventDefault(); top.close(undefined); return; }
-  if (e.key !== "Tab") return;
+  if (e.key !== "Tab" || top.modeless) return;   // 뒤 화면을 쓰는 옆 창은 포커스를 가두지 않음
   // 포커스가 팝업 밖으로 나가지 않게 가둔다
   const items = [...top.el.querySelectorAll(FOCUSABLE)].filter((x) => x.offsetParent !== null || x === document.activeElement);
   if (!items.length) { e.preventDefault(); return; }
@@ -34,7 +34,7 @@ function onKey(e) {
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 }
 
-function open({ kind, title, body, foot, wide, large, dismissible, onClose, label, focus }) {
+function open({ kind, title, body, foot, wide, large, dismissible, onClose, label, focus, modeless = false, see = false }) {
   ensureDesignCss();
   const id = `ss-dlg-${++seq}`;
   const lastFocus = document.activeElement;
@@ -44,18 +44,20 @@ function open({ kind, title, body, foot, wide, large, dismissible, onClose, labe
   const bodyEl = h("div", { class: "ss-modal__body" }, asNodes(body));
   const footEl = h("div", { class: "ss-modal__foot" }, foot ? asNodes(foot) : []);
   if (!foot) footEl.hidden = true;
-  const panel = h("div", { class: kind === "drawer" ? "ss-drawer" : `ss-modal${wide ? " ss-modal--wide" : ""}${large ? " ss-modal--large" : ""}` },
+  const panel = h("div", { class: kind === "drawer" ? `ss-drawer${wide ? " ss-drawer--wide" : ""}${see ? " ss-drawer--see" : ""}` : `ss-modal${wide ? " ss-modal--wide" : ""}${large ? " ss-modal--large" : ""}` },
     h("div", { class: "ss-modal__head" }, h("h2", { id, text: title || "" }), closeBtn),
     bodyEl, footEl);
-  const el = h("div", { class: kind === "drawer" ? "ss-scrim ss-scrim--drawer" : "ss-scrim", role: label === "alert" ? "alertdialog" : "dialog", "aria-modal": "true", "aria-labelledby": id }, panel);
+  const el = h("div", { class: kind === "drawer" ? `ss-scrim ss-scrim--drawer${modeless ? " ss-scrim--modeless" : ""}` : "ss-scrim", role: label === "alert" ? "alertdialog" : "dialog", "aria-modal": String(!modeless), "aria-labelledby": id }, panel);
   // 바깥(어두운 곳)을 눌러 닫기: 누르기 시작과 끝이 모두 바깥일 때만(글자를 드래그하다 벗어나도 닫히지 않게)
   let downOnScrim = false;
   el.addEventListener("pointerdown", (e) => { downOnScrim = e.target === el; });
   el.addEventListener("click", (e) => { if (dismissible && e.target === el && downOnScrim) api.close(undefined); });
 
-  const entry = { el, dismissible, close: (r) => api.close(r) };
+  const entry = { el, dismissible, modeless, close: (r) => api.close(r) };
   const api = {
     el, body: bodyEl, foot: footEl, closed,
+    /** 제목 바꾸기(열린 채로 내용을 바꿀 때) */
+    setTitle(t) { panel.querySelector(`#${id}`).textContent = t || ""; },
     close(result) {
       const i = stack.indexOf(entry);
       if (i < 0) return;
@@ -83,9 +85,16 @@ export function openModal({ title = "", body = [], foot = null, wide = false, la
   return open({ kind: "modal", title, body, foot, wide, large, dismissible, onClose });
 }
 
-/** 오른쪽에서 나오는 옆 창(보드 설정처럼 화면을 가리지 않고 덧붙이는 것). 사용법은 openModal 과 같다 */
-export function openDrawer({ title = "", body = [], foot = null, dismissible = true, onClose = null } = {}) {
-  return open({ kind: "drawer", title, body, foot, wide: false, large: false, dismissible, onClose });
+/**
+ * 오른쪽에서 미끄러져 나오는 옆 창(보드 설정처럼 화면을 가리지 않고 덧붙이는 것). 사용법은 openModal 과 같다.
+ *   wide: true     폭 560px(기본 420px)
+ *   modeless: true 뒤 화면을 어둡게 하지 않고 그대로 누를 수 있게(바깥 누르기로 닫히지 않음, Esc·닫기 단추로 닫음).
+ *                  옆 창을 띄운 채 뒤에서 고르는 것(예: 문제 미리 보기)에 쓴다
+ *   see: true      옆 창 바탕을 반투명(50%)하게 해 뒤 글씨가 비쳐 보이게. 안의 카드는 불투명하게 그 앱이 그린다
+ * 돌려주는 값에 setTitle(글) 이 더 있다.
+ */
+export function openDrawer({ title = "", body = [], foot = null, dismissible = true, onClose = null, wide = false, modeless = false, see = false } = {}) {
+  return open({ kind: "drawer", title, body, foot, wide, large: false, dismissible, onClose, modeless, see });
 }
 
 /**

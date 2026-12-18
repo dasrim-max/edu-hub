@@ -155,6 +155,14 @@
   background: var(--pop-bg); color: var(--pop-ink); font-family: var(--pop-font); border-left: var(--pop-bw) solid var(--pop-border); box-shadow: var(--pop-shadow);
 }
 :where(.ss-drawer .ss-modal__body) { flex: 1; align-content: start; }
+:where(.ss-scrim--drawer .ss-drawer) { animation: ss-drawer-in .22s ease; }
+@keyframes ss-drawer-in { from { transform: translateX(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { :where(.ss-scrim--drawer .ss-drawer) { animation: none; } }
+:where(.ss-drawer--wide) { width: min(100%, 560px); }
+:where(.ss-scrim--modeless) { pointer-events: none; background: transparent; }   /* 뒤 화면을 그대로 누름 */
+:where(.ss-scrim--modeless .ss-drawer) { pointer-events: auto; }
+:where(.ss-drawer--see) { background: color-mix(in srgb, var(--pop-bg) 50%, transparent); }   /* 바탕만 반투명, 안의 카드는 불투명 */
+@media (max-width: 720px) { :where(.ss-drawer--see) { background: color-mix(in srgb, var(--pop-bg) 90%, transparent); } }   /* 좁은 화면은 옆 창이 화면을 다 덮어 뒤를 누를 수 없으니 읽기 쉽게 */
 :where(.ss-loading) { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 28px 16px; color: var(--ss-mut); font-size: 15px; }
 :where(.ss-spinner) { flex: none; width: 22px; height: 22px; border: 3px solid var(--ss-line); border-top-color: var(--ss-ink); border-radius: 50%; animation: ss-spin .8s linear infinite; }
 @keyframes ss-spin { to { transform: rotate(360deg); } }
@@ -215,6 +223,11 @@
 :where(.ss-quiz__lesson) { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
 :where(.ss-quiz__lesson span) { flex: 1; min-width: 0; }
 :where(.ss-quiz__lesson small) { white-space: nowrap; }
+:where(.ss-quiz__lrow) { display: flex; align-items: center; gap: 8px; }
+:where(.ss-quiz__lrow > .ss-quiz__lesson) { flex: 1; min-width: 0; }
+:where(.ss-quiz__eye) { flex: none; min-height: 32px; padding: 0 10px; font: inherit; font-size: 13px; cursor: pointer; border-radius: 980px;
+  background: transparent; color: var(--as-acc, var(--ss-ink)); border: 1px solid var(--as-bd, var(--ss-line)); }
+:where(.ss-quiz__eye[aria-pressed="true"]) { background: var(--as-acc, var(--ss-ink)); color: var(--as-on-acc, var(--ss-paper)); border-color: var(--as-acc, var(--ss-ink)); }
 :where(.ss-quiz__foot) { display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--as-bd, var(--ss-line)); }
 :where(.ss-quiz__sum) { overflow-wrap: anywhere; }
 :where(.ss-quiz__notice) { font-size: 13px; font-weight: 700; color: var(--as-acc, var(--ss-ink)); }
@@ -262,6 +275,18 @@
 :where(.ss-fig .ss-fig__text--end) { text-anchor: end; }
 :where(.ss-fig .ss-fig__text--start) { text-anchor: start; }
 :where(.ss-fig .ss-fig__text--ask) { fill: var(--as-acc, var(--ss-ink)); font-size: 36px; }
+/* 문제 미리 보기(옆 창 안, 교사 화면이라 글자 작게). 바탕은 옆 창(반투명), 카드는 불투명 */
+:where(.ss-quizpv) { container: ss-quizpv / inline-size; display: grid; gap: 10px; }
+:where(.ss-quizpv__bar) { display: flex; gap: 8px; flex-wrap: wrap; }
+:where(.ss-quizpv__cards) { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+@container ss-quizpv (min-width: 440px) { :where(.ss-quizpv__cards) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+:where(.ss-quizpv__q) { display: grid; gap: 8px; align-content: start; padding: 12px; border-radius: var(--ss-radius); background: var(--pop-bg); color: var(--pop-ink); box-shadow: var(--ap-shadow, 0 1px 3px rgba(0, 0, 0, .12)); }
+:where(.ss-quizpv__q .ss-qtext) { justify-content: flex-start; font-size: 16px; line-height: 1.45; text-align: left; }
+:where(.ss-quizpv__q .ss-fig) { width: 100%; }
+:where(.ss-quizpv__opts) { display: flex; flex-wrap: wrap; gap: 6px; }
+:where(.ss-quizpv__opt) { padding: 2px 10px; border-radius: 8px; border: 1px solid var(--ss-line); }
+:where(.ss-quizpv__q .ss-quizpv__ans) { justify-content: flex-start; font-size: 15px; font-weight: 700; color: var(--ap-accent, var(--ss-ink)); }
+:where(.ss-quizpv__ans[hidden]) { display: none; }
 /* 객관식 보기 단추(q.f = "choice"): 한 번 누르면 제출. 2열 기본, 짧은 보기 3개(>, =, <)는 3열, 긴 보기·5개는 1열 */
 :where(.ss-ans__choices) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(100%, 640px); }
 :where(.ss-ans__choices--3) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
