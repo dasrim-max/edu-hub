@@ -187,6 +187,14 @@ export const KINDS_FD = [
   { id: "dec.mul.dn", label: "(소수)×(자연수)", ex: "0.6 × 4", gen: (r) => { const p = int(r, 1, 2), a = nz(r, 1, p === 1 ? 99 : 999), k = int(r, 2, 9); return decQ(`${dec(a, p)} × ${k}`, dec(a * k, p)); } },
   { id: "dec.mul.nd", label: "(자연수)×(소수)", ex: "7 × 0.3", gen: (r) => { const p = int(r, 1, 2), a = nz(r, 1, p === 1 ? 99 : 999), k = int(r, 2, 9); return decQ(`${k} × ${dec(a, p)}`, dec(a * k, p)); } },
   { id: "dec.mul.dd", label: "(소수)×(소수)", ex: "0.4 × 0.7, 1.2 × 2.5", gen: (r) => { const a = nz(r, 1, 99), b = nz(r, 1, 99); return decQ(`${dec(a, 1)} × ${dec(b, 1)}`, dec(a * b, 2)); } },
+  // 천재 한대희 5-2 지도 계획: 소수 한 자리/두 자리, 자릿수가 다른 (소수)×(소수)로 차시가 나뉨
+  { id: "dec.mul.dn1", label: "(소수 한 자리 수)×(자연수)", ex: "0.6 × 4", gen: (r) => { const a = nz(r, 1, 99), k = int(r, 2, 9); return decQ(`${dec(a, 1)} × ${k}`, dec(a * k, 1)); } },
+  { id: "dec.mul.dn2", label: "(소수 두 자리 수)×(자연수)", ex: "1.25 × 3", gen: (r) => { const a = nz(r, 1, 999), k = int(r, 2, 9); return decQ(`${dec(a, 2)} × ${k}`, dec(a * k, 2)); } },
+  { id: "dec.mul.nd1", label: "(자연수)×(소수 한 자리 수)", ex: "7 × 0.3", gen: (r) => { const a = nz(r, 1, 99), k = int(r, 2, 9); return decQ(`${k} × ${dec(a, 1)}`, dec(a * k, 1)); } },
+  { id: "dec.mul.nd2", label: "(자연수)×(소수 두 자리 수)", ex: "4 × 0.35", gen: (r) => { const a = nz(r, 1, 999), k = int(r, 2, 9); return decQ(`${k} × ${dec(a, 2)}`, dec(a * k, 2)); } },
+  { id: "dec.mul.ddx", label: "자릿수가 서로 다른 (소수)×(소수)", ex: "1.2 × 0.35", gen: (r) => {
+    const a = nz(r, 1, 99), b = nz(r, 1, 299); return r() < 0.5 ? decQ(`${dec(a, 1)} × ${dec(b, 2)}`, dec(a * b, 3)) : decQ(`${dec(b, 2)} × ${dec(a, 1)}`, dec(a * b, 3));
+  } },
   { id: "dec.mul.shift", label: "곱의 소수점 위치", ex: "3.47 × 100, 52 × 0.01", gen: (r) => {
     const p = pick(r, [1, 2, 3]);
     if (r() < 0.5) { const a = nz(r, 101, 999), q = int(r, 1, 2); return decQ(`${dec(a, q)} × ${10 ** p}`, dec(a * 10 ** p, q)); }
