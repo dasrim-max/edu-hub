@@ -35,7 +35,7 @@ const BASE = [
   { grade: 1, sems: [
     { sem: 1, units: [
       U("m11-3", 3, "덧셈과 뺄셈", [
-        L("m11-3:gather", "2~3", "모으기와 가르기"),
+        L("m11-3:gather", "2~3", "모으기와 가르기", ["box.gather", "box.split"]),
         L("m11-3:add1", 5, "덧셈을 알아볼까요", ["add.le9"]),
         L("m11-3:add2", "6~7", "덧셈을 해 볼까요", ["add.le9"]),
         L("m11-3:sub1", 8, "뺄셈을 알아볼까요", ["sub.le9"]),
@@ -81,13 +81,13 @@ const BASE = [
         L("m21-3:sub2", "7~8", "여러 가지 방법으로 뺄셈(2)", ["sub.tens2d", "sub.2d2d.borrow"]),
         L("m21-3:sub3", 9, "뺄셈을 해 볼까요", ["sub.tens1d", "sub.2d1d.borrow", "sub.tens2d", "sub.2d2d.borrow"]),
         L("m21-3:n3", 10, "세 수의 계산", ["n3.2d"]),
-        L("m21-3:rel", 11, "덧셈과 뺄셈의 관계"),
-        L("m21-3:box", 12, "□가 사용된 식"),
+        L("m21-3:rel", 11, "덧셈과 뺄셈의 관계", ["box.rel"]),
+        L("m21-3:box", 12, "□가 사용된 식", ["box.addunk", "box.subunk"]),
         R("m21-3:review", 13),
       ]),
       U("m21-6", 6, "곱셈", [
-        L("m21-6:count", "2~3", "여러 가지 방법으로 세기·묶어 세기"),
-        L("m21-6:times", "4~5", "몇의 몇 배"),
+        L("m21-6:count", "2~3", "여러 가지 방법으로 세기·묶어 세기", ["box.count"]),
+        L("m21-6:times", "4~5", "몇의 몇 배", ["box.times"]),
         L("m21-6:mul", 6, "곱셈을 알아볼까요", ["mul.intro"]),
         L("m21-6:expr", 7, "곱셈식으로 나타내 볼까요", ["mul.intro"]),
         R("m21-6:review", 8),
@@ -103,7 +103,7 @@ const BASE = [
         L("m22-2:d9", 7, "9단", ["mul.9"]),
         L("m22-2:d10", 8, "1단과 0의 곱", ["mul.1", "mul.0"]),
         L("m22-2:table", 9, "곱셈표 만들기", ["mul.all"]),
-        L("m22-2:solve", 10, "곱셈구구로 문제 해결"),
+        L("m22-2:solve", 10, "곱셈구구로 문제 해결", ["box.mulunk", "box.mulword"]),
         R("m22-2:review", 11),
       ]),
     ] },
