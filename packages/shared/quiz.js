@@ -37,8 +37,12 @@ const LEGACY = {
 };
 const uniq = (a) => [...new Set(a)];
 
-/** 교사가 고른 값을 검사해 고친 꾸러미를 돌려준다. 고를 것이 하나도 없으면 null */
-export function normPack(p) {
+/** 차시 id 들이 몇 개의 표(학년·출판사 또는 성취기준)에 걸쳐 있는지 */
+export const tablesOf = (ids) => [...new Set((ids || []).filter((id) => LESSON[id]).map((id) => LESSON[id].grade.key))];
+
+/** 교사가 고른 값을 검사해 고친 꾸러미를 돌려준다. 고를 것이 하나도 없으면 null.
+ *  { oneGrade: true } 면 차시가 두 표 이상(다른 학년, 또는 같은 학년의 다른 출판사·성취기준)에 걸칠 때도 null — 한 학년만 받는 앱의 서버 검사 */
+export function normPack(p, { oneGrade = false } = {}) {
   if (!p || typeof p !== "object") return null;
   if (Array.isArray(p.ops) || Array.isArray(p.levels)) {   // 옛 형식
     const ops = (p.ops || []).filter((o) => LEGACY[o]);
@@ -49,6 +53,7 @@ export function normPack(p) {
   const lessons = Array.isArray(p.lessons) ? uniq(p.lessons.filter((id) => LESSON[id]?.lesson.kinds.length)) : [];
   const kinds = Array.isArray(p.kinds) ? uniq(p.kinds.filter((id) => KIND[id])) : [];
   if (!lessons.length && !kinds.length) return null;
+  if (oneGrade && tablesOf(lessons).length > 1) return null;
   const out = { v: 2 };
   if (lessons.length) out.lessons = sortLessons(lessons);
   if (kinds.length) out.kinds = kinds;

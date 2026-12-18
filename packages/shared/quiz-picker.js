@@ -22,8 +22,10 @@ const EX = Object.fromEntries(KINDS.map((k) => [k.id, k.ex]));
  * @param {object} [o.value]       처음 꾸러미(저장된 값). 없으면 아무것도 안 고른 상태
  * @param {(pack: object|null) => void} [o.onChange]
  * @param {number[]} [o.grades]    보여 줄 학년(기본: 표에 있는 학년 모두)
+ * @param {boolean} [o.oneGrade]   true 면 한 표(한 학년의 한 교과서, 또는 성취기준)에서만 고른다. 다른 표에서 처음 체크하면
+ *                                 앞서 고른 것을 풀고 안내한다. 서버는 normPack(pack, { oneGrade: true }) 로 같은 검사
  */
-export function mountQuizPicker({ root, value = null, onChange, grades } = {}) {
+export function mountQuizPicker({ root, value = null, onChange, grades, oneGrade = false } = {}) {
   ensureDesignCss();
   const host = typeof root === "string" ? document.querySelector(root) : root;
   if (!host) throw new Error("mountQuizPicker: root 를 찾지 못했어요.");
@@ -38,6 +40,9 @@ export function mountQuizPicker({ root, value = null, onChange, grades } = {}) {
   let extra = null;   // 차시가 아닌 꾸러미(옛 형식·유형만)
   let grade = gradeNums[0];
   const open = new Set();
+  let notice = "";   // oneGrade 로 풀었을 때 한 번 보이는 안내
+  /** 표 이름: "2학년", "5학년 천재", "5~6 성취기준" */
+  const tableName = (g) => (g.std ? gradeLabel(g) : `${g.grade}학년${g.pubShort ? ` ${g.pubShort}` : ""}`);
   /** 지금 학년의 표(교과서가 여럿이면 고른 출판사, 없으면 첫 출판사) */
   const entriesOf = (n) => shown.filter((g) => realGrades(g).includes(n));
   const entryOf = (n) => { const es = entriesOf(n); return es.find((g) => srcOf(g) === pubOf[n]) || es[0]; };
@@ -57,7 +62,18 @@ export function mountQuizPicker({ root, value = null, onChange, grades } = {}) {
   function check(ids, label) {
     const on = ids.filter((id) => sel.has(id)).length;
     const box = h("input", { type: "checkbox", "aria-label": label, checked: ids.length > 0 && on === ids.length,
-      onchange: (e) => { ids.forEach((id) => (e.target.checked ? sel.add(id) : sel.delete(id))); changed(); } });
+      onchange: (e) => {
+        notice = "";
+        if (e.target.checked && oneGrade && ids.length) {   // 다른 표에서 처음 고르면 앞서 고른 것을 푼다
+          const key = LESSON[ids[0]].grade.key, others = [...sel].filter((id) => LESSON[id].grade.key !== key);
+          if (others.length) {
+            const was = [...new Set(others.map((id) => tableName(LESSON[id].grade)))].join(", ");
+            others.forEach((id) => sel.delete(id));
+            notice = `한 학년만 고를 수 있어요. ${was}에서 고른 것은 풀었어요.`;
+          }
+        }
+        ids.forEach((id) => (e.target.checked ? sel.add(id) : sel.delete(id))); changed();
+      } });
     box.indeterminate = on > 0 && on < ids.length;
     return box;
   }
@@ -82,6 +98,7 @@ export function mountQuizPicker({ root, value = null, onChange, grades } = {}) {
     }));
     const p = current();
     const sum = h("div", { class: "ss-quiz__foot", "aria-live": "polite" },
+      notice ? h("small", { class: "ss-quiz__notice", text: notice }) : null,
       p ? h("b", { class: "ss-quiz__sum", text: packLabel(p) }) : h("b", { class: "ss-quiz__sum is-empty", text: "차시를 하나 이상 골라 주세요" }),
       h("small", { class: "ss-quiz__ex", text: p ? `예: ${kindsOf(p).slice(0, 4).map((k) => EX[k]).join(", ")}` : "고르기 전에는 문제를 낼 수 없어요." }));
     el.replaceChildren(...[tabs, pub, list, sum].filter(Boolean));

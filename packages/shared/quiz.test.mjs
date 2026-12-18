@@ -209,3 +209,13 @@ test("3·4학년 지학사·3~4 성취기준", () => {
   assert.ok(all.every((l) => /^4수0[1-4]-\d\d$/.test(l.id)));
   assert.equal(packLabel({ lessons: ["4수01-07"] }), "3~4 성취기준 세 자리 수 범위의 나눗셈(4수01-07)");
 });
+
+test("normPack oneGrade: 두 표(다른 학년, 같은 학년의 다른 출판사·성취기준)에 걸치면 null", () => {
+  const one = { oneGrade: true };
+  assert.ok(normPack({ lessons: ["m11-3:add1", "m12-4:add1"] }, one));          // 1학년 1·2학기는 한 표
+  assert.equal(normPack({ lessons: ["m11-3:add1", "m21-3:add1"] }, one), null);  // 1학년 + 2학년
+  assert.equal(normPack({ lessons: ["cj51-1:as", "ic51-1:as"] }, one), null);    // 5학년 천재 + 아이스크림
+  assert.equal(normPack({ lessons: ["jh51-1:as", "6수01-04"] }, one), null);     // 5학년 지학사 + 성취기준
+  assert.ok(normPack({ lessons: ["m11-3:add1", "m21-3:add1"] }));                 // 옵션 없으면 그대로
+  assert.ok(normPack({ ops: ["add"], levels: [1, 5] }, one));                     // 옛 꾸러미(유형)는 검사하지 않음
+});
