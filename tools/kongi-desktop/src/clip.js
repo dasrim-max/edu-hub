@@ -9,6 +9,12 @@
   const { el, $ } = K;
   const classMode = () => document.documentElement.classList.contains("classmode");
   let info = { on: false, apps: [], max: 5, can: true, picking: false }, picking = false, msg = "";
+  // 쪽지 전체만 바로 넣기(0.6.7, 사용자: "일부 문구만 복사해도 할 일로 들어가 매번 지워야 함 → 전체 문구를 복사한 경우만")
+  // 메신저는 전체 복사인지 일부 복사인지 알려 주지 않아서 글 모양으로 가린다: 두 줄 이상이거나 60글자 이상이면 쪽지 전체로 보고 바로 넣고,
+  // 짧은 한 줄(이름·전화번호·한 구절 등)은 넣지 않고 잠깐 [할 일로 넣기] 알림만(누르지 않으면 그냥 사라짐)
+  const SHORT_KEY = "kongi-clip-short";
+  let allShort = false; try { allShort = localStorage.getItem(SHORT_KEY) === "1"; } catch {}
+  const isWhole = (t) => String(t).split("\n").filter((x) => x.trim()).length >= 2 || String(t).trim().length >= 60;
 
   const sec = el("section"); sec.id = "clipBox"; sec.dataset.acc = "📋"; sec.dataset.accT = "복사해서 바로 넣기";
   const body = el("div", "clbody"); sec.append(body);
@@ -21,12 +27,16 @@
   function paint() {
     const accs = sec.querySelector(".accs"); if (accs) accs.textContent = sum();
     body.replaceChildren();
-    body.append(el("p", "hint", "고른 프로그램(메신저 등)에서 쪽지를 복사하면(Ctrl+C·전체 복사) 콩이가 바로 할 일로 넣어요. 다른 프로그램에서 복사한 글은 보지 않아요."));
+    body.append(el("p", "hint", "고른 프로그램(메신저 등)에서 쪽지 전체를 복사하면(전체 복사·Ctrl+A → Ctrl+C) 콩이가 바로 할 일로 넣어요. 다른 프로그램에서 복사한 글은 보지 않아요."));
     if (!info.can) { body.append(el("small", "hint", "Windows 에서만 쓸 수 있어요.")); return; }
     const sw = el("label", "syswitch"), cb = el("input"); cb.type = "checkbox"; cb.checked = !!info.on; cb.disabled = !info.apps.length;
     sw.append(cb, el("span", null, " 고른 프로그램에서 복사하면 바로 넣기"));
     cb.onchange = async () => { info = { ...info, ...(await A.clipSetOn(cb.checked)) }; msg = ""; paint(); };
     body.append(sw);
+    const sw2 = el("label", "syswitch"), cb2 = el("input"); cb2.type = "checkbox"; cb2.checked = allShort; cb2.disabled = !info.apps.length;
+    sw2.append(cb2, el("span", null, " 짧은 한 줄을 복사해도 바로 넣기"));
+    cb2.onchange = () => { allShort = cb2.checked; try { localStorage.setItem(SHORT_KEY, allShort ? "1" : "0"); } catch {} msg = ""; paint(); };
+    body.append(sw2, el("small", "hint", allShort ? "복사한 글은 모두 할 일로 넣어요." : "쪽지 전체(두 줄 이상이거나 긴 글)를 복사했을 때만 바로 넣어요. 짧은 한 줄만 복사하면 넣지 않고 위에 [할 일로 넣기] 알림만 잠깐 떠요."));
     const list = el("div", "clapps");
     if (!info.apps.length) list.append(el("small", "hint", "아직 고른 프로그램이 없어요."));
     for (const a of info.apps) {
@@ -57,7 +67,9 @@
   });
   A.onClip((d) => {
     if (!d?.text || !info.on || classMode()) return;
-    K.quickPut?.(d.text);
+    if (allShort || isWhole(d.text)) { K.quickPut?.(d.text); return; }
+    const one = d.text.replace(/\s+/g, " ").trim();
+    K.toast?.("📋 " + (one.length > 18 ? one.slice(0, 18) + "…" : one), [["할 일로 넣기", () => K.quickPut?.(d.text)]], null, 4000);
   });
   async function refresh() { info = { ...info, ...(await A.clipInfo().catch(() => ({}))) }; paint(); }
   refresh();
