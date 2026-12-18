@@ -12,7 +12,7 @@
 import { h } from "./ui.js";
 import { ensureDesignCss } from "./design.js";
 import { local } from "./local.js";
-import { CURRICULUM, KINDS, LESSON, gradeLabel, kindsOf, lessonsOfSem, lessonsOfUnit, normPack, packLabel, semLabel } from "./quiz.js";
+import { CURRICULUM, KINDS, LESSON, PUB_BUTTON, gradeLabel, kindsOf, lessonsOfSem, lessonsOfUnit, normPack, packLabel, semLabel } from "./quiz.js";
 
 const EX = Object.fromEntries(KINDS.map((k) => [k.id, k.ex]));
 
@@ -87,7 +87,8 @@ export function mountQuizPicker({ root, value = null, onChange, grades, oneGrade
     const pub = pubs.length > 1
       ? h("div", { class: "ss-quiz__pubs", role: "group", "aria-label": "교과서 또는 성취기준" }, h("span", { text: "기준" }),
         pubs.map((x) => h("button", { type: "button", class: "ss-quiz__pubbtn", "aria-pressed": String(x === g),
-          onclick: () => { pubOf[grade] = srcOf(x); store.set("pub", pubOf); draw(); } }, x.pubName || "교육과정 성취기준")))
+          "aria-label": x.pubName || "교육과정 성취기준",
+          onclick: () => { pubOf[grade] = srcOf(x); store.set("pub", pubOf); draw(); } }, PUB_BUTTON[x.pub] || x.pubName || "성취기준")))
       : g?.pubName ? h("p", { class: "ss-quiz__pub", text: `교과서: ${g.pubName}` }) : null;
     const list = h("div", { class: "ss-quiz__list" }, (g?.sems || []).map((s) => {
       const all = lessonsOfSem(g.key, s.sem);

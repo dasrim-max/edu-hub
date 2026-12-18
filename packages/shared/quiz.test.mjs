@@ -198,6 +198,12 @@ test("3~4: 받아올림·받아내림 횟수, 나눗셈 몫·나머지, 등호 �
     assert.equal(eval(ex[0]), eval(ex[1]), q.t); assert.ok(q.a > 0 && q.a < 100, q.t);
     q = K("ang.tri").gen(r); assert.ok(q.a > 0 && q.a < 180, q.t);
     q = K("div.21").gen(r); [a, b] = nums(q.t); assert.ok(a >= 10 && a <= 99 && a % b === 0, q.t);
+    q = K("div.t1.n").gen(r); [a, b] = nums(q.t); assert.ok(a % 10 === 0 && (a / 10) % b === 0, q.t);
+    q = K("div.t1.c").gen(r); [a, b] = nums(q.t); assert.ok(a % b === 0 && (a / 10) % b !== 0 && a / b >= 10, q.t);
+    q = K("div.21.n").gen(r); [a, b] = nums(q.t); assert.ok(Math.floor(a / 10) % b === 0 && (a % 10) % b === 0, q.t);
+    q = K("div.21.c").gen(r); [a, b] = nums(q.t); assert.ok(a % b === 0 && Math.floor(a / 10) % b !== 0 && a / b >= 10, q.t);
+    q = K("div.2by2").gen(r); [a, b] = nums(q.t); assert.ok(a <= 99 && b >= 11, q.t);
+    q = K("div.3by2").gen(r); [a, b] = nums(q.t); assert.ok(a >= 100 && a <= 999 && b >= 11, q.t);
   }
 });
 
@@ -218,4 +224,30 @@ test("normPack oneGrade: 두 표(다른 학년, 같은 학년의 다른 출판�
   assert.equal(normPack({ lessons: ["jh51-1:as", "6수01-04"] }, one), null);     // 5학년 지학사 + 성취기준
   assert.ok(normPack({ lessons: ["m11-3:add1", "m21-3:add1"] }));                 // 옵션 없으면 그대로
   assert.ok(normPack({ ops: ["add"], levels: [1, 5] }, one));                     // 옛 꾸러미(유형)는 검사하지 않음
+});
+
+test("3·4학년 천재교과서", () => {
+  assert.equal(packLabel({ lessons: ["cj32-2:t1c"] }), "3-2(천재) 2단원 나눗셈(4차시)");
+  assert.deepEqual(kindsOf({ lessons: ["cj41-4:use"] }), ["mul.3x2", "div.3by2"]);
+  assert.equal(normPack({ lessons: ["cj31-2:a0", "jh31-1:a0"] }, { oneGrade: true }), null);
+});
+
+test("4학년 천재교과서(한대희 외)", () => {
+  assert.equal(packLabel({ lessons: ["cj241-3:dt"] }), "4-1(천재 한대희) 3단원 곱셈과 나눗셈(5차시)");
+  assert.equal(normPack({ lessons: ["cj241-3:dt", "cj41-4:dt"] }, { oneGrade: true }), null);   // 같은 천재라도 다른 교과서는 다른 표
+});
+
+test("3·4학년 아이스크림: 곱셈 올림 위치, 나머지 나눗셈 내림, 몫 자릿수", () => {
+  const r = seeded(31);
+  const carry = (a, b) => { const out = []; let c = 0; for (const d of String(a).split("").reverse().map(Number)) { const p = d * b + c; out.push(p >= 10); c = Math.floor(p / 10); } return out; };
+  for (let i = 0; i < 1000; i++) {
+    let q = K("mul.21.ct").gen(r), [a, b] = nums(q.t), c = carry(a, b); assert.ok(!c[0] && c[1] && a % 10, q.t);
+    q = K("mul.21.co").gen(r); [a, b] = nums(q.t); c = carry(a, b); assert.ok(c[0] && !c[1], q.t);
+    q = K("mul.31.c1").gen(r); [a, b] = nums(q.t); assert.equal(carry(a, b).filter(Boolean).length, 1, q.t);
+    q = K("div.21r.c").gen(r); [a, b] = nums(q.t); assert.ok(a % b && Math.floor(a / 10) % b && a / b >= 10, q.t);
+    q = K("div.21r.n").gen(r); [a, b] = nums(q.t); assert.ok(a % b && Math.floor(a / 10) % b === 0, q.t);
+    q = K("div.22.q1").gen(r); [a, b] = nums(q.t); assert.ok(Math.floor(a / b) < 10 && b % 10, q.t);
+    q = K("div.22.q2r").gen(r); [a, b] = nums(q.t); assert.ok(Math.floor(a / b) >= 10 && a % b, q.t);
+  }
+  assert.equal(packLabel({ lessons: ["ic31-4:ct"] }), "3-1(아이스크림) 4단원 곱셈(4차시)");
 });
