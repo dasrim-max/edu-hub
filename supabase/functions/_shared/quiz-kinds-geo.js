@@ -65,6 +65,14 @@ const viewOf = (m, dir) => {
   return [front.map((v) => (v ? 1 : 0)), back.map((v) => (v ? 1 : 0))];
 };
 const keyOf = (v) => JSON.stringify(v);
+const PRISM = { 3: "삼", 4: "사", 5: "오", 6: "육", 7: "칠", 8: "팔" };
+/** 그림그래프 주제: [제목, 세는 것, 단위, 항목 4개] */
+const PIC_THEMES = [
+  ["마을별 학생 수", "학생 수", "명", ["가 마을", "나 마을", "다 마을", "라 마을"]],
+  ["반별로 모은 빈 병의 수", "빈 병의 수", "개", ["1반", "2반", "3반", "4반"]],
+  ["농장별 사과 생산량", "사과 생산량", "상자", ["햇살 농장", "푸른 농장", "바람 농장", "들꽃 농장"]],
+  ["가게별 팔린 우유의 수", "팔린 우유의 수", "병", ["가 가게", "나 가게", "다 가게", "라 가게"]],
+];
 const LETTERS = ["가", "나", "다", "라"];
 
 export const KINDS_GEO = [
@@ -203,6 +211,35 @@ export const KINDS_GEO = [
   // ── 띠그래프·원그래프(백분율): 빈 칸의 %, 전체 수에서 항목의 수
   { id: "g.band", label: "띠그래프 읽기", ex: "□ 의 백분율, 전체 40명 중 몇 명", gen: (r) => ratioGraph(r, "band") },
   { id: "g.pie", label: "원그래프 읽기", ex: "□ 의 백분율, 전체 40명 중 몇 명", gen: (r) => ratioGraph(r, "pie") },
+  // ── 각기둥·각뿔: 구성 요소의 수(글 문제), 각기둥 전개도
+  { id: "solid.count", label: "각기둥·각뿔의 꼭짓점·면·모서리 수", ex: "육각기둥의 모서리 수", gen: (r) => {
+    const n = int(r, 3, 8), solid = pick(r, ["기둥", "뿔"]), part = pick(r, ["꼭짓점", "면", "모서리"]);
+    const a = solid === "기둥" ? { 꼭짓점: 2 * n, 면: n + 2, 모서리: 3 * n }[part] : { 꼭짓점: n + 1, 면: n + 1, 모서리: 2 * n }[part];
+    return { t: `${PRISM[n]}각${solid}의 ${jo(part, "은", "는")} 몇 개인가요?`, a, u: "개" };
+  } },
+  { id: "g.pnet", label: "각기둥의 전개도에서 길이", ex: "옆면을 이은 가로, 높이, 밑면의 변", gen: (r) => {
+    const n = int(r, 3, 6), s2 = int(r, 2, 6), h = int(r, 3, 9), ask = pick(r, ["strip", "strip", "h", "s"]);
+    const t = ask === "strip" ? `${PRISM[n]}각기둥의 전개도예요. 옆면을 이은 전체 가로(□)는 몇 cm인가요?` : `${PRISM[n]}각기둥의 전개도예요. □ 안에 알맞은 수는 몇인가요?`;
+    return { t, a: ask === "strip" ? n * s2 : ask === "h" ? h : s2, g: { t: "pnet", n, s: s2, h, ask }, u: "cm" };
+  } },
+  // ── 원기둥의 전개도: 옆면의 가로 = 밑면의 둘레(원주율 3.14)
+  { id: "g.cnet", label: "원기둥의 전개도에서 옆면의 가로, 밑면의 반지름", ex: "반지름 3cm → 옆면의 가로", gen: (r) => {
+    const rad = int(r, 2, 8), h = int(r, 4, 12);
+    return r() < 0.7 ? { t: "원기둥의 전개도예요. 옆면의 가로(□)는 몇 cm인가요? (원주율 3.14)", a: dec2(2 * rad * 314), f: "dec", g: { t: "cnet", r: rad, h, ask: "w" }, u: "cm" }
+      : { t: "원기둥의 전개도예요. 밑면의 반지름(□)은 몇 cm인가요? (원주율 3.14)", a: rad, g: { t: "cnet", r: rad, h, ask: "r" }, u: "cm" };
+  } },
+  // ── 그림그래프: 큰 그림 10, 작은 그림 1
+  { id: "g.pic", label: "그림그래프 읽기", ex: "큰 그림 10, 작은 그림 1", gen: (r) => {
+    const [title, thing, cnt, cats] = pick(r, PIC_THEMES);
+    let v; do v = cats.map(() => int(r, 11, 48)); while (new Set(v).size < 4);
+    const g = { t: "pic", title, u: cnt, cats, v }, i = int(r, 0, 3), j = (i + int(r, 1, 3)) % 4;
+    const [hi, lo] = v[i] > v[j] ? [i, j] : [j, i], head = `${jo(title, "을", "를")} 나타낸 그림그래프예요.`;
+    return pick(r, [
+      () => ({ t: `${head} ${cats[i]}의 ${jo(thing, "은", "는")} 몇 ${cnt}인가요?`, a: v[i], g, u: cnt }),
+      () => ({ t: `${head} ${jo(cats[hi], "은", "는")} ${cats[lo]}보다 몇 ${cnt} 더 많나요?`, a: v[hi] - v[lo], g, u: cnt }),
+      () => ({ t: `${head} 모두 몇 ${cnt}인가요?`, a: v.reduce((x, y) => x + y, 0), g, u: cnt }),
+    ])();
+  } },
   { id: "g.cubes", label: "그림 보고 쌓기나무의 개수 (숨은 쌓기나무 없음)", ex: "한 줄로 쌓은 모양", gen: (r) => {
     const n = int(r, 3, 6), m = Array.from({ length: n }, () => int(r, 1, 4));
     return { t: "쌓기나무는 모두 몇 개인가요? (보이지 않는 쌓기나무는 없어요)", a: m.reduce((x, y) => x + y, 0), g: { t: "cubes", m }, u: "개" };
