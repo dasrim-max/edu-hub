@@ -87,7 +87,7 @@ test("isRight", () => {
 });
 
 test("서버 사본이 화면 원본과 똑같음", () => {
-  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-34.js", "quiz-kinds-56.js", "quiz-kinds-fd.js", "quiz-curriculum.js", "quiz-curriculum-2.js", "quiz-kinds-mc.js", "quiz-curriculum-mc.js"]) {
+  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-34.js", "quiz-kinds-56.js", "quiz-kinds-fd.js", "quiz-curriculum.js", "quiz-curriculum-2.js", "quiz-kinds-mc.js", "quiz-curriculum-mc.js", "quiz-kinds-geo.js"]) {
     const a = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
     const b = readFileSync(new URL(`../../supabase/functions/_shared/${f}`, import.meta.url), "utf8");
     assert.equal(b, a, `supabase/functions/_shared/${f} 를 packages/shared/${f} 로 다시 복사하세요`);
@@ -144,7 +144,7 @@ test("숫자 뒤 조사", () => {
 });
 
 test("5·6학년 천재교과서: 차시별 유형, 확인해요는 단원 섞어서, 요약", () => {
-  assert.deepEqual(kindsOf({ lessons: ["cj51-6:tri"] }), ["area.tri"]);
+  assert.deepEqual(kindsOf({ lessons: ["cj51-6:tri"] }), ["area.tri", "g.tri.area"]);   // 그림 문제도 함께
   assert.deepEqual(kindsOf({ lessons: ["cj51-1:review"] }), ["mix.as", "mix.md", "mix.asm", "mix.asd", "mix.all"]);
   assert.equal(packLabel({ lessons: ["cj51-1:as", "cj51-1:md"] }), "5-1(천재) 1단원 자연수의 혼합 계산(2, 3차시)");
   assert.equal(packLabel({ lessons: lessonsOfUnit("cj62-4") }), "6-2(천재) 4단원 비례식과 비례배분");
@@ -167,8 +167,8 @@ test("5·6학년 아이스크림미디어: 출판사별 표·요약·세부 유�
   for (let i = 0; i < 300; i++) {
     assert.match(makeQuestion({ lessons: ["ic52-1:up"] }, r).s, /올림하여/);
     assert.match(makeQuestion({ lessons: ["ic52-1:down"] }, r).s, /버림하여/);
-    assert.match(makeQuestion({ lessons: ["ic51-6:reg"] }, r).s, /한 변이 \d+cm인 정/);
-    assert.match(makeQuestion({ lessons: ["ic51-6:quad"] }, r).s, /직사각형|평행사변형|마름모/);
+    assert.match(makeQuestion({ lessons: ["ic51-6:reg"] }, r).s, /한 변이 \d+cm인 정|정.각형의 둘레/);
+    assert.match(makeQuestion({ lessons: ["ic51-6:quad"] }, r).s, /직사각형|정사각형|평행사변형|마름모/);
   }
   const q = K("round.up").gen(seeded(8)), [n, place] = [Number(q.t.match(/^\d+/)[0]), q.t.includes("천의") ? 1000 : q.t.includes("백의") ? 100 : 10];
   assert.equal(q.a, Math.ceil(n / place) * place, q.t);
@@ -177,7 +177,7 @@ test("5·6학년 아이스크림미디어: 출판사별 표·요약·세부 유�
 test("5·6학년 지학사", () => {
   assert.equal(packLabel({ lessons: ["jh51-6:tri"] }), "5-1(지학사) 6단원 다각형의 둘레와 넓이(9~10차시)");
   assert.deepEqual(kindsOf({ lessons: ["jh52-1:use"] }), ["range.count", "round", "mc.range"]);
-  assert.deepEqual([...new Set(lessonsOfSem("6jh", 2).map((id) => id.split(":")[0]))], ["jh62-1", "jh62-2", "jh62-4", "jh62-5"]);
+  assert.deepEqual([...new Set(lessonsOfSem("6jh", 2).map((id) => id.split(":")[0]))], ["jh62-1", "jh62-2", "jh62-3", "jh62-4", "jh62-5"]);
   assert.ok(!lessonsOfUnit("jh61-6").includes("jh61-6:cm3"));
 });
 
@@ -415,7 +415,7 @@ test("객관식 차시 연결: 새 단원·차시, 확인 차시, 성취기준",
   assert.deepEqual(lessonsOfUnit("cj51-4"), ["cj51-4:eq", "cj51-4:reduce", "cj51-4:lcd", "cj51-4:cmp", "cj51-4:fd", "cj51-4:review"]);
   assert.deepEqual(kindsOf({ lessons: ["6수04-04"] }), ["mc.chance"]);
   assert.ok(kindsOf({ lessons: ["4수01-02"] }).includes("mc.cmp.big") && kindsOf({ lessons: ["4수01-02"] }).includes("big.skip"));
-  assert.deepEqual(lessonsOfSem("3cj2", 2).map((id) => id.split(":")[0]).filter((v, i, a) => a.indexOf(v) === i), ["cj232-1", "cj232-2", "cj232-4", "cj232-5"]);
+  assert.deepEqual(lessonsOfSem("3cj2", 2).map((id) => id.split(":")[0]).filter((v, i, a) => a.indexOf(v) === i), ["cj232-1", "cj232-2", "cj232-3", "cj232-4", "cj232-5"]);
   // 지도안으로 좁힌 차시
   assert.deepEqual(kindsOf({ lessons: ["cj42-2:s3"] }), ["fr.sub.msame.b"]);
   assert.deepEqual(kindsOf({ lessons: ["cj231-1:s1"] }), ["sub3.b0"]);
@@ -469,4 +469,31 @@ test("객관식 차시 연결: 새 단원·차시, 확인 차시, 성취기준",
     q = K("fr.sub.msame.b").gen(r); m = q.t.match(/\[\d+ (\d+)\/\d+\] − \[\d+ (\d+)\//); assert.ok(+m[1] < +m[2], q.t);
     void a;
   }
+});
+
+// ── 도형 그림 문제(quiz-kinds-geo.js): 답이 그림 치수와 맞는지
+test("도형 그림 문제: 그림 설명 q.g 와 답이 맞고, 단위·차시 연결", () => {
+  const r = seeded(71), geo = KINDS.filter((k) => k.id.startsWith("g."));
+  assert.equal(geo.length, 16);
+  const want = {
+    rect: (g, t) => (t.includes("둘레") ? 2 * (g.w + g.h) : g.w * g.h), reg: (g) => g.n * g.s, para: (g) => g.b * g.h, tri: (g) => (g.b * g.h) / 2,
+    trap: (g) => ((g.a + g.b) * g.h) / 2, rhom: (g) => (g.p * g.q) / 2, angt: (g) => 180 - g.a - g.b, angq: (g) => g.C, angl: (g) => 180 - g.x,
+    circ: (g, t) => (t.includes("반지름은") ? g.r : t.includes("지름은") ? 2 * g.r : t.includes("원의 원주") ? 2 * g.r * 3.14 : g.r * g.r * 3.14),
+    box: (g, t) => (t.includes("부피") ? g.a * g.b * g.c : 2 * (g.a * g.b + g.b * g.c + g.c * g.a)), cubes: (g) => g.m.reduce((x, y) => x + y, 0),
+  };
+  for (const k of geo) for (let i = 0; i < 300; i++) {
+    const q = makeQuestion({ v: 2, kinds: [k.id] }, r), tag = `${k.id} ${JSON.stringify(q.g)} ${q.a}`;
+    assert.ok(q.g && want[q.g.t], tag);
+    assert.ok(Math.abs(Number(q.a) - want[q.g.t](q.g, q.t)) < 1e-9, tag);
+    assert.ok(Number.isInteger(Number(q.a)) || q.f === "dec", tag);
+    assert.ok(typeof q.u === "string" && q.s === q.t, tag);   // 단위 글자, 문장이라 " = ?" 없음
+    assert.ok(isRight(q, String(q.a)), tag);
+    if (q.g.t === "angq") assert.ok([q.g.A, q.g.B, q.g.C, q.g.D].every((v) => v >= 50 && v <= 140) && q.g.A + q.g.B + q.g.C + q.g.D === 360, tag);
+    if (q.g.t === "angt") assert.ok(180 - q.g.a - q.g.b >= 30, tag);
+    if (q.g.t === "trap") assert.ok(q.g.a < q.g.b, tag);
+  }
+  assert.deepEqual(kindsOf({ lessons: ["jh32-2:r"] }), ["g.circ.r"]);
+  assert.deepEqual(kindsOf({ lessons: ["ic62-3:count"] }), ["g.cubes"]);
+  assert.ok(kindsOf({ lessons: ["cj41-1:t3"] }).includes("g.ang.tri") && kindsOf({ lessons: ["cj62-5:a"] }).includes("g.circ.a"));
+  assert.ok(kindsOf({ lessons: ["6수03-09"] }).includes("g.cubes"));
 });
