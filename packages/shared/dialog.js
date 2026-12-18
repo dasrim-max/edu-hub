@@ -90,7 +90,7 @@ export function openModal({ title = "", body = [], foot = null, wide = false, la
  *   wide: true     폭 560px(기본 420px)
  *   modeless: true 뒤 화면을 어둡게 하지 않고 그대로 누를 수 있게(바깥 누르기로 닫히지 않음, Esc·닫기 단추로 닫음).
  *                  옆 창을 띄운 채 뒤에서 고르는 것(예: 문제 미리 보기)에 쓴다
- *   see: true      옆 창 바탕을 반투명(50%)하게 해 뒤 글씨가 비쳐 보이게. 안의 카드는 불투명하게 그 앱이 그린다
+ *   see: true      옆 창 바탕을 반투명(65%, 뒤를 1px 흐리게)하게 해 뒤가 비쳐 보이게, 넓은 화면에서는 둘레 12px 띄움. 안의 카드는 불투명하게 그 앱이 그린다
  * 돌려주는 값에 setTitle(글) 이 더 있다.
  */
 export function openDrawer({ title = "", body = [], foot = null, dismissible = true, onClose = null, wide = false, modeless = false, see = false } = {}) {

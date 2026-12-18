@@ -161,7 +161,9 @@
 :where(.ss-drawer--wide) { width: min(100%, 560px); }
 :where(.ss-scrim--modeless) { pointer-events: none; background: transparent; }   /* 뒤 화면을 그대로 누름 */
 :where(.ss-scrim--modeless .ss-drawer) { pointer-events: auto; }
-:where(.ss-drawer--see) { background: color-mix(in srgb, var(--pop-bg) 50%, transparent); }   /* 바탕만 반투명, 안의 카드는 불투명 */
+/* 바탕만 반투명(65%) + 뒤를 아주 조금 흐리게, 안의 카드는 불투명. 넓은 화면에서는 위·오른쪽·아래 12px 띄우고 왼쪽 그림자로 뒤 창과 나눔(운영 교사 확인 2026-12-18) */
+:where(.ss-drawer--see) { background: color-mix(in srgb, var(--pop-bg) 65%, transparent); -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px); }
+@media (min-width: 721px) { :where(.ss-drawer--see) { height: calc(100% - 24px); margin: 12px; border-radius: 10px; border-left: 0; box-shadow: -9.6px 0 25.6px rgba(0, 0, 0, .19); } }
 @media (max-width: 720px) { :where(.ss-drawer--see) { background: color-mix(in srgb, var(--pop-bg) 90%, transparent); } }   /* 좁은 화면은 옆 창이 화면을 다 덮어 뒤를 누를 수 없으니 읽기 쉽게 */
 :where(.ss-loading) { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 28px 16px; color: var(--ss-mut); font-size: 15px; }
 :where(.ss-spinner) { flex: none; width: 22px; height: 22px; border: 3px solid var(--ss-line); border-top-color: var(--ss-ink); border-radius: 50%; animation: ss-spin .8s linear infinite; }
