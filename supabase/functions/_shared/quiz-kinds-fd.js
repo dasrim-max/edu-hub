@@ -147,6 +147,13 @@ export const KINDS_FD = [
   { id: "fr.divnn", label: "(자연수)÷(자연수)의 몫을 분수로", ex: "3 ÷ 4의 몫을 분수로", gen: (r) => {
     for (;;) { const a = int(r, 1, 20), b = int(r, 2, 9); if (a % b) return frQ(`${a} ÷ ${b}의 몫을 분수로 나타내세요`, red(a, b)); }
   } },
+  // 천재 한대희 6-1 지도 계획: 몫이 1보다 작은/큰 경우로 차시가 나뉨
+  { id: "fr.divnn.lt1", label: "몫이 1보다 작은 (자연수)÷(자연수)를 분수로", ex: "3 ÷ 4의 몫을 분수로", gen: (r) => {
+    const b = int(r, 2, 9), a = int(r, 1, b - 1); return frQ(`${a} ÷ ${b}의 몫을 분수로 나타내세요`, red(a, b));
+  } },
+  { id: "fr.divnn.gt1", label: "몫이 1보다 큰 (자연수)÷(자연수)를 분수로", ex: "7 ÷ 3의 몫을 분수로", gen: (r) => {
+    for (;;) { const b = int(r, 2, 9), a = int(r, b + 1, 30); if (a % b) return frQ(`${a} ÷ ${b}의 몫을 분수로 나타내세요`, red(a, b)); }
+  } },
   { id: "fr.div.fn", label: "(분수)÷(자연수)", ex: "4/5 ÷ 2", gen: (r) => { const x = proper(r), k = int(r, 2, 9); return frQ(`${fr(0, ...x)} ÷ ${k}`, div(x, [k, 1])); } },
   { id: "fr.div.mn", label: "(대분수)÷(자연수)", ex: "2 2/5 ÷ 3", gen: (r) => { const x = proper(r, 2, 9), w = int(r, 1, 4), k = int(r, 2, 9); return frQ(`${fr(w, ...x)} ÷ ${k}`, div(ofMixed(w, ...x), [k, 1])); } },
   { id: "fr.div.nf", label: "(자연수)÷(분수)", ex: "6 ÷ 3/4", gen: (r) => { const x = proper(r, 2, 9), k = int(r, 1, 9); return frQ(`${k} ÷ ${fr(0, ...x)}`, div([k, 1], x)); } },
