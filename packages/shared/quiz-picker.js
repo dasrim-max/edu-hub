@@ -56,6 +56,7 @@ export function mountQuizPicker({ root, value = null, onChange, grades } = {}) {
     const tabs = h("div", { class: "ss-quiz__grades", role: "group", "aria-label": "학년" },
       shown.map((x) => h("button", { type: "button", class: "ss-quiz__grade", "aria-pressed": String(x.grade === grade),
         onclick: () => { grade = x.grade; draw(); } }, gradeLabel(x), count(x) ? h("small", { text: ` ${count(x)}` }) : null)));
+    const pub = g?.pub ? h("p", { class: "ss-quiz__pub", text: `교과서: ${g.pub}` }) : null;
     const list = h("div", { class: "ss-quiz__list" }, (g?.sems || []).map((s) => {
       const all = lessonsOfSem(g.grade, s.sem);
       if (!all.length) return null;
@@ -67,7 +68,7 @@ export function mountQuizPicker({ root, value = null, onChange, grades } = {}) {
     const sum = h("div", { class: "ss-quiz__foot", "aria-live": "polite" },
       p ? h("b", { class: "ss-quiz__sum", text: packLabel(p) }) : h("b", { class: "ss-quiz__sum is-empty", text: "차시를 하나 이상 골라 주세요" }),
       h("small", { class: "ss-quiz__ex", text: p ? `예: ${kindsOf(p).slice(0, 4).map((k) => EX[k]).join(", ")}` : "고르기 전에는 문제를 낼 수 없어요." }));
-    el.replaceChildren(tabs, list, sum);
+    el.replaceChildren(...[tabs, pub, list, sum].filter(Boolean));
   }
 
   function unit(u, std) {

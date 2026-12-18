@@ -36,6 +36,28 @@ const comma = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const PLACES = [[10, "십"], [100, "백"], [1000, "천"]];
 const POLY = [[3, "정삼각형"], [5, "정오각형"], [6, "정육각형"], [8, "정팔각형"]];
 
+/** lo 이상/초과 hi 이하/미만인 자연수의 개수 */
+// (inLo·inHi 를 주지 않으면 수를 고른 뒤 정한다 — 이미 나간 문제와 같은 rnd 순서)
+function range(r, inLo, inHi) {
+  const lo = int(r, 10, 80), hi = lo + int(r, 3, 12);
+  if (inLo === undefined) { inLo = r() < 0.5; inHi = r() < 0.5; }
+  const n = hi - lo - 1 + (inLo ? 1 : 0) + (inHi ? 1 : 0);
+  return q(`${lo} ${inLo ? "이상" : "초과"} ${hi} ${inHi ? "이하" : "미만"}인 자연수는 모두 몇 개인가요?`, n);
+}
+/** 올림·버림·반올림하여 십·백·천의 자리까지 */
+function round(r, hows) {
+  const [p, name] = pick(r, PLACES), n = int(r, 1000, 99999), how = hows.length > 1 ? pick(r, hows) : hows[0];
+  const down = Math.floor(n / p) * p, a = how === "버림" ? down : how === "올림" ? (n % p ? down + p : n) : Math.round(n / p) * p;
+  return q(`${josa(n, "을", "를")} ${how}하여 ${name}의 자리까지 나타내면 얼마인가요?`, a);
+}
+/** 넓이: 평행사변형·삼각형·사다리꼴·마름모 (답이 정수가 되게 짝수를 고름) */
+const AREA = [
+  (r) => { const b = int(r, 3, 20), h = int(r, 2, 15); return q(`밑변이 ${b}cm, 높이가 ${h}cm인 평행사변형의 넓이는 몇 cm²인가요?`, b * h); },
+  (r) => { const b = int(r, 1, 10) * 2, h = int(r, 2, 15); return q(`밑변이 ${b}cm, 높이가 ${h}cm인 삼각형의 넓이는 몇 cm²인가요?`, (b * h) / 2); },
+  (r) => { const top = int(r, 2, 12), bot = top + int(r, 1, 10), h = int(r, 1, 7) * 2; return q(`윗변이 ${top}cm, 아랫변이 ${bot}cm, 높이가 ${h}cm인 사다리꼴의 넓이는 몇 cm²인가요?`, ((top + bot) * h) / 2); },
+  (r) => { const d1 = int(r, 2, 10) * 2, d2 = int(r, 3, 18); return q(`두 대각선의 길이가 ${d1}cm, ${d2}cm인 마름모의 넓이는 몇 cm²인가요?`, (d1 * d2) / 2); },
+];
+
 export const KINDS_56 = [
   // ── 6수01-01 자연수의 혼합 계산
   { id: "mix.as", label: "덧셈과 뺄셈이 섞인 식", ex: "45 − 12 + 8", gen: (r) => {
@@ -68,17 +90,13 @@ export const KINDS_56 = [
     return q(`${c} × (${bb} − ${d}) + ${e * m} ÷ ${e}`, c * (bb - d) + m);
   } },
   // ── 6수01-02 수의 범위
-  { id: "range.count", label: "이상·이하·초과·미만인 자연수의 개수", ex: "15 이상 20 미만인 자연수는 몇 개?", gen: (r) => {
-    const lo = int(r, 10, 80), hi = lo + int(r, 3, 12), inLo = r() < 0.5, inHi = r() < 0.5;
-    const n = hi - lo - 1 + (inLo ? 1 : 0) + (inHi ? 1 : 0);
-    return q(`${lo} ${inLo ? "이상" : "초과"} ${hi} ${inHi ? "이하" : "미만"}인 자연수는 모두 몇 개인가요?`, n);
-  } },
+  { id: "range.count", label: "이상·이하·초과·미만인 자연수의 개수", ex: "15 이상 20 미만인 자연수는 몇 개?", gen: (r) => range(r) },
+  { id: "range.ie", label: "이상·이하인 자연수의 개수", ex: "15 이상 20 이하인 자연수는 몇 개?", gen: (r) => range(r, true, true) },
+  { id: "range.ou", label: "초과·미만인 자연수의 개수", ex: "15 초과 20 미만인 자연수는 몇 개?", gen: (r) => range(r, false, false) },
   // ── 6수01-03 올림·버림·반올림
-  { id: "round", label: "올림·버림·반올림", ex: "3847을 반올림하여 백의 자리까지", gen: (r) => {
-    const [p, name] = pick(r, PLACES), n = int(r, 1000, 99999), how = pick(r, ["올림", "버림", "반올림"]);
-    const down = Math.floor(n / p) * p, a = how === "버림" ? down : how === "올림" ? (n % p ? down + p : n) : Math.round(n / p) * p;
-    return q(`${josa(n, "을", "를")} ${how}하여 ${name}의 자리까지 나타내면 얼마인가요?`, a);
-  } },
+  { id: "round", label: "올림·버림·반올림", ex: "3847을 반올림하여 백의 자리까지", gen: (r) => round(r, ["올림", "버림", "반올림"]) },
+  { id: "round.ud", label: "올림·버림", ex: "3847을 올림하여 백의 자리까지", gen: (r) => round(r, ["올림", "버림"]) },
+  { id: "round.h", label: "반올림", ex: "3847을 반올림하여 백의 자리까지", gen: (r) => round(r, ["반올림"]) },
   // ── 6수01-04·05 약수와 배수
   { id: "div.count", label: "약수의 개수", ex: "18의 약수는 몇 개?", gen: (r) => {
     const n = int(r, 6, 60); let c = 0; for (let i = 1; i <= n; i++) if (n % i === 0) c++;
@@ -126,13 +144,11 @@ export const KINDS_56 = [
     if (r() < 0.6) { const x = int(r, 3, 25), y = int(r, 2, 20); return q(`가로 ${x}cm, 세로 ${y}cm인 직사각형의 넓이는 몇 cm²인가요?`, x * y); }
     const x = int(r, 2, 20); return q(`한 변이 ${x}cm인 정사각형의 넓이는 몇 cm²인가요?`, x * x);
   } },
-  { id: "area.poly", label: "평행사변형·삼각형·사다리꼴·마름모의 넓이", ex: "밑변 8cm, 높이 5cm인 삼각형의 넓이", gen: (r) => {
-    const w = int(r, 0, 3);
-    if (w === 0) { const b = int(r, 3, 20), h = int(r, 2, 15); return q(`밑변이 ${b}cm, 높이가 ${h}cm인 평행사변형의 넓이는 몇 cm²인가요?`, b * h); }
-    if (w === 1) { const b = int(r, 1, 10) * 2, h = int(r, 2, 15); return q(`밑변이 ${b}cm, 높이가 ${h}cm인 삼각형의 넓이는 몇 cm²인가요?`, (b * h) / 2); }
-    if (w === 2) { const top = int(r, 2, 12), bot = top + int(r, 1, 10), h = int(r, 1, 7) * 2; return q(`윗변이 ${top}cm, 아랫변이 ${bot}cm, 높이가 ${h}cm인 사다리꼴의 넓이는 몇 cm²인가요?`, ((top + bot) * h) / 2); }
-    const d1 = int(r, 2, 10) * 2, d2 = int(r, 3, 18); return q(`두 대각선의 길이가 ${d1}cm, ${d2}cm인 마름모의 넓이는 몇 cm²인가요?`, (d1 * d2) / 2);
-  } },
+  { id: "area.poly", label: "평행사변형·삼각형·사다리꼴·마름모의 넓이", ex: "밑변 8cm, 높이 5cm인 삼각형의 넓이", gen: (r) => pick(r, AREA)(r) },
+  { id: "area.para", label: "평행사변형의 넓이", ex: "밑변 8cm, 높이 5cm인 평행사변형의 넓이", gen: (r) => AREA[0](r) },
+  { id: "area.tri", label: "삼각형의 넓이", ex: "밑변 8cm, 높이 5cm인 삼각형의 넓이", gen: (r) => AREA[1](r) },
+  { id: "area.trap", label: "사다리꼴의 넓이", ex: "윗변 4cm, 아랫변 8cm, 높이 6cm인 사다리꼴의 넓이", gen: (r) => AREA[2](r) },
+  { id: "area.rhom", label: "마름모의 넓이", ex: "두 대각선이 8cm, 12cm인 마름모의 넓이", gen: (r) => AREA[3](r) },
   // ── 6수03-17·19 겉넓이와 부피
   { id: "surface", label: "직육면체·정육면체의 겉넓이", ex: "가로 3cm, 세로 4cm, 높이 5cm인 직육면체의 겉넓이", gen: (r) => {
     if (r() < 0.6) { const x = int(r, 2, 12), y = int(r, 2, 12), z = int(r, 2, 12); return q(`가로 ${x}cm, 세로 ${y}cm, 높이 ${z}cm인 직육면체의 겉넓이는 몇 cm²인가요?`, 2 * (x * y + y * z + z * x)); }

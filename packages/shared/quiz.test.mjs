@@ -128,8 +128,8 @@ test("5~6 성취기준: 45개 모두 있고, 숫자 문제가 있는 것만 고�
   assert.equal(all.length, 45);
   assert.ok(all.every((l) => /^6수0[1-4]-\d\d$/.test(l.id)));
   assert.deepEqual(lessonsOfSem(56, 2), ["6수02-04", "6수02-05"]);
-  assert.equal(packLabel({ lessons: ["6수01-04", "6수01-05"] }), "5~6학년 약수와 배수");
-  assert.equal(packLabel({ lessons: ["6수03-11", "6수03-13"] }), "5~6학년 다각형의 둘레와 넓이(6수03-11, 6수03-13)");
+  assert.equal(packLabel({ lessons: ["6수01-04", "6수01-05"] }), "5~6 성취기준 약수와 배수");
+  assert.equal(packLabel({ lessons: ["6수03-11", "6수03-13"] }), "5~6 성취기준 다각형의 둘레와 넓이(6수03-11, 6수03-13)");
 });
 
 test("isRight: 큰 수·쉼표", () => {
@@ -140,4 +140,18 @@ test("숫자 뒤 조사", () => {
   assert.deepEqual([12, 10, 3, 6, 100, 1000, 20000, 15].map((n) => josa(n, "과", "와")), ["12와", "10과", "3과", "6과", "100과", "1000과", "20000과", "15와"]);
   assert.deepEqual([3847, 3842].map((n) => josa(n, "을", "를")), ["3847을", "3842를"]);
   assert.deepEqual([4, 7, 3, 6, 10, 2].map(ro), ["4로", "7로", "3으로", "6으로", "10으로", "2로"]);
+});
+
+test("5·6학년 천재교과서: 차시별 유형, 확인해요는 단원 섞어서, 요약", () => {
+  assert.deepEqual(kindsOf({ lessons: ["cj51-6:tri"] }), ["area.tri"]);
+  assert.deepEqual(kindsOf({ lessons: ["cj51-1:review"] }), ["mix.as", "mix.md", "mix.asm", "mix.asd", "mix.all"]);
+  assert.equal(packLabel({ lessons: ["cj51-1:as", "cj51-1:md"] }), "5-1 1단원 자연수의 혼합 계산(2, 3차시)");
+  assert.equal(packLabel({ lessons: lessonsOfUnit("cj62-4") }), "6-2 4단원 비례식과 비례배분");
+  assert.ok(!lessonsOfUnit("cj51-2").includes("cj51-2:mul"));
+  const r = seeded(9);
+  for (let i = 0; i < 300; i++) {
+    assert.match(makeQuestion({ lessons: ["cj52-1:ie"] }, r).s, / 이상 \d+ 이하인/);
+    assert.match(makeQuestion({ lessons: ["cj52-1:ud"] }, r).s, /(올림|버림)하여/);
+    assert.match(makeQuestion({ lessons: ["cj51-6:trap"] }, r).s, /사다리꼴/);
+  }
 });
