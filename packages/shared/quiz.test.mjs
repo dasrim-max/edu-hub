@@ -354,3 +354,14 @@ test("새 분수 유형: (대분수)×(자연수), (자연수)×(대분수), (�
     }
   }
 });
+
+test("문장 문제(…나타내세요, …인가요? (원주율 3.14))에는 \" = ?\" 를 붙이지 않는다", () => {
+  const r = seeded(41);
+  for (const k of KINDS) for (let i = 0; i < 30; i++) {
+    const q = makeQuestion({ v: 2, kinds: [k.id] }, r);
+    if (/[가-힣]{2,}(요|요\?|\))/.test(q.s) && !/□/.test(q.s)) assert.ok(!q.s.endsWith(" = ?"), `${k.id}: ${q.s}`);
+  }
+  assert.equal(questionText({ t: "10 ÷ 8의 몫을 분수로 나타내세요" }), "10 ÷ 8의 몫을 분수로 나타내세요");
+  assert.equal(questionText({ t: "지름이 8cm인 원의 원주는 몇 cm인가요? (원주율 3.14)" }), "지름이 8cm인 원의 원주는 몇 cm인가요? (원주율 3.14)");
+  assert.equal(questionText({ t: "7 + 8" }), "7 + 8 = ?");
+});
