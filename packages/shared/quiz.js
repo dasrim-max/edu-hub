@@ -138,9 +138,11 @@ export function readFraction(v) {
  *  (없음) 정수 — "15", 15, "10,000"
  *  "frac" — { w, n, d } 또는 "2 5/12". 크기가 같으면 맞음(가분수·약분 안 한 답 포함). q.lowest 면 기약분수만, q.mixed 면 대분수(분자 < 분모)만
  *  "dec"  — "2.4"·"2.40"·2.4
- *  "two"  — [4, 15] 또는 "4,15"·"4 15" */
+ *  "two"  — [4, 15] 또는 "4,15"·"4 15"
+ *  "choice" — 고른 보기 글자(q.c 의 하나, 예: "[7/4]"·"약 800"·">") */
 export function isRight(q, input) {
   if (!q) return false;
+  if (q.f === "choice") return typeof input === "string" && input.trim() === String(q.a);
   if (q.f === "frac") {
     const x = readFraction(input), [an, ad] = q.a || [];
     if (!x || !ad) return false;

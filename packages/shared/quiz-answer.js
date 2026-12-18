@@ -7,15 +7,17 @@
 //   정수(없음)·"dec" → 칸 하나(소수는 숫자판 "." 단추), 값은 글자 "15"·"2.4"
 //   "frac" → 자연수(점선, 비워도 됨)·분자·분모 세 칸, 값은 { w, n, d }
 //   "two"  → 두 칸 사이에 단위(q.u), 값은 [앞, 뒤]
+//   "choice" → 보기 단추(q.c). **한 번 누르면 바로 onSubmit(고른 보기 글자)** 하고 단추를 잠근다. 번호 글쇠 1~5 도 된다.
+//              채점 결과를 보여 주려면 box.mark(정답 보기 글자) — 고른 것이 정답이면 강조색, 틀리면 빨강, 정답 보기는 강조색.
+//              다음 문제는 mountAnswer 를 새로 부르거나 box.clear().
 // 숫자는 화면 숫자판으로 넣는다(태블릿 글자판이 문제를 가리지 않게). 컴퓨터 글자판의 숫자·⌫·Enter·Tab(다음 칸)·"."도 된다.
 // 학생 화면 규칙(글자 20px 이상, 단추 52px 이상)을 지킨다. 문제·답 글자는 textContent 로만 넣는다.
 import { h } from "./ui.js";
 import { ensureDesignCss } from "./design.js";
 import { questionText } from "./quiz.js";
 
-/** q.s(없으면 questionText(q))를 그린다. [w n/d] 는 쌓은 분수 */
-export function renderQuestion(el, q) {
-  const s = q?.s || questionText(q || {});
+/** 글자 안의 [w n/d] 를 쌓은 분수로 바꾼 조각들 */
+function richParts(s) {
   const parts = [];
   let last = 0;
   for (const m of s.matchAll(/\[(?:(\d+) )?(\d+)\/(\d+)\]/g)) {
@@ -26,8 +28,13 @@ export function renderQuestion(el, q) {
     last = m.index + m[0].length;
   }
   if (last < s.length) parts.push(document.createTextNode(s.slice(last)));
+  return parts;
+}
+
+/** q.s(없으면 questionText(q))를 그린다. [w n/d] 는 쌓은 분수 */
+export function renderQuestion(el, q) {
   el.classList.add("ss-qtext");
-  el.replaceChildren(...parts);
+  el.replaceChildren(...richParts(q?.s || questionText(q || {})));
   return el;
 }
 
@@ -46,6 +53,7 @@ export function mountAnswer({ root, q, onSubmit, submitLabel = "확인" } = {}) 
   const host = typeof root === "string" ? document.querySelector(root) : root;
   if (!host) throw new Error("mountAnswer: root 를 찾지 못했어요.");
   const f = q?.f || "int";
+  if (f === "choice") return mountChoice(host, q, onSubmit);
   const n = f === "frac" ? 3 : f === "two" ? 2 : 1;
   const names = f === "two" ? (q.u || ["", ""]).map((u) => `${u} 칸`) : NAMES[f];
   let vals = Array(n).fill(""), cur = f === "frac" ? 1 : 0, disabled = false, hintText = "";
@@ -107,6 +115,49 @@ export function mountAnswer({ root, q, onSubmit, submitLabel = "확인" } = {}) 
     value,
     clear,
     setDisabled(v) { disabled = !!v; draw(); },
+    mark() {},   // 객관식만 씀
+    destroy() { document.removeEventListener("keydown", onKey); el.remove(); },
+  };
+}
+
+/** 객관식: 보기 단추. 한 번 누르면 바로 제출하고 잠김 */
+function mountChoice(host, q, onSubmit) {
+  const c = (q.c || []).map(String);
+  const plain = (x) => x.replace(/\[|\]/g, "");
+  const layout = c.length === 3 && c.every((x) => plain(x).length <= 3) ? " ss-ans__choices--3"
+    : c.length > 4 || c.some((x) => plain(x).length > 8) ? " ss-ans__choices--list" : "";
+  let picked = -1, disabled = false;
+  const btns = c.map((x, i) => h("button", { type: "button", class: "ss-ans__choice", "aria-label": `${i + 1}번 ${plain(x)}`, onclick: () => choose(i) },
+    h("span", { class: "ss-ans__num", text: String(i + 1) }), h("span", { class: "ss-ans__ctext" }, ...richParts(x))));
+  const el = h("div", { class: "ss-ans ss-ans--choice", role: "group", "aria-label": "보기 고르기" },
+    h("div", { class: `ss-ans__choices${layout}` }, ...btns));
+  host.replaceChildren(el);
+  function choose(i) {
+    if (disabled || !c[i]) return;
+    picked = i; disabled = true; draw();
+    onSubmit?.(c[i]);
+  }
+  function draw() {
+    btns.forEach((b, i) => { b.disabled = disabled; b.classList.toggle("is-pick", i === picked); });
+  }
+  function onKey(e) {
+    if (disabled || !el.isConnected || e.target.closest?.("input, textarea, [contenteditable]")) return;
+    if (/^[1-9]$/.test(e.key) && Number(e.key) <= c.length) { e.preventDefault(); choose(Number(e.key) - 1); }
+  }
+  document.addEventListener("keydown", onKey);
+  draw();
+  return {
+    el,
+    value: () => (picked < 0 ? null : c[picked]),
+    clear() { picked = -1; disabled = false; btns.forEach((b) => b.classList.remove("is-right", "is-wrong")); draw(); },
+    setDisabled(v) { disabled = !!v; draw(); },
+    /** 채점 결과 보이기: answer = 정답 보기 글자 */
+    mark(answer) {
+      btns.forEach((b, i) => {
+        b.classList.toggle("is-right", c[i] === String(answer));
+        b.classList.toggle("is-wrong", i === picked && c[i] !== String(answer));
+      });
+    },
     destroy() { document.removeEventListener("keydown", onKey); el.remove(); },
   };
 }

@@ -80,6 +80,24 @@ export const KINDS_FD = [
   { id: "fr.sub.whole", label: "(자연수)−(분수)", ex: "3 − 1 2/5", gen: (r) => {
     const W = int(r, 2, 6), d = int(r, 3, 12), w = int(r, 0, W - 1), n = int(r, 1, d - 1); return frQ(`${W} − ${fr(w, n, d)}`, sub([W, 1], ofMixed(w, n, d)));
   } },
+  // 차시가 더 잘게 나뉜 교과서용(천재 박만구 4-2 지도안: 합이 1보다 작은/큰 진분수 덧셈, 분수 부분끼리 뺄 수 있는/없는 대분수 뺄셈)
+  { id: "fr.add.same.lt1", label: "합이 1보다 작은 (진분수)+(진분수)", ex: "2/7 + 3/7", gen: (r) => {
+    const d = int(r, 3, 12), a = int(r, 1, d - 2), b = int(r, 1, d - 1 - a); return frQ(`${fr(0, a, d)} + ${fr(0, b, d)}`, red(a + b, d));
+  } },
+  { id: "fr.add.same.gt1", label: "합이 1보다 큰 (진분수)+(진분수)", ex: "5/7 + 4/7", gen: (r) => {
+    const d = int(r, 3, 12), a = int(r, 2, d - 1), b = int(r, d - a + 1, d - 1); return frQ(`${fr(0, a, d)} + ${fr(0, b, d)}`, red(a + b, d));
+  } },
+  { id: "fr.sub.one", label: "1−(진분수)", ex: "1 − 3/5", gen: (r) => {
+    const d = int(r, 2, 12), n = int(r, 1, d - 1); return frQ(`1 − ${fr(0, n, d)}`, red(d - n, d));
+  } },
+  { id: "fr.sub.msame.nb", label: "분수 부분끼리 뺄 수 있는 (대분수)−(대분수)", ex: "3 4/5 − 1 2/5", gen: (r) => {
+    const d = int(r, 3, 12), W = int(r, 2, 6), w = int(r, 1, W - 1), n = int(r, 1, d - 1), m = int(r, 1, n);
+    return frQ(`${fr(W, n, d)} − ${fr(w, m, d)}`, sub(ofMixed(W, n, d), ofMixed(w, m, d)));
+  } },
+  { id: "fr.sub.msame.b", label: "분수 부분끼리 뺄 수 없는 (대분수)−(대분수)", ex: "3 1/5 − 1 3/5", gen: (r) => {
+    const d = int(r, 3, 12), W = int(r, 2, 6), w = int(r, 1, W - 1), n = int(r, 1, d - 2), m = int(r, n + 1, d - 1);
+    return frQ(`${fr(W, n, d)} − ${fr(w, m, d)}`, sub(ofMixed(W, n, d), ofMixed(w, m, d)));
+  } },
   // ── 6수01-06 약분과 통분
   { id: "fr.reduce", label: "기약분수로 나타내기", ex: "18/24를 기약분수로", gen: (r) => {
     for (;;) { const q = int(r, 3, 12), p = int(r, 1, q - 1), k = int(r, 2, 6); if (gcd(p, q) === 1) return frQ(`${fr(0, p * k, q * k)}${pp(p * k, "을", "를")} 기약분수로 나타내세요`, [p, q], { lowest: true }); }
@@ -100,6 +118,21 @@ export const KINDS_FD = [
     const [x, y] = twoDen(r), w1 = int(r, 2, 6), w2 = int(r, 1, w1 - 1);
     return frQ(`${fr(w1, ...x)} − ${fr(w2, ...y)}`, sub(ofMixed(w1, ...x), ofMixed(w2, ...y)));
   } },
+  // 차시가 더 잘게 나뉜 교과서용(천재 한대희 5-1 지도 계획: 받아올림 없는/있는 진분수 덧셈, 받아내림 없는/있는 대분수 뺄셈 — 모두 분모가 다름)
+  { id: "fr.add.diff.lt1", label: "받아올림이 없는 분모가 다른 진분수의 덧셈", ex: "1/4 + 2/5", gen: (r) => {
+    for (;;) { const [x, y] = twoDen(r), s2 = add(x, y); if (s2[0] < s2[1]) return frQ(`${fr(0, ...x)} + ${fr(0, ...y)}`, s2); }
+  } },
+  { id: "fr.add.diff.gt1", label: "받아올림이 있는 분모가 다른 진분수의 덧셈", ex: "3/4 + 2/3", gen: (r) => {
+    for (;;) { const [x, y] = twoDen(r), s2 = add(x, y); if (s2[0] > s2[1]) return frQ(`${fr(0, ...x)} + ${fr(0, ...y)}`, s2); }
+  } },
+  { id: "fr.sub.mdiff.nb", label: "받아내림이 없는 분모가 다른 대분수의 뺄셈", ex: "3 3/4 − 1 1/6", gen: (r) => {
+    for (;;) { const [x, y] = twoDen(r); if (!bigger(x, y)) continue; const w1 = int(r, 2, 6), w2 = int(r, 1, w1 - 1);
+      return frQ(`${fr(w1, ...x)} − ${fr(w2, ...y)}`, sub(ofMixed(w1, ...x), ofMixed(w2, ...y))); }
+  } },
+  { id: "fr.sub.mdiff.b", label: "받아내림이 있는 분모가 다른 대분수의 뺄셈", ex: "3 1/4 − 1 2/3", gen: (r) => {
+    for (;;) { const [x, y] = twoDen(r); if (!bigger(y, x)) continue; const w1 = int(r, 2, 6), w2 = int(r, 1, w1 - 1);
+      return frQ(`${fr(w1, ...x)} − ${fr(w2, ...y)}`, sub(ofMixed(w1, ...x), ofMixed(w2, ...y))); }
+  } },
   // ── 6수01-09 분수의 곱셈
   { id: "fr.mul.fn", label: "(분수)×(자연수)", ex: "3/4 × 6", gen: (r) => { const x = proper(r), k = int(r, 2, 9); return frQ(`${fr(0, ...x)} × ${k}`, mul(x, [k, 1])); } },
   { id: "fr.mul.nf", label: "(자연수)×(분수)", ex: "8 × 2/3", gen: (r) => { const x = proper(r), k = int(r, 2, 9); return frQ(`${k} × ${fr(0, ...x)}`, mul([k, 1], x)); } },
@@ -113,6 +146,13 @@ export const KINDS_FD = [
   // ── 6수01-10·11 분수의 나눗셈
   { id: "fr.divnn", label: "(자연수)÷(자연수)의 몫을 분수로", ex: "3 ÷ 4의 몫을 분수로", gen: (r) => {
     for (;;) { const a = int(r, 1, 20), b = int(r, 2, 9); if (a % b) return frQ(`${a} ÷ ${b}의 몫을 분수로 나타내세요`, red(a, b)); }
+  } },
+  // 천재 한대희 6-1 지도 계획: 몫이 1보다 작은/큰 경우로 차시가 나뉨
+  { id: "fr.divnn.lt1", label: "몫이 1보다 작은 (자연수)÷(자연수)를 분수로", ex: "3 ÷ 4의 몫을 분수로", gen: (r) => {
+    const b = int(r, 2, 9), a = int(r, 1, b - 1); return frQ(`${a} ÷ ${b}의 몫을 분수로 나타내세요`, red(a, b));
+  } },
+  { id: "fr.divnn.gt1", label: "몫이 1보다 큰 (자연수)÷(자연수)를 분수로", ex: "7 ÷ 3의 몫을 분수로", gen: (r) => {
+    for (;;) { const b = int(r, 2, 9), a = int(r, b + 1, 30); if (a % b) return frQ(`${a} ÷ ${b}의 몫을 분수로 나타내세요`, red(a, b)); }
   } },
   { id: "fr.div.fn", label: "(분수)÷(자연수)", ex: "4/5 ÷ 2", gen: (r) => { const x = proper(r), k = int(r, 2, 9); return frQ(`${fr(0, ...x)} ÷ ${k}`, div(x, [k, 1])); } },
   { id: "fr.div.mn", label: "(대분수)÷(자연수)", ex: "2 2/5 ÷ 3", gen: (r) => { const x = proper(r, 2, 9), w = int(r, 1, 4), k = int(r, 2, 9); return frQ(`${fr(w, ...x)} ÷ ${k}`, div(ofMixed(w, ...x), [k, 1])); } },
