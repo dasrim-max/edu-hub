@@ -4,7 +4,7 @@
 //   picker.get()  → 지금 꾸러미(아무것도 안 골랐으면 null — 앱은 저장·시작 단추를 막는다)
 //   picker.set(pack)  → 바깥에서 값 바꾸기
 // 1~2학년은 학기 → 단원 → 차시, 3~6학년(성취기준)은 영역 → 소제목 → 성취기준으로 같은 틀에 보인다.
-// 교과서가 여럿인 학년(5·6학년: 천재·아이스크림)은 학년 단추 아래에서 출판사를 고른다(학년마다 이 기기에 기억).
+// 학년 단추는 1~6학년. 3~6학년은 그 아래에서 교과서(출판사)나 "교육과정 성취기준"을 고른다(학년마다 이 기기에 기억).
 // 학년 단추로 학년을 바꿔도 고른 것은 남는다(1학년 + 2학년 함께). 학기·단원 체크 상자로 한꺼번에 고르고, 단원 이름을 누르면 차시가 펼쳐진다.
 // 숫자로 답하는 문제가 없는 차시는 나오지 않는다. 아래 한 줄 요약은 packLabel 과 같다.
 // 옛 꾸러미나 유형만 있는 꾸러미(kinds)는 요약에만 보이고, 교사가 차시를 고르면 차시 꾸러미로 바뀐다.
@@ -27,8 +27,11 @@ export function mountQuizPicker({ root, value = null, onChange, grades } = {}) {
   ensureDesignCss();
   const host = typeof root === "string" ? document.querySelector(root) : root;
   if (!host) throw new Error("mountQuizPicker: root 를 찾지 못했어요.");
-  const shown = CURRICULUM.filter((g) => !grades || grades.includes(g.grade));
-  const gradeNums = [...new Set(shown.map((g) => g.grade))];
+  // 성취기준 표(grade 34·56)는 학년 단추가 아니라 그 학년들(grades: [3, 4])의 교과서 단추 옆에 "교육과정 성취기준"으로 보인다
+  const realGrades = (g) => g.grades || [g.grade];
+  const shown = CURRICULUM.filter((g) => !grades || grades.includes(g.grade) || realGrades(g).some((n) => grades.includes(n)));
+  const gradeNums = [...new Set(shown.flatMap(realGrades))].sort((a, b) => a - b);
+  const srcOf = (g) => g.pub || "std";              // 출판사 또는 성취기준
   const store = local("quiz");                       // 학년마다 고른 출판사 기억(이 기기만)
   const pubOf = { ...(store.get("pub", {}) || {}) };
   let sel = new Set();
@@ -36,14 +39,14 @@ export function mountQuizPicker({ root, value = null, onChange, grades } = {}) {
   let grade = gradeNums[0];
   const open = new Set();
   /** 지금 학년의 표(교과서가 여럿이면 고른 출판사, 없으면 첫 출판사) */
-  const entriesOf = (n) => shown.filter((g) => g.grade === n);
-  const entryOf = (n) => { const es = entriesOf(n); return es.find((g) => g.pub === pubOf[n]) || es[0]; };
+  const entriesOf = (n) => shown.filter((g) => realGrades(g).includes(n));
+  const entryOf = (n) => { const es = entriesOf(n); return es.find((g) => srcOf(g) === pubOf[n]) || es[0]; };
 
   function load(pack) {
     const p = normPack(pack);
     sel = new Set(p?.lessons || []);
     extra = p && !p.lessons ? p : null;
-    if (sel.size) { const g0 = LESSON[[...sel][0]].grade; grade = g0.grade; if (g0.pub) pubOf[g0.grade] = g0.pub; }
+    if (sel.size) { const g0 = LESSON[[...sel][0]].grade; grade = realGrades(g0)[0]; pubOf[grade] = srcOf(g0); }
     for (const id of sel) open.add(LESSON[id].unit.id);
   }
   const current = () => (sel.size ? normPack({ lessons: [...sel] }) : extra);
@@ -63,12 +66,12 @@ export function mountQuizPicker({ root, value = null, onChange, grades } = {}) {
     const g = entryOf(grade);
     const tabs = h("div", { class: "ss-quiz__grades", role: "group", "aria-label": "학년" },
       gradeNums.map((n) => h("button", { type: "button", class: "ss-quiz__grade", "aria-pressed": String(n === grade),
-        onclick: () => { grade = n; draw(); } }, gradeLabel(entryOf(n)), count(n) ? h("small", { text: ` ${count(n)}` }) : null)));
-    const pubs = entriesOf(grade).filter((x) => x.pub);
+        onclick: () => { grade = n; draw(); } }, `${n}학년`, count(n) ? h("small", { text: ` ${count(n)}` }) : null)));
+    const pubs = entriesOf(grade);
     const pub = pubs.length > 1
-      ? h("div", { class: "ss-quiz__pubs", role: "group", "aria-label": "교과서" }, h("span", { text: "교과서" }),
+      ? h("div", { class: "ss-quiz__pubs", role: "group", "aria-label": "교과서 또는 성취기준" }, h("span", { text: "기준" }),
         pubs.map((x) => h("button", { type: "button", class: "ss-quiz__pubbtn", "aria-pressed": String(x === g),
-          onclick: () => { pubOf[grade] = x.pub; store.set("pub", pubOf); draw(); } }, x.pubName)))
+          onclick: () => { pubOf[grade] = srcOf(x); store.set("pub", pubOf); draw(); } }, x.pubName || "교육과정 성취기준")))
       : g?.pubName ? h("p", { class: "ss-quiz__pub", text: `교과서: ${g.pubName}` }) : null;
     const list = h("div", { class: "ss-quiz__list" }, (g?.sems || []).map((s) => {
       const all = lessonsOfSem(g.key, s.sem);
@@ -104,7 +107,7 @@ export function mountQuizPicker({ root, value = null, onChange, grades } = {}) {
       })) : null);
   }
 
-  const count = (n) => [...sel].filter((id) => LESSON[id].grade.grade === n).length;
+  const count = (n) => [...sel].filter((id) => realGrades(LESSON[id].grade).includes(n)).length;
   function changed() {
     if (sel.size) extra = null;
     draw();

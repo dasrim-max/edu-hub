@@ -199,7 +199,7 @@ export const CURRICULUM = [
     ] },
   ] },
   // ── 3~4학년 교육과정 성취기준(2022 개정 [별책 8] 3~4학년군). 정수 답이 있는 것만 문제가 나온다.
-  { grade: 34, label: "3~4 성취기준", std: true, sems: [
+  { grade: 34, grades: [3, 4], label: "3~4 성취기준", std: true, sems: [
     { sem: 1, label: "수와 연산", units: [
       G("4수01:1", "①", "다섯 자리 이상의 수", [S("4수01-01", "10000 이상의 큰 수"), S("4수01-02", "수의 계열과 크기 비교", ["big.skip"])]),
       G("4수01:2", "②", "세 자리 수의 덧셈과 뺄셈", [S("4수01-03", "세 자리 수의 덧셈과 뺄셈", ["add3.c0", "add3.c1", "add3.c2", "sub3.b0", "sub3.b1", "sub3.b2"])]),
@@ -467,7 +467,7 @@ export const CURRICULUM = [
       ]),
     ] },
   ] },
-  { grade: 56, label: "5~6 성취기준", std: true, sems: [
+  { grade: 56, grades: [5, 6], label: "5~6 성취기준", std: true, sems: [
     { sem: 1, label: "수와 연산", units: [
       G("6수01:1", "①", "자연수의 혼합 계산", [S("6수01-01", "혼합 계산", ["mix.as", "mix.md", "mix.asm", "mix.asd", "mix.all"])]),
       G("6수01:2", "②", "수의 범위와 올림, 버림, 반올림", [S("6수01-02", "이상, 이하, 초과, 미만", ["range.count"]), S("6수01-03", "올림, 버림, 반올림", ["round"])]),
