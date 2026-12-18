@@ -21,10 +21,12 @@ jobs:
           if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then echo "SUPABASE_ACCESS_TOKEN 비밀 값이 없어 배포를 건너뜁니다."; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
         if: steps.chk.outputs.skip != '1'
+      # CLI 버전 고정: "latest" 는 매번 GitHub 에 최신 버전을 물어 자주 배포하면 요청 한도(rate limit)로 실패한다(2026-12-18 두 번).
+      # 올릴 때는 npm 의 supabase 패키지 최신 버전을 확인하고 이 숫자만 바꾼다.
       - uses: supabase/setup-cli@v1
         if: steps.chk.outputs.skip != '1'
         with:
-          version: latest
+          version: 3.7.0
       - name: 함수 배포 (모든 함수는 코드 안에서 직접 인증하므로 --no-verify-jwt, 자동 실행이라 --yes)
         if: steps.chk.outputs.skip != '1'
         run: |
