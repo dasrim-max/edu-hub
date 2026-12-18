@@ -422,6 +422,7 @@ test("객관식 차시 연결: 새 단원·차시, 확인 차시, 성취기준",
   assert.deepEqual(kindsOf({ lessons: ["cj232-1:m1"] }), ["mul.31.c0"]);
   assert.deepEqual(kindsOf({ lessons: ["cj232-2:21b"] }), ["div.21.n"]);
   assert.deepEqual(kindsOf({ lessons: ["cj251-5:sub3"] }), ["fr.sub.mdiff.b"]);
+  assert.deepEqual(kindsOf({ lessons: ["jh42-1:s1"] }), ["fr.sub.same", "fr.sub.one"]);
   const r2 = seeded(62), fv2 = (w, n, d) => +w + n / d;
   for (let i = 0; i < 200; i++) {
     let q = K("fr.add.diff.lt1").gen(r2); assert.ok(q.a[0] < q.a[1], q.t);
