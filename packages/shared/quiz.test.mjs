@@ -47,21 +47,21 @@ test("옛 섬피스 꾸러미를 같은 범위로 읽음", () => {
 });
 
 test("normPack: 모르는 id·숫자 문제 없는 차시는 빼고, 차시 순으로", () => {
-  assert.deepEqual(normPack({ lessons: ["m12-4:sub1", "m11-3:gather", "없음", "m11-3:add1", "m11-3:add1"] }), { v: 2, lessons: ["m11-3:add1", "m12-4:sub1"] });
-  assert.equal(normPack({ lessons: ["m11-3:gather"] }), null);
+  assert.deepEqual(normPack({ lessons: ["m12-4:sub1", "cj51-6:cm2", "없음", "m11-3:add1", "m11-3:add1"] }), { v: 2, lessons: ["m11-3:add1", "m12-4:sub1"] });
+  assert.equal(normPack({ lessons: ["cj51-6:cm2"] }), null);   // 숫자 문제가 없는 차시(1cm² 알아보기)
   assert.equal(normPack(null), null);
   assert.equal(normPack("x"), null);
 });
 
 test("학기 전체·단원 전체 고르기", () => {
   assert.ok(lessonsOfSem(1, 2).length >= 3);
-  assert.ok(!lessonsOfUnit("m11-3").includes("m11-3:gather"));
+  assert.ok(!lessonsOfUnit("cj51-6").includes("cj51-6:cm2"));
   assert.deepEqual(lessonsOfSem(9, 9), []);
 });
 
 test("수학이랑 확인해요: 단원의 다른 유형을 모두 섞음", () => {
   assert.deepEqual(kindsOf({ lessons: ["m12-2:review"] }), ["add.3n.le9", "sub.3n.le9", "add.make10", "sub.from10", "add.3n.10"]);
-  assert.deepEqual(kindsOf({ lessons: ["m21-6:review"] }), ["mul.intro"]);
+  assert.deepEqual(kindsOf({ lessons: ["m21-6:review"] }), ["box.count", "box.times", "mul.intro"]);
 });
 
 test("packLabel", () => {
@@ -87,7 +87,7 @@ test("isRight", () => {
 });
 
 test("서버 사본이 화면 원본과 똑같음", () => {
-  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-34.js", "quiz-kinds-56.js", "quiz-kinds-fd.js", "quiz-curriculum.js", "quiz-curriculum-2.js", "quiz-kinds-mc.js", "quiz-curriculum-mc.js", "quiz-kinds-geo.js"]) {
+  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-34.js", "quiz-kinds-56.js", "quiz-kinds-fd.js", "quiz-curriculum.js", "quiz-curriculum-2.js", "quiz-kinds-mc.js", "quiz-curriculum-mc.js", "quiz-kinds-geo.js", "quiz-kinds-box.js"]) {
     const a = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
     const b = readFileSync(new URL(`../../supabase/functions/_shared/${f}`, import.meta.url), "utf8");
     assert.equal(b, a, `supabase/functions/_shared/${f} 를 packages/shared/${f} 로 다시 복사하세요`);
@@ -496,4 +496,32 @@ test("도형 그림 문제: 그림 설명 q.g 와 답이 맞고, 단위·차시 
   assert.deepEqual(kindsOf({ lessons: ["ic62-3:count"] }), ["g.cubes"]);
   assert.ok(kindsOf({ lessons: ["cj41-1:t3"] }).includes("g.ang.tri") && kindsOf({ lessons: ["cj62-5:a"] }).includes("g.circ.a"));
   assert.ok(kindsOf({ lessons: ["6수03-09"] }).includes("g.cubes"));
+});
+
+// ── 빈칸(□) 채우기(quiz-kinds-box.js, 1~2학년)
+test("빈칸 채우기: □ 에 답을 넣으면 식이 맞고, 문구에 \" = ?\" 없음, 1~2학년 빈 차시 연결", () => {
+  const r = seeded(81), bx = KINDS.filter((k) => k.id.startsWith("box."));
+  assert.equal(bx.length, 9);
+  const ev = (e) => Number(Function(`return (${e.replaceAll("−", "-").replaceAll("×", "*")})`)());
+  for (const k of bx) for (let i = 0; i < 300; i++) {
+    const q = makeQuestion({ v: 2, kinds: [k.id] }, r), tag = `${k.id}: ${q.s} → ${q.a}`;
+    assert.ok(Number.isInteger(q.a) && q.a > 0 && q.a < 100, tag);
+    assert.ok(!q.s.endsWith(" = ?"), tag);
+    const t = q.t.replace("□", String(q.a));
+    const eqs = [...t.matchAll(/([\d +−×]+) = ([\d +−×]+)/g)];
+    for (const [, L, R] of eqs) assert.equal(ev(L), ev(R), tag);   // 식(…이면 … 두 개 모두)
+    let m;
+    if ((m = t.match(/^(\d+)[과와] (\d+)[을를] 모으면 (\d+)$/))) assert.equal(+m[1] + +m[2], +m[3], tag);
+    if ((m = t.match(/^(\d+)[을를] 가르면 (\d+)[과와] (\d+)$/))) assert.equal(+m[2] + +m[3], +m[1], tag);
+    if ((m = t.match(/^(\d+)씩 (\d+)묶음은 (\d+)$/))) assert.equal(+m[1] * +m[2], +m[3], tag);
+    if ((m = t.match(/^(\d+)의 (\d+)배는 (\d+)$/))) assert.equal(+m[1] * +m[2], +m[3], tag);
+    if ((m = t.match(/^(\d+)씩 (\d+)묶음은 \d+의 (\d+)배$/))) assert.equal(+m[2], +m[3], tag);
+    if ((m = t.match(/^(\d+)씩 뛰어 세면 ([\d, ]+)$/))) m[2].split(", ").forEach((v, j) => assert.equal(+v, +m[1] * (j + 1), tag));
+    if (k.id.startsWith("box.") && ["box.gather", "box.split", "box.count", "box.times"].includes(k.id)) assert.ok(/^\d/.test(q.t), tag);
+    if (k.id === "box.mulword") { const [x, y] = [...q.t.matchAll(/(\d+)/g)].map((v) => +v[1]); assert.equal(x * y, q.a, tag); }
+  }
+  for (const id of ["m11-3:gather", "m21-3:rel", "m21-3:box", "m21-6:count", "m21-6:times", "m22-2:solve"]) assert.ok(kindsOf({ lessons: [id] }).every((k) => k.startsWith("box.")) && kindsOf({ lessons: [id] }).length, id);
+  assert.ok(kindsOf({ lessons: ["m11-3:review"] }).includes("box.gather"));
+  const empty = CURRICULUM.filter((g) => g.grade <= 2).flatMap((g) => g.sems.flatMap((s2) => s2.units.flatMap((u) => u.lessons.filter((l) => !l.kinds.length))));
+  assert.deepEqual(empty, []);   // 1~2학년 표에 문제 없는 차시가 남지 않음
 });
