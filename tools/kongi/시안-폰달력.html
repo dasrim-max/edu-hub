@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>콩이 메모 폰 달력 시안</title>
+<style>
+  :root{--ink:#1d1d1f;--sub:#6e6e73;--line:rgba(60,60,67,.14);--fill:rgba(118,118,128,.12);--blue:#2f7de0;--blue-t:rgba(47,125,224,.12);--red:#d70015;--ok:#248a3d;--okb:rgba(52,199,89,.14);--warn:#c93400;--warnb:rgba(255,149,0,.16)}
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef3fa;color:var(--ink);font-family:"CookieRun","Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.45}
+  header{padding:22px 24px 4px;max-width:1100px;margin:0 auto}h1{font-size:22px;margin:0 0 4px}header p{margin:0;color:var(--sub);font-size:14px}
+  .row{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;max-width:1100px;margin:16px auto 30px;padding:0 24px}
+  .col{display:flex;flex-direction:column;align-items:center;gap:10px;width:320px}
+  .col h2{margin:0;font-size:17px}.col p{margin:0;font-size:13px;color:var(--sub);text-align:center}
+  .tag{font-size:12px;background:#e8f1fd;color:var(--blue);border-radius:999px;padding:1px 9px;margin-left:4px}
+  .phone{width:300px;border-radius:34px;background:#111;padding:10px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .scr{background:#f2f4f8;border-radius:26px;overflow:hidden;height:600px;display:flex;flex-direction:column;font-size:14px}
+  .sb{display:flex;justify-content:space-between;padding:8px 18px 2px;font-size:11.5px;font-weight:700}
+  .top{padding:4px 12px 6px;display:flex;align-items:center;gap:6px}.top b{font-size:17px;flex:1}.rf{font-size:11px;color:var(--sub);background:var(--fill);border-radius:999px;padding:2px 8px}
+  .bd{padding:0 10px;flex:1;overflow:hidden;display:flex;flex-direction:column;gap:6px}
+  .lbar{display:flex;gap:4px}.cats{display:flex;gap:2px;background:var(--fill);border-radius:11px;padding:3px;flex:1}.cats span{flex:1;text-align:center;font-size:12px;padding:3px 0;border-radius:8px;color:var(--sub)}.cats span.on{background:#fff;color:var(--ink);font-weight:700}
+  .vsw{display:flex;background:var(--fill);border-radius:11px;padding:3px}.vsw span{padding:2px 7px;border-radius:8px;color:var(--sub)}.vsw span.on{background:#fff}
+  .hl{outline:3px solid #ff9f0a;outline-offset:2px;border-radius:10px}
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.tile{background:#fff;border-radius:10px;padding:4px 7px;font-size:11px;color:var(--sub)}.tile b{display:block;font-size:16px;color:var(--ink)}
+  .quick{background:#fff;border-radius:11px;padding:7px 10px;font-size:12px;color:var(--sub)}
+  .mh{display:flex;align-items:center;gap:6px}.mh .t{flex:1;text-align:center;font-weight:700}.nav{width:24px;height:24px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:10px;color:var(--sub)}.td{font-size:11px;border-radius:999px;padding:1px 8px;background:var(--blue-t);color:var(--blue);font-weight:700}
+  .g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px}
+  .g .w{font-size:10.5px;color:var(--sub)}.g .sun{color:var(--red)}.g .sat{color:var(--blue)}
+  .d{height:34px;display:flex;flex-direction:column;align-items:center;gap:2px;padding-top:2px}.d b{min-width:22px;height:22px;display:grid;place-items:center;border-radius:999px;font-weight:700}
+  .d.out{opacity:.35}.d.today b{background:var(--blue);color:#fff}.d.sel b{background:var(--ink);color:#fff}
+  .dots{display:flex;gap:2px}.dots i{width:5px;height:5px;border-radius:50%}.me{background:var(--ok)}.sc{background:var(--blue)}.cl{background:#ff9500}.ov{background:var(--red)}
+  .day{background:#fff;border-radius:14px;padding:8px;flex:1;overflow:hidden}
+  .day h3{margin:0 0 6px;font-size:13.5px;display:flex;align-items:center;gap:6px}.day h3 small{color:var(--sub);font-weight:400;flex:1}.day h3 .plus{background:var(--blue);color:#fff;border-radius:999px;font-size:11px;padding:2px 8px}
+  .it{display:flex;gap:7px;align-items:center;background:#f6f8fb;border-radius:10px;padding:7px 8px;margin-bottom:5px;font-size:13px}
+  .it .ck{width:16px;height:16px;border-radius:50%;border:2px solid #c7c7cc;flex:none}.it span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.it .p{flex:none;font-size:10.5px;font-weight:700;color:var(--warn);background:var(--warnb);border-radius:999px;padding:0 6px}
+  .strip{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+  .sd{background:#fff;border-radius:10px;padding:4px 0 5px;font-size:10.5px;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px}
+  .sd b{font-size:15px;color:var(--ink)}.sd.today{box-shadow:inset 0 0 0 2px var(--blue)}.sd.sel{background:var(--ink);color:#ddd}.sd.sel b{color:#fff}.sd.sun b{color:var(--red)}.sd.sat b{color:var(--blue)}
+  .gh{font-size:11.5px;color:var(--sub);font-weight:700;margin:4px 2px 3px}
+  .note{max-width:1000px;margin:0 auto 40px;padding:0 24px}.note .c{background:#fff;border-radius:16px;padding:14px 18px;font-size:14px}.note ul{margin:0;padding-left:20px}.note li{margin:3px 0}
+</style>
+</head>
+<body>
+<header><h1>콩이 메모(폰) · 달력 시안 (2026-12-18)</h1><p>폰은 칸이 작아 PC 처럼 칸 안에 글자를 넣을 수 없습니다. 세 가지를 나란히 봅니다. 주황 테두리는 새로 생기는 곳입니다.</p></header>
+<div class="row">
+  <div class="col"><h2>가. 작은 월 달력 + 그날 목록</h2><p>[☰ | 📅]로 바꿈. 날짜 아래 색 점(분류·지난 일정), 누르면 아래에 그날 할 일.</p>
+    <div class="phone"><div class="scr"><div class="sb"><span>9:41</span><span>● ● ▮</span></div><div class="top"><b>콩이 메모</b><span class="rf">↻ 방금</span></div>
+      <div class="bd">
+        <div class="lbar"><div class="cats"><span class="on">전체</span><span>개인</span><span>학교</span><span>학급</span></div><div class="vsw hl"><span>☰</span><span class="on">📅</span></div></div>
+        <div class="quick">＋ 12월 23일(수)에 넣기 · 적고 보내기</div>
+        <div class="mh"><span class="nav">◀</span><span class="t">2026년 12월</span><span class="nav">▶</span><span class="td">오늘</span></div>
+        <div class="g hl" id="ga"></div>
+        <div class="day"><h3>12월 23일 (수)<small>3개</small><span class="plus">＋ 넣기</span></h3>
+          <div class="it"><i class="ck"></i><span>겨울학기 평가 파일 제출</span><b class="p">2/5</b></div>
+          <div class="it"><i class="ck"></i><span>꿈지락 방송 송출 여부 점검, 확인내용 전달</span><b class="p">D-5</b></div>
+          <div class="it"><i class="ck"></i><span>학급 문집 원고 걷기</span><b class="p">D-5</b></div>
+        </div>
+      </div></div></div>
+  </div>
+  <div class="col"><h2>나. 위에 한 주 띠 + 목록 <span class="tag">가벼움</span></h2><p>지금 목록 화면 위에 이번 주 7일 띠만. 날짜를 누르면 아래가 그날 할 일로, 다시 누르면 전체 목록.</p>
+    <div class="phone"><div class="scr"><div class="sb"><span>9:41</span><span>● ● ▮</span></div><div class="top"><b>콩이 메모</b><span class="rf">↻ 방금</span></div>
+      <div class="bd">
+        <div class="lbar"><div class="cats"><span class="on">전체</span><span>개인</span><span>학교</span><span>학급</span></div></div>
+        <div class="strip hl" id="sb"></div>
+        <div class="quick">＋ 12월 23일(수)에 넣기 · 적고 보내기</div>
+        <div class="day"><h3>12월 23일 (수)<small>3개 · 다시 누르면 전체</small></h3>
+          <div class="it"><i class="ck"></i><span>겨울학기 평가 파일 제출</span><b class="p">2/5</b></div>
+          <div class="it"><i class="ck"></i><span>꿈지락 방송 송출 여부 점검, 확인내용 전달</span><b class="p">D-5</b></div>
+          <div class="it"><i class="ck"></i><span>학급 문집 원고 걷기</span><b class="p">D-5</b></div>
+        </div>
+      </div></div></div>
+  </div>
+  <div class="col"><h2>다. 만들지 않음 (지금 그대로)</h2><p>폰은 넣기·확인 위주. 달력은 PC 에서. 목록의 "곧" 묶음이 날짜순이라 대신할 수 있음.</p>
+    <div class="phone"><div class="scr"><div class="sb"><span>9:41</span><span>● ● ▮</span></div><div class="top"><b>콩이 메모</b><span class="rf">↻ 방금</span></div>
+      <div class="bd">
+        <div class="lbar"><div class="cats"><span class="on">전체</span><span>개인</span><span>학교</span><span>학급</span></div></div>
+        <div class="tiles"><div class="tile"><b>0</b>오늘</div><div class="tile"><b>5</b>곧</div><div class="tile"><b>0</b>미정</div><div class="tile"><b>0</b>지난 일정</div></div>
+        <div class="quick">＋ 할 일, 날짜, 장소 · 적고 보내기</div>
+        <div class="day"><div class="gh">곧 5</div>
+          <div class="it"><i class="ck"></i><span>수행평가 마무리 하기</span><b class="p">D-3</b></div>
+          <div class="it"><i class="ck"></i><span>겨울학기 평가 파일 제출</span><b class="p">D-5</b></div>
+          <div class="it"><i class="ck"></i><span>꿈지락 방송 송출 여부 점검, 확인내용 전달</span><b class="p">D-5</b></div>
+          <div class="it"><i class="ck"></i><span>2-1반 음악이 흐르는 교실 방송</span><b class="p">D-6</b></div>
+          <div class="it"><i class="ck"></i><span>영재교육원 지도교사 협의회</span><b class="p">D-18</b></div>
+        </div>
+      </div></div></div>
+  </div>
+</div>
+<div class="note"><div class="c"><ul>
+  <li><b>가</b>: 달이 한눈에 보이지만 달력 칸이 화면 절반을 차지해 그날 목록은 3~4줄만 보임.</li>
+  <li><b>나</b>: 화면을 거의 그대로 쓰고 이번 주만 빨리 봄. ◀▶ 대신 띠를 옆으로 밀어 다음 주.</li>
+  <li><b>다</b>: 고칠 것 없음. 폰은 메모 넣기·체크, 달력은 PC 콩이에서.</li>
+  <li>어느 쪽이든 서버·동기화는 바뀌지 않음(보기만).</li>
+</ul></div></div>
+<script>
+const E={'2026-12-14':['ov'],'2026-12-21':['me'],'2026-12-23':['sc','me','cl'],'2026-12-24':['me'],'2026-12-30':['sc'],'2027-01-05':['sc']};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const ga=document.getElementById('ga');'일월화수목금토'.split('').forEach((w,i)=>{const x=document.createElement('div');x.className='w'+(i==0?' sun':i==6?' sat':'');x.textContent=w;ga.appendChild(x)});
+const s=new Date(2026,10,29);for(let i=0;i<35;i++){const d=new Date(s);d.setDate(s.getDate()+i);const k=iso(d);const c=document.createElement('div');c.className='d'+(d.getMonth()!==11?' out':'')+(k==='2026-12-18'?' today':'')+(k==='2026-12-23'?' sel':'')+(d.getDay()==0||k==='2026-12-25'?' sun':d.getDay()==6?' sat':'');const b=document.createElement('b');b.textContent=d.getDate();c.appendChild(b);const r=document.createElement('div');r.className='dots';(E[k]||[]).forEach(x=>{const i=document.createElement('i');i.className=x;r.appendChild(i)});c.appendChild(r);ga.appendChild(c)}
+const sb=document.getElementById('sb');const w0=new Date(2026,11,21);for(let i=0;i<7;i++){const d=new Date(w0);d.setDate(w0.getDate()+i);const k=iso(d);const c=document.createElement('div');c.className='sd'+(k==='2026-12-23'?' sel':'')+(d.getDay()==0||k==='2026-12-25'?' sun':d.getDay()==6?' sat':'');c.append('월화수목금토일'[i]);const b=document.createElement('b');b.textContent=d.getDate();c.appendChild(b);const r=document.createElement('div');r.className='dots';(E[k]||[]).forEach(x=>{const i=document.createElement('i');i.className=x;r.appendChild(i)});c.appendChild(r);sb.appendChild(c)}
+</script>
+</body>
+</html>

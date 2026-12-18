@@ -15,6 +15,7 @@ import { voiceTodo, submitLine } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
 // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
+// v1.9 2026-12-18 달력: 목록 위 이번 주 띠(옆으로 밀면 다른 주, 날짜를 누르면 그날 할 일만) + [☰ | 📅] 작은 월 달력(색 점 + 그날 할 일), 날짜를 고른 채 날짜 없이 적으면 그 날로, 단계는 단계 날짜마다 "몇 번째 단계"(PC 콩이 0.6.8 달력과 같게)
 // v1.8.2 2026-12-17 PC 로 가는 중인 메모를 누르면 [고치기](입력 칸에 되돌려 놓기)·[지우기] — PC 콩이가 받기 전에만(받았으면 아래 목록에서) · 한 줄 읽기(PC 콩이와 같게): 숫자 날짜(270115·27115·"27, 1, 15")와 글자 뒤 마침표 칸 나누기("영재협의회. 가나중. 27.01.15.")
 // v1.8.1 2026-12-17 한 줄 읽기(PC 콩이와 같게): 학교·기관 이름과 이어진 장소("가나중학교 재능개발실")를 장소로, 쉼표로 나눠 적으면 이름은 적은 그대로(끝의 "~해 주세요·~하기"·목록 번호만 뺌), 뒤 칸은 제출처·장소("보고서 제출하기, 행정실 바구니, 27.01.15")
 // v1.8 2026-12-16 폰에서도 할 일 고치기·지우기: 펼친 곳 맨 아래 [✏️ 고치기](이름·분류·중요·날짜·시각·제출처·메모·단계) [🗑 지우기](확인 뒤, 5초 되돌리기) — PC 콩이에도 그대로 반영
@@ -33,7 +34,7 @@ export const APP_SLUG = "kongi-memo";
 // v1.4 2026-12-14 한 줄 읽기: 받는 사람·곳을 제출처로(📤 제출처: 교무부장, 님은 빼고 선생님은 그대로), 이름 다듬기("제출해주세요 계획서" → "계획서 제출")
 // v1.3 2026-12-14 PC 안내: 할 일 콩이 Windows 받기(관리자가 넣는 버전별 링크, 지난 버전 보기)·두 화면 미리 보기·연결 4단계
 // v1.2 2026-12-14 PC 할 일 콩이와 같은 모양(분류 탭·상태 칸·줄 카드), 휴대폰·태블릿 전용(PC 는 안내만), 앱 안 QR 찍기·복구 코드 넣기, 연결 직후 [앱으로 설치] 크게, 열려 있는 동안 1분마다 받기
-export const APP_VERSION = "1.8.2";
+export const APP_VERSION = "1.9";
 
 const store = local(APP_SLUG);
 const $ = (s) => document.querySelector(s);
@@ -291,6 +292,11 @@ const S = {
   busy: false,
   last: 0,                             // 마지막으로 받은 때(위쪽 ↻ 단추에 "↻ 3:52")
   doneOpen: false,
+  view: store.get("view", "list") === "cal" ? "cal" : "list",   // 보기: list(목록 + 주 띠) | cal(월 달력)
+  day: "",                             // 주 띠에서 고른 날("" = 전체 목록)
+  wk: 0,                               // 주 띠: 이번 주에서 몇 주 앞뒤
+  calSel: "",                          // 달력에서 고른 날
+  calRef: "",                          // 달력에 보이는 달(그 달의 아무 날)
 };
 const saveS = () => {
   store.set("items", [...S.items.values()]);
@@ -308,6 +314,7 @@ async function startPhone() {
   menu.hidden = false;
   menu.onclick = openMenu;
   setupTabs();
+  setupViews();
   setupForm();
   paintSetup();
   const sb = $("[data-km-sync]");
@@ -449,8 +456,11 @@ function paintPreview() {
   const v = input.value.trim();
   $("[data-km-add]").hidden = !v;
   $("[data-km-mic]").hidden = !!v || !$("[data-km-mic]").dataset.ok;
-  if (!v) { preview.textContent = `날짜·시각을 함께 적으면 알아서 찾아요 · 분류 ${CAT_NAME[newCat()]}`; return; }
+  const sd = selDay();
+  input.placeholder = sd ? `${longDay(sd).replace(" (", "(")}에 넣기 · 할 일 적고 넣기` : "할 일, 날짜, 장소 · 예: 학년협의회, 내일 3시";
+  if (!v) { preview.textContent = sd ? `${longDay(sd)}에 들어가요(다른 날이면 날짜도 적기) · 분류 ${CAT_NAME[newCat()]}` : `날짜·시각을 함께 적으면 알아서 찾아요 · 분류 ${CAT_NAME[newCat()]}`; return; }
   const q = voiceTodo(v);   // 말로 넣은 긴 줄은 PC 콩이처럼 단계·메모로 나눔(quick.mjs)
+  if (!q.due && selDay()) q.due = selDay();
   const when = fmtWhen(q.due, q.time);
   preview.textContent = (when ? `일정 ${when}` : "일정 없이") + ` · "${q.title}"` + (q.place ? ` · ${submitLine(q.place, q.title) ? "제출처" : "장소"} ${q.place}` : "")
     + (q.steps ? ` · 단계 ${q.steps.length}개` : "") + (q.note ? " · 메모 있음" : "") + (q.pri ? " · 중요" : "") + ` · ${CAT_NAME[newCat()]}`;
@@ -470,6 +480,7 @@ function setupForm() {
     const k = keyText();
     if (!k) { showConnect("noKey"); return; }
     const q = voiceTodo(text);
+    if (!q.due && selDay()) q.due = selDay();   // 달력·주 띠에서 날짜를 고른 채 날짜 없이 적으면 그 날로
     // 세부(note: 메모, steps: 단계)도 함께 — PC 콩이가 할 일의 메모·단계로 넣는다(docs/콩이-동기화-서버.md 6장)
     const memo = { v: 1, title: q.title, due: q.due, time: q.time, place: q.place, pri: q.pri, cat: newCat(), text, created: Date.now(), from: "phone",
       ...(q.note ? { note: q.note } : {}), ...(q.steps ? { steps: q.steps } : {}) };
@@ -745,7 +756,7 @@ function collectInfo() {
     text: "학생 명단은 이 폰으로 오지 않아요(학생 정보 보호). 학교 PC 의 할 일 콩이에서 학생 명단을 등록한 뒤, 이 할 일을 펼쳐 [제출 확인]으로 체크할 수 있어요." });
 }
 
-function row(id, t) {
+function row(id, t, stepLabel = null) {
   const open = S.openRow === id;
   const ck = h("button", { class: "km-ck", type: "button", "aria-label": t.done ? `'${t.title}' 다시 할 일로` : `'${t.title}' 완료`, "aria-pressed": String(!!t.done) });
   // 단계가 있는 할 일은 PC 콩이처럼 동그라미가 "다음 단계 끝"(다 끝나면 할 일도 완료)
@@ -753,7 +764,7 @@ function row(id, t) {
   if (nx >= 0) ck.setAttribute("aria-label", `다음 단계 완료: ${t.steps[nx].title || "단계"}`);
   ck.onclick = () => (nx >= 0 ? toggleStep(id, t, nx) : toggleDone(id, t));
   const tag = t.cat === "school" || t.cat === "class" ? h("span", { class: `km-tag km-tag--${t.cat}`, text: CAT_NAME[t.cat] }) : null;
-  const prog = Array.isArray(t.steps) && t.steps.length ? h("span", { class: "km-item__prog", text: `${t.steps.filter((s) => s.done).length}/${t.steps.length}` }) : null;
+  const prog = Array.isArray(t.steps) && t.steps.length ? h("span", { class: "km-item__prog", text: stepLabel || `${t.steps.filter((s) => s.done).length}/${t.steps.length}` }) : null;   // 달력에서는 "몇 번째 단계"
   // 접혀 있을 때 표시(PC 콩이와 같게): 다음 단계 한 줄, 🔗 링크 · 📤/📍 장소 · 📝 메모 · 🧾 자료 제출
   const nxs = !t.done ? nextStep(t) : null;
   const ind = (Array.isArray(t.links) && t.links.length ? "🔗" : "") + (t.place ? (submitLine(t.place, t.title) || /(입력|제출|회신|등록|신청|작성)/.test(t.title || "") ? "📤" : "📍") : "") + (t.memo || t.note ? "📝" : "") + (t.collect ? "🧾" : "");
@@ -765,6 +776,86 @@ function row(id, t) {
   const det = h("div", { class: "km-det" }, open ? detail(id, t) : []);
   det.hidden = !open;
   return h("li", { class: "km-item" + (t.done ? " is-done" : "") + (open ? " is-open" : "") }, ck, main, dueBadge(t) || h("span"), det);
+}
+
+/* ----- 달력(v1.9, 2026-12-18 운영 교사: 시안 "가·나 모두"): 가 = [☰ | 📅] 의 작은 월 달력(색 점) + 그날 할 일,
+   나 = 목록 위 이번 주 띠(옆으로 밀면 다른 주, 날짜를 누르면 그날 할 일만, 다시 누르면 전체). 보기만 바뀜(서버·동기화 그대로).
+   단계가 있는 할 일은 끝내지 않은 단계마다 그 단계 날짜에(PC 콩이 달력과 같게 "몇 번째 단계"), 끝낸 일은 안 보임. */
+const ymdOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dayOf = (v) => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (v, n) => { const x = dayOf(v); x.setDate(x.getDate() + n); return ymdOf(x); };
+const todayYmd = () => ymdOf(new Date());
+const longDay = (v) => { const x = dayOf(v); return `${x.getMonth() + 1}월 ${x.getDate()}일 (${WDN[x.getDay()]})`; };
+/** 이 할 일이 달력에 놓이는 날: [{ d, si, sn }] */
+function spotsOf(t) {
+  if (t.done) return [];
+  const st = Array.isArray(t.steps) ? t.steps : [];
+  if (st.some((s) => s.due)) return st.map((s, i) => (!s.done && s.due ? { d: s.due, si: i + 1, sn: st.length } : null)).filter(Boolean);
+  return t.due ? [{ d: t.due }] : [];
+}
+/** 날짜 → [{ id, t, si, sn }] (분류 탭에 맞는 것만) */
+function byDay(todo) {
+  const m = new Map();
+  for (const [id, t] of todo) for (const s of spotsOf(t)) { if (!m.has(s.d)) m.set(s.d, []); m.get(s.d).push({ id, t, si: s.si, sn: s.sn }); }
+  for (const v of m.values()) v.sort((a, b) => (b.t.pri || 0) - (a.t.pri || 0) || (a.t.time || "99").localeCompare(b.t.time || "99"));
+  return m;
+}
+const dotKind = (e, d) => (!e.t.info && d < todayYmd() ? "over" : e.t.info ? "info" : (e.t.cat || "me"));
+function dots(list, d) { return h("span", { class: "km-dots2", "aria-hidden": "true" }, (list || []).slice(0, 4).map((e) => h("i", { class: "km-dot km-dot--" + dotKind(e, d) }))); }
+/** 지금 고른 날(새로 넣는 할 일의 날짜가 됨): 달력 보기면 달력에서 고른 날, 목록이면 주 띠에서 고른 날 */
+const selDay = () => (S.view === "cal" ? S.calSel : S.day) || "";
+function swipe(el, fn) {
+  let x0 = null, y0 = 0;
+  el.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  el.addEventListener("touchend", (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) fn(dx < 0 ? 1 : -1); }, { passive: true });
+}
+function paintStrip(map) {
+  const box = $("[data-km-strip]");
+  const t0 = dayOf(todayYmd()), mon = addDays(todayYmd(), -((t0.getDay() + 6) % 7) + 7 * S.wk);
+  const today = todayYmd();
+  box.replaceChildren(...Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(mon, i), x = dayOf(d), list = map.get(d) || [];
+    const b = h("button", { class: "km-sd" + (d === today ? " is-today" : "") + (x.getDay() === 0 ? " is-sun" : x.getDay() === 6 ? " is-sat" : ""), type: "button",
+      "aria-pressed": String(S.day === d), "aria-label": `${longDay(d)}${d === today ? " 오늘" : ""}, 할 일 ${list.length}개` },
+      h("span", { class: "km-sd__w", text: WDN[x.getDay()] }), h("b", { text: String(x.getDate()) }), dots(list, d));
+    b.onclick = () => { S.day = S.day === d ? "" : d; S.filter = ""; paintPreview(); render(); };
+    return b;
+  }));
+  if (!box.dataset.sw) { box.dataset.sw = "1"; swipe(box, (n) => { S.wk += n; render(); }); }
+}
+function paintCal(map) {
+  const box = $("[data-km-cal]"), today = todayYmd();
+  const ref = dayOf(S.calRef), f = new Date(ref.getFullYear(), ref.getMonth(), 1);
+  const start = addDays(ymdOf(f), -f.getDay()), weeks = Math.ceil((f.getDay() + new Date(ref.getFullYear(), ref.getMonth() + 1, 0).getDate()) / 7);
+  const go = (n) => { const x = new Date(ref.getFullYear(), ref.getMonth() + n, 1); S.calRef = ymdOf(x); render(); };
+  const prev = h("button", { class: "km-cnav", type: "button", "aria-label": "지난달", text: "◀" }); prev.onclick = () => go(-1);
+  const next = h("button", { class: "km-cnav", type: "button", "aria-label": "다음 달", text: "▶" }); next.onclick = () => go(1);
+  const tb = h("button", { class: "km-ctoday", type: "button", text: "오늘" }); tb.onclick = () => { S.calSel = today; S.calRef = today; paintPreview(); render(); };
+  const grid = h("div", { class: "km-cgrid", role: "group", "aria-label": `${ref.getFullYear()}년 ${ref.getMonth() + 1}월` },
+    [..."일월화수목금토"].map((w, i) => h("span", { class: "km-cw" + (i === 0 ? " is-sun" : i === 6 ? " is-sat" : ""), "aria-hidden": "true", text: w })),
+    Array.from({ length: weeks * 7 }, (_, i) => {
+      const d = addDays(start, i), x = dayOf(d), list = map.get(d) || [];
+      const b = h("button", { class: "km-cd" + (x.getMonth() !== ref.getMonth() ? " is-out" : "") + (d === today ? " is-today" : "") + (x.getDay() === 0 ? " is-sun" : x.getDay() === 6 ? " is-sat" : ""), type: "button",
+        "aria-pressed": String(S.calSel === d), "aria-label": `${longDay(d)}${d === today ? " 오늘" : ""}, 할 일 ${list.length}개` },
+        h("b", { text: String(x.getDate()) }), dots(list, d));
+      b.onclick = () => { S.calSel = d; if (x.getMonth() !== ref.getMonth()) S.calRef = d; paintPreview(); render(); };
+      return b;
+    }));
+  box.replaceChildren(h("div", { class: "km-ch" }, prev, h("b", { class: "km-ch__t", text: `${ref.getFullYear()}년 ${ref.getMonth() + 1}월` }), next, tb), grid);
+  if (!box.dataset.sw) { box.dataset.sw = "1"; swipe(box, (n) => go(n)); }
+}
+/** 그날 할 일 묶음(달력 아래 · 주 띠에서 고른 날) */
+function daySection(d, list, more) {
+  const head = h("h2", { class: "km-gh" }, longDay(d) + (d === todayYmd() ? " · 오늘" : ""), h("span", { class: "km-gh__n", text: String(list.length) }), more);
+  const seen = new Set(), rows = [];
+  for (const e of list) { if (seen.has(e.id)) continue; seen.add(e.id); rows.push(row(e.id, e.t, e.si ? `${e.si}/${e.sn}` : null)); }
+  return h("section", {}, head, rows.length ? h("ul", { class: "km-items" }, rows) : empty("이날 할 일이 없어요", "위 칸에 적으면 이날로 들어가요."));
+}
+function setupViews() {
+  const bs = [...document.querySelectorAll("[data-km-vsw] [data-v]")];
+  const paint = () => bs.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === S.view)));
+  bs.forEach((b) => { b.onclick = () => { S.view = b.dataset.v; store.set("view", S.view); if (S.view === "cal") { S.calSel = S.calSel || todayYmd(); S.calRef = S.calSel; } S.filter = ""; paint(); paintPreview(); render(); }; });
+  paint();
 }
 
 const GROUPS = [
@@ -826,9 +917,37 @@ async function render() {
     tiles.replaceChildren(...TILES.map((k) => {
       const b = h("button", { class: "km-tile" + (n[k] ? "" : " is-zero"), type: "button", "data-f": k, "aria-pressed": String(S.filter === k) },
         h("b", { text: String(n[k]) }), h("span", { text: GROUPS.find((g) => g[0] === k)[1] }));
-      b.onclick = () => { S.filter = S.filter === k ? "" : k; render(); };
+      b.onclick = () => { S.filter = S.filter === k ? "" : k; S.day = ""; paintPreview(); render(); };
       return b;
     }));
+  }
+
+  // 달력(v1.9): 가 = 월 달력 보기, 나 = 목록 위 주 띠
+  const vsw = $("[data-km-vsw]"), strip = $("[data-km-strip]"), calBox = $("[data-km-cal]");
+  vsw.hidden = !synced;
+  const cal = synced && S.view === "cal";
+  calBox.hidden = !cal; strip.hidden = !synced || cal;
+  if (cal) tiles.hidden = true;
+  const dmap = synced ? byDay(todo) : new Map();
+  if (cal) {
+    if (!S.calSel) S.calSel = todayYmd();
+    if (!S.calRef) S.calRef = S.calSel;
+    paintCal(dmap);
+    out.push(daySection(S.calSel, dmap.get(S.calSel) || [], null));
+    const nd = todo.filter(([, t]) => !spotsOf(t).length && !t.info).length;
+    if (nd) out.push(h("p", { class: "km-hint", text: `날짜 없는 할 일 ${nd}개는 ☰ 목록에서 보여요.` }));
+    list.replaceChildren(...out);
+    showPending("");
+    return;
+  }
+  if (synced) paintStrip(dmap);
+  if (synced && S.day) {
+    const all = h("button", { class: "ss-btn ss-btn--sm ss-btn--ghost", type: "button", text: "전체 보기" });
+    all.onclick = () => { S.day = ""; paintPreview(); render(); };
+    out.push(daySection(S.day, dmap.get(S.day) || [], all));
+    list.replaceChildren(...out);
+    showPending("");
+    return;
   }
 
   if (synced) {
