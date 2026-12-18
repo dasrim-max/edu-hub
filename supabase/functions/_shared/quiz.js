@@ -108,7 +108,8 @@ export function makeQuestion(pack, rnd = Math.random) {
  *  makeQuestion 이 돌려주는 q.s 와 같다(옛 문제 { t, a } 에도 쓸 수 있게 따로 둠) */
 export function questionText(q) {
   const t = String(q?.t ?? "");
-  return t.includes("□") || t.endsWith("?") ? t : `${t} = ?`;
+  // 식만 " = ?" 를 붙인다. 빈칸(□)·물음(…인가요?)·시킴(…나타내세요)·"(원주율 3.14)"처럼 물음 뒤에 덧붙인 말이 있는 문장은 그대로.
+  return t.includes("□") || t.includes("?") || /요$/.test(t) ? t : `${t} = ?`;
 }
 
 /** 분수 표시 [2 5/12] 를 글자 "2 5/12" 로(문제 글자만 필요한 곳 — 화면은 quiz-answer.js 의 renderQuestion 이 쌓아 그림) */
