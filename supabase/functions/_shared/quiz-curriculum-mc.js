@@ -2,6 +2,7 @@
 //   MC_UNITS   새 단원(3-1 분수와 소수, 3-2 분수 — 숫자 답 문제가 없어 표에 없던 단원)
 //   MC_LESSONS 있던 단원에 더할 차시(크기 비교·크기가 같은 분수·배수)
 //   MC_KINDS   있던 차시에 더할 유형(어림·배수·약수·가능성·간단한 비·수의 범위·성취기준)
+//   WORD_WITH  이야기 문제(quiz-kinds-word.js): 계산 유형 → 이야기 유형. 교과서 단원은 "문제 해결·활용" 차시와 단원 확인 차시에만, 성취기준은 그 계산이 있는 곳에
 //   GEO_WITH   도형 그림 문제(quiz-kinds-geo.js): 글 문제 유형이 있는 차시마다 같은 내용의 그림 유형을 함께 넣는 규칙(2026-12-18)
 //   (3-2 원, 6-2 공간과 입체 단원은 MC_UNITS 에 새로)
 // 근거: 운영 교사가 준 진도표(천재 박만구·한대희, 아이스크림), 지학사 티솔루션 차시 목록. 차시 id 는 저장되므로 바꾸지 않는다.
@@ -56,6 +57,54 @@ const CUBE_UNITS = {
 };
 for (const [key, u] of Object.entries(CUBE_UNITS)) ((MC_UNITS[key] ||= {})[2] ||= []).push(u);
 
+/** 그래프 읽기·합동과 대칭 단원(도형 더하기, 2026-12-18) — [표 열쇠, 학기, 단원] */
+const BAR = ["g.bar"], LINEG = ["g.lineg"], CONG = ["g.cong"], SYM = ["g.sym"];
+for (const [key, sem, u] of [
+  ["4jh", 1, U("jh41-5", 5, "막대그래프", [L("jh41-5:read", "2~3", "막대그래프 알아보기·살펴보기", BAR), L("jh41-5:use", 7, "막대그래프 활용하기", BAR), R("jh41-5:review", 10)])],
+  ["4cj", 1, U("cj41-6", 6, "막대그래프", [L("cj41-6:read", "2~3", "막대그래프, 막대그래프를 통해 알아보기", BAR), R("cj41-6:review", 9)])],
+  ["4cj2", 1, U("cj241-5", 5, "자료와 막대그래프", [L("cj241-5:read", 2, "막대그래프 알아보기", BAR), L("cj241-5:read2", 4, "막대그래프로 자료 해석하기", BAR), R("cj241-5:review", 9)])],
+  ["4ic", 1, U("ic41-5", 5, "막대그래프", [L("ic41-5:read", "2~3", "막대그래프 알아보기·내용 알아보기", BAR), L("ic41-5:use", 7, "막대그래프를 생활에 활용하기", BAR), R("ic41-5:review", 10)])],
+  ["4jh", 2, U("jh42-5", 5, "꺾은선그래프", [L("jh42-5:read", "2~3", "꺾은선그래프 알아보기·살펴보기", LINEG), L("jh42-5:use", 7, "꺾은선그래프 활용하기", LINEG), R("jh42-5:review", 10)])],
+  ["4cj", 2, U("cj42-6", 6, "꺾은선그래프", [L("cj42-6:read", "2~3", "꺾은선그래프 알아보기", LINEG), R("cj42-6:review", 9)])],
+  ["4cj2", 2, U("cj242-5", 5, "자료와 꺾은선 그래프", [L("cj242-5:read", 2, "꺾은선그래프 알아보기", LINEG), L("cj242-5:read2", 4, "꺾은선그래프로 자료 해석하기", LINEG), R("cj242-5:review", 10)])],
+  ["4ic", 2, U("ic42-5", 5, "꺾은선그래프", [L("ic42-5:read", "2~3", "꺾은선그래프 알아보기·내용 알아보기", LINEG), L("ic42-5:use", 7, "꺾은선그래프를 생활에 활용하기", LINEG), R("ic42-5:review", 10)])],
+  ["5jh", 2, U("jh52-3", 3, "합동과 대칭", [L("jh52-3:cong", "2~3", "도형의 합동, 합동인 도형의 성질", CONG), L("jh52-3:sym", "4~5", "선대칭도형과 그 성질", SYM), R("jh52-3:review", 10)])],
+  ["5cj", 2, U("cj52-3", 3, "합동과 대칭", [L("cj52-3:cong", "2~3", "합동, 서로 합동인 두 도형의 성질", CONG), L("cj52-3:sym", "4~5", "선대칭도형과 그 성질", SYM), R("cj52-3:review", 12)])],
+  ["5cj2", 2, U("cj252-3", 3, "합동과 대칭", [L("cj252-3:cong", "2~3", "도형의 합동, 합동인 도형의 성질", CONG), L("cj252-3:sym", "4~5", "선대칭도형과 그 성질", SYM), R("cj252-3:review", 10)])],
+  ["5ic", 2, U("ic52-3", 3, "합동과 대칭", [L("ic52-3:cong", "2~3", "도형의 합동, 합동인 도형의 성질", CONG), L("ic52-3:sym", "4~6", "선대칭도형과 그 성질", SYM), R("ic52-3:review", 12)])],
+]) ((MC_UNITS[key] ||= {})[sem] ||= []).push(u);
+
+/** 계산 유형 → 이야기 문제 유형 */
+const W = (ids, w) => Object.fromEntries(ids.map((id) => [id, w]));
+export const WORD_WITH = {
+  ...W(["add.2d1d.carry", "add.2d2d.carry", "add.2d2d.carry2"], ["w.add2"]),
+  ...W(["sub.tens1d", "sub.2d1d.borrow", "sub.tens2d", "sub.2d2d.borrow"], ["w.sub2"]),
+  ...W(["add3.c0", "add3.c1", "add3.c2"], ["w.add3"]), ...W(["sub3.b0", "sub3.b1", "sub3.b2"], ["w.sub3"]),
+  ...W(["mul.t1", "mul.21", "mul.21.n0", "mul.21.ct", "mul.21.co", "mul.21.c2"], ["w.mul21"]),
+  ...W(["mul.31", "mul.31.c0", "mul.31.c1", "mul.31.c2"], ["w.mul31"]),
+  ...W(["mul.1x2", "mul.2x10", "mul.22"], ["w.mul22"]), ...W(["mul.3x10", "mul.3x2", "mul.32"], ["w.mul32"]),
+  ...W(["div.basic"], ["w.div"]),
+  ...W(["div.t1", "div.t1.n", "div.t1.c", "div.21", "div.21.n", "div.21.c", "div.31e", "div.31"], ["w.div1"]),
+  ...W(["div.21r", "div.21r.n", "div.21r.c", "div.31r"], ["w.divr"]),
+  ...W(["div.t", "div.22", "div.22.q1", "div.22.q2e", "div.22.q2r", "div.2by2", "div.3by2"], ["w.div2"]),
+  ...W(["mix.as", "mix.md", "mix.asm", "mix.asd", "mix.all"], ["w.mix"]),
+  ...W(["fr.add.same", "fr.sub.same", "fr.add.msame", "fr.sub.msame", "fr.sub.whole", "fr.sub.one", "fr.add.same.lt1", "fr.add.same.gt1", "fr.sub.msame.nb", "fr.sub.msame.b"], ["w.fr.same"]),
+  ...W(["fr.add.diff", "fr.sub.diff", "fr.add.mdiff", "fr.sub.mdiff", "fr.add.diff.lt1", "fr.add.diff.gt1", "fr.sub.mdiff.nb", "fr.sub.mdiff.b"], ["w.fr.diff"]),
+  ...W(["fr.mul.fn", "fr.mul.nf", "fr.mul.mn", "fr.mul.nm", "fr.mul.ff", "fr.mul.mixed", "fr.mul.three"], ["w.fr.mul"]),
+  ...W(["dec.add1", "dec.add2", "dec.sub1", "dec.sub2"], ["w.dec.as"]),
+  ...W(["dec.mul.dn", "dec.mul.nd", "dec.mul.dd", "dec.mul.dn1", "dec.mul.dn2", "dec.mul.nd1", "dec.mul.nd2", "dec.mul.ddx"], ["w.dec.mul"]),
+  ...W(["dec.div.dn", "dec.divnn", "dec.div.dn.e", "dec.div.dn.ne", "dec.div.dn.lt1", "dec.div.dn.z", "dec.div.dn.0"], ["w.dec.div"]),
+};
+const PROBLEM = /문제|활용|해결/;   // 이야기 문제를 넣을 차시 이름
+const wordsOf = (kinds) => [...new Set(kinds.flatMap((k) => WORD_WITH[k] || []))];
+/** 이야기 문제 넣기: 성취기준은 그 계산이 있는 차시마다, 교과서 단원은 문제 해결·활용 차시와 확인 차시에 */
+function addWords(u, std) {
+  if (std) return { ...u, lessons: u.lessons.map((l) => { const w = wordsOf(l.kinds); return w.length ? { ...l, kinds: [...new Set([...l.kinds, ...w])] } : l; }) };
+  const w = wordsOf(u.lessons.filter((l) => !isReview(l)).flatMap((l) => l.kinds));
+  if (!w.length) return u;
+  return { ...u, lessons: u.lessons.map((l) => (isReview(l) || PROBLEM.test(l.name) ? { ...l, kinds: [...new Set([...l.kinds, ...w])] } : l)) };
+}
+
 /** 단원 id → 더할 차시 */
 export const MC_LESSONS = {
   // 4-1 큰 수: 수의 크기 비교
@@ -95,7 +144,10 @@ export const MC_KINDS = {
   "6수01-02": ["mc.range"], "6수01-04": ["mc.factor"], "6수01-05": ["mc.mult"], "6수01-06": EQ, "6수01-07": FDIFF, "6수01-12": FD,
   "6수02-04": RSIMPLE, "6수04-04": ["mc.chance"], "6수04-05": ["mc.chance.num"],
   // 도형 그림(성취기준): 원의 반지름·지름, 쌓기나무
-  "4수03-06": CIRC_R, "6수03-09": CUBES,
+  "4수03-06": CIRC_R, "6수03-09": [...CUBES, "g.cubes.top"], "6수03-10": ["g.cubes.top"],
+  "6수03-01": ["g.cong"], "6수03-02": ["g.sym"], "4수04-01": ["g.bar"], "4수04-02": ["g.lineg"],
+  // 6-2 공간과 입체: 위에서 본 모양에 수를 쓴 쌓기나무
+  "jh62-3:count": ["g.cubes.top"], "cj62-2:count": ["g.cubes.top"], "cj262-3:count": ["g.cubes.top"], "ic62-3:count": ["g.cubes.top"],
 };
 
 const byNo = (a, b) => parseInt(a.no, 10) - parseInt(b.no, 10);
@@ -119,12 +171,12 @@ export function applyMc(tables) {
           changed = true;
           return { ...l, kinds: [...new Set([...l.kinds, ...(k || []), ...geo])] };
         });
-        if (!changed) return u;
+        if (!changed) return addWords(u, g.std);
         const body = lessons.filter((l) => !isReview(l)), rv = lessons.filter(isReview);
         if (more.length) body.sort(byNo);
         const all = [...new Set(body.flatMap((l) => l.kinds))];
         lessons = [...body, ...rv.map((l) => ({ ...l, kinds: all }))];
-        return { ...u, lessons };
+        return addWords({ ...u, lessons }, g.std);
       });
       if (addU[s.sem]) units.sort(byNo);
       return { ...s, units };
