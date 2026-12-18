@@ -87,12 +87,19 @@
     <!-- 폰: 분류 탭 · 상태 칸 · 한 줄 넣기 · 내 할 일 (PC 할 일 콩이 목록과 같은 모양) -->
     <section class="km-view km-phone" data-view="phone" hidden>
       <div class="km-card km-setup" data-km-setup hidden></div>
-      <div class="km-cats" role="group" aria-label="분류" data-km-cats>
-        <button type="button" data-cat="all" aria-pressed="true">전체</button>
-        <button type="button" data-cat="me" aria-pressed="false">개인</button>
-        <button type="button" data-cat="school" aria-pressed="false">학교</button>
-        <button type="button" data-cat="class" aria-pressed="false">학급</button>
+      <div class="km-lbar">
+        <div class="km-cats" role="group" aria-label="분류" data-km-cats>
+          <button type="button" data-cat="all" aria-pressed="true">전체</button>
+          <button type="button" data-cat="me" aria-pressed="false">개인</button>
+          <button type="button" data-cat="school" aria-pressed="false">학교</button>
+          <button type="button" data-cat="class" aria-pressed="false">학급</button>
+        </div>
+        <div class="km-vsw" role="group" aria-label="보기" data-km-vsw hidden>
+          <button type="button" data-v="list" aria-pressed="true" aria-label="목록으로 보기">☰</button>
+          <button type="button" data-v="cal" aria-pressed="false" aria-label="달력으로 보기">📅</button>
+        </div>
       </div>
+      <div class="km-strip" role="group" aria-label="이번 주 날짜(옆으로 밀면 다른 주)" data-km-strip hidden></div>
       <div class="km-tiles" role="group" aria-label="일정별로 보기" data-km-tiles hidden></div>
       <form class="km-quick" data-km-form autocomplete="off">
         <label class="km-sr" for="km-text">할 일 한 줄</label>
@@ -103,6 +110,7 @@
       </form>
       <p class="km-hint" data-km-preview>날짜·시각을 함께 적으면 알아서 찾아요.</p>
       <div class="ss-alert ss-alert--warn" role="status" data-km-pending hidden></div>
+      <div class="km-cal" data-km-cal hidden></div>
       <div class="km-list" data-km-list></div>
       <p class="km-foot">할 일 콩이 연동용 앱 · 적은 메모는 잠가서 보내요(쌤허브 운영자도 읽을 수 없어요)</p>
     </section>
