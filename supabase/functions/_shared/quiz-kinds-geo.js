@@ -26,6 +26,36 @@ function quadAngles(r) {
   }
 }
 
+// ── 합동·선대칭·그래프 도우미
+/** 낱말 끝 글자 받침에 맞춘 조사: jo("키", "을", "를") → "키를" */
+const jo = (w, withB, noB) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? withB : noB); };
+const LET1 = ["ㄱ", "ㄴ", "ㄷ"], LET2 = ["ㄹ", "ㅁ", "ㅂ"];   // 대응: ㄱ↔ㄹ, ㄴ↔ㅁ, ㄷ↔ㅂ (자음 이름은 모두 받침 → "은")
+const SIDE = [[0, 1], [1, 2], [2, 0]];
+/** 세 변이 자연수인 삼각형(너무 납작하지 않게: 가장 작은 각 25° 이상) */
+function niceTri(r) {
+  for (;;) {
+    const a = int(r, 4, 12), b = int(r, 4, 12), c = int(r, 4, 12);
+    if (a + b <= c || b + c <= a || c + a <= b) continue;
+    const ang = [Math.acos((b * b + c * c - a * a) / (2 * b * c)), Math.acos((a * a + c * c - b * b) / (2 * a * c))];
+    if (Math.min(...ang, Math.PI - ang[0] - ang[1]) < (25 * Math.PI) / 180) continue;
+    return [a, b, c];   // ㄱㄴ, ㄴㄷ, ㄷㄱ
+  }
+}
+const BAR_THEMES = [
+  ["좋아하는 과일", "명", ["사과", "배", "포도", "귤", "수박"]], ["좋아하는 운동", "명", ["축구", "야구", "줄넘기", "수영", "배구"]],
+  ["좋아하는 계절", "명", ["봄", "여름", "가을", "겨울"]], ["기르고 싶은 동물", "명", ["강아지", "고양이", "토끼", "햄스터", "앵무새"]],
+];
+/** [제목, 단위, 가로 눈금, 값 범위, "가장 ○○ 때"] */
+const LINE_THEMES = [
+  ["교실 온도", "도", ["9시", "10시", "11시", "12시", "1시"], [12, 26], "높을"], ["화분에 심은 콩나물의 키", "cm", ["1일", "2일", "3일", "4일", "5일"], [2, 30], "클"],
+  ["강아지의 무게", "kg", ["1월", "2월", "3월", "4월", "5월"], [2, 20], "무거울"], ["운동장 기온", "도", ["10시", "11시", "12시", "1시", "2시"], [10, 30], "높을"],
+];
+/** 눈금 한 칸 크기와 그 배수인 값들 */
+function scaled(r, n, lo, hi) {
+  const step = pick(r, hi - lo > 14 ? [2, 5] : [1, 2]);
+  for (;;) { const v = Array.from({ length: n }, () => step * int(r, Math.ceil(lo / step), Math.floor(hi / step))); if (new Set(v).size >= n - 1) return { v, step }; }
+}
+
 export const KINDS_GEO = [
   // ── 직사각형·정사각형·정다각형
   { id: "g.rect.per", label: "그림 보고 직사각형(정사각형)의 둘레", ex: "가로 9cm, 세로 5cm 그림", gen: (r) => {
@@ -84,6 +114,55 @@ export const KINDS_GEO = [
   } },
   { id: "g.box.surf", label: "그림 보고 직육면체의 겉넓이", ex: "6cm, 4cm, 3cm", gen: (r) => {
     const a = int(r, 2, 10), b = int(r, 2, 10), c = int(r, 2, 10); return { t: "직육면체의 겉넓이는 몇 cm²인가요?", a: 2 * (a * b + b * c + c * a), g: { t: "box", a, b, c }, u: "cm²" };
+  } },
+  { id: "g.cubes.top", label: "위에서 본 모양에 수를 쓴 쌓기나무의 개수", ex: "2×3 칸에 1~4", gen: (r) => {
+    for (;;) { const rows = int(r, 2, 3), cols = int(r, 2, 3), m = Array.from({ length: rows }, () => Array.from({ length: cols }, () => int(r, 0, 4)));
+      if (m.flat().filter((v) => v > 0).length < 3) continue;
+      return { t: "위에서 본 모양의 각 자리에 쌓은 쌓기나무의 개수를 썼어요. 쌓기나무는 모두 몇 개인가요?", a: m.flat().reduce((x, y) => x + y, 0), g: { t: "top", m }, u: "개" }; }
+  } },
+  // ── 합동: 두 삼각형이 합동일 때 대응변·대응각
+  { id: "g.cong", label: "합동인 두 삼각형의 대응변·대응각", ex: "변 ㄴㄷ 7cm → 변 ㅁㅂ", gen: (r) => {
+    const s3 = niceTri(r), flip = r() < 0.5, k = int(r, 0, 2);
+    if (r() < 0.6) { const [i, j] = SIDE[k]; return { t: `두 삼각형은 서로 합동이에요. 변 ${LET2[i]}${LET2[j]}은 몇 cm인가요?`, a: s3[k], g: { t: "cong", s: s3, flip, show: "side" }, u: "cm" }; }
+    // s3 = [ㄱㄴ, ㄴㄷ, ㄷㄱ]. 꼭짓점 각: ㄱ 은 ㄱㄴ·ㄷㄱ 사이, ㄷ 은 ㄴㄷ·ㄷㄱ 사이(코사인 법칙), ㄴ 은 나머지. 표시는 반올림한 자연수(합 180)
+    const [a, b, c] = s3, deg = (x) => Math.round((x * 180) / Math.PI);
+    const atG = deg(Math.acos((a * a + c * c - b * b) / (2 * a * c))), atD = deg(Math.acos((b * b + c * c - a * a) / (2 * b * c))), angs = [atG, 180 - atG - atD, atD];   // ㄱ, ㄴ, ㄷ
+    const name = [`${LET2[2]}${LET2[0]}${LET2[1]}`, `${LET2[0]}${LET2[1]}${LET2[2]}`, `${LET2[1]}${LET2[2]}${LET2[0]}`][k];
+    return { t: `두 삼각형은 서로 합동이에요. 각 ${name}은 몇 도인가요?`, a: angs[k], g: { t: "cong", s: s3, flip, show: "angle", ang: angs }, u: "°" };
+  } },
+  // ── 선대칭도형: 대칭축 왼쪽의 길이로 오른쪽 대응변
+  { id: "g.sym", label: "선대칭도형의 대응변", ex: "집 모양 오각형, 대칭축 점선", gen: (r) => {
+    const k = int(r, 1, 3), wall = int(r, 3, 12), ask = pick(r, ["roof", "wall"]);
+    return { t: "선대칭도형이에요. □ 안에 알맞은 수는 몇인가요?", a: ask === "roof" ? 5 * k : wall, g: { t: "sym", k, wall, ask }, u: "cm" };
+  } },
+  // ── 그래프 읽기
+  { id: "g.bar", label: "막대그래프 읽기", ex: "좋아하는 과일: 가장 많은 것, 두 항목의 차, 모두", gen: (r) => {
+    const [title, u, cats0] = pick(r, BAR_THEMES), n = Math.min(cats0.length, int(r, 4, 5)), cats = cats0.slice(0, n);
+    for (;;) {
+      const { v, step } = scaled(r, n, 2, pick(r, [10, 20, 40])), max = Math.max(...v);
+      if (v.filter((x) => x === max).length > 1) continue;
+      const g = { t: "bar", title, u, cats, v, step };
+      const i = int(r, 0, n - 1); let j = int(r, 0, n - 1); while (j === i || v[j] === v[i]) j = (j + 1) % n;
+      const [hi, lo] = v[i] > v[j] ? [i, j] : [j, i], who = title.replace("좋아하는 ", "").replace("기르고 싶은 ", "");
+      return pick(r, [
+        () => ({ t: `${jo(title, "을", "를")} 조사한 막대그래프예요. 가장 많은 학생이 고른 ${who}의 학생 수는 몇 명인가요?`, a: max, g, u }),
+        () => ({ t: `${jo(title, "을", "를")} 조사한 막대그래프예요. ${jo(cats[hi], "을", "를")} 고른 학생은 ${jo(cats[lo], "을", "를")} 고른 학생보다 몇 명 더 많나요?`, a: v[hi] - v[lo], g, u }),
+        () => ({ t: `${jo(title, "을", "를")} 조사한 막대그래프예요. 조사한 학생은 모두 몇 명인가요?`, a: v.reduce((x, y) => x + y, 0), g, u }),
+      ])();
+    }
+  } },
+  { id: "g.lineg", label: "꺾은선그래프 읽기", ex: "교실 온도: 가장 높을 때, 두 때의 차", gen: (r) => {
+    const [title, u, xs, [lo, hi], most] = pick(r, LINE_THEMES);
+    for (;;) {
+      const { v, step } = scaled(r, 5, lo, hi), max = Math.max(...v);
+      if (v.filter((x) => x === max).length > 1) continue;
+      const g = { t: "lineg", title, u, xs, v, step }, i = int(r, 0, 4); let j = int(r, 0, 4); while (j === i || v[j] === v[i]) j = (j + 1) % 5;
+      return pick(r, [
+        () => ({ t: `${jo(title, "을", "를")} 나타낸 꺾은선그래프예요. 가장 ${most} 때는 몇 ${u}인가요?`, a: max, g, u }),
+        () => ({ t: `${jo(title, "을", "를")} 나타낸 꺾은선그래프예요. ${jo(xs[i], "과", "와")} ${xs[j]}의 차는 몇 ${u}인가요?`, a: Math.abs(v[i] - v[j]), g, u }),
+        () => ({ t: `${jo(title, "을", "를")} 나타낸 꺾은선그래프예요. ${xs[i]}에는 몇 ${u}인가요?`, a: v[i], g, u }),
+      ])();
+    }
   } },
   { id: "g.cubes", label: "그림 보고 쌓기나무의 개수 (숨은 쌓기나무 없음)", ex: "한 줄로 쌓은 모양", gen: (r) => {
     const n = int(r, 3, 6), m = Array.from({ length: n }, () => int(r, 1, 4));

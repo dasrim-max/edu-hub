@@ -13,6 +13,7 @@ import { josa } from "./quiz-kinds-56.js";
 const int = (rnd, lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
 const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+const gcdOf = gcd;
 const lcm = (a, b) => (a * b) / gcd(a, b);
 
 // ── 분수 도우미: [분자, 분모] 기약 가분수
@@ -139,6 +140,9 @@ export const KINDS_FD = [
   { id: "fr.mul.mn", label: "(대분수)×(자연수)", ex: "2 1/3 × 4", gen: (r) => { const x = proper(r, 2, 9), w = int(r, 1, 4), k = int(r, 2, 9); return frQ(`${fr(w, ...x)} × ${k}`, mul(ofMixed(w, ...x), [k, 1])); } },
   { id: "fr.mul.nm", label: "(자연수)×(대분수)", ex: "3 × 1 2/5", gen: (r) => { const x = proper(r, 2, 9), w = int(r, 1, 4), k = int(r, 2, 9); return frQ(`${k} × ${fr(w, ...x)}`, mul([k, 1], ofMixed(w, ...x))); } },
   { id: "fr.mul.ff", label: "(진분수)×(진분수)", ex: "2/3 × 3/5", gen: (r) => { const x = proper(r, 2, 9), y = proper(r, 2, 9); return frQ(`${fr(0, ...x)} × ${fr(0, ...y)}`, mul(x, y)); } },
+  { id: "fr.mul.three", label: "세 분수의 곱셈", ex: "1/2 × 2/3 × 3/4", gen: (r) => {
+    const x = proper(r, 2, 7), y = proper(r, 2, 7), z = proper(r, 2, 7); return frQ(`${fr(0, ...x)} × ${fr(0, ...y)} × ${fr(0, ...z)}`, mul(mul(x, y), z));
+  } },
   { id: "fr.mul.mixed", label: "대분수의 곱셈", ex: "1 1/2 × 2 2/3", gen: (r) => {
     const x = proper(r, 2, 6), y = proper(r, 2, 6), w1 = int(r, 1, 3), w2 = int(r, 0, 2);
     return frQ(`${fr(w1, ...x)} × ${fr(w2, ...y)}`, mul(ofMixed(w1, ...x), ofMixed(w2, ...y)));
@@ -155,6 +159,9 @@ export const KINDS_FD = [
     for (;;) { const b = int(r, 2, 9), a = int(r, b + 1, 30); if (a % b) return frQ(`${a} ÷ ${b}의 몫을 분수로 나타내세요`, red(a, b)); }
   } },
   { id: "fr.div.fn", label: "(분수)÷(자연수)", ex: "4/5 ÷ 2", gen: (r) => { const x = proper(r), k = int(r, 2, 9); return frQ(`${fr(0, ...x)} ÷ ${k}`, div(x, [k, 1])); } },
+  { id: "fr.div.imp", label: "(가분수)÷(자연수)", ex: "9/4 ÷ 3", gen: (r) => {
+    for (;;) { const d = int(r, 2, 9), n = int(r, d + 1, 3 * d); if (n % d === 0 || gcdOf(n, d) !== 1) continue; const k = int(r, 2, 9); return frQ(`${fr(0, n, d)} ÷ ${k}`, div([n, d], [k, 1])); }
+  } },
   { id: "fr.div.mn", label: "(대분수)÷(자연수)", ex: "2 2/5 ÷ 3", gen: (r) => { const x = proper(r, 2, 9), w = int(r, 1, 4), k = int(r, 2, 9); return frQ(`${fr(w, ...x)} ÷ ${k}`, div(ofMixed(w, ...x), [k, 1])); } },
   { id: "fr.div.nf", label: "(자연수)÷(분수)", ex: "6 ÷ 3/4", gen: (r) => { const x = proper(r, 2, 9), k = int(r, 1, 9); return frQ(`${k} ÷ ${fr(0, ...x)}`, div([k, 1], x)); } },
   { id: "fr.div.ff", label: "(분수)÷(분수)", ex: "3/4 ÷ 2/5", gen: (r) => { const x = proper(r, 2, 9), y = proper(r, 2, 9); return frQ(`${fr(0, ...x)} ÷ ${fr(0, ...y)}`, div(x, y)); } },

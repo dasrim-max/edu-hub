@@ -119,6 +119,42 @@ const DRAW = {
       label(x + a / 2, y + b + 28, `${g.a} cm`), label(x - 44, y + b / 2, `${g.b} cm`), label(x + a + dx / 2 + 40, y + b - dy / 2 + 18, `${g.c} cm`));
     return `가로 ${g.a}cm, 세로 ${g.b}cm, 높이 ${g.c}cm인 직육면체`;
   },
+  top(g, add) {   // 위에서 본 모양 + 각 자리의 수
+    const rows = g.m.length, cols = g.m[0].length, c = Math.min(80, 300 / cols, 240 / rows), x0 = (W - cols * c) / 2, y0 = (H - rows * c) / 2;
+    g.m.forEach((row, i) => row.forEach((v, j) => { if (v > 0) add(el("rect", { x: x0 + j * c, y: y0 + i * c, width: c, height: c, class: "ss-fig__shape" }), label(x0 + j * c + c / 2, y0 + i * c + c / 2 + 2, String(v))); }));
+    return `위에서 본 모양, 각 자리의 수 ${g.m.map((r) => r.join(" ")).join(" / ")}`;
+  },
+  cong(g, add) {   // 합동인 두 삼각형: 왼쪽 ㄱㄴㄷ 에 길이(각), 오른쪽 ㄹㅁㅂ 은 돌리거나 뒤집은 모양
+    const [ab, bc, ca] = g.s, angB = Math.acos((ab * ab + bc * bc - ca * ca) / (2 * ab * bc));
+    // 꼭짓점 ㄴ(0,0), ㄷ(ㄴㄷ,0), ㄱ 은 ㄴ 에서 각 ㄴ 만큼 위로 ㄱㄴ 길이 → 순서 [ㄱ, ㄴ, ㄷ]
+    const base = [[ab * Math.cos(angB), -ab * Math.sin(angB)], [0, 0], [bc, 0]];
+    const xs = base.map((p) => p[0]), ys = base.map((p) => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+    const k = Math.min(170 / w, 190 / h), x0 = Math.min(...xs), y0 = Math.min(...ys);
+    const T1 = base.map(([x, y]) => [40 + (x - x0) * k, (H - h * k) / 2 + (y - y0) * k]);
+    // 오른쪽 삼각형: 왼쪽 삼각형의 무게중심을 기준으로 뒤집거나(flip, 좌우) 180° 돌려 오른쪽 절반 가운데로
+    const c1 = [T1.reduce((s2, p) => s2 + p[0], 0) / 3, T1.reduce((s2, p) => s2 + p[1], 0) / 3], c2 = [W * 0.74, H / 2];
+    const T2 = T1.map(([x, y]) => (g.flip ? [c2[0] - (x - c1[0]), c2[1] + (y - c1[1])] : [c2[0] - (x - c1[0]), c2[1] - (y - c1[1])]));
+    add(poly(T1), poly(T2));
+    const L1 = ["ㄱ", "ㄴ", "ㄷ"], L2 = ["ㄹ", "ㅁ", "ㅂ"], cen = (T) => [T.reduce((a, p) => a + p[0], 0) / 3, T.reduce((a, p) => a + p[1], 0) / 3];
+    const out = (T, i, d = 22) => { const c = cen(T), dx = T[i][0] - c[0], dy = T[i][1] - c[1], n = Math.hypot(dx, dy) || 1; return [T[i][0] + (dx / n) * d, T[i][1] + (dy / n) * d]; };
+    T1.forEach((_, i) => { const q = out(T1, i); add(el("text", { x: q[0].toFixed(1), y: q[1].toFixed(1), class: "ss-fig__text ss-fig__text--sm" }, L1[i])); });
+    T2.forEach((_, i) => { const q = out(T2, i); add(el("text", { x: q[0].toFixed(1), y: q[1].toFixed(1), class: "ss-fig__text ss-fig__text--sm" }, L2[i])); });
+    if (g.show === "side") [[0, 1, ab], [1, 2, bc], [2, 0, ca]].forEach(([i, j, v]) => { const m = [(T1[i][0] + T1[j][0]) / 2, (T1[i][1] + T1[j][1]) / 2], c = cen(T1), dx = m[0] - c[0], dy = m[1] - c[1], n = Math.hypot(dx, dy) || 1; add(label(m[0] + (dx / n) * 26, m[1] + (dy / n) * 26, `${v}`)); });
+    else g.ang.forEach((v, i) => { const c = cen(T1), q = [T1[i][0] + (c[0] - T1[i][0]) * 0.42, T1[i][1] + (c[1] - T1[i][1]) * 0.42]; add(el("text", { x: q[0].toFixed(1), y: q[1].toFixed(1), class: "ss-fig__text ss-fig__text--sm" }, `${v}°`)); });
+    return g.show === "side" ? `합동인 삼각형 ㄱㄴㄷ(변 ㄱㄴ ${ab}cm, ㄴㄷ ${bc}cm, ㄷㄱ ${ca}cm)과 삼각형 ㄹㅁㅂ` : `합동인 삼각형 ㄱㄴㄷ(각 ${g.ang.join("°, ")}°)과 삼각형 ㄹㅁㅂ`;
+  },
+  sym(g, add) {   // 집 모양 선대칭 오각형: 지붕 5k(가로 4k, 높이 3k), 벽 wall, 대칭축 점선
+    const unit = Math.min(240 / (8 * g.k), 230 / (3 * g.k + g.wall)), cx = W / 2, top = (H - (3 * g.k + g.wall) * unit) / 2;
+    const ap = [cx, top], sl = [cx - 4 * g.k * unit, top + 3 * g.k * unit], bl = [sl[0], sl[1] + g.wall * unit], sr = [cx + 4 * g.k * unit, sl[1]], br = [sr[0], bl[1]];
+    add(poly([ap, sr, br, bl, sl]), line([cx, top - 18], [cx, bl[1] + 18], "ss-fig__dash"));
+    const mid = (p, q, dx, dy) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy];
+    const lr = mid(ap, sl, -30, -16), lw = mid(sl, bl, -40, 0), rr = mid(ap, sr, 30, -16), rw = mid(sr, br, 40, 0);
+    add(label(lr[0], lr[1], `${5 * g.k}`), label(lw[0], lw[1], `${g.wall}`));
+    add(label(rr[0], rr[1], g.ask === "roof" ? "□" : `${5 * g.k}`, g.ask === "roof"), label(rw[0], rw[1], g.ask === "wall" ? "□" : `${g.wall}`, g.ask === "wall"));
+    return `대칭축이 세로인 집 모양 선대칭도형, 왼쪽 변 ${5 * g.k}cm와 ${g.wall}cm`;
+  },
+  bar(g, add) { return chart(g, add, "bar"); },
+  lineg(g, add) { return chart(g, add, "line"); },
   cubes(g, add) {
     const n = g.m.length, top = Math.max(...g.m), s = Math.min(52, 300 / (n * 0.87 + 1.2), 220 / (top + n * 0.5 + 0.6)), w = s * 0.87, h = s * 0.5;
     const width = (n + 1) * w, ox = (W - width) / 2 + w, oy = (H + top * s + n * h) / 2 - h;
@@ -132,6 +168,28 @@ const DRAW = {
     return `쌓기나무를 한 줄로 쌓은 모양(${g.m.join(", ")}층)`;
   },
 };
+
+/** 막대그래프·꺾은선그래프: 세로 눈금(한 칸 g.step), 가로 항목, 단위는 왼쪽 위 */
+function chart(g, add, kind) {
+  const n = g.v.length, top = Math.ceil(Math.max(...g.v) / g.step) * g.step + g.step, ticks = top / g.step;
+  const L = 70, R = W - 16, T = 52, B = H - 46, cw = (R - L) / n, yOf = (v) => B - ((B - T) * v) / top;
+  const every = ticks > 8 ? 2 : 1;   // 눈금 글자가 겹치지 않게
+  for (let i = 0; i <= ticks; i++) {
+    const y = yOf(i * g.step);
+    add(line([L, y], [R, y], i ? "ss-fig__grid" : "ss-fig__line"));
+    if (i % every === 0) add(el("text", { x: L - 10, y: y.toFixed(1), class: "ss-fig__text ss-fig__text--sm ss-fig__text--end" }, String(i * g.step)));
+  }
+  add(line([L, T - 6], [L, B]), el("text", { x: 8, y: 18, class: "ss-fig__text ss-fig__text--sm ss-fig__text--start" }, `(${g.u})`));
+  const xs = g.cats || g.xs;
+  xs.forEach((c, i) => add(el("text", { x: (L + cw * i + cw / 2).toFixed(1), y: B + 24, class: "ss-fig__text ss-fig__text--sm" }, c)));
+  if (kind === "bar") g.v.forEach((v, i) => add(el("rect", { x: (L + cw * i + cw * 0.22).toFixed(1), y: yOf(v).toFixed(1), width: (cw * 0.56).toFixed(1), height: (B - yOf(v)).toFixed(1), class: "ss-fig__shape ss-fig__shape--side" })));
+  else {
+    const pts = g.v.map((v, i) => [L + cw * i + cw / 2, yOf(v)]);
+    add(el("polyline", { points: pts.map((p) => p.map((x) => x.toFixed(1)).join(",")).join(" "), class: "ss-fig__line" }));
+    pts.forEach((p) => add(el("circle", { cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: 6, class: "ss-fig__dot" })));
+  }
+  return `${g.title} ${kind === "bar" ? "막대" : "꺾은선"}그래프: ${xs.map((c, i) => `${c} ${g.v[i]}${g.u}`).join(", ")}`;
+}
 
 /** q.g → <svg class="ss-fig">. 모르는 모양이면 null */
 export function drawFigure(g) {
