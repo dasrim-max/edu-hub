@@ -237,6 +237,24 @@
 :where(.ss-ans__key:disabled) { opacity: .3; cursor: default; }
 :where(.ss-ans__key:active:not(:disabled)) { transform: scale(.97); }
 @media (prefers-reduced-motion: reduce) { :where(.ss-ans__key:active) { transform: none; } }
+/* 객관식 보기 단추(q.f = "choice"): 한 번 누르면 제출. 2열 기본, 짧은 보기 3개(>, =, <)는 3열, 긴 보기·5개는 1열 */
+:where(.ss-ans__choices) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(100%, 640px); }
+:where(.ss-ans__choices--3) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:where(.ss-ans__choices--list) { grid-template-columns: minmax(0, 1fr); }
+:where(.ss-ans__choice) { min-height: 72px; padding: 10px 14px; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+  font: 800 28px/1.2 var(--as-fh, var(--ss-font-display)); color: var(--as-ink, var(--ss-ink)); text-align: center; overflow-wrap: anywhere;
+  background: var(--as-card, var(--ss-cell)); border: 3px solid var(--as-bd, var(--ss-line)); border-radius: var(--as-rad, 18px);
+  transition: transform .12s; }
+:where(.ss-ans__choices--list .ss-ans__choice) { min-height: 60px; justify-content: flex-start; font-size: 24px; text-align: start; }
+:where(.ss-ans__num) { flex: none; font-size: 20px; opacity: .6; min-width: 1.2em; }
+:where(.ss-ans__choice:hover:not(:disabled)) { transform: translateY(-2px); }
+:where(.ss-ans__choice:focus-visible) { outline: 3px solid var(--as-acc, var(--ss-ink)); outline-offset: 2px; }
+:where(.ss-ans__choice:disabled) { cursor: default; }
+:where(.ss-ans__choice.is-pick) { border-color: var(--as-acc, var(--ss-ink)); box-shadow: 0 0 0 3px var(--as-acc, var(--ss-ink)) inset; }
+:where(.ss-ans__choice.is-right) { background: var(--as-acc, var(--ss-ink)); color: var(--as-on-acc, var(--ss-paper)); border-color: var(--as-acc, var(--ss-ink)); }
+:where(.ss-ans__choice.is-wrong) { background: var(--as-danger, var(--ss-danger)); color: var(--as-on-danger, var(--ss-paper)); border-color: var(--as-danger, var(--ss-danger)); }
+:where(.ss-ans__choice.is-right .ss-ans__num, .ss-ans__choice.is-wrong .ss-ans__num) { opacity: .85; }
+@media (prefers-reduced-motion: reduce) { :where(.ss-ans__choice) { transition: none; } :where(.ss-ans__choice:hover:not(:disabled)) { transform: none; } }
 
 /* ---- 개인정보 동의 상자(/shared/privacy.js) · 처리방침 같은 긴 글 문서(.ss-doc) ---- */
 :where(.ss-consent) { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--ss-line); border-radius: var(--ss-radius); background: var(--ss-cell); color: var(--ss-ink); text-align: left; }

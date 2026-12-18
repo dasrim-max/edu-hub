@@ -87,7 +87,7 @@ test("isRight", () => {
 });
 
 test("서버 사본이 화면 원본과 똑같음", () => {
-  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-34.js", "quiz-kinds-56.js", "quiz-kinds-fd.js", "quiz-curriculum.js", "quiz-curriculum-2.js"]) {
+  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-34.js", "quiz-kinds-56.js", "quiz-kinds-fd.js", "quiz-curriculum.js", "quiz-curriculum-2.js", "quiz-kinds-mc.js", "quiz-curriculum-mc.js"]) {
     const a = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
     const b = readFileSync(new URL(`../../supabase/functions/_shared/${f}`, import.meta.url), "utf8");
     assert.equal(b, a, `supabase/functions/_shared/${f} 를 packages/shared/${f} 로 다시 복사하세요`);
@@ -148,7 +148,7 @@ test("5·6학년 천재교과서: 차시별 유형, 확인해요는 단원 섞�
   assert.deepEqual(kindsOf({ lessons: ["cj51-1:review"] }), ["mix.as", "mix.md", "mix.asm", "mix.asd", "mix.all"]);
   assert.equal(packLabel({ lessons: ["cj51-1:as", "cj51-1:md"] }), "5-1(천재) 1단원 자연수의 혼합 계산(2, 3차시)");
   assert.equal(packLabel({ lessons: lessonsOfUnit("cj62-4") }), "6-2(천재) 4단원 비례식과 비례배분");
-  assert.ok(!lessonsOfUnit("cj51-2").includes("cj51-2:mul"));
+  assert.deepEqual(kindsOf({ lessons: ["cj51-2:mul"] }), ["mc.mult"]);   // 배수 차시는 객관식으로
   const r = seeded(9);
   for (let i = 0; i < 300; i++) {
     assert.match(makeQuestion({ lessons: ["cj52-1:ie"] }, r).s, / 이상 \d+ 이하인/);
@@ -158,11 +158,11 @@ test("5·6학년 천재교과서: 차시별 유형, 확인해요는 단원 섞�
 });
 
 test("5·6학년 아이스크림미디어: 출판사별 표·요약·세부 유형", () => {
-  assert.deepEqual(lessonsOfSem("5ic", 2).filter((id) => /^ic52-[16]:/.test(id)), ["ic52-1:ie", "ic52-1:ou", "ic52-1:range", "ic52-1:up", "ic52-1:down", "ic52-1:h", "ic52-1:round", "ic52-1:review", "ic52-6:mean1", "ic52-6:mean2", "ic52-6:mean3", "ic52-6:review"]);
+  assert.deepEqual(lessonsOfSem("5ic", 2).filter((id) => /^ic52-[16]:/.test(id)), ["ic52-1:ie", "ic52-1:ou", "ic52-1:range", "ic52-1:up", "ic52-1:down", "ic52-1:h", "ic52-1:round", "ic52-1:review", "ic52-6:mean1", "ic52-6:mean2", "ic52-6:mean3", "ic52-6:chance", "ic52-6:review"]);
   assert.deepEqual([...new Set(lessonsOfSem("5ic", 2).map((id) => id.split(":")[0]))], ["ic52-1", "ic52-2", "ic52-4", "ic52-6"]);   // 단원 번호 순서
   assert.ok(lessonsOfSem("5cj", 1).every((id) => id.startsWith("cj")));
   assert.equal(packLabel({ lessons: ["ic51-6:tri1", "ic51-6:tri2"] }), "5-1(아이스크림) 6단원 다각형의 둘레와 넓이(10, 11차시)");
-  assert.deepEqual(kindsOf({ lessons: ["ic52-6:review"] }), ["mean"]);
+  assert.deepEqual(kindsOf({ lessons: ["ic52-6:review"] }), ["mean", "mc.chance", "mc.chance.num"]);
   const r = seeded(4);
   for (let i = 0; i < 300; i++) {
     assert.match(makeQuestion({ lessons: ["ic52-1:up"] }, r).s, /올림하여/);
@@ -176,7 +176,7 @@ test("5·6학년 아이스크림미디어: 출판사별 표·요약·세부 유�
 
 test("5·6학년 지학사", () => {
   assert.equal(packLabel({ lessons: ["jh51-6:tri"] }), "5-1(지학사) 6단원 다각형의 둘레와 넓이(9~10차시)");
-  assert.deepEqual(kindsOf({ lessons: ["jh52-1:use"] }), ["range.count", "round"]);
+  assert.deepEqual(kindsOf({ lessons: ["jh52-1:use"] }), ["range.count", "round", "mc.range"]);
   assert.deepEqual([...new Set(lessonsOfSem("6jh", 2).map((id) => id.split(":")[0]))], ["jh62-1", "jh62-2", "jh62-4", "jh62-5"]);
   assert.ok(!lessonsOfUnit("jh61-6").includes("jh61-6:cm3"));
 });
@@ -364,4 +364,61 @@ test("문장 문제(…나타내세요, …인가요? (원주율 3.14))에는 \"
   assert.equal(questionText({ t: "10 ÷ 8의 몫을 분수로 나타내세요" }), "10 ÷ 8의 몫을 분수로 나타내세요");
   assert.equal(questionText({ t: "지름이 8cm인 원의 원주는 몇 cm인가요? (원주율 3.14)" }), "지름이 8cm인 원의 원주는 몇 cm인가요? (원주율 3.14)");
   assert.equal(questionText({ t: "7 + 8" }), "7 + 8 = ?");
+});
+
+// ── 객관식(quiz-kinds-mc.js, quiz-curriculum-mc.js)
+test("객관식: 보기 2~5개, 겹침 없음, 정답은 하나, 정답 글자로 채점", () => {
+  const r = seeded(51), mc = KINDS.filter((k) => k.id.startsWith("mc."));
+  assert.ok(mc.length >= 20);
+  const fv = (x) => { const m = x.match(/^\[(?:(\d+) )?(\d+)\/(\d+)\]$/); return m ? (Number(m[1] || 0) * Number(m[3]) + Number(m[2])) / Number(m[3]) : null; };
+  for (const k of mc) for (let i = 0; i < 300; i++) {
+    const q = k.gen(r), tag = `${k.id}: ${q.t} | ${q.c}`;
+    assert.equal(q.f, "choice", tag);
+    assert.ok(q.c.length >= 2 && q.c.length <= 5 && new Set(q.c).size === q.c.length && q.c.includes(q.a), tag);
+    assert.ok(isRight(q, q.a) && !isRight(q, q.c.find((x) => x !== q.a)), tag);
+    assert.ok(!isRight(q, 0) && !isRight(q, null), tag);
+    const nums = (s2) => s2.split(" ○ ").map((x) => x.replace(/에서.*$/, "").replace(/,/g, ""));
+    if (q.t.includes(" ○ ")) {   // 크기 비교: 기호가 정말 맞는지
+      const [x, y] = nums(q.t).map((v) => fv(v) ?? Number(v));
+      assert.equal(q.a, x > y ? ">" : x < y ? "<" : "=", tag);
+    }
+    if (k.id === "mc.fr.equiv") assert.equal(q.c.filter((x) => fv(x) === fv(q.t.match(/^\[[^\]]+\]/)[0])).length, 1, tag);
+    if (k.id === "mc.fr.toMixed" || k.id === "mc.fr.toImp") assert.equal(q.c.filter((x) => fv(x) === fv(q.t.match(/^\[[^\]]+\]/)[0])).length, 1, tag);
+    if (k.id === "mc.mult") { const n = Number(q.t.match(/중 (\d+)의/)[1]); assert.equal(q.c.filter((x) => Number(x) % n === 0).length, 1, tag); }
+    if (k.id === "mc.range") {
+      const [, lo, L, hi, H] = q.t.match(/중 (\d+) (이상|초과) (\d+) (이하|미만)/);
+      const inR = (v) => (L === "이상" ? v >= +lo : v > +lo) && (H === "이하" ? v <= +hi : v < +hi);
+      assert.equal(q.c.filter((x) => inR(Number(x))).length, 1, tag);
+    }
+    if (k.id === "mc.max.dec") { const v = q.c.map(Number), best = q.t.includes("큰") ? Math.max(...v) : Math.min(...v); assert.equal(Number(q.a), best, tag); }
+    if (k.id === "mc.ratio.simple") { const [p, q2] = q.a.split(" : ").map(Number), [x, y] = q.t.match(/^(\d+) : (\d+)/).slice(1).map(Number); assert.ok(p * y === q2 * x && gcdT(p, q2) === 1, tag); }
+  }
+  const q = makeQuestion({ v: 2, kinds: ["mc.cmp.fsame"] }, seeded(3));
+  assert.equal(q.s, q.t);   // 문장이라 " = ?" 없음
+  assert.deepEqual(q.c, [">", "=", "<"]);   // 크기 비교는 보기 순서 그대로
+});
+
+test("객관식 차시 연결: 새 단원·차시, 확인 차시, 성취기준", () => {
+  assert.deepEqual(kindsOf({ lessons: ["ic31-6:review"] }), ["mc.cmp.fsame", "mc.cmp.funit", "mc.cmp.dec1"]);
+  assert.equal(packLabel({ lessons: ["jh32-5:cmp"] }), "3-2(지학사) 5단원 분수(7차시)");
+  assert.deepEqual(lessonsOfUnit("cj41-2"), ["cj41-2:skip", "cj41-2:cmp", "cj41-2:review"]);
+  assert.ok(kindsOf({ lessons: ["cj41-2:review"] }).includes("mc.cmp.big"));
+  assert.deepEqual(lessonsOfUnit("cj51-4"), ["cj51-4:eq", "cj51-4:reduce", "cj51-4:lcd", "cj51-4:cmp", "cj51-4:fd", "cj51-4:review"]);
+  assert.deepEqual(kindsOf({ lessons: ["6수04-04"] }), ["mc.chance"]);
+  assert.ok(kindsOf({ lessons: ["4수01-02"] }).includes("mc.cmp.big") && kindsOf({ lessons: ["4수01-02"] }).includes("big.skip"));
+  assert.deepEqual(lessonsOfSem("3cj2", 2).map((id) => id.split(":")[0]).filter((v, i, a) => a.indexOf(v) === i), ["cj232-1", "cj232-2", "cj232-4", "cj232-5"]);
+  // 지도안으로 좁힌 차시
+  assert.deepEqual(kindsOf({ lessons: ["cj42-2:s3"] }), ["fr.sub.msame.b"]);
+  assert.deepEqual(kindsOf({ lessons: ["cj231-1:s1"] }), ["sub3.b0"]);
+  assert.deepEqual(kindsOf({ lessons: ["cj232-1:m1"] }), ["mul.31.c0"]);
+  assert.deepEqual(kindsOf({ lessons: ["cj232-2:21b"] }), ["div.21.n"]);
+  const r = seeded(61);
+  for (let i = 0; i < 200; i++) {
+    let q = K("fr.add.same.lt1").gen(r), [a, b] = q.t.match(/\[(\d+)\/(\d+)\] \+ \[(\d+)\//).slice(1).map(Number); void b;
+    assert.ok(q.a[0] < q.a[1], q.t);
+    q = K("fr.add.same.gt1").gen(r); assert.ok(q.a[0] > q.a[1], q.t);
+    q = K("fr.sub.msame.nb").gen(r); let m = q.t.match(/\[\d+ (\d+)\/\d+\] − \[\d+ (\d+)\//); assert.ok(+m[1] >= +m[2], q.t);
+    q = K("fr.sub.msame.b").gen(r); m = q.t.match(/\[\d+ (\d+)\/\d+\] − \[\d+ (\d+)\//); assert.ok(+m[1] < +m[2], q.t);
+    void a;
+  }
 });
