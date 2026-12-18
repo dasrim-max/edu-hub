@@ -439,6 +439,14 @@ test("객관식 차시 연결: 새 단원·차시, 확인 차시, 성취기준",
     if (id === "dec.div.dn.z") assert.ok(pl(q.a) === pl(x) + 1, q.t);
     if (id === "dec.div.dn.0") assert.ok(q.a.split(".")[1][0] === "0" && a > 1, q.t);
   }
+  for (let i = 0, r7 = seeded(67); i < 300; i++) {
+    let q = K("dec.div.dd2").gen(r7), [x, y] = q.t.split(" ÷ "); assert.ok(x.split(".")[1]?.length === 2 && y.split(".")[1]?.length === 2 && Math.abs(Number(q.a) * Number(y) - Number(x)) < 1e-9, q.t);
+    q = K("dec.div.ddx").gen(r7); [x, y] = q.t.split(" ÷ "); assert.ok(x.split(".")[1].length === 2 && y.split(".")[1].length === 1 && Math.abs(Number(q.a) * Number(y) - Number(x)) < 1e-9, q.t);
+    q = K("dec.div.round").gen(r7); const [, A, k, pl] = q.t.match(/^([\d.]+) ÷ (\d+)의 몫을 반올림하여 소수 (첫째|둘째)/), p = pl === "첫째" ? 1 : 2;
+    assert.ok(Math.abs(Number(q.a) - Math.round((Number(A) / Number(k)) * 10 ** p + 1e-9) / 10 ** p) < 1e-9, `${q.t} ${q.a}`);
+    q = K("dec.div.rem").gen(r7); const [, tot, per] = q.t.match(/ ([\d.]+)[a-zA-Z]+[을를] 한 사람에게 (\d+)/);
+    const rest = Number(tot) - Math.floor(Number(tot) / Number(per)) * Number(per); assert.ok(Math.abs(Number(q.a) - rest) < 1e-9 && rest > 0, `${q.t} ${q.a}`);
+  }
   for (let i = 0, r5 = seeded(65); i < 200; i++) {
     const q = K("dec.mul.ddx").gen(r5), [x, y] = q.t.split(" × "), pl = [x, y].map((v) => (v.split(".")[1] || "").length).sort();
     assert.deepEqual(pl, [1, 2], q.t); assert.ok(Math.abs(Number(q.a) - Number(x) * Number(y)) < 1e-9, q.t);

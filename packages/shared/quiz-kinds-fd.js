@@ -231,6 +231,28 @@ export const KINDS_FD = [
     for (;;) { const k = int(r, 2, 9), q = int(r, 1, 9) * 100 + int(r, 1, 9), d = q * k; if (d % 10) return decQ(`${dec(d, 2)} ÷ ${k}`, dec(q, 2)); }
   } },
   { id: "dec.div.dd", label: "(소수)÷(소수)", ex: "4.8 ÷ 1.2", gen: (r) => { const e = nz(r, 2, 49), q = int(r, 2, 30); return decQ(`${dec(e * q, 1)} ÷ ${dec(e, 1)}`, String(q)); } },
+  // 천재 한대희 6-2 지도 계획: 소수 두 자리끼리, 자릿수가 다른 (소수)÷(소수), 몫을 반올림, 남는 양
+  { id: "dec.div.dd2", label: "(소수 두 자리 수)÷(소수 두 자리 수)", ex: "1.56 ÷ 0.12", gen: (r) => {
+    for (;;) { const e = nz(r, 2, 99), q = int(r, 2, 30), d = e * q; if (d % 10) return decQ(`${dec(d, 2)} ÷ ${dec(e, 2)}`, String(q)); }
+  } },
+  { id: "dec.div.ddx", label: "자릿수가 다른 (소수)÷(소수)", ex: "3.84 ÷ 1.2", gen: (r) => {
+    for (;;) { const e = nz(r, 2, 49), q = nz(r, 11, 99), d = e * q; if (d % 10) return decQ(`${dec(d, 2)} ÷ ${dec(e, 1)}`, dec(q, 1)); }
+  } },
+  { id: "dec.div.round", label: "나눗셈의 몫을 반올림하여 나타내기", ex: "7 ÷ 3의 몫을 반올림하여 소수 첫째 자리까지", gen: (r) => {
+    for (;;) {
+      const k = pick(r, [3, 6, 7, 9, 11, 12]), A = nz(r, 11, 299), p = int(r, 1, 2);   // A 는 나눠지는 수의 10배
+      const N = A * 10 ** p, D = 10 * k; if ((N * 10) % D === 0) continue;               // 반올림할 자리 아래까지 나누어떨어지면 다시
+      const q = Math.floor((2 * N + D) / (2 * D));
+      return decQ(`${dec(A, 1)} ÷ ${k}의 몫을 반올림하여 소수 ${p === 1 ? "첫째" : "둘째"} 자리까지 나타내세요`, dec(q, p));
+    }
+  } },
+  { id: "dec.div.rem", label: "나누어 주고 남는 양 (몫을 자연수까지)", ex: "8.5 ÷ 3 → 남는 양 2.5", gen: (r) => {
+    for (;;) {
+      const k = int(r, 2, 9), A = nz(r, 21, 999), q = Math.floor(A / (10 * k)), rem = A - q * 10 * k; if (q < 1 || rem <= 0) continue;
+      const [thing, u, j] = pick(r, [["주스", "L", "를"], ["리본", "m", "를"], ["설탕", "kg", "을"], ["물", "L", "를"], ["끈", "m", "를"]]);   // 리터·미터 → 를, 킬로그램 → 을
+      return decQ(`${thing} ${dec(A, 1)}${u}${j} 한 사람에게 ${k}${u}씩 나누어 줄 때, 나누어 주고 남는 양은 몇 ${u}인가요?`, dec(rem, 1));
+    }
+  } },
   { id: "dec.div.nd", label: "(자연수)÷(소수)", ex: "6 ÷ 1.5", gen: (r) => {
     for (;;) { const e = pick(r, [2, 4, 5, 15, 25, 12, 8]), q = int(r, 2, 40); if ((e * q) % 10 === 0) return decQ(`${(e * q) / 10} ÷ ${dec(e, 1)}`, String(q)); }
   } },
