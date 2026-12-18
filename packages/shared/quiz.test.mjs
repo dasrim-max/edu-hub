@@ -86,7 +86,7 @@ test("isRight", () => {
 });
 
 test("서버 사본이 화면 원본과 똑같음", () => {
-  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-56.js", "quiz-curriculum.js"]) {
+  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-34.js", "quiz-kinds-56.js", "quiz-curriculum.js"]) {
     const a = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
     const b = readFileSync(new URL(`../../supabase/functions/_shared/${f}`, import.meta.url), "utf8");
     assert.equal(b, a, `supabase/functions/_shared/${f} 를 packages/shared/${f} 로 다시 복사하세요`);
@@ -177,4 +177,45 @@ test("5·6학년 지학사", () => {
   assert.deepEqual(kindsOf({ lessons: ["jh52-1:use"] }), ["range.count", "round"]);
   assert.ok(lessonsOfSem("6jh", 2).every((id) => id.startsWith("jh62-4")));
   assert.ok(!lessonsOfUnit("jh61-6").includes("jh61-6:cm3"));
+});
+
+// ── 3~4학년
+test("3~4: 받아올림·받아내림 횟수, 나눗셈 몫·나머지, 등호 □, 각도", () => {
+  const r = seeded(21);
+  const carries = (a, b) => { let c = 0, n = 0; for (let i = 0; i < 3; i++) { const s2 = Math.floor(a / 10 ** i) % 10 + Math.floor(b / 10 ** i) % 10 + c; c = s2 >= 10 ? 1 : 0; n += c; } return n; };
+  for (let i = 0; i < 1000; i++) {
+    let q = K("add3.c0").gen(r), [a, b] = nums(q.t); assert.equal(carries(a, b), 0, q.t);
+    q = K("add3.c1").gen(r); [a, b] = nums(q.t); assert.equal(carries(a, b), 1, q.t);
+    q = K("add3.c2").gen(r); [a, b] = nums(q.t); assert.ok(carries(a, b) >= 2, q.t);
+    for (const id of ["div.21r", "div.31r", "div.t", "div.22", "div.31"]) {
+      q = K(id).gen(r); [a, b] = nums(q.t);
+      if (q.t.includes("나머지")) { assert.equal(q.a, a % b, q.t); assert.ok(q.a > 0); }
+      else if (q.t.includes("몫")) { assert.equal(q.a, Math.floor(a / b), q.t); assert.ok(a % b > 0); }
+      else assert.equal(q.a * b, a, q.t);
+    }
+    q = K("eq.box").gen(r);
+    const ex = q.t.replace("□", String(q.a)).replaceAll("−", "-").replaceAll("×", "*").split(" = ");
+    assert.equal(eval(ex[0]), eval(ex[1]), q.t); assert.ok(q.a > 0 && q.a < 100, q.t);
+    q = K("ang.tri").gen(r); assert.ok(q.a > 0 && q.a < 180, q.t);
+    q = K("div.21").gen(r); [a, b] = nums(q.t); assert.ok(a >= 10 && a <= 99 && a % b === 0, q.t);
+  }
+});
+
+test("3·4학년 지학사·3~4 성취기준", () => {
+  assert.equal(packLabel({ lessons: ["jh32-3:21r"] }), "3-2(지학사) 3단원 나눗셈(5차시)");
+  assert.ok(lessonsOfSem("3jh", 1).includes("jh31-5:sec") && !lessonsOfSem("3jh", 1).includes("jh31-5:add"));
+  const g = CURRICULUM.find((x) => x.grade === 34), all = g.sems.flatMap((s2) => s2.units.flatMap((u) => u.lessons));
+  assert.equal(all.length, 47);
+  assert.ok(all.every((l) => /^4수0[1-4]-\d\d$/.test(l.id)));
+  assert.equal(packLabel({ lessons: ["4수01-07"] }), "3~4 성취기준 세 자리 수 범위의 나눗셈(4수01-07)");
+});
+
+test("normPack oneGrade: 두 표(다른 학년, 같은 학년의 다른 출판사·성취기준)에 걸치면 null", () => {
+  const one = { oneGrade: true };
+  assert.ok(normPack({ lessons: ["m11-3:add1", "m12-4:add1"] }, one));          // 1학년 1·2학기는 한 표
+  assert.equal(normPack({ lessons: ["m11-3:add1", "m21-3:add1"] }, one), null);  // 1학년 + 2학년
+  assert.equal(normPack({ lessons: ["cj51-1:as", "ic51-1:as"] }, one), null);    // 5학년 천재 + 아이스크림
+  assert.equal(normPack({ lessons: ["jh51-1:as", "6수01-04"] }, one), null);     // 5학년 지학사 + 성취기준
+  assert.ok(normPack({ lessons: ["m11-3:add1", "m21-3:add1"] }));                 // 옵션 없으면 그대로
+  assert.ok(normPack({ ops: ["add"], levels: [1, 5] }, one));                     // 옛 꾸러미(유형)는 검사하지 않음
 });

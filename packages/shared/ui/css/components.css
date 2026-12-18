@@ -208,6 +208,7 @@
 :where(.ss-quiz__lesson small) { white-space: nowrap; }
 :where(.ss-quiz__foot) { display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--as-bd, var(--ss-line)); }
 :where(.ss-quiz__sum) { overflow-wrap: anywhere; }
+:where(.ss-quiz__notice) { font-size: 13px; font-weight: 700; color: var(--as-acc, var(--ss-ink)); }
 :where(.ss-quiz__sum.is-empty) { color: var(--as-danger, var(--ss-danger)); }
 @media (prefers-reduced-motion: reduce) { :where(.ss-quiz__tog)::before { transition: none; } }
 
