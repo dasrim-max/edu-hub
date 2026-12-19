@@ -11,6 +11,7 @@ import { contentAllowed, entryBlocked, findSession, isSlug, isUuid, touchSession
 import { CLASS_NOT_ALLOWED, NICK_NOT_ALLOWED } from "../_shared/student-app.ts";
 import { classLabel, isSessionToken, tokenHash } from "../_shared/student.ts";
 import { studentLabel } from "../_shared/pseudonym.ts";
+import { gateOf, quotaBody, quotaStatus } from "../_shared/quota.ts";
 
 const NOT_ALLOWED = { error: "not_allowed", message: "이 활동은 지금 참여할 수 없어요. 선생님께 확인해 주세요." };
 
@@ -77,6 +78,9 @@ Deno.serve(async (req: Request) => {
     // 관리자 앱 등록 표의 스타일 번호(학생 화면에 data-app-style 로 들어간다)
     const { data: app } = await admin.from("apps").select("style_code").eq("slug", b.app_slug).maybeSingle();
     app_style = app?.style_code ?? null;
+    // 앱 사용량 한도: 이번 달 한도를 다 썼거나 멈춘 앱이면 들어갈 때부터 안내(세지는 않음)
+    const g = await gateOf(admin, b.app_slug);
+    if (g.state !== "ok") return json(req, { ...quotaBody(g.state, g.reopen), app_style }, quotaStatus(g.state));
   }
   if (s.kind === "class") {
     // 학급 세션: 학생을 모른다(번호·별명 없음)

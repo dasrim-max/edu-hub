@@ -4,6 +4,7 @@ import { initHub } from "/shared/index.js";
 import { CATEGORIES, categoryName } from "/shared/config.js";
 import { APP_STYLES, isAppStyle } from "/shared/app-styles.js";
 import { h } from "/shared/ui.js";
+import { MSG_PER_DEVICE_MIN, PLAN_LIMITS, quotaLevel, quotaLimits } from "/shared/quota.js";
 import { fillThumb, fillTopbar, iconColor, iconEl, iconText, safeUrl, shotUrl } from "/js/lib.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -399,4 +400,74 @@ $("[data-save-kongi]").addEventListener("click", async (e) => {
   SSUI.toast(`${ver.replace(/^[vV]/, "")} 링크를 저장했어요`); loadKongi();
 });
 
-await Promise.all([loadApps(), loadTeachers(), loadKinds(), loadVerify(), loadKongi()]);
+/* 앱 사용량 한도(apps.quota_*·paused, admin_app_usage, supabase_plan). 계산은 /shared/quota.js(시험 있음) */
+const qList = $("[data-quota-list]"), qTot = $("[data-quota-tot]"), qOver = $("[data-quota-over]"), qErr = $("[data-quota-error]");
+const qSay = (t) => { qErr.textContent = t; qErr.hidden = !t; };
+const qNum = (x) => Math.round(Number(x) || 0).toLocaleString("ko-KR");
+let qApps = [], qUse = new Map(), qPlan = "free";
+function qMeter(used, limit) {
+  return h("meter", { class: "ss-meter", min: 0, max: 100, low: 80, high: 99.9, optimum: 0, value: limit ? Math.min(100, (used / limit) * 100) : 0,
+    "aria-label": limit ? `${Math.round((used / limit) * 100)}%` : "한도 없음" });
+}
+function paintQuota() {
+  const P = PLAN_LIMITS[qPlan], now = new Date();
+  $("[data-quota-month]").textContent = `· ${now.getFullYear()}년 ${now.getMonth() + 1}월`;
+  document.querySelectorAll('[name="quota-plan"]').forEach((r) => { r.checked = r.value === qPlan; });
+  let usedCalls = 0, usedTrial = 0, limCalls = 0, limMsgs = 0;
+  for (const a of qApps) {
+    const u = qUse.get(a.slug) || {}, L = quotaLimits(a);
+    usedCalls += Number(u.calls || 0); usedTrial += Number(u.trial_dev_min || 0); limCalls += L.calls; limMsgs += L.trial * MSG_PER_DEVICE_MIN;
+  }
+  const box = (title, used, lim, cap, unit) => h("div", { class: "ss-quota-tot__box" },
+    h("small", { text: title }), h("b", { text: `${qNum(used)} / ${qNum(cap)}${unit}` }), qMeter(used, cap),
+    h("small", { text: `앱 한도를 모두 더하면 ${qNum(lim)}${unit} (${P.name} 요금제 한도의 ${Math.round((lim / cap) * 100)}%)` }));
+  qTot.replaceChildren(box("서버 함수 · 이번 달 전체", usedCalls, limCalls, P.calls, "번"), box("실시간 메시지 · 체험판 몫", usedTrial * MSG_PER_DEVICE_MIN, limMsgs, P.msgs, "개"));
+  qOver.hidden = limCalls <= P.calls && limMsgs <= P.msgs;
+  qOver.textContent = `앱 한도를 모두 더한 값이 ${P.name} 요금제 한도를 넘어요. 모든 앱이 한도까지 쓰면 다른 앱도 멈출 수 있어요. 한도를 줄이거나 Pro 요금제로 바꾸세요.`;
+  if (!qApps.length) { qList.replaceChildren(h("tr", {}, h("td", { colspan: 7, text: "등록된 앱이 없어요." }))); return; }
+  qList.replaceChildren(...qApps.map((a) => {
+    const u = qUse.get(a.slug) || {}, L = quotaLimits(a), calls = Number(u.calls || 0), trial = Number(u.trial_dev_min || 0);
+    const lvl = a.paused ? "멈춤" : !L.calls && !a.quota_min ? "한도 없음" : quotaLevel(calls, L.calls) === "over" ? "다 씀 · 막힘" : `${L.calls ? Math.round((calls / L.calls) * 100) : 0}%`;
+    const num = (name, val, min, max, label) => h("input", { class: "ss-input ss-input--num", type: "number", inputmode: "numeric", name, min, max, value: val ?? "", placeholder: name === "students" || name === "minutes" ? "–" : "", "aria-label": `${a.name} ${label}` });
+    const students = num("students", a.quota_students, 1, 100000, "학생 수"), minutes = num("minutes", a.quota_minutes, 1, 10000, "한 달 분");
+    const share = num("share", a.trial_share, 0, 100, "체험판 몫 %"), rate = num("rate", a.quota_rate, 1, 120, "1학생·분 호출 수");
+    const paused = h("input", { type: "checkbox", checked: a.paused, "aria-label": `${a.name} 멈추기` });
+    const save = h("button", { class: "ss-btn ss-btn--sm", type: "button", text: "저장", onclick: async () => {
+      const n = students.value === "" ? null : Number(students.value), m = minutes.value === "" ? null : Number(minutes.value);
+      if ((n == null) !== (m == null)) { qSay(`${a.name}: 학생 수와 분을 둘 다 넣거나 둘 다 비워 주세요(비우면 한도 없음).`); return; }
+      save.disabled = true; qSay("");
+      const row = { quota_students: n, quota_minutes: m, trial_share: Number(share.value) || 0, quota_rate: Number(rate.value) || 20, paused: paused.checked };
+      const { error } = await hub.sb.from("apps").update(row).eq("slug", a.slug);
+      save.disabled = false;
+      if (error) { qSay("저장하지 못했어요. 숫자 범위(학생 1~100000, 분 1~10000, 체험판 0~100%, 1학생·분 1~120)를 확인해 주세요."); return; }
+      Object.assign(a, row, { quota_min: n && m ? n * m : null }); paintQuota(); SSUI.toast(`${a.name} 사용량 한도를 저장했어요`);
+    } });
+    return h("tr", {},
+      h("td", {}, h("b", { text: a.name }), h("br"), h("small", { class: "ss-hint", text: a.slug })),
+      h("td", { class: "ss-quota-use" }, h("span", { text: L.calls ? `${qNum(calls)} / ${qNum(L.calls)}번` : `${qNum(calls)}번` }), qMeter(calls, L.calls),
+        L.trial ? h("small", { class: "ss-hint", text: `체험판 ${qNum(trial)} / ${qNum(L.trial)} 기기·분` }) : null, h("span", { class: "ss-badge", text: lvl })),
+      h("td", {}, h("span", { class: "ss-quota-lim" }, students, h("span", { text: "명 ×" }), minutes, h("span", { text: "분" }))),
+      h("td", {}, h("span", { class: "ss-quota-lim" }, share, h("span", { text: "%" }))),
+      h("td", {}, h("span", { class: "ss-quota-lim" }, rate, h("span", { text: "번" }))),
+      h("td", {}, h("label", { class: "ss-check" }, paused, h("span", { text: "멈춤" }))),
+      h("td", {}, save));
+  }));
+}
+async function loadQuota() {
+  const [apps, use, plan] = await Promise.all([
+    hub.sb.from("apps").select("slug, name, quota_students, quota_minutes, quota_min, quota_rate, trial_share, paused").order("name"),
+    hub.sb.rpc("admin_app_usage"), hub.sb.rpc("supabase_plan")]);
+  if (apps.error || use.error) {
+    qList.replaceChildren(h("tr", {}, h("td", { colspan: 7 }, h("div", { class: "ss-alert ss-alert--error", text: "사용량을 불러오지 못했어요. 사용량 한도 기능이 아직 켜지지 않았을 수 있어요(DB 변경 적용 필요)." }))));
+    return;
+  }
+  qApps = apps.data || []; qUse = new Map((use.data || []).map((r) => [r.app_slug, r])); qPlan = plan.data === "pro" ? "pro" : "free";
+  paintQuota();
+}
+document.querySelectorAll('[name="quota-plan"]').forEach((r) => r.addEventListener("change", async () => {
+  const { error } = await hub.sb.rpc("admin_set_plan", { p_plan: r.value });
+  if (error) { qSay("요금제를 저장하지 못했어요."); return; }
+  qPlan = r.value; paintQuota(); SSUI.toast(`${PLAN_LIMITS[qPlan].name} 요금제 기준으로 볼게요`);
+}));
+
+await Promise.all([loadApps(), loadTeachers(), loadKinds(), loadVerify(), loadKongi(), loadQuota()]);

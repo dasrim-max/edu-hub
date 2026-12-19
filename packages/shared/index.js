@@ -11,6 +11,7 @@ import { syncTeacherPrefs } from "./prefs.js";
 import { setAppStyle } from "./design.js";
 import { mountFlowDock } from "./dock.js";
 import { mountAppBadge } from "./appbadge.js";
+import { appGate, mountQuotaStrip } from "./quota.js";
 
 /**
  * @param {object}  o
@@ -40,6 +41,8 @@ export async function initHub({ appName = "", appVersion = "", appHome = "", app
   // 이름은 앱이 넘긴 appName, 없으면 관리자 앱 등록 표의 이름. 틀 안·학생 화면에는 없다
   if (isLaunchedFromHub() && !isEmbedded() && (appName || app?.name)) hub.badge = mountAppBadge({ name: appName || app.name, version: appVersion, home: appHome });
   if (topbar) hub.topbar = mountTopBar(topbar, { appName: appName || app?.name || "", appVersion, hub });
+  // 앱 사용량 한도: 이번 달 한도를 다 썼거나 관리자가 멈춘 앱이면 위에 알림 띠(교사는 앱을 그대로 쓴다, 기다리지 않음)
+  if (appSlug && !isEmbedded()) appGate(appSlug, st.sb).then(mountQuotaStrip).catch(() => {});
   syncTeacherPrefs(hub);   // 화면 색상·홈 앱 목록 방식: 계정 값을 적용하고, 바꾸면 계정에 저장(디자인 테마를 쓰는 화면만)
   // 수업 흐름 틀 안에서는 자동 로그아웃을 바깥 화면에 맡긴다
   if (idle && !isEmbedded()) hub.idle = startIdleLogout(hub, typeof idle === "object" ? idle : {});
