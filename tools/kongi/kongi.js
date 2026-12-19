@@ -267,6 +267,7 @@ function render() {
   $("#panel").toggleAttribute("data-cal", calOn);
   document.querySelectorAll(".vsw button").forEach((b) => { const on = (b.dataset.cv === "cal") === calOn; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
   if (calOn) { renderCal(mine); setCount(open); return; }
+  { const qb = $("#panel .quick"), cb = $("#cal"); if (qb && cb && qb.nextElementSibling !== cb) cb.before(qb); }   // 목록으로 돌아오면 넣기 칸을 제자리(위)로
   if (hooks.listView && hooks.listView(ul)) { setCount(open); moreCheck(); return; }   // 프로그램: [👥 그룹] 탭이면 그룹이 목록을 그림
   if (listFilter) {
     const [f, name] = FILT[listFilter] || FILT.today, items = open.filter(f).sort(byPri);
@@ -361,6 +362,8 @@ function calSpots(t) {
 function renderCal(mine) {
   const box = $("#cal"); if (!box) return;
   const scroll = box.scrollTop;
+  // 달력에서는 위 한 줄 넣기 칸을 아래 날짜 줄 오른쪽으로 옮겨 쓴다(다시 그릴 때 쓰던 글·커서 지키기)
+  const qb = $("#panel .quick"), qi = $("#qIn"), qFocus = document.activeElement === qi, qSel = qi ? [qi.selectionStart, qi.selectionEnd] : null;
   box.replaceChildren();
   const today = todayYmd();
   const gx = hooks.calItems ? hooks.calItems() : null;   // 프로그램: 👥 그룹 일정 { only, items: [{ key, d, time, label, pri, row() }] }
@@ -441,7 +444,8 @@ function renderCal(mine) {
   const h = el("div", "cdh");
   h.append(el("b", null, `${sd.getMonth() + 1}월 ${sd.getDate()}일 (${WDN[sd.getDay()]})${calSel === today ? " · 오늘" : ""}`), el("span", "n", items.length ? `${items.length}개` : ""));
   if (HOLI[calSel]) h.append(el("span", "chol", HOLI[calSel]));
-  if (!only) { const add = el("button", "cadd", "＋ 넣기"); add.type = "button"; add.title = `${sd.getMonth() + 1}월 ${sd.getDate()}일에 할 일 넣기`; add.onclick = () => calAdd(calSel); h.append(add); }
+  // 넣기 칸(＋·입력·🎤)은 날짜 줄 오른쪽에 하나만 — [＋ 넣기] 단추는 같은 일이라 뺌(사용자 2026-12-18: "위쪽 할 일 등록 칸은 아래쪽 날짜 오른쪽으로 넣고, 넣기 버튼을 지우는 것이 더 좋을 것 같은데 중복도 안 되고")
+  if (qb) { if (!only) h.append(qb); else box.before(qb); }
   const left = el("ul", "cdl");
   if (calNarrow) {
     for (const e of items) left.append(e.g ? e.g.row() : row(e.t));
@@ -479,7 +483,8 @@ function renderCal(mine) {
   calScroll.k = calPick;
   lw.addEventListener("scroll", () => { calScroll.l = lw.scrollTop; }, { passive: true });
   low.querySelector(".cdet")?.addEventListener("scroll", (ev) => { calScroll.r = ev.target.scrollTop; }, { passive: true });
-  const q = $("#qIn"); if (q) q.placeholder = only ? QIN_PH : `${sd.getMonth() + 1}월 ${sd.getDate()}일(${WDN[sd.getDay()]})에 넣기 · 할 일 적고 Enter`;
+  const q = $("#qIn"); if (q) q.placeholder = only ? QIN_PH : "이날 할 일 적고 Enter";
+  if (qFocus && qi && qi.isConnected) { qi.focus(); try { qi.setSelectionRange(qSel[0], qSel[1]); } catch {} }
 }
 function calAdd(d) { view("add"); mPick.patch({ date: d }); mTouched.date = true; mAutoVals.date = ""; }
 // 좁으면(오른쪽에 붙인 좁은 패널·작은 창) 칸에 글자 대신 색 점 + 아래는 목록 줄

@@ -660,3 +660,8 @@ li.it.open .tx small.nextl{display:none}
 .clg .c-me{background:var(--ok)}.clg .c-school{background:var(--blue)}.clg .c-class{background:#ff9500}.clg .c-grp{background:#7a4fd6}.clg .c-over{background:var(--red);width:3px;border-radius:0}
 #cal.narrow .clg{display:none}
 .cdetl .det,.cdetl .detin{transition:none!important}   /* 달력 오른쪽 세부는 늘 펼친 채로(다시 그릴 때 펼치는 움직임 없이) */
+/* 달력: 넣기 칸을 날짜 줄 오른쪽에(2026-12-18) — 날짜 줄은 두 칸에 걸침, 좁으면 넣기 칸이 아래 줄로 */
+.cdh{grid-column:1 / -1;flex-wrap:wrap;row-gap:4px}
+.cdh .n{flex:none}
+.cdh .quick{flex:1 1 240px;min-width:0;margin:0}
+.clow.one .cdh .quick{flex-basis:100%}
