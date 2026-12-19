@@ -665,3 +665,16 @@ li.it.open .tx small.nextl{display:none}
 .cdh .n{flex:none}
 .cdh .quick{flex:1 1 240px;min-width:0;margin:0}
 .clow.one .cdh .quick{flex-basis:100%}
+/* 달력 아래 칸을 한 영역으로(사용자 2026-12-19: "아랫부분 색이 달라서 보기 안 좋음, 아래쪽은 모두 한 영역에서 날짜·내용 입력 창·목록 창·세부 내용 창이 나눠지게, 목록 창은 노트처럼 — 박스로 구분하지 않고 얇은 줄로, 아무것도 없어도 바탕색")
+   한 바탕(달력 칸과 같은 색) 위에: 맨 위 날짜 + 넣기 칸 → 가는 줄 → 왼쪽 목록(노트 줄) | 가는 세로줄 | 오른쪽 세부 */
+.clow:not(.one){grid-template-rows:auto minmax(0,1fr);column-gap:0;background:var(--row);border:1px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:6px;overflow:hidden;margin-top:6px}
+.clow:not(.one) .cdh{padding:6px 10px;border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+.clow:not(.one) .cdh .quick{box-shadow:none;border:1px solid var(--line);background:var(--card)}
+.clow:not(.one) .clw{background:var(--row) repeating-linear-gradient(to bottom,transparent 0 37px,var(--line) 37px 38px);background-attachment:local;border-radius:0;padding:0;border-right:1px solid color-mix(in srgb,var(--ink) 18%,transparent)}
+.clow:not(.one) .cdl{padding:0 0 14px}
+.clow:not(.one) .cli{height:38px;margin:0;padding:0 10px;border-radius:0;background:none;box-shadow:none}
+.clow:not(.one) .cli:hover{background:var(--blue-t);box-shadow:none}
+.clow:not(.one) .cli.on{background:var(--blue-t);box-shadow:inset 3px 0 0 var(--blue)}
+.clow:not(.one) .cempty{height:38px;padding:0 10px;display:flex;align-items:center}
+.clow:not(.one) .cnod{height:38px;margin:0;display:flex;align-items:center;justify-content:center}
+.clow:not(.one) .cdet{border:0;border-radius:0;background:var(--row)}
