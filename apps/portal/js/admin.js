@@ -4,6 +4,7 @@ import { initHub } from "/shared/index.js";
 import { CATEGORIES, categoryName } from "/shared/config.js";
 import { APP_STYLES, isAppStyle } from "/shared/app-styles.js";
 import { h } from "/shared/ui.js";
+import { APP_SETTINGS, cleanSettings } from "/shared/app-settings.js";
 import { MSG_PER_DEVICE_MIN, PLAN_LIMITS, quotaLevel, quotaLimits } from "/shared/quota.js";
 import { fillThumb, fillTopbar, iconColor, iconEl, iconText, safeUrl, shotUrl } from "/js/lib.js";
 
@@ -483,6 +484,39 @@ document.querySelectorAll('[name="quota-plan"]').forEach((r) => r.addEventListen
   qPlan = r.value; paintQuota(); SSUI.toast(`${PLAN_LIMITS[qPlan].name} 요금제 기준으로 볼게요`);
 }));
 
+/* 앱 설정값(apps.settings, 칸 정의 /shared/app-settings.js) */
+const asBox = $("[data-appset]"), asErr = $("[data-appset-error]");
+async function loadAppSettings() {
+  const slugs = Object.keys(APP_SETTINGS);
+  const { data, error } = await hub.sb.from("apps").select("slug, name, settings").in("slug", slugs);
+  if (error) { asBox.replaceChildren(h("div", { class: "ss-alert ss-alert--error", text: "앱 설정을 불러오지 못했어요. 앱 설정 기능이 아직 켜지지 않았을 수 있어요(DB 변경 적용 필요)." })); return; }
+  const rows = slugs.map((s) => data.find((r) => r.slug === s)).filter(Boolean);
+  if (!rows.length) { asBox.replaceChildren(h("div", { class: "ss-empty" }, h("b", { text: "바꿀 수 있는 앱 설정이 없어요" }))); return; }
+  asBox.replaceChildren(...rows.map((a) => {
+    const def = APP_SETTINGS[a.slug], cur = a.settings || {};
+    const inputs = def.fields.map((f) => h("input", { class: "ss-input ss-input--num", type: "number", inputmode: "decimal", min: f.min, max: f.max, step: f.step || "any",
+      value: cur[f.key] ?? "", placeholder: String(f.def), "data-key": f.key, "aria-label": `${a.name} ${f.label}` }));
+    const save = h("button", { class: "ss-btn ss-btn--sm ss-btn--main", type: "button", text: "저장", onclick: async () => {
+      asErr.hidden = true;
+      const r = cleanSettings(a.slug, Object.fromEntries(inputs.map((i) => [i.dataset.key, i.value])));
+      if (!r.ok) { asErr.textContent = `${a.name} — ${r.errors.map((e) => e.msg).join(" / ")}`; asErr.hidden = false; return; }
+      save.disabled = true;
+      const { error: er } = await hub.sb.from("apps").update({ settings: r.value }).eq("slug", a.slug);
+      save.disabled = false;
+      if (er) { asErr.textContent = "저장하지 못했어요. 다시 해 주세요."; asErr.hidden = false; return; }
+      a.settings = r.value; SSUI.toast(`${a.name} 설정을 저장했어요(1분 안에 반영)`);
+    } });
+    return h("div", { class: "ss-appset" },
+      h("div", { class: "ss-appset__head" }, h("b", { text: a.name }), h("small", { class: "ss-hint", text: a.slug })),
+      def.note ? h("p", { class: "ss-hint", text: def.note }) : null,
+      h("div", { class: "ss-appset__grid" }, def.fields.map((f, i) => h("label", { class: "ss-appset__row" },
+        h("span", { text: f.label }), inputs[i], h("small", { class: "ss-hint", text: `기본 ${f.def} · ${f.min}~${f.max}` })))),
+      h("div", { class: "ss-sets-bar" },
+        h("button", { class: "ss-btn ss-btn--sm", type: "button", text: "모두 기본값으로", onclick: () => inputs.forEach((i) => { i.value = ""; }) }),
+        h("span", { class: "ss-sets-sp" }), save));
+  }));
+}
+
 /* 문제 꾸러미 저작권 알림(admin_quiz_reports, admin_quiz_set_unshare, admin_quiz_report_clear) */
 const qrList = $("[data-qreports]");
 const QR_VIS = { private: "나만", school: "우리 학교", public: "쌤허브 전체" };
@@ -506,4 +540,4 @@ async function loadQReports() {
       act("알림 지우기", () => hub.sb.rpc("admin_quiz_report_clear", { p_id: r.set_id }))))));
 }
 
-await Promise.all([loadApps(), loadTeachers(), loadKinds(), loadVerify(), loadKongi(), loadQuota(), loadQReports()]);
+await Promise.all([loadApps(), loadTeachers(), loadKinds(), loadVerify(), loadKongi(), loadQuota(), loadQReports(), loadAppSettings()]);
