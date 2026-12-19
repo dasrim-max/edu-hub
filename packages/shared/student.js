@@ -8,6 +8,7 @@ import { setAppStyle } from "./design.js";
 import { h, ensureStyle } from "./ui.js";
 import { interpretStudentResponse, studentLabel, labelFor, setNameResolver } from "./util.js";
 import { loadTabletRoster, tabletNameOf } from "./roster.js";
+import { isQuotaBlock, showQuotaScreen } from "./quota.js";
 
 // 학생 이름표: "7번 · 파란고래"(학생 화면), 자기 줄은 labelFor(s, me) → "★ 나". 학생 실명은 서버에 없다.
 // 교사가 이 교실 태블릿에 그 반 실명 표를 넣어 두었으면(QR, /roster-in.html) me.label 과 labelFor 가 실명을 보여 준다
@@ -73,6 +74,7 @@ export async function initStudent({ appSlug, contentId, idle = {} } = {}) {
   if (appSlug || contentId) Object.assign(body, { app_slug: appSlug, content_id: contentId });
   const r = await studentCall("student-session", body);
   if (r.status === 401) { clearStudent(); goJoin("expired"); return pending(); }
+  if (isQuotaBlock(r.data)) { setAppStyle(r.data.app_style); showQuotaScreen(r.data); return pending(); }   // 앱 사용량 한도·멈춘 앱
   if (!r.data.ok) { blockPage(r.data.message || "지금은 들어갈 수 없어요. 선생님께 확인해 주세요."); return pending(); }
 
   setAppStyle(r.data.app_style);   // 관리자가 정한 앱 스타일 번호(서버가 알려 줄 때)
@@ -102,6 +104,11 @@ export async function initStudent({ appSlug, contentId, idle = {} } = {}) {
       const r = interpretStudentResponse(await studentCall(fn, req, opt));
       if (r.ok) return r.data;
       if (r.expired) { clearStudent(); goJoin("expired"); return pending(); }
+      if (r.error.code === "app_quota" || r.error.code === "app_paused") {   // 하는 도중 한도에 닿거나 관리자가 멈춤
+        const d = await studentCall("student-session", { action: "check", session_token: s.token, ...(appSlug && contentId ? { app_slug: appSlug, content_id: contentId } : {}) });
+        showQuotaScreen(isQuotaBlock(d.data) ? d.data : { error: r.error.code, message: r.error.message });
+        return pending();
+      }
       throw new HubError(r.error);
     },
     async touch() {

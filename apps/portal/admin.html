@@ -131,6 +131,25 @@
       </div>
     </section>
 
+    <!-- 앱 사용량 한도(docs/앱-사용량-한도-설계.md): 앱마다 한 달 한도(학생 수 × 분), 넘으면 그 앱의 학생 참여만 막힘 -->
+    <section class="ss-panel" aria-labelledby="h-quota">
+      <div class="ss-panel__head"><h2 id="h-quota">앱 사용량 <span class="ss-hint" data-quota-month></span></h2>
+        <div class="ss-quota-plan" role="radiogroup" aria-label="Supabase 요금제">
+          <label class="ss-check"><input type="radio" name="quota-plan" value="free"> 무료 요금제</label>
+          <label class="ss-check"><input type="radio" name="quota-plan" value="pro"> Pro 요금제</label>
+        </div></div>
+      <div class="ss-panel__body ss-stack">
+        <p class="ss-hint">앱마다 한 달에 학생 몇 명이 몇 분 쓸지 넣으면, 쌤허브가 서버 함수 횟수(정식판)와 기기·분(체험판)으로 바꿔 세고 넘으면 그 앱의 학생 참여만 막아요(교사는 앱을 열 수 있어요). 비워 두면 한도 없음. 다음 달 1일 0시(한국 시간)에 0부터 다시 세요.</p>
+        <div class="ss-quota-tot" data-quota-tot></div>
+        <div class="ss-alert ss-alert--warn" role="status" hidden data-quota-over></div>
+        <div class="ss-alert ss-alert--error" role="alert" hidden data-quota-error></div>
+        <div class="ss-table-wrap"><table class="ss-table ss-table--quota">
+          <thead><tr><th>앱</th><th>이번 달 사용</th><th>한 달 한도(학생 × 분)</th><th>체험판 몫</th><th>1학생·분</th><th>멈추기</th><th></th></tr></thead>
+          <tbody data-quota-list><tr><td colspan="7"><div class="ss-loading"><span class="ss-spinner" aria-hidden="true"></span>불러오는 중…</div></td></tr></tbody>
+        </table></div>
+      </div>
+    </section>
+
     <!-- 할 일 콩이 Windows 받기 링크: 콩이 메모 PC 안내 화면의 [⬇ 할 일 콩이 Windows 받기](최신 버전) + 지난 버전 보기 -->
     <section class="ss-panel" aria-labelledby="h-kongi">
       <div class="ss-panel__head"><h2 id="h-kongi">할 일 콩이 Windows 받기 링크</h2><span class="ss-badge" data-kongi-badge hidden></span></div>

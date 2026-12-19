@@ -100,3 +100,15 @@
 .ss-page [data-f="icon"] { cursor: pointer; }
 .ss-page .ss-cell-acts { white-space: nowrap; }
 @media (max-width: 720px) { .ss-page .ss-cols--list-first > :last-child { order: -1; } }   /* 휴대폰: 명단을 먼저 */
+
+/* 관리자 · 앱 사용량 한도(apps/portal/admin.html, docs/앱-사용량-한도-설계.md) */
+.ss-quota-plan { display: flex; gap: 14px; flex-wrap: wrap; }
+.ss-quota-tot { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.ss-quota-tot__box { display: grid; gap: 6px; padding: 12px; border-radius: var(--ss-radius); background: var(--ss-cell); }
+.ss-quota-tot__box b { font-size: 17px; }
+.ss-quota-tot__box small { color: var(--ss-mut); }
+.ss-table--quota td { vertical-align: middle; }
+.ss-quota-use { display: grid; gap: 4px; min-width: 160px; justify-items: start; }
+.ss-quota-use .ss-meter { width: 100%; }
+.ss-quota-lim { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ss-input--num { width: 5.2em; height: 36px; padding: 0 8px; font-size: 16px; }
