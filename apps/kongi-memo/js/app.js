@@ -15,6 +15,7 @@ import { voiceTodo, submitLine } from "./quick.mjs";
 
 export const APP_SLUG = "kongi-memo";
 // v1.0 2026-12-12 처음(폰 메모함 + 내 할 일 보기·완료 체크) · v1.1 PC 화면 안내
+// v1.9.1 2026-12-19 달력 아래 할 일을 누르면 아래 칸이 세부 내용으로 넘어감(‹ 목록 · × · 오른쪽으로 밀기로 돌아감), 날짜를 고른 채 빈 칸일 때 "○일에 들어가요" 설명 줄 없앰
 // v1.9 2026-12-18 달력: 목록 위 이번 주 띠(옆으로 밀면 다른 주, 날짜를 누르면 그날 할 일만) + [☰ | 📅] 작은 월 달력(색 점 + 그날 할 일), 날짜를 고른 채 날짜 없이 적으면 그 날로, 단계는 단계 날짜마다 "몇 번째 단계"(PC 콩이 0.6.8 달력과 같게)
 // v1.8.2 2026-12-17 PC 로 가는 중인 메모를 누르면 [고치기](입력 칸에 되돌려 놓기)·[지우기] — PC 콩이가 받기 전에만(받았으면 아래 목록에서) · 한 줄 읽기(PC 콩이와 같게): 숫자 날짜(270115·27115·"27, 1, 15")와 글자 뒤 마침표 칸 나누기("영재협의회. 가나중. 27.01.15.")
 // v1.8.1 2026-12-17 한 줄 읽기(PC 콩이와 같게): 학교·기관 이름과 이어진 장소("가나중학교 재능개발실")를 장소로, 쉼표로 나눠 적으면 이름은 적은 그대로(끝의 "~해 주세요·~하기"·목록 번호만 뺌), 뒤 칸은 제출처·장소("보고서 제출하기, 행정실 바구니, 27.01.15")
@@ -34,7 +35,7 @@ export const APP_SLUG = "kongi-memo";
 // v1.4 2026-12-14 한 줄 읽기: 받는 사람·곳을 제출처로(📤 제출처: 교무부장, 님은 빼고 선생님은 그대로), 이름 다듬기("제출해주세요 계획서" → "계획서 제출")
 // v1.3 2026-12-14 PC 안내: 할 일 콩이 Windows 받기(관리자가 넣는 버전별 링크, 지난 버전 보기)·두 화면 미리 보기·연결 4단계
 // v1.2 2026-12-14 PC 할 일 콩이와 같은 모양(분류 탭·상태 칸·줄 카드), 휴대폰·태블릿 전용(PC 는 안내만), 앱 안 QR 찍기·복구 코드 넣기, 연결 직후 [앱으로 설치] 크게, 열려 있는 동안 1분마다 받기
-export const APP_VERSION = "1.9";
+export const APP_VERSION = "1.9.1";
 
 const store = local(APP_SLUG);
 const $ = (s) => document.querySelector(s);
@@ -297,6 +298,8 @@ const S = {
   wk: 0,                               // 주 띠: 이번 주에서 몇 주 앞뒤
   calSel: "",                          // 달력에서 고른 날
   calRef: "",                          // 달력에 보이는 달(그 달의 아무 날)
+  calOpen: "",                         // 달력 아래 칸에 세부 내용을 연 할 일 id
+  calAnim: "",                         // 한 번만: in(세부 들어옴) | back(목록 돌아옴)
 };
 const saveS = () => {
   store.set("items", [...S.items.values()]);
@@ -458,7 +461,9 @@ function paintPreview() {
   $("[data-km-mic]").hidden = !!v || !$("[data-km-mic]").dataset.ok;
   const sd = selDay();
   input.placeholder = sd ? `${longDay(sd).replace(" (", "(")}에 넣기 · 할 일 적고 넣기` : "할 일, 날짜, 장소 · 예: 학년협의회, 내일 3시";
-  if (!v) { preview.textContent = sd ? `${longDay(sd)}에 들어가요(다른 날이면 날짜도 적기) · 분류 ${CAT_NAME[newCat()]}` : `날짜·시각을 함께 적으면 알아서 찾아요 · 분류 ${CAT_NAME[newCat()]}`; return; }
+  // 날짜를 고른 채 비어 있으면 설명 줄 없음 — 입력 칸 안내 글("12월 23일(수)에 넣기")로 충분(운영 교사 2026-12-18: "○○일에 들어가요, 두 곳 다 설명 삭제")
+  preview.hidden = !v && !!sd;
+  if (!v) { preview.textContent = sd ? "" : `날짜·시각을 함께 적으면 알아서 찾아요 · 분류 ${CAT_NAME[newCat()]}`; return; }
   const q = voiceTodo(v);   // 말로 넣은 긴 줄은 PC 콩이처럼 단계·메모로 나눔(quick.mjs)
   if (!q.due && selDay()) q.due = selDay();
   const when = fmtWhen(q.due, q.time);
@@ -756,8 +761,8 @@ function collectInfo() {
     text: "학생 명단은 이 폰으로 오지 않아요(학생 정보 보호). 학교 PC 의 할 일 콩이에서 학생 명단을 등록한 뒤, 이 할 일을 펼쳐 [제출 확인]으로 체크할 수 있어요." });
 }
 
-function row(id, t, stepLabel = null) {
-  const open = S.openRow === id;
+function row(id, t, stepLabel = null, onOpen = null) {
+  const open = !onOpen && S.openRow === id;   // onOpen: 달력 아래 목록 — 펼치지 않고 옆에서 세부 내용(v1.9.1)
   const ck = h("button", { class: "km-ck", type: "button", "aria-label": t.done ? `'${t.title}' 다시 할 일로` : `'${t.title}' 완료`, "aria-pressed": String(!!t.done) });
   // 단계가 있는 할 일은 PC 콩이처럼 동그라미가 "다음 단계 끝"(다 끝나면 할 일도 완료)
   const nx = !t.done && Array.isArray(t.steps) ? t.steps.findIndex((s) => !s.done) : -1;
@@ -772,7 +777,8 @@ function row(id, t, stepLabel = null) {
     nxs && !open ? h("small", { class: "km-item__next" }, h("em", { text: "다음" }), " " + (nxs.title || "")) : null);
   const main = h("button", { class: "km-item__main", type: "button", "aria-expanded": String(open) },
     tag, tx, prog, ind && !open ? h("span", { class: "km-item__ind", "aria-hidden": "true", text: ind }) : null);
-  main.onclick = () => { S.openRow = open ? "" : id; render(); };
+  main.onclick = onOpen ? () => onOpen(id) : () => { S.openRow = open ? "" : id; render(); };
+  if (onOpen) { main.setAttribute("aria-expanded", "false"); main.setAttribute("aria-haspopup", "true"); main.append(h("span", { class: "km-item__go", "aria-hidden": "true", text: "›" })); }
   const det = h("div", { class: "km-det" }, open ? detail(id, t) : []);
   det.hidden = !open;
   return h("li", { class: "km-item" + (t.done ? " is-done" : "") + (open ? " is-open" : "") }, ck, main, dueBadge(t) || h("span"), det);
@@ -838,23 +844,41 @@ function paintCal(map) {
       const b = h("button", { class: "km-cd" + (x.getMonth() !== ref.getMonth() ? " is-out" : "") + (d === today ? " is-today" : "") + (x.getDay() === 0 ? " is-sun" : x.getDay() === 6 ? " is-sat" : ""), type: "button",
         "aria-pressed": String(S.calSel === d), "aria-label": `${longDay(d)}${d === today ? " 오늘" : ""}, 할 일 ${list.length}개` },
         h("b", { text: String(x.getDate()) }), dots(list, d));
-      b.onclick = () => { S.calSel = d; if (x.getMonth() !== ref.getMonth()) S.calRef = d; paintPreview(); render(); };
+      b.onclick = () => { S.calSel = d; S.calOpen = ""; if (x.getMonth() !== ref.getMonth()) S.calRef = d; paintPreview(); render(); };
       return b;
     }));
   box.replaceChildren(h("div", { class: "km-ch" }, prev, h("b", { class: "km-ch__t", text: `${ref.getFullYear()}년 ${ref.getMonth() + 1}월` }), next, tb), grid);
   if (!box.dataset.sw) { box.dataset.sw = "1"; swipe(box, (n) => go(n)); }
 }
 /** 그날 할 일 묶음(달력 아래 · 주 띠에서 고른 날) */
-function daySection(d, list, more) {
+function daySection(d, list, more, onOpen = null, cls = "") {
   const head = h("h2", { class: "km-gh" }, longDay(d) + (d === todayYmd() ? " · 오늘" : ""), h("span", { class: "km-gh__n", text: String(list.length) }), more);
   const seen = new Set(), rows = [];
-  for (const e of list) { if (seen.has(e.id)) continue; seen.add(e.id); rows.push(row(e.id, e.t, e.si ? `${e.si}/${e.sn}` : null)); }
-  return h("section", {}, head, rows.length ? h("ul", { class: "km-items" }, rows) : empty("이날 할 일이 없어요", "위 칸에 적으면 이날로 들어가요."));
+  for (const e of list) { if (seen.has(e.id)) continue; seen.add(e.id); rows.push(row(e.id, e.t, e.si ? `${e.si}/${e.sn}` : null, onOpen)); }
+  return h("section", { class: cls }, head, rows.length ? h("ul", { class: "km-items" }, rows) : empty("이날 할 일이 없어요", "위 칸에 적으면 이날로 들어가요."));
+}
+/** 달력 아래 칸: 고른 할 일의 세부 내용(통째로 넘어감, 운영 교사 2026-12-19 시안 가 + 오른쪽 위 ×) — [‹ 목록]·×·오른쪽으로 밀기로 돌아감 */
+function calClose() { S.calOpen = ""; S.calAnim = "back"; render(); }
+function calDetail(e, cls) {
+  const { id, t } = e;
+  const back = h("button", { class: "km-cdet__back", type: "button", text: "‹ 목록" }); back.onclick = calClose;
+  const x = h("button", { class: "km-cdet__x", type: "button", "aria-label": "세부 내용 닫기", text: "×" }); x.onclick = calClose;
+  const ck = h("button", { class: "km-ck", type: "button", "aria-pressed": String(!!t.done), "aria-label": `'${t.title}' 완료` });
+  const nx = !t.done && Array.isArray(t.steps) ? t.steps.findIndex((s) => !s.done) : -1;
+  if (nx >= 0) ck.setAttribute("aria-label", `다음 단계 완료: ${t.steps[nx].title || "단계"}`);
+  ck.onclick = () => (nx >= 0 ? toggleStep(id, t, nx) : toggleDone(id, t));
+  const tag = t.cat === "school" || t.cat === "class" ? h("span", { class: `km-tag km-tag--${t.cat}`, text: CAT_NAME[t.cat] }) : null;
+  const sec = h("section", { class: "km-cdet" + (cls ? " " + cls : ""), "aria-label": "할 일 자세히" },
+    h("div", { class: "km-cdet__bar" }, back, x),
+    h("div", { class: "km-cdet__head" }, ck, tag, h("h3", { class: "km-cdet__title", text: (t.pri ? "★ " : "") + (t.title || "(이름 없음)") }), dueBadge(t)),
+    h("div", { class: "km-det km-cdet__body" }, detail(id, t)));
+  swipe(sec, (n) => { if (n < 0) calClose(); });   // 오른쪽으로 밀면 목록으로
+  return sec;
 }
 function setupViews() {
   const bs = [...document.querySelectorAll("[data-km-vsw] [data-v]")];
   const paint = () => bs.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === S.view)));
-  bs.forEach((b) => { b.onclick = () => { S.view = b.dataset.v; store.set("view", S.view); if (S.view === "cal") { S.calSel = S.calSel || todayYmd(); S.calRef = S.calSel; } S.filter = ""; paint(); paintPreview(); render(); }; });
+  bs.forEach((b) => { b.onclick = () => { S.view = b.dataset.v; S.calOpen = ""; store.set("view", S.view); if (S.view === "cal") { S.calSel = S.calSel || todayYmd(); S.calRef = S.calSel; } S.filter = ""; paint(); paintPreview(); render(); }; });
   paint();
 }
 
@@ -933,7 +957,11 @@ async function render() {
     if (!S.calSel) S.calSel = todayYmd();
     if (!S.calRef) S.calRef = S.calSel;
     paintCal(dmap);
-    out.push(daySection(S.calSel, dmap.get(S.calSel) || [], null));
+    const dl = dmap.get(S.calSel) || [], cur = S.calOpen ? dl.find((e) => e.id === S.calOpen) : null;
+    if (!cur) S.calOpen = "";
+    const anim = S.calAnim; S.calAnim = "";
+    if (cur) out.push(calDetail(cur, anim === "in" ? "km-slide-in" : ""));
+    else out.push(daySection(S.calSel, dl, null, (id) => { S.calOpen = id; S.calAnim = "in"; render(); }, anim === "back" ? "km-slide-back" : ""));
     const nd = todo.filter(([, t]) => !spotsOf(t).length && !t.info).length;
     if (nd) out.push(h("p", { class: "km-hint", text: `날짜 없는 할 일 ${nd}개는 ☰ 목록에서 보여요.` }));
     list.replaceChildren(...out);
