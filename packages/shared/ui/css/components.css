@@ -203,6 +203,7 @@
 /* container(너비 판단) 때문에 내용 너비로 정해지는 자리에서 0 으로 줄지 않게 width: 100% */
 :where(.ss-quiz) { container: ss-quiz / inline-size; width: 100%; display: flex; flex-direction: column; gap: 10px; max-height: min(520px, 70dvh); color: var(--as-ink, var(--ss-ink)); font-size: 15px; }
 :where(.ss-quiz__grades) { display: flex; gap: 6px; flex-wrap: wrap; }
+:where(.ss-quiz__modes) { display: flex; gap: 6px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--ss-line); }   /* [수학 자동 문제 | 내 문제 세트](문제 꾸러미) */
 :where(.ss-quiz__grade) { min-height: 40px; padding: 0 16px; font: inherit; font-weight: 700; cursor: pointer; border-radius: 980px;
   background: var(--as-card, var(--ss-cell)); color: var(--as-ink, var(--ss-ink)); border: 1px solid var(--as-bd, var(--ss-line)); }
 :where(.ss-quiz__grade[aria-pressed="true"]) { background: var(--as-acc, var(--ss-ink)); color: var(--as-on-acc, var(--ss-paper)); border-color: var(--as-acc, var(--ss-ink)); }
@@ -300,6 +301,8 @@
 :where(.ss-quizpv__q .ss-quizpv__ans) { justify-content: flex-start; font-size: 15px; font-weight: 700; color: var(--ap-accent, var(--ss-ink)); }
 :where(.ss-quizpv__ans[hidden]) { display: none; }
 /* 객관식 보기 단추(q.f = "choice"): 한 번 누르면 제출. 2열 기본, 짧은 보기 3개(>, =, <)는 3열, 긴 보기·5개는 1열 */
+:where(.ss-ans__text) { width: min(100%, 480px); height: 64px; font-size: 26px; text-align: center; }   /* 단답 입력(문제 꾸러미) */
+:where(.ss-ans__send) { width: min(100%, 480px); }
 :where(.ss-ans__choices) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(100%, 640px); }
 :where(.ss-ans__choices--3) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 :where(.ss-ans__choices--list) { grid-template-columns: minmax(0, 1fr); }

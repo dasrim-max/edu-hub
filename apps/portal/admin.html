@@ -24,7 +24,7 @@
     <span class="ss-topbar__sp"></span>
     <button class="ss-btn ss-btn--ghost ss-btn--sm ss-topbar__menu-btn" type="button" aria-expanded="false" aria-label="메뉴 열기">☰</button>
     <nav class="ss-topbar__nav" aria-label="쌤허브 메뉴">
-      <a href="/students.html">학생 명단</a><a href="/requests.html">앱 요청</a><a href="/me.html">내 정보</a><a href="/admin.html" data-admin-only hidden aria-current="page">관리자</a>
+      <a href="/students.html">학생 명단</a><a href="/sets.html">문제 꾸러미</a><a href="/requests.html">앱 요청</a><a href="/me.html">내 정보</a><a href="/admin.html" data-admin-only hidden aria-current="page">관리자</a>
       <span class="ss-topbar__user" data-user-name></span><span class="ss-badge ss-badge--teacher" data-role>교사</span>
       <button class="ss-btn ss-btn--ghost ss-btn--sm" type="button" data-logout>로그아웃</button>
     </nav>
@@ -146,6 +146,18 @@
         <div class="ss-table-wrap"><table class="ss-table ss-table--quota">
           <thead><tr><th>앱</th><th>이번 달 사용</th><th>한 달 한도(학생 × 분)</th><th>체험판 몫</th><th>1학생·분</th><th>멈추기</th><th></th></tr></thead>
           <tbody data-quota-list><tr><td colspan="7"><div class="ss-loading"><span class="ss-spinner" aria-hidden="true"></span>불러오는 중…</div></td></tr></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <!-- 문제 꾸러미 저작권 알림(docs/문제-꾸러미-설계.md): 선생님들이 알린 공개 세트, [공개 내리기] = 만든 선생님의 "나만"으로 -->
+    <section class="ss-panel" aria-labelledby="h-qreports">
+      <div class="ss-panel__head"><h2 id="h-qreports">문제 꾸러미 알림</h2></div>
+      <div class="ss-panel__body ss-stack">
+        <p class="ss-hint">선생님들이 저작권 문제로 알린 공개 세트예요. 확인한 뒤 [공개 내리기]를 누르면 만든 선생님만 볼 수 있게 바뀌어요(지우지 않음). 문제가 없으면 [알림 지우기].</p>
+        <div class="ss-table-wrap"><table class="ss-table">
+          <thead><tr><th>세트</th><th>만든 사람</th><th>공개</th><th>알림</th><th>까닭</th><th></th></tr></thead>
+          <tbody data-qreports><tr><td colspan="6"><div class="ss-loading"><span class="ss-spinner" aria-hidden="true"></span>불러오는 중…</div></td></tr></tbody>
         </table></div>
       </div>
     </section>

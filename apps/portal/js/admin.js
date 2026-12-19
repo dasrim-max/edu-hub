@@ -483,4 +483,27 @@ document.querySelectorAll('[name="quota-plan"]').forEach((r) => r.addEventListen
   qPlan = r.value; paintQuota(); SSUI.toast(`${PLAN_LIMITS[qPlan].name} 요금제 기준으로 볼게요`);
 }));
 
-await Promise.all([loadApps(), loadTeachers(), loadKinds(), loadVerify(), loadKongi(), loadQuota()]);
+/* 문제 꾸러미 저작권 알림(admin_quiz_reports, admin_quiz_set_unshare, admin_quiz_report_clear) */
+const qrList = $("[data-qreports]");
+const QR_VIS = { private: "나만", school: "우리 학교", public: "쌤허브 전체" };
+async function loadQReports() {
+  const { data, error } = await hub.sb.rpc("admin_quiz_reports");
+  const row1 = (kid) => h("tr", {}, h("td", { colspan: 6 }, kid));
+  if (error) { qrList.replaceChildren(row1(h("div", { class: "ss-alert ss-alert--error", text: "알림을 불러오지 못했어요. 문제 꾸러미 기능이 아직 켜지지 않았을 수 있어요(DB 변경 적용 필요)." }))); return; }
+  if (!data?.length) { qrList.replaceChildren(row1(h("div", { class: "ss-empty" }, h("b", { text: "알림이 없어요" })))); return; }
+  const act = (label, fn, cls = "") => h("button", { class: `ss-btn ss-btn--sm${cls}`, type: "button", text: label, onclick: async (e) => {
+    e.currentTarget.disabled = true;
+    const { error: er } = await fn();
+    if (er) { SSUI.toast("처리하지 못했어요. 다시 해 주세요."); e.currentTarget.disabled = false; return; }
+    loadQReports();
+  } });
+  qrList.replaceChildren(...data.map((r) => h("tr", {},
+    h("td", { text: r.title }), h("td", { text: r.author }), h("td", { text: QR_VIS[r.visibility] || r.visibility }),
+    h("td", { text: `${r.reports}건 · ${new Date(r.last_at).toLocaleDateString("ko-KR")}` }),
+    h("td", { text: (r.reasons || []).slice(0, 3).join(" / ") || "–" }),
+    h("td", { class: "ss-cell-acts" },
+      r.visibility !== "private" ? act("공개 내리기", () => hub.sb.rpc("admin_quiz_set_unshare", { p_id: r.set_id }), " ss-btn--danger") : null,
+      act("알림 지우기", () => hub.sb.rpc("admin_quiz_report_clear", { p_id: r.set_id }))))));
+}
+
+await Promise.all([loadApps(), loadTeachers(), loadKinds(), loadVerify(), loadKongi(), loadQuota(), loadQReports()]);

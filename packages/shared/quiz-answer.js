@@ -8,6 +8,7 @@
 //   "frac" → 자연수(점선, 비워도 됨)·분자·분모 세 칸, 값은 { w, n, d }
 //   "two"  → 두 칸 사이에 단위(q.u), 값은 [앞, 뒤]
 //   q.u 가 글자(도형 문제의 "cm²"·"°" 등)면 칸 옆에 단위를 보여 준다
+//   "text"   → 글자 입력 칸 + 확인(문제 꾸러미 단답, 기기 글자판), 값은 글자
 //   "choice" → 보기 단추(q.c). **한 번 누르면 바로 onSubmit(고른 보기 글자)** 하고 단추를 잠근다. 번호 글쇠 1~5 도 된다.
 //              채점 결과를 보여 주려면 box.mark(정답 보기 글자) — 고른 것이 정답이면 강조색, 틀리면 빨강, 정답 보기는 강조색.
 //              다음 문제는 mountAnswer 를 새로 부르거나 box.clear().
@@ -57,6 +58,7 @@ export function mountAnswer({ root, q, onSubmit, submitLabel = "확인" } = {}) 
   if (!host) throw new Error("mountAnswer: root 를 찾지 못했어요.");
   const f = q?.f || "int";
   if (f === "choice") return mountChoice(host, q, onSubmit);
+  if (f === "text") return mountText(host, q, onSubmit, submitLabel);
   const n = f === "frac" ? 3 : f === "two" ? 2 : 1;
   const names = f === "two" ? (q.u || ["", ""]).map((u) => `${u} 칸`) : NAMES[f];
   let vals = Array(n).fill(""), cur = f === "frac" ? 1 : 0, disabled = false, hintText = "";
@@ -120,6 +122,33 @@ export function mountAnswer({ root, q, onSubmit, submitLabel = "확인" } = {}) 
     setDisabled(v) { disabled = !!v; draw(); },
     mark() {},   // 객관식만 씀
     destroy() { document.removeEventListener("keydown", onKey); el.remove(); },
+  };
+}
+
+/** 단답(문제 꾸러미): 글자 입력 칸 + 확인. 기기의 글자판을 쓴다(한글·영어). 값은 글자 */
+function mountText(host, q, onSubmit, submitLabel) {
+  let disabled = false;
+  const input = h("input", { class: "ss-input ss-ans__text", type: "text", maxlength: 60, autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": "답" });
+  const hint = h("p", { class: "ss-ans__hint", "aria-live": "polite" });
+  const go = h("button", { type: "button", class: "ss-ans__key ss-ans__key--go ss-ans__send", text: submitLabel, onclick: submit });
+  const el = h("div", { class: "ss-ans ss-ans--text", role: "group", "aria-label": "답 넣기" }, input, hint, go);
+  host.replaceChildren(el);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+  function submit() {
+    if (disabled) return;
+    const v = input.value.trim();
+    if (!v) { hint.textContent = "답을 넣어 주세요"; input.focus(); return; }
+    hint.textContent = "";
+    onSubmit?.(v);
+  }
+  setTimeout(() => input.focus(), 0);
+  return {
+    el,
+    value: () => input.value.trim(),
+    clear() { input.value = ""; hint.textContent = ""; },
+    setDisabled(v) { disabled = !!v; input.disabled = disabled; go.disabled = disabled; },
+    mark() {},
+    destroy() { el.remove(); },
   };
 }
 

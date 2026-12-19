@@ -112,3 +112,33 @@
 .ss-quota-use .ss-meter { width: 100%; }
 .ss-quota-lim { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .ss-input--num { width: 5.2em; height: 36px; padding: 0 8px; font-size: 16px; }
+
+/* 문제 꾸러미(apps/portal/sets.html, docs/문제-꾸러미-설계.md) */
+.ss-sets-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.ss-sets-tabs [aria-selected="true"] { background: var(--ss-ink); color: var(--ss-bg); }
+.ss-sets-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ss-sets-sp { flex: 1; }
+.ss-sets-list { display: grid; gap: 6px; max-height: 60vh; overflow-y: auto; }
+.ss-sets-item { display: grid; gap: 4px; text-align: left; width: 100%; padding: 10px 12px; border: 1px solid var(--ss-line); border-radius: var(--ss-radius); background: var(--ss-bg); color: var(--ss-ink); font: inherit; cursor: pointer; }
+.ss-sets-item:hover { background: var(--ss-cell); }
+.ss-sets-item[aria-current="true"] { border-color: var(--ss-ink); background: var(--ss-cell); }
+.ss-sets-item b { font-size: 15px; overflow-wrap: anywhere; }
+.ss-sets-item__meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ss-sets-item__meta small { color: var(--ss-mut); font-size: 13px; }
+.ss-sets-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+.ss-table--sets td { vertical-align: top; }
+.ss-table--sets .ss-input, .ss-table--sets .ss-select { width: 100%; min-width: 0; height: 36px; font-size: 15px; }
+.ss-table--sets td:nth-child(2) { min-width: 92px; }
+.ss-table--sets td:nth-child(3) { min-width: 220px; }
+.ss-table--sets td:nth-child(4), .ss-table--sets td:nth-child(5) { min-width: 140px; }
+.ss-sets-n { color: var(--ss-mut); font-variant-numeric: tabular-nums; width: 2.5em; }
+.ss-table--sets tr.is-bad td { background: var(--ap-red-tint, var(--ss-cell)); }
+.ss-sets-err { display: block; color: var(--ap-red, var(--ss-danger)); font-size: 12px; }
+.ss-sets-err:empty { display: none; }
+.ss-sets-vis { align-items: flex-start; padding: 8px 0; }
+.ss-sets-copy { align-items: flex-start; padding: 10px 12px; border-radius: var(--ss-radius); background: var(--ss-cell); }
+@media (max-width: 720px) {
+  .ss-sets-meta { grid-template-columns: 1fr 1fr; }
+  .ss-sets-meta > :first-child { grid-column: 1 / -1; }
+  .ss-sets-list { max-height: none; }
+}
