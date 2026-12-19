@@ -326,3 +326,18 @@ html[data-km-mode="pc"] .km-main { max-width: 1080px; }
 .km-cd.is-today b { background: var(--as-acc); color: var(--as-on-acc); }
 .km-cd[aria-pressed="true"] b { background: var(--as-ink); color: var(--as-card); }
 .km-cd:focus-visible b, .km-sd:focus-visible { outline: 2px solid var(--as-acc); outline-offset: 2px; }
+
+/* ---- 달력 아래 칸: 할 일 목록 → 누르면 옆에서 세부 내용(v1.9.1, 시안 가 + 오른쪽 위 ×) ---- */
+.km-item__go { margin-left: auto; padding-left: 4px; color: var(--km-sub); font-size: 20px; line-height: 1; }
+.km-cdet { display: grid; gap: 6px; padding: 6px 12px 12px; border-radius: var(--km-r); background: var(--as-card); box-shadow: var(--as-sh); touch-action: pan-y; }
+.km-cdet__bar { display: flex; align-items: center; justify-content: space-between; }
+.km-cdet__back { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--as-acc); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.km-cdet__x { width: 44px; height: 44px; border: 0; border-radius: 999px; background: var(--km-fill); color: var(--as-ink); font: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
+.km-cdet__head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.km-cdet__title { flex: 1; min-width: 0; margin: 0; font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
+.km-cdet__body { grid-column: auto; padding: 0; }
+.km-slide-in { animation: km-slide-in .25s ease-out; }
+.km-slide-back { animation: km-slide-back .25s ease-out; }
+@keyframes km-slide-in { from { transform: translateX(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes km-slide-back { from { transform: translateX(-40%); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .km-slide-in, .km-slide-back { animation: none; } }
