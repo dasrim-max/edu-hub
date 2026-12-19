@@ -5,7 +5,8 @@
 //   picker.set(pack)  → 바깥에서 값 바꾸기
 // 1~2학년은 학기 → 단원 → 차시, 3~6학년(성취기준)은 영역 → 소제목 → 성취기준으로 같은 틀에 보인다.
 // 학년 단추는 1~6학년. 3~6학년은 그 아래에서 교과서(출판사)나 "교육과정 성취기준"을 고른다(학년마다 이 기기에 기억).
-// 학년 단추로 학년을 바꿔도 고른 것은 남는다(1학년 + 2학년 함께). 학기·단원 체크 상자로 한꺼번에 고르고, 단원 이름을 누르면 차시가 펼쳐진다.
+// 학년 단추로 학년을 바꿔도 고른 것은 남는다(1학년 + 2학년 함께). 학기·단원 체크 상자로 한꺼번에 고르고, 학기 이름을 누르면 단원이,
+// 단원 이름을 누르면 차시가 펼쳐진다(학기는 처음에 접힘 — 고른 차시가 있는 학기와 학기가 하나뿐인 표는 펼침, 2026-12-19 섬피스 요청).
 // 숫자로 답하는 문제가 없는 차시는 나오지 않는다. 아래 한 줄 요약은 packLabel 과 같다.
 // 옛 꾸러미나 유형만 있는 꾸러미(kinds)는 요약에만 보이고, 교사가 차시를 고르면 차시 꾸러미로 바뀐다.
 // 단원·차시 표가 코드 안에 있어 불러오는 중·오류 상태는 없다. 빈 상태는 "차시를 하나 이상 골라 주세요".
@@ -53,6 +54,8 @@ export function mountQuizPicker({ root, value = null, onChange, grades, oneGrade
   let extra = null;   // 차시가 아닌 꾸러미(옛 형식·유형만)
   let grade = gradeNums[0];
   const open = new Set();
+  const semOpen = new Set();   // 펼친 학기 "표 key:학기"
+  const semKey = (g, s) => `${g.key}:${s.sem}`;
   let notice = "";   // oneGrade 로 풀었을 때 한 번 보이는 안내
   /** 표 이름: "2학년", "5학년 천재", "5~6 성취기준" */
   const tableName = (g) => (g.std ? gradeLabel(g) : `${g.grade}학년${g.pubShort ? ` ${g.pubShort}` : ""}`);
@@ -67,7 +70,7 @@ export function mountQuizPicker({ root, value = null, onChange, grades, oneGrade
     extra = p && !p.lessons && !p.sets ? p : null;
     if (setSel.length && !sel.size && sb) mode = "sets";
     if (sel.size) { const g0 = LESSON[[...sel][0]].grade; grade = realGrades(g0)[0]; pubOf[grade] = srcOf(g0); }
-    for (const id of sel) open.add(LESSON[id].unit.id);
+    for (const id of sel) { open.add(LESSON[id].unit.id); semOpen.add(semKey(LESSON[id].grade, LESSON[id].sem)); }
   }
   const current = () => (sel.size || setSel.length ? normPack({ lessons: [...sel], sets: setSel }) : extra);
 
@@ -110,12 +113,20 @@ export function mountQuizPicker({ root, value = null, onChange, grades, oneGrade
           "aria-label": x.pubName || "교육과정 성취기준",
           onclick: () => { pubOf[grade] = srcOf(x); store.set("pub", pubOf); draw(); } }, PUB_BUTTON[x.pub] || x.pubName || "성취기준")))
       : g?.pubName ? h("p", { class: "ss-quiz__pub", text: `교과서: ${g.pubName}` }) : null;
-    const list = h("div", { class: "ss-quiz__list" }, (g?.sems || []).map((s) => {
-      const all = lessonsOfSem(g.key, s.sem);
-      if (!all.length) return null;
-      return h("section", { class: "ss-quiz__sem" },
-        h("label", { class: "ss-quiz__semhead" }, check(all, `${gradeLabel(g)} ${semLabel(s)} 전체`), `${semLabel(s)} 전체`),
-        s.units.map((u) => unit(u, g.std)));
+    const sems = (g?.sems || []).filter((s) => lessonsOfSem(g.key, s.sem).length);
+    const list = h("div", { class: "ss-quiz__list" }, sems.map((s) => {
+      const all = lessonsOfSem(g.key, s.sem), k = semKey(g, s);
+      const isOpen = sems.length === 1 || semOpen.has(k);
+      const on = all.filter((id) => sel.has(id)).length;
+      const units = s.units.filter((u) => lessonsOfUnit(u.id).length).length;
+      return h("section", { class: `ss-quiz__sem${isOpen ? " is-open" : ""}` },
+        h("div", { class: "ss-quiz__unithead ss-quiz__semhead" },
+          check(all, `${gradeLabel(g)} ${semLabel(s)} 전체`),
+          sems.length === 1 ? h("span", { class: "ss-quiz__semname" }, semLabel(s), h("small", { text: `${units}${g.std ? "개" : "단원"}` }))
+            : h("button", { type: "button", class: "ss-quiz__tog", "aria-expanded": String(isOpen),
+              onclick: () => { isOpen ? semOpen.delete(k) : semOpen.add(k); draw(); } },
+              semLabel(s), h("small", { text: on ? `${on}차시 고름 · ${units}${g.std ? "개" : "단원"}` : `${units}${g.std ? "개" : "단원"}` }))),
+        isOpen ? s.units.map((u) => unit(u, g.std)) : null);
     }));
     el.replaceChildren(...[modes, tabs, pub, list, foot()].filter(Boolean));
   }
@@ -238,7 +249,7 @@ export function mountQuizPicker({ root, value = null, onChange, grades, oneGrade
   function showPreview(id) {
     pv.id = id; pv.set = null;
     const { unit: u, grade: g } = LESSON[id];
-    if (realGrades(g).includes(grade) && entryOf(grade) === g) open.add(u.id);   // 이전·다음으로 넘어가면 그 단원을 펼쳐 둠
+    if (realGrades(g).includes(grade) && entryOf(grade) === g) { open.add(u.id); semOpen.add(semKey(g, LESSON[id].sem)); }   // 이전·다음으로 넘어가면 그 단원을 펼쳐 둠
     openPv();
     fillPreview();
     draw();
