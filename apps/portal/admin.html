@@ -139,7 +139,7 @@
           <label class="ss-check"><input type="radio" name="quota-plan" value="pro"> Pro 요금제</label>
         </div></div>
       <div class="ss-panel__body ss-stack">
-        <p class="ss-hint">앱마다 한 달에 학생 몇 명이 몇 분 쓸지 넣으면, 쌤허브가 서버 함수 횟수(정식판)와 기기·분(체험판)으로 바꿔 세고 넘으면 그 앱의 학생 참여만 막아요(교사는 앱을 열 수 있어요). 비워 두면 한도 없음. 다음 달 1일 0시(한국 시간)에 0부터 다시 세요.</p>
+        <p class="ss-hint">앱마다 한 달에 학생 몇 명이 몇 분 쓸지 넣으면, 쌤허브가 서버 함수 횟수(정식판)와 기기·분(체험판)으로 바꿔 세고 넘으면 그 앱의 학생 참여만 막아요(교사는 앱을 열 수 있어요). 비워 두면 한도 없음. 다음 달 1일 0시(한국 시간)에 0부터 다시 세요. 관리자와 교사 목록에서 "한도 제외"를 켠 교사의 학생은 한도와 따로 세고 막지 않아요.</p>
         <div class="ss-quota-tot" data-quota-tot></div>
         <div class="ss-alert ss-alert--warn" role="status" hidden data-quota-over></div>
         <div class="ss-alert ss-alert--error" role="alert" hidden data-quota-error></div>
@@ -173,8 +173,8 @@
     <section class="ss-panel" aria-labelledby="h-teachers">
       <div class="ss-panel__head"><h2 id="h-teachers">교사 목록</h2><span class="ss-badge" data-teacher-count></span></div>
       <div class="ss-table-wrap"><table class="ss-table ss-table--teachers">
-        <thead><tr><th>이름</th><th>인증 메일</th><th>인증 방식</th><th>상태</th><th>학생 수</th><th>가입일</th></tr></thead>
-        <tbody data-teachers><tr><td colspan="6"><div class="ss-skeleton"></div></td></tr></tbody>
+        <thead><tr><th>이름</th><th>인증 메일</th><th>인증 방식</th><th>상태</th><th>사용량 한도</th><th>학생 수</th><th>가입일</th></tr></thead>
+        <tbody data-teachers><tr><td colspan="7"><div class="ss-skeleton"></div></td></tr></tbody>
       </table></div>
     </section>
   </main>
