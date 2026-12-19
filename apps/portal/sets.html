@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쌤허브 · 문제 꾸러미</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Silkscreen:wght@400;700&display=swap">
+  <script src="/shared/ui/js/theme.js"></script>
+  <link rel="stylesheet" href="/shared/ui/css/tokens.css">
+  <link rel="stylesheet" href="/shared/ui/css/components.css">
+  <link rel="stylesheet" href="/shared/ui/css/teacher.css">
+  <link rel="stylesheet" href="/shared/ui/css/fonts.css">
+  <link rel="stylesheet" href="/shared/ui/css/skin-apple.css">
+</head>
+<body class="ss-page">
+  <div class="ss-page__bar">
+  <header class="ss-topbar">
+    <a class="ss-topbar__logo" href="/home.html">쌤허브</a>
+    <span class="ss-topbar__app">문제 꾸러미</span>
+    <span class="ss-topbar__sp"></span>
+    <button class="ss-btn ss-btn--ghost ss-btn--sm ss-topbar__menu-btn" type="button" aria-expanded="false" aria-label="메뉴 열기">☰</button>
+    <nav class="ss-topbar__nav" aria-label="쌤허브 메뉴">
+      <a href="/students.html">학생 명단</a><a href="/sets.html" aria-current="page">문제 꾸러미</a><a href="/requests.html">앱 요청</a><a href="/me.html">내 정보</a><a href="/admin.html" data-admin-only hidden>관리자</a>
+      <span class="ss-topbar__user" data-user-name></span><span class="ss-badge ss-badge--teacher" data-role>교사</span>
+      <button class="ss-btn ss-btn--ghost ss-btn--sm" type="button" data-logout>로그아웃</button>
+    </nav>
+  </header>
+  <!-- 진행 중 띠: 진행 중인 수업이 있을 때만 보여요(/js/lib.js mountLiveStrip) -->
+  <div class="ss-strip" id="strip-live" aria-live="polite" hidden>
+    <span class="ss-badge ss-badge--live">진행 중</span>
+    <b data-live-name></b>
+    <span class="ss-strip__now">지금 <span class="ss-thumb ss-thumb--xs" data-now-icon aria-hidden="true"></span> <span data-now-name></span></span>
+    <span class="ss-strip__sp"></span>
+    <a class="ss-btn ss-btn--sm" href="/home.html">홈</a>
+    <button class="ss-btn ss-btn--sm" type="button" data-qr>QR</button>
+    <button class="ss-btn ss-btn--sm ss-btn--danger" type="button" data-end>수업 종료</button>
+  </div>
+  </div>
+
+  <main class="ss-page__main ss-page__main--wide">
+    <div class="ss-page__head">
+      <div><h1 class="ss-page__title">문제 꾸러미</h1>
+        <p class="ss-page__desc">다른 교과 문제 세트를 만들거나 파일에서 가져와 모아 두면, 게임 앱 설정에서 골라 쓸 수 있어요. 정답은 학생에게 보내지 않고 서버에서 채점해요.</p></div>
+    </div>
+
+    <div class="ss-cols ss-cols--side">
+      <!-- 세트 목록: 내 세트 / 우리 학교 공개 / 쌤허브 공개 -->
+      <section class="ss-panel" aria-labelledby="h-sets">
+        <div class="ss-panel__head"><h2 id="h-sets">문제 세트</h2></div>
+        <div class="ss-panel__body ss-stack">
+          <div class="ss-sets-tabs" role="tablist" aria-label="보기">
+            <button class="ss-btn ss-btn--sm" type="button" role="tab" data-scope="mine" aria-selected="true">내 세트</button>
+            <button class="ss-btn ss-btn--sm" type="button" role="tab" data-scope="school" aria-selected="false">우리 학교 공개</button>
+            <button class="ss-btn ss-btn--sm" type="button" role="tab" data-scope="public" aria-selected="false">쌤허브 공개</button>
+          </div>
+          <input class="ss-input" type="search" placeholder="세트 이름 찾기" aria-label="세트 이름 찾기" data-sets-q>
+          <div class="ss-sets-bar" data-mine-only><button class="ss-btn ss-btn--main" type="button" data-new>+ 새 세트</button><button class="ss-btn" type="button" data-import-new>파일에서 가져오기</button></div>
+          <div class="ss-sets-list" data-sets-list></div>
+          <p class="ss-hint" data-shared-hint hidden>공개된 세트는 [가져오기]로 내 세트에 복사해 써요. 원래 세트가 바뀌거나 지워져도 내 수업은 그대로예요. 가져온 세트는 다시 공개할 수 없어요.</p>
+        </div>
+      </section>
+
+      <!-- 세트 고치기(내 세트) / 보기(공개 세트) -->
+      <section class="ss-panel" aria-labelledby="h-edit">
+        <div class="ss-panel__head"><h2 id="h-edit" data-edit-title>세트를 고르거나 새로 만들어 주세요</h2><span class="ss-badge" data-edit-badge hidden></span></div>
+        <div class="ss-panel__body ss-stack" data-edit></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/shared/ui/js/ui.js"></script>
+  <script type="module" src="/js/sets.js"></script>
+</body>
+</html>

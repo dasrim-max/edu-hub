@@ -619,7 +619,7 @@ test("정답 글자·학생에게 보낼 문제·답 다듬기(섬피스에서 �
   }
   assert.ok(!("n" in publicQuestion({ t: "1 + 1", a: 2 })));
   assert.equal(publicQuestion({ t: "1 + 1", a: 2 }).s, "1 + 1 = ?");
-  assert.equal(cleanAnswer("1".repeat(50)).length, 20);
+  assert.equal(cleanAnswer("1".repeat(80)).length, 60);   // 단답(문제 꾸러미) 60자까지
   assert.deepEqual(cleanAnswer([1, 2, 3]), ["1", "2"]);
   assert.equal(makeQuestions({ v: 2, kinds: ["add.le9"] }, 999).length, 50);
 });

@@ -56,19 +56,25 @@ export function normPack(p, { oneGrade = false } = {}) {
   }
   const lessons = Array.isArray(p.lessons) ? uniq(p.lessons.filter((id) => LESSON[id]?.lesson.kinds.length)) : [];
   const kinds = Array.isArray(p.kinds) ? uniq(p.kinds.filter((id) => KIND[id])) : [];
-  if (!lessons.length && !kinds.length) return null;
+  const sets = Array.isArray(p.sets) ? uniq(p.sets.filter(isSetId)).slice(0, MAX_SETS) : [];   // 문제 꾸러미 세트 id(2026-12-19)
+  if (!lessons.length && !kinds.length && !sets.length) return null;
   if (oneGrade && tablesOf(lessons).length > 1) return null;
   const out = { v: 2 };
   if (lessons.length) out.lessons = sortLessons(lessons);
   if (kinds.length) out.kinds = kinds;
+  if (sets.length) out.sets = sets;
   return out;
 }
+
+/** 문제 꾸러미 세트(docs/문제-꾸러미-설계.md): 꾸러미 { sets: [세트 id] }, 한 꾸러미에 20개까지 */
+export const MAX_SETS = 20;
+const isSetId = (v) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
 const ORDER = {};
 Object.keys(LESSON).forEach((id, i) => { ORDER[id] = i; });
 const sortLessons = (ids) => [...ids].sort((a, b) => ORDER[a] - ORDER[b]);
 
-/** 꾸러미에서 나올 수 있는 유형 id 들(중복 없음, 차시 순) */
+/** 꾸러미에서 나올 수 있는 유형 id 들(중복 없음, 차시 순). 세트만 있는 꾸러미면 빈 목록 */
 export function kindsOf(pack) {
   const p = normPack(pack) || DEFAULT_PACK;
   return uniq([...(p.lessons || []).flatMap((id) => LESSON[id].lesson.kinds), ...(p.kinds || [])]);
@@ -97,21 +103,39 @@ export function packLabel(pack) {
     }
   }
   if (p.kinds) parts.push(p.kinds.map((k) => KIND[k].label).join(", "));
+  if (p.sets) parts.push(`내 문제 세트 ${p.sets.length}개`);
   return parts.join(" · ");
 }
 
 /** 문제 하나: { t: "7 + 8", a: 15, k: "add.1d.carry" }. 화면에는 t 뒤에 " = ?" 를 붙여 보여 준다. 같은 rnd 면 같은 문제 */
-export function makeQuestion(pack, rnd = Math.random) {
-  const kinds = kindsOf(pack);
-  const k = kinds[Math.floor(rnd() * kinds.length)];
+export function makeQuestion(pack, rnd = Math.random, { sets } = {}) {
+  const p = normPack(pack);
+  // 문제 꾸러미 세트 문제: sets = { 세트 id: [{ kind, prompt, choices, answers }] }(서버는 loadSets 로 읽어 넘김). 수학 차시와 함께면 반반
+  const items = p?.sets && sets ? p.sets.flatMap((id) => (Array.isArray(sets[id]) ? sets[id] : [])) : [];
+  const kinds = p && !p.lessons && !p.kinds ? [] : kindsOf(pack);
+  if (items.length && (!kinds.length || rnd() < 0.5)) return setQuestion(items[Math.floor(rnd() * items.length)]);
+  const ks = kinds.length ? kinds : kindsOf(DEFAULT_PACK);   // 세트만 골랐는데 세트 문제를 받지 못했으면 기본 문제
+  const k = ks[Math.floor(rnd() * ks.length)];
   const q = KIND[k].gen(rnd);
   return { ...q, k, s: questionText(q) };
 }
 
+/** 세트 문제 하나 → 문제 모양. 단답 f "text"(정답 여러 개 a), 객관식·OX f "choice"(보기 c, 정답 a). 문구는 그대로(" = ?" 없음) */
+export function setQuestion(it) {
+  const t = String(it?.prompt ?? "").trim();
+  const ans = (Array.isArray(it?.answers) ? it.answers : []).map((x) => String(x).trim()).filter(Boolean);
+  if (it?.kind === "ox") return { t, s: t, a: ans[0] === "X" ? "X" : "O", f: "choice", c: ["O", "X"], k: "set.ox" };
+  if (it?.kind === "choice") return { t, s: t, a: ans[0] ?? "", f: "choice", c: (it.choices || []).map(String), k: "set.choice" };
+  return { t, s: t, a: ans, f: "text", k: "set.short" };
+}
+
+/** 단답 채점용으로 다듬기: 앞뒤·가운데 빈칸 없애고 영문은 소문자(띄어쓰기·대소문자 무시) */
+export const normText = (v) => String(v ?? "").normalize("NFC").replace(/\s+/g, "").toLowerCase();
+
 
 /** 문제 여러 개(한꺼번에 보여 주는 화면: 모둠원이 다음 문제를 미리 풀기 등) */
-export function makeQuestions(pack, n, rnd = Math.random) {
-  return Array.from({ length: Math.max(0, Math.min(50, Math.floor(n) || 0)) }, () => makeQuestion(pack, rnd));
+export function makeQuestions(pack, n, rnd = Math.random, opt = {}) {
+  return Array.from({ length: Math.max(0, Math.min(50, Math.floor(n) || 0)) }, () => makeQuestion(pack, rnd, opt));
 }
 
 /**
@@ -130,6 +154,7 @@ export function answerText(q, { rich = false } = {}) {
     return rich ? `[${t}]` : t;
   }
   if (q.f === "two") { const a = Array.isArray(q.a) ? q.a : [], u = Array.isArray(q.u) ? q.u : ["", ""]; return `${a[0] ?? ""}${u[0] || ""} ${a[1] ?? ""}${u[1] || ""}`.trim(); }
+  if (q.f === "text") return String((Array.isArray(q.a) ? q.a[0] : q.a) ?? "");
   return String(q.a ?? "");
 }
 
@@ -146,7 +171,7 @@ export function cleanAnswer(v) {
   const s = (x) => String(x ?? "").slice(0, 12);
   if (Array.isArray(v)) return v.slice(0, 2).map(s);
   if (v && typeof v === "object") return { w: s(v.w), n: s(v.n), d: s(v.d) };
-  return String(v ?? "").slice(0, 20);
+  return String(v ?? "").slice(0, 60);   // 단답(문제 꾸러미)은 60자까지
 }
 
 
@@ -177,6 +202,7 @@ export function readFraction(v) {
  *  "choice" — 고른 보기 글자(q.c 의 하나, 예: "[7/4]"·"약 800"·">") */
 export function isRight(q, input) {
   if (!q) return false;
+  if (q.f === "text") { const x = normText(input); return !!x && (Array.isArray(q.a) ? q.a : [q.a]).some((a) => normText(a) === x); }
   if (q.f === "choice") return typeof input === "string" && input.trim() === String(q.a);
   if (q.f === "frac") {
     const x = readFraction(input), [an, ad] = q.a || [];
