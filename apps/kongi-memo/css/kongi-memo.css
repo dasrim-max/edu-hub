@@ -341,3 +341,14 @@ html[data-km-mode="pc"] .km-main { max-width: 1080px; }
 @keyframes km-slide-in { from { transform: translateX(40%); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes km-slide-back { from { transform: translateX(-40%); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .km-slide-in, .km-slide-back { animation: none; } }
+
+/* ---- 달력 높이 줄임(2026-12-19 운영 교사: "달력 크기를 일정 4개가 들어갈 정도로 높이 줄이기") — 아래 그날 할 일이 4개 이상 보이게 ---- */
+.km-cal { gap: 2px; padding: 6px 8px; }
+.km-cnav { height: 34px; }
+.km-ctoday { min-height: 34px; }
+.km-ch__t { font-size: 16px; }
+.km-cgrid { row-gap: 0; }
+.km-cw { font-size: 12px; padding: 0 0 2px; }
+.km-cd { min-height: 36px; gap: 1px; padding: 1px 0; }
+.km-cd b { min-width: 26px; height: 26px; font-size: 15px; }
+.km-cdet { min-height: 60dvh; align-content: start; }   /* 세부 내용 창은 달력 자리까지 덮는 크기 */

@@ -960,6 +960,7 @@ async function render() {
     const dl = dmap.get(S.calSel) || [], cur = S.calOpen ? dl.find((e) => e.id === S.calOpen) : null;
     if (!cur) S.calOpen = "";
     const anim = S.calAnim; S.calAnim = "";
+    calBox.hidden = !!cur;   // 세부 내용은 달력 자리까지 덮음(운영 교사 2026-12-19: "슬라이딩 창은 달력을 덮는 크기로")
     if (cur) out.push(calDetail(cur, anim === "in" ? "km-slide-in" : ""));
     else out.push(daySection(S.calSel, dl, null, (id) => { S.calOpen = id; S.calAnim = "in"; render(); }, anim === "back" ? "km-slide-back" : ""));
     const nd = todo.filter(([, t]) => !spotsOf(t).length && !t.info).length;
