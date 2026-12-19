@@ -87,7 +87,7 @@ test("isRight", () => {
 });
 
 test("서버 사본이 화면 원본과 똑같음", () => {
-  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-34.js", "quiz-kinds-56.js", "quiz-kinds-fd.js", "quiz-curriculum.js", "quiz-curriculum-2.js", "quiz-kinds-mc.js", "quiz-curriculum-mc.js", "quiz-kinds-geo.js", "quiz-kinds-box.js", "quiz-kinds-word.js", "teams.js", "quiz-text.js", "app-settings.js"]) {
+  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-34.js", "quiz-kinds-56.js", "quiz-kinds-fd.js", "quiz-curriculum.js", "quiz-curriculum-2.js", "quiz-kinds-mc.js", "quiz-curriculum-mc.js", "quiz-kinds-geo.js", "quiz-kinds-box.js", "quiz-kinds-word.js", "quiz-kinds-shape.js", "teams.js", "quiz-text.js", "app-settings.js"]) {
     const a = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
     const b = readFileSync(new URL(`../../supabase/functions/_shared/${f}`, import.meta.url), "utf8");
     assert.equal(b, a, `supabase/functions/_shared/${f} 를 packages/shared/${f} 로 다시 복사하세요`);
@@ -128,7 +128,7 @@ test("5~6 성취기준: 45개 모두 있고, 숫자 문제가 있는 것만 고�
   const all = g.sems.flatMap((s2) => s2.units.flatMap((u) => u.lessons));
   assert.equal(all.length, 45);
   assert.ok(all.every((l) => /^6수0[1-4]-\d\d$/.test(l.id)));
-  assert.deepEqual(lessonsOfSem(56, 2), ["6수02-03", "6수02-04", "6수02-05"]);
+  assert.deepEqual(lessonsOfSem(56, 2), ["6수02-01", "6수02-02", "6수02-03", "6수02-04", "6수02-05"]);   // 대응 관계·비 연결(2026-12-19)
   assert.equal(packLabel({ lessons: ["6수01-04", "6수01-05"] }), "5~6 성취기준 약수와 배수");
   assert.equal(packLabel({ lessons: ["6수03-11", "6수03-13"] }), "5~6 성취기준 다각형의 둘레와 넓이(6수03-11, 6수03-13)");
 });
@@ -622,4 +622,22 @@ test("정답 글자·학생에게 보낼 문제·답 다듬기(섬피스에서 �
   assert.equal(cleanAnswer("1".repeat(80)).length, 60);   // 단답(문제 꾸러미) 60자까지
   assert.deepEqual(cleanAnswer([1, 2, 3]), ["1", "2"]);
   assert.equal(makeQuestions({ v: 2, kinds: ["add.le9"] }, 999).length, 50);
+});
+
+test("도형 개념·규칙·대응 유형(2026-12-19): 정답·보기·성취기준 연결", () => {
+  const r = seeded(11);
+  for (const id of ["sh.line", "ang.kind", "sh.perp", "sh.move", "sh.ptmove", "tri.iso", "tri.kind", "quad.kind", "poly", "poly.fill", "pat.seq", "pat.calc", "rel.corr", "solid.box", "solid.round"]) {
+    for (let i = 0; i < 500; i++) {
+      const q = K(id).gen(r);
+      if (q.f === "choice") assert.ok(q.c.includes(q.a) && new Set(q.c).size === q.c.length, `${id}: ${q.t}`);
+      else assert.ok(Number.isInteger(q.a) && q.a >= 0, `${id}: ${q.t} = ${q.a}`);
+    }
+  }
+  // 삼각형 분류가 맞는지(세 번째 각으로 확인)
+  for (let i = 0; i < 300; i++) {
+    const q = K("tri.kind").gen(r), [x, y] = q.t.match(/\d+/g).map(Number), z = 180 - x - y;
+    assert.equal(q.a, Math.max(x, y, z) === 90 ? "직각삼각형" : Math.max(x, y, z) > 90 ? "둔각삼각형" : "예각삼각형");
+  }
+  const empty = CURRICULUM.filter((g) => g.std).flatMap((g) => g.sems.flatMap((s) => s.units)).filter((u) => !lessonsOfUnit(u.id).length).map((u) => u.id);
+  assert.deepEqual(empty, []);
 });

@@ -10,6 +10,7 @@ import { KINDS_MC } from "./quiz-kinds-mc.js";
 import { KINDS_GEO } from "./quiz-kinds-geo.js";
 import { KINDS_BOX } from "./quiz-kinds-box.js";
 import { KINDS_WORD } from "./quiz-kinds-word.js";
+import { KINDS_SHAPE } from "./quiz-kinds-shape.js";
 
 const int = (rnd, lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
 const pick = (rnd, list) => list[Math.floor(rnd() * list.length)];
@@ -102,6 +103,7 @@ export const KINDS = [
   ...KINDS_GEO,
   ...KINDS_BOX,
   ...KINDS_WORD,
+  ...KINDS_SHAPE,
 ];
 
 export const KIND = Object.fromEntries(KINDS.map((k) => [k.id, k]));
