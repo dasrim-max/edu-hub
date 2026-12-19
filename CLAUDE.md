@@ -72,6 +72,7 @@
 - **공통을 바꾸는 PR 에는 함께 넣는다**: `CLAUDE.md`·`docs/쌤허브-앱-개발-공통.md`(해당 부분) 갱신 + `docs/변경-기록.md` 한 줄(날짜 · 바뀐 것 · 앱이 할 일).
 - **버전은 세 종류, 각자 한 곳**: 쌤허브 `SERVICE_VERSION`(config.js), 디자인(DESIGN.md 버전 기록), 앱 `appVersion`(각 앱 코드). 앱 README 에는 "쌤허브 공통 규칙 기준 날짜"를 적고, 앱을 업데이트할 때 변경 기록을 보고 올린다.
 - **최신 상태를 확인하고 말한다**: PR·브랜치·앱 저장소 상태는 짐작하지 말고 GitHub·저장소에서 확인한 뒤 안내한다.
+- **사이트 점검(2026-12-19)**: 사이트를 만들 때(`scripts/build-site.mjs`) 포털·공통·모든 앱 저장소의 화면 코드 문법을 점검하고(`scripts/check-syntax.mjs`), 오류가 있으면 빌드가 멈춰 깨진 화면이 배포되지 않는다. PR 마다 GitHub Actions `site-check` 가 비밀 값·사이트 만들기·문법·공통 시험을 돌린다 — 빨간 ✘ 면 합치지 않는다. `node --check 파일.js` 는 import 가 있는 파일의 문법 오류를 못 잡으니 쓰지 않는다.
 - **PR 은 하나씩 합친다**: 공통 PR 이 여러 개면 하나를 합친 뒤 다른 브랜치에 최신 main 을 반영한다. 합친 브랜치는 바로 지운다.
 - **절차 스킬**(`.claude/skills/`): 앱 버전을 올릴 때는 `ssamhub-app-update` 절차를 따른다(자동). 세션 마무리 인계는 `/ssamhub-handoff`, PR·브랜치·배포 확인과 브랜치 정리는 `/ssamhub-repo-cleanup`(둘 다 사용자가 부를 때만). 학생이 나오는 기능은 `ssamhub-student-privacy`.
 

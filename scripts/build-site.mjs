@@ -55,3 +55,6 @@ for (const app of ext) {
 }
 rmSync(CACHE, { recursive: true, force: true });
 console.log("dist 생성 완료");
+
+// 화면 코드 문법 점검(포털·공통·앱 저장소 모두). 오류가 있으면 빌드를 멈춰 깨진 화면이 배포되지 않게 한다 → scripts/check-syntax.mjs
+execFileSync(process.execPath, ["--experimental-vm-modules", "--no-warnings", "scripts/check-syntax.mjs", "dist"], { stdio: "inherit" });
