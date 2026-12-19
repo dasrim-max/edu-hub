@@ -34,7 +34,8 @@ function rowFor(app) {
     sort_order: Math.max(0, ...rows.map((r) => r.v.sort_order)) + 10, description: "", is_active: true, show_activities: false,
     min_verify: rows.some((r) => r.v.min_verify !== undefined) ? "none" : undefined,
     class_entry: rows.some((r) => r.v.class_entry !== undefined) ? false : undefined,
-    nick_entry: rows.some((r) => r.v.nick_entry !== undefined) ? false : undefined };
+    nick_entry: rows.some((r) => r.v.nick_entry !== undefined) ? false : undefined,
+    join_bg: rows.some((r) => r.v.join_bg !== undefined) ? null : undefined };
   const v = { slug: a.slug, name: a.name, url: a.url, icon: a.icon || null, shot: a.shot || null, color: a.color ?? null, category: a.category || "learning",
     style_code: a.style_code || null, sort_order: a.sort_order ?? 0, description: a.description || null, is_active: !!a.is_active, show_activities: a.show_activities !== false };
   // 학생 확인 최소 수준(DB 변경 뒤에 생기는 칸): 칸이 있는 DB 에서만 저장한다
@@ -43,6 +44,8 @@ function rowFor(app) {
   if (a.class_entry !== undefined) v.class_entry = a.class_entry === true;
   // 별명으로 입장 허용(DB 변경 20261218150318_nick_entry 뒤에 생기는 칸)
   if (a.nick_entry !== undefined) v.nick_entry = a.nick_entry === true;
+  // 학생 입장 배경 그림(DB 변경 20261219142025_apps_join_bg 뒤에 생기는 칸)
+  if (a.join_bg !== undefined) v.join_bg = a.join_bg || null;
   const r = { app, isNew: !app, v, original: JSON.stringify(v), blob: null, local: null, item: null };
   r.dirty = () => r.isNew || !!r.blob || JSON.stringify(r.v) !== r.original;
   return r;
@@ -93,6 +96,7 @@ function select(r, { scroll = false } = {}) {
   F.min_verify.value = v.min_verify || "none"; F.min_verify.disabled = v.min_verify === undefined;
   F.class_entry.checked = v.class_entry === true; F.class_entry.disabled = v.class_entry === undefined;
   F.nick_entry.checked = v.nick_entry === true; F.nick_entry.disabled = v.nick_entry === undefined;
+  F.join_bg.value = v.join_bg ?? ""; F.join_bg.disabled = v.join_bg === undefined;
   F.slug.readOnly = !r.isNew;
   paintShot(); paintHead(); rows.forEach(paintItem);
   if (scroll && matchMedia("(max-width: 1000px)").matches) editor.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -109,6 +113,7 @@ function readForm() {
   if (v.min_verify !== undefined) v.min_verify = F.min_verify.value === "picture" ? "picture" : "none";
   if (v.class_entry !== undefined) v.class_entry = F.class_entry.checked;
   if (v.nick_entry !== undefined) v.nick_entry = F.nick_entry.checked;
+  if (v.join_bg !== undefined) v.join_bg = F.join_bg.value.trim() || null;
   if (cur.isNew) v.slug = F.slug.value.trim().toLowerCase();
   // 주소 칸을 직접 고치면 넣어 둔 새 사진 대신 그 주소를 쓴다
   const typed = F.shot.value.trim() || null;
@@ -218,7 +223,8 @@ document.addEventListener("paste", (e) => {
 const check = (v) => !/^[a-z0-9][a-z0-9-]{0,39}$/.test(v.slug) ? { field: "slug", msg: `slug "${v.slug}": 영문 소문자·숫자·하이픈만 쓸 수 있어요.` }
   : !v.name ? { field: "name", msg: "이름을 채워 주세요." }
   : safeUrl(v.url) !== v.url ? { field: "url", msg: `${v.name}: 주소는 /경로 또는 https:// 로 시작해야 해요.` }
-  : v.shot && safeUrl(v.shot) !== v.shot ? { field: "shot", msg: `${v.name}: 첫 화면 사진 주소는 /경로 또는 https:// 로 시작해야 해요.` } : null;
+  : v.shot && safeUrl(v.shot) !== v.shot ? { field: "shot", msg: `${v.name}: 첫 화면 사진 주소는 /경로 또는 https:// 로 시작해야 해요.` }
+  : v.join_bg && safeUrl(v.join_bg) !== v.join_bg ? { field: "join_bg", msg: `${v.name}: 입장 배경 그림 주소는 /경로 또는 https:// 로 시작해야 해요.` } : null;
 // 저장하지 못한 이유는 고치는 칸 위에 남긴다(토스트는 금방 사라져 놓치기 쉬움)
 const edError = $("[data-ed-error]");
 function showSaveError(msg, field) {

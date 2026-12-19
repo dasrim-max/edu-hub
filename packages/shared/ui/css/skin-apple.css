@@ -191,6 +191,13 @@
    ========================================================================== */
 /* 첫 화면 · 로그인 */
 .ss-landing, .ss-auth, .ss-student { background: var(--ap-bg); }
+/* 학생 입장 화면: 쌤허브 공통 색 번짐(student.css .ss-student--stage 와 같은 모양, 바탕만 애플 색) */
+.ss-student.ss-student--stage { background:
+  radial-gradient(60% 40% at 10% 5%, color-mix(in srgb, var(--ap-green) 22%, transparent), transparent 70%),
+  radial-gradient(55% 40% at 95% 30%, color-mix(in srgb, var(--ss-yellow) 35%, transparent), transparent 70%),
+  radial-gradient(70% 45% at 30% 100%, color-mix(in srgb, var(--ap-accent) 18%, transparent), transparent 70%),
+  var(--ap-bg); }
+.ss-student.ss-student--stage.is-class { background: var(--ap-bg); }
 .ss-wordmark, .ss-auth__logo { font-size: 24px; }
 .ss-tag, .ss-auth__tag { border-radius: 980px; padding: 4px 10px; background: var(--ap-text); color: var(--ap-card); font: 700 11px var(--ss-font-pixel); letter-spacing: .08em; }
 .ss-notice { border: 0; border-radius: 14px; background: var(--ap-card); color: var(--ap-text); box-shadow: var(--ap-shadow); }

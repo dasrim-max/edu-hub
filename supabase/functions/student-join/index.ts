@@ -181,9 +181,9 @@ Deno.serve(async (req: Request) => {
     if (!(await classOk(admin, link))) return json(req, MSG.classApps, 403);
     const same = current && current.kind === "class" && current.link_id === link.id ? current : null;
     if (b.action === "info") {
-      const { data: app } = await admin.from("apps").select("name").eq("slug", link.app_slug).maybeSingle();
+      const { data: app } = await admin.from("apps").select("name, join_bg").eq("slug", link.app_slug).maybeSingle();
       return json(req, {
-        ok: true, entry_mode: "class", class_mode: link.class_mode, fixed, app_name: app?.name ?? null,
+        ok: true, entry_mode: "class", class_mode: link.class_mode, fixed, app_name: app?.name ?? null, app_bg: app?.join_bg ?? null,
         current: same ? { kind: "class", grade: same.grade, class_no: same.class_no, label: classLabel(same) } : null,
       });
     }
@@ -238,8 +238,8 @@ Deno.serve(async (req: Request) => {
     }
     if (mine && endsAt(mine) <= Date.now() + 60_000) mine = null;   // 1시간이 (거의) 지났으면 이어 들어오지 않는다
     if (b.action === "info") {
-      const { data: app } = await admin.from("apps").select("name").eq("slug", link.app_slug).maybeSingle();
-      return json(req, { ok: true, entry_mode: "nick", class_mode: link.class_mode, fixed, app_name: app?.name ?? null,
+      const { data: app } = await admin.from("apps").select("name, join_bg").eq("slug", link.app_slug).maybeSingle();
+      return json(req, { ok: true, entry_mode: "nick", class_mode: link.class_mode, fixed, app_name: app?.name ?? null, app_bg: app?.join_bg ?? null,
         current: mine ? { ...pub(mine), can_resume: true } : null });
     }
     // 세션 발급(이 기기의 이전 세션은 끝낸다)
@@ -300,13 +300,13 @@ Deno.serve(async (req: Request) => {
   const canResume = () => level === "none";
 
   if (b.action === "info") {
-    const { data: app } = await admin.from("apps").select("name").eq("slug", link.app_slug).maybeSingle();
+    const { data: app } = await admin.from("apps").select("name, join_bg").eq("slug", link.app_slug).maybeSingle();
     return json(req, {
       ok: true,
       entry_mode: "student",
       class_mode: link.class_mode,
       fixed,                      // 자동 모드에서 교사의 담임 학년·반 (없으면 null)
-      app_name: app?.name ?? null,
+      app_name: app?.name ?? null, app_bg: app?.join_bg ?? null,
       level,                      // 이번 입장의 확인 방식: "picture" | "none"
       // 같은 기기에서 이어 들어오기: 확인 없음이면 바로, 비밀 그림이면 그 번호의 비밀 그림을 다시 묻는다
       current: sameTeacher ? { ...pub({ ...sameTeacher.student, id: sameTeacher.student_id }), can_resume: canResume() } : null,
