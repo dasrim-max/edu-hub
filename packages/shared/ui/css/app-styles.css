@@ -1,5 +1,5 @@
 /* ==========================================================================
-   쌤허브 앱 스타일 21가지 (app-styles.css)
+   쌤허브 앱 스타일 24가지 (app-styles.css)
    - 앱 최상위 요소에 data-app-style="G4" 처럼 번호를 지정하면 돼요.
    - 변수는 --as-* 로 정의하고(지우기·위험용 빨강은 --as-danger 와 그 위의 글자색 --as-on-danger), 마지막 블록이 공통 팝업 스킨(--pop-*)에 연결해 줘요.
    - 번호 지정은 관리자 > 앱 등록 표의 "스타일 번호" 값을 그대로 쓰면 돼요.
@@ -483,6 +483,63 @@
   --as-ff: 'CookieRun','Noto Sans KR',sans-serif;
   --as-fh: 'CookieRun','Noto Sans KR',sans-serif;
   --as-danger: #D9534F;
+  --as-on-danger: #ffffff;
+}
+
+/* STYLE-G11 네이비·골드 항해 — 밝은 쿨화이트 바탕에 짙은 네이비 테, 골드 확인·네이비 고르기 단추. 항해·선장실 느낌, G10 과 같은 틀에 색만 다름. (어울림: 땅따먹기 · 탐험 · 모둠 대항 게임) */
+[data-app-style="G11"] {
+  --as-bg: #F4F7FA;
+  --as-ink: #1B2A41;
+  --as-card: #FFFFFF;
+  --as-acc: #D9A443;
+  --as-on-acc: #FFFFFF;
+  --as-acc2: #2B4566;
+  --as-on2: #FFFFFF;
+  --as-bd: #2B4566;
+  --as-bw: 2px;
+  --as-rad: 18px;
+  --as-sh: 0 4px 0 rgba(27,42,65,.15), inset 0 2px 0 rgba(255,255,255,.8);
+  --as-ff: 'CookieRun','Noto Sans KR',sans-serif;
+  --as-fh: 'CookieRun','Noto Sans KR',sans-serif;
+  --as-danger: #D9534F;
+  --as-on-danger: #ffffff;
+}
+
+/* STYLE-G12 민트·포레스트 섬 — 낮은 채도 민트 바탕에 딥그린 테·확인 단추, 골드 고르기 단추. 눈이 덜 피로한 숲·바다 느낌, G10 과 같은 틀에 색만 다름. (어울림: 땅따먹기 · 탐험 · 모둠 대항 게임) */
+[data-app-style="G12"] {
+  --as-bg: #EFF7F4;
+  --as-ink: #1F473E;
+  --as-card: #F6FBF9;
+  --as-acc: #2D6A5C;
+  --as-on-acc: #FFFFFF;
+  --as-acc2: #D6A849;
+  --as-on2: #1F473E;
+  --as-bd: #2D6A5C;
+  --as-bw: 2px;
+  --as-rad: 18px;
+  --as-sh: 0 4px 0 rgba(31,71,62,.15), inset 0 2px 0 rgba(255,255,255,.8);
+  --as-ff: 'CookieRun','Noto Sans KR',sans-serif;
+  --as-fh: 'CookieRun','Noto Sans KR',sans-serif;
+  --as-danger: #D9534F;
+  --as-on-danger: #ffffff;
+}
+
+/* STYLE-G13 코랄·피치 해변 — 파스텔 피치 바탕에 코랄 테·확인 단추, 연한 코랄 고르기 단추. 햇살·해변 느낌, G10 과 같은 틀에 색만 다름. (어울림: 땅따먹기 · 탐험 · 모둠 대항 게임) */
+[data-app-style="G13"] {
+  --as-bg: #FFF2EC;
+  --as-ink: #4A2B24;
+  --as-card: #FFF8F4;
+  --as-acc: #D96B52;
+  --as-on-acc: #FFFFFF;
+  --as-acc2: #EFA691;
+  --as-on2: #4A2B24;
+  --as-bd: #C46A57;
+  --as-bw: 2px;
+  --as-rad: 18px;
+  --as-sh: 0 4px 0 rgba(74,43,36,.15), inset 0 2px 0 rgba(255,255,255,.8);
+  --as-ff: 'CookieRun','Noto Sans KR',sans-serif;
+  --as-fh: 'CookieRun','Noto Sans KR',sans-serif;
+  --as-danger: #B3261E;
   --as-on-danger: #ffffff;
 }
 
