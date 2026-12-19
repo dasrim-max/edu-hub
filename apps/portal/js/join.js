@@ -66,6 +66,15 @@ function wait(kind) {
 if (q.get("as") === "student" && isUuid(q.get("c"))) lesson(q.get("c"));
 else entry();
 
+/** 입장 배경 그림: 앱 하나를 연 초대면 그 앱 그림(같은 사이트 /경로 또는 https://), 아니면 공통 색 번짐 그대로 */
+function showBg(src) {
+  const img = $("[data-stu-bg]");
+  if (!img || typeof src !== "string" || !/^(\/[^\s/][^\s]*|https:\/\/[^\s]+)$/.test(src)) return;
+  img.onload = () => { img.hidden = false; };
+  img.onerror = () => { img.hidden = true; };
+  img.src = src;
+}
+
 /* ───────── ①②③ 입장 ───────── */
 function entry() {
   let ref = null, info = null;
@@ -110,6 +119,7 @@ function entry() {
     const r = await join("info");
     if (!r.data.ok) { forget(); go("code"); err("code", r.data.message || (r.status === 0 ? MSG.net : MSG.code)); return; }
     info = r.data;
+    showBg(info.app_bg);
     if (info.entry_mode === "class") {
       // 같은 기기에 이 QR 로 들어온 학급 세션이 있으면 그 반으로 이어 들어가기
       if (info.current) { gc = { grade: info.current.grade, class_no: info.current.class_no }; showClassGo(); return; }

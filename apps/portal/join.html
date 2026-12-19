@@ -17,7 +17,9 @@
   <link rel="stylesheet" href="/shared/ui/css/skin-apple.css">
 </head>
 <!-- 학생 화면은 교사의 화면 색상 선택과 상관없이 쌤허브 기본(C)을 써요. -->
-<body class="ss-student">
+<body class="ss-student ss-student--stage">
+  <!-- 입장 배경: 앱 하나를 연 초대면 그 앱의 그림(관리자 앱 등록 "입장 배경 그림"), 아니면 쌤허브 공통 색 번짐 -->
+  <img class="ss-stu__bg" data-stu-bg alt="" hidden>
 
   <header class="ss-stu__top" data-stu-top><span class="ss-stu__logo">쌤허브</span></header>
 
