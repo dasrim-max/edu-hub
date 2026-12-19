@@ -87,7 +87,7 @@ test("isRight", () => {
 });
 
 test("서버 사본이 화면 원본과 똑같음", () => {
-  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-34.js", "quiz-kinds-56.js", "quiz-kinds-fd.js", "quiz-curriculum.js", "quiz-curriculum-2.js", "quiz-kinds-mc.js", "quiz-curriculum-mc.js", "quiz-kinds-geo.js", "quiz-kinds-box.js", "quiz-kinds-word.js", "teams.js"]) {
+  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-34.js", "quiz-kinds-56.js", "quiz-kinds-fd.js", "quiz-curriculum.js", "quiz-curriculum-2.js", "quiz-kinds-mc.js", "quiz-curriculum-mc.js", "quiz-kinds-geo.js", "quiz-kinds-box.js", "quiz-kinds-word.js", "teams.js", "quiz-text.js"]) {
     const a = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
     const b = readFileSync(new URL(`../../supabase/functions/_shared/${f}`, import.meta.url), "utf8");
     assert.equal(b, a, `supabase/functions/_shared/${f} 를 packages/shared/${f} 로 다시 복사하세요`);

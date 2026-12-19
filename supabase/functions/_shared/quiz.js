@@ -10,6 +10,8 @@
 // 1~2학년은 국정 교과서 단원·차시, 3~6학년은 교육과정 성취기준(학년군 → 영역 → 소제목 → 성취기준)으로 고른다.
 // 단원·차시 표는 quiz-curriculum.js, 문제 유형은 quiz-kinds.js. 서버 사본은 supabase/functions/_shared/ 에 똑같이 둔다.
 import { KIND, KINDS } from "./quiz-kinds.js";
+import { questionText } from "./quiz-text.js";
+export { questionText, plainText } from "./quiz-text.js";   // 학생 화면은 quiz-text.js 를 바로(문제 만들기 파일을 받지 않게)
 import { CURRICULUM, PUB_BUTTON } from "./quiz-curriculum.js";
 
 export { KINDS, CURRICULUM, PUB_BUTTON };
@@ -106,13 +108,6 @@ export function makeQuestion(pack, rnd = Math.random) {
   return { ...q, k, s: questionText(q) };
 }
 
-/** 학생에게 보여 줄 문구: 식이면 "7 + 8 = ?", 문장("…인가요?")·빈칸("3 : 4 = □ : 20")이면 그대로.
- *  makeQuestion 이 돌려주는 q.s 와 같다(옛 문제 { t, a } 에도 쓸 수 있게 따로 둠) */
-export function questionText(q) {
-  const t = String(q?.t ?? "");
-  // 식만 " = ?" 를 붙인다. 빈칸(□)·물음(…인가요?)·시킴(…나타내세요)·"(원주율 3.14)"처럼 물음 뒤에 덧붙인 말이 있는 문장은 그대로.
-  return t.includes("□") || t.includes("?") || /요$/.test(t) ? t : `${t} = ?`;
-}
 
 /** 문제 여러 개(한꺼번에 보여 주는 화면: 모둠원이 다음 문제를 미리 풀기 등) */
 export function makeQuestions(pack, n, rnd = Math.random) {
@@ -154,8 +149,6 @@ export function cleanAnswer(v) {
   return String(v ?? "").slice(0, 20);
 }
 
-/** 분수 표시 [2 5/12] 를 글자 "2 5/12" 로(문제 글자만 필요한 곳 — 화면은 quiz-answer.js 의 renderQuestion 이 쌓아 그림) */
-export const plainText = (s) => String(s ?? "").replace(/\[(\d+ )?(\d+)\/(\d+)\]/g, (m, w, n, d) => `${w || ""}${n}/${d}`);
 
 const gcdN = (a, b) => (b ? gcdN(b, a % b) : a);
 const digitsOnly = (v) => String(v ?? "").trim().replace(/,/g, "");

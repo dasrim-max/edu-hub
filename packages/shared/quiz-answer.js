@@ -15,7 +15,7 @@
 // 학생 화면 규칙(글자 20px 이상, 단추 52px 이상)을 지킨다. 문제·답 글자는 textContent 로만 넣는다.
 import { h } from "./ui.js";
 import { ensureDesignCss } from "./design.js";
-import { questionText } from "./quiz.js";
+import { questionText } from "./quiz-text.js";   // quiz.js 가 아니라 가벼운 파일(학생 화면이 문제 만들기 파일을 받지 않게)
 import { drawFigure } from "./quiz-figure.js";
 
 /** 글자 안의 [w n/d] 를 쌓은 분수로 바꾼 조각들 */
