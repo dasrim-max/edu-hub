@@ -17,7 +17,7 @@ import { ensureDesignCss } from "./design.js";
 import { local } from "./local.js";
 import { openDrawer } from "./dialog.js";
 import { renderQuestion } from "./quiz-answer.js";
-import { CURRICULUM, KINDS, LESSON, PUB_BUTTON, gradeLabel, kindsOf, lessonsOfSem, lessonsOfUnit, makeQuestion, normPack, packLabel, semLabel } from "./quiz.js";
+import { CURRICULUM, KINDS, LESSON, PUB_BUTTON, answerText, gradeLabel, kindsOf, lessonsOfSem, lessonsOfUnit, makeQuestion, normPack, packLabel, semLabel } from "./quiz.js";
 
 const EX = Object.fromEntries(KINDS.map((k) => [k.id, k.ex]));
 
@@ -145,20 +145,13 @@ export function mountQuizPicker({ root, value = null, onChange, grades, oneGrade
   const pv = { m: null, id: null, show: false };
   const lessonTitle = (id) => { const { unit: u, lesson: l, grade: g } = LESSON[id]; return g.std ? `${l.no} ${l.name}` : `${u.no}단원 ${l.no}차시 ${l.name}`; };
   const tableLessons = (id) => { const g = LESSON[id].grade; return g.sems.flatMap((s) => lessonsOfSem(g.key, s.sem)); };
-  /** 정답 글자(분수는 [n/d] — renderQuestion 이 쌓아 그림) */
-  function answerText(q) {
-    const a = q.a, u = typeof q.u === "string" ? q.u : "";
-    if (q.f === "frac") { const [n, d] = a; if (d === 1) return `${n}`; const w = Math.floor(n / d), r = n % d; return `[${n}/${d}]${w && r ? ` = [${w} ${r}/${d}]` : ""}`; }
-    if (q.f === "two") return `${a[0]}${q.u?.[0] || ""} ${a[1]}${q.u?.[1] || ""}`;
-    return `${a}${u}`;
-  }
   function cards(id) {
     const kinds = kindsOf({ lessons: [id] }), start = Math.floor(Math.random() * kinds.length);
     return Array.from({ length: 4 }, (_, i) => {   // 유형이 여럿이면 서로 다른 유형으로(계산·이야기·그림·객관식이 골고루)
       const q = makeQuestion({ v: 2, kinds: [kinds[(start + i) % kinds.length]] });
       const card = h("div", { class: "ss-quizpv__q" }, renderQuestion(h("div"), q));
       if (q.f === "choice") card.append(h("div", { class: "ss-quizpv__opts" }, q.c.map((c) => renderQuestion(h("span", { class: "ss-quizpv__opt" }), { s: c }))));
-      const ans = renderQuestion(h("div", { class: "ss-quizpv__ans" }), { s: `정답 ${answerText(q)}` });
+      const ans = renderQuestion(h("div", { class: "ss-quizpv__ans" }), { s: `정답 ${answerText(q, { rich: true })}${typeof q.u === "string" ? q.u : ""}` });
       ans.hidden = !pv.show;
       card.append(ans);
       return card;

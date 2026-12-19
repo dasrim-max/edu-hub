@@ -1,6 +1,8 @@
 // 쌤허브 문제 만들기 공통 모듈(순수 함수, DOM 없음): 게임 앱들이 화면과 서버(Deno)에서 함께 쓴다.
 //   화면: import { normPack, packLabel, makeQuestion, isRight } from "/shared/quiz.js";
-//   서버: import { normPack, makeQuestion, isRight } from "../_shared/quiz.js";
+//   서버: import { normPack, makeQuestion, isRight, publicQuestion, cleanAnswer } from "../_shared/quiz.js";
+//   서버 채점 흐름: 학생마다 지금 문제 q 와 번호 qn 을 저장 → 학생에게는 publicQuestion(q, qn) → 답이 오면 isRight(q, cleanAnswer(답)) → 다음 문제.
+//   정답 글자는 answerText(q)(틀렸을 때 보여 주기), 여러 문제는 makeQuestions(pack, n).
 // 꾸러미(pack) = 교사가 고른 범위. { v: 2, lessons: ["m1-1-3-4", ...] } (차시 id) 또는 { v: 2, kinds: ["add.le9"] } (유형 id).
 //   옛 섬피스 꾸러미 { ops: ["add","sub"], levels: [1,2] } 도 읽는다(같은 범위의 유형으로 바꿈).
 // makeQuestion(pack, rnd) → { t: "7 + 8", a: 15, k: 유형 id, s: "7 + 8 = ?" } (+ 분수·소수·두 칸 답이면 f·u·lowest·mixed — isRight 참고). 학생 화면에는 s(문장·빈칸 문제는 그대로)를 보여 준다.
@@ -110,6 +112,46 @@ export function questionText(q) {
   const t = String(q?.t ?? "");
   // 식만 " = ?" 를 붙인다. 빈칸(□)·물음(…인가요?)·시킴(…나타내세요)·"(원주율 3.14)"처럼 물음 뒤에 덧붙인 말이 있는 문장은 그대로.
   return t.includes("□") || t.includes("?") || /요$/.test(t) ? t : `${t} = ?`;
+}
+
+/** 문제 여러 개(한꺼번에 보여 주는 화면: 모둠원이 다음 문제를 미리 풀기 등) */
+export function makeQuestions(pack, n, rnd = Math.random) {
+  return Array.from({ length: Math.max(0, Math.min(50, Math.floor(n) || 0)) }, () => makeQuestion(pack, rnd));
+}
+
+/**
+ * 정답 글자(틀렸을 때 보여 주기·교사 미리 보기). 정수 "15", 소수 "2.4", 분수는 1보다 크면 대분수 "2 5/12" 아니면 "5/12", 두 칸 "4시간 15분".
+ * { rich: true } 면 분수를 [2 5/12] 로(quiz-answer.js 의 renderQuestion 이 쌓은 분수로 그림). 단위(도형 문제 q.u 글자)는 붙이지 않는다.
+ * (섬피스 rules.js 의 answerText 를 옮김, 2026-12-19)
+ */
+export function answerText(q, { rich = false } = {}) {
+  if (!q) return "";
+  if (q.f === "frac") {
+    const [n, d] = Array.isArray(q.a) ? q.a : [0, 1];
+    if (!d) return "";
+    const w = Math.floor(n / d), r = n % d;
+    if (!r) return String(w);
+    const t = w ? `${w} ${r}/${d}` : `${r}/${d}`;
+    return rich ? `[${t}]` : t;
+  }
+  if (q.f === "two") { const a = Array.isArray(q.a) ? q.a : [], u = Array.isArray(q.u) ? q.u : ["", ""]; return `${a[0] ?? ""}${u[0] || ""} ${a[1] ?? ""}${u[1] || ""}`.trim(); }
+  return String(q.a ?? "");
+}
+
+/** 학생에게 보낼 문제: 정답 a 는 빼고 글자·답 형식·보기·그림만. n = 문제 번호(서버가 이 번호로 답을 맞춰 봄, 없으면 넣지 않음) */
+export function publicQuestion(q, n) {
+  if (!q) return null;
+  const out = n === undefined ? { t: q.t, s: q.s ?? questionText(q) } : { n, t: q.t, s: q.s ?? questionText(q) };
+  for (const k of ["f", "u", "c", "g", "lowest", "mixed"]) if (q[k] !== undefined) out[k] = q[k];
+  return out;
+}
+
+/** 학생이 보낸 답을 채점할 모양으로 다듬기(서버에서 isRight 전에, 글자 길이 제한): 글자 · 분수 { w, n, d } · 두 칸 [앞, 뒤] */
+export function cleanAnswer(v) {
+  const s = (x) => String(x ?? "").slice(0, 12);
+  if (Array.isArray(v)) return v.slice(0, 2).map(s);
+  if (v && typeof v === "object") return { w: s(v.w), n: s(v.n), d: s(v.d) };
+  return String(v ?? "").slice(0, 20);
 }
 
 /** 분수 표시 [2 5/12] 를 글자 "2 5/12" 로(문제 글자만 필요한 곳 — 화면은 quiz-answer.js 의 renderQuestion 이 쌓아 그림) */
