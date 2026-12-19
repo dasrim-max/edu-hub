@@ -31,6 +31,7 @@ css/landing.css         첫 화면 전용
 css/auth.css            로그인·교사 인증 전용
 css/home.css            교사 홈 전용
 css/teacher.css         교사 화면 공통 틀 (수업 흐름 만들기, 학생 명단, 내 정보, 관리자)
+css/guide.css           선생님 그림 안내 (/guide-students.html: 단계 카드·그림 칸·SVG 칠 클래스)
 css/app-window.css      앱 창 틀 (--as-* 변수 사용)
 css/student.css         학생 화면 (휴대폰 세로 기본, 큰 글자·큰 버튼)
 css/fonts.css           쿠키런 글꼴(Regular 400 · Bold 700 · Black 900). skin-apple.css 바로 앞에 불러와요
