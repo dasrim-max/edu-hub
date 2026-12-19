@@ -42,11 +42,11 @@ insert into r(name,pass) select '모르는 앱은 ok', public.app_usage_hit('zz-
 set local role anon;
 insert into r(name,pass) select '로그인 없이 app_gate 는 부를 수 있다', has_function_privilege('public.app_gate(text)', 'execute');
 insert into r(name,pass) select '로그인 없이 세기·체험판 떼기는 못 부른다(서버 함수만)',
-  not has_function_privilege('public.app_usage_hit(text)', 'execute') and not has_function_privilege('public.app_trial_reserve(text,integer,integer)', 'execute');
+  not has_function_privilege('public.app_usage_hit(text,uuid)', 'execute') and not has_function_privilege('public.app_trial_reserve(text,integer,integer)', 'execute');
 insert into r(name,pass) select '로그인 없이 사용량 표를 못 읽는다', not has_table_privilege('app_usage', 'select');
 reset role;
 set local role authenticated;
-insert into r(name,pass) select '교사도 세기 함수는 못 부른다', not has_function_privilege('public.app_usage_hit(text)', 'execute');
+insert into r(name,pass) select '교사도 세기 함수는 못 부른다', not has_function_privilege('public.app_usage_hit(text,uuid)', 'execute');
 insert into r(name,pass) select '교사도 사용량 표를 직접 못 읽는다', not has_table_privilege('app_usage', 'select');
 do $$ begin
   perform public.admin_app_usage();
