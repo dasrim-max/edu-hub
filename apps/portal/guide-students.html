@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쌤허브 · 학생 등록과 이름 보기 안내</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Silkscreen:wght@400;700&display=swap">
+  <script src="/shared/ui/js/theme.js"></script>
+  <link rel="stylesheet" href="/shared/ui/css/tokens.css">
+  <link rel="stylesheet" href="/shared/ui/css/components.css">
+  <link rel="stylesheet" href="/shared/ui/css/guide.css">
+  <link rel="stylesheet" href="/shared/ui/css/fonts.css">
+  <link rel="stylesheet" href="/shared/ui/css/skin-apple.css">
+</head>
+<body>
+  <!--
+    처음 가입한 선생님을 위한 "학생 등록과 이름 보기" 안내(2026-12-19). 로그인 없이 누구나 볼 수 있다.
+    학생 명단 화면(/students.html) 위쪽 [처음이세요? 안내 보기] 와 교사 인증 직후 안내에서 연결한다.
+    규칙의 원본은 docs/학생-가명-설계.md(가명 방식·학급으로·별명으로)와 CLAUDE.md 이다. 규칙이 바뀌면 이 안내도 함께 고친다.
+    그림은 SVG 이고 색은 guide.css 의 클래스로 변수 색만 쓴다.
+  -->
+  <main class="ss-doc gd">
+    <p class="ss-doc__meta"><a href="/home.html">← 교사 홈</a> · <a href="/students.html">학생 명단</a></p>
+    <h1>학생 등록과 이름 보기, 그림으로 한 번에</h1>
+    <p class="gd-lead">쌤허브는 <b>학생 이름(실명)을 서버에 저장하지 않아요.</b> 그래서 처음에는 조금 낯설 수 있어요. 아래 순서대로 한 번만 준비하면, 그다음부터는 QR 하나로 수업을 시작할 수 있어요.</p>
+
+    <nav class="ss-doc__toc" aria-label="목차">
+      <ol>
+        <li><a href="#g1">한눈에 보기: 이름은 어디에 있나요?</a></li>
+        <li><a href="#g2">처음 한 번 준비하기(5단계)</a></li>
+        <li><a href="#g3">학생이 처음 들어오는 모습</a></li>
+        <li><a href="#g4">이름은 화면마다 이렇게 보여요</a></li>
+        <li><a href="#g5">입장 방식 3가지</a></li>
+        <li><a href="#g6">다른 컴퓨터에서도 실명으로 보기</a></li>
+        <li><a href="#g7">자주 묻는 것</a></li>
+      </ol>
+    </nav>
+
+    <!-- ───────── 1. 한눈에 ───────── -->
+    <h2 id="g1">1. 한눈에 보기: 이름은 어디에 있나요?</h2>
+    <p>학생 정보는 세 곳에 나뉘어 있어요. <b>서버에는 번호와 별명만</b>, <b>실명은 선생님 컴퓨터에만</b> 있어요.</p>
+    <div class="gd-cards">
+      <figure class="gd-fig">
+        <svg class="gd-svg" viewBox="0 0 260 210" role="img" aria-label="쌤허브 서버: 3학년 2반 7번 파란고래처럼 번호와 별명만 저장">
+          <rect class="box-2" x="50" y="14" width="160" height="40" rx="10"/><circle class="acc" cx="72" cy="34" r="6"/><rect class="row" x="88" y="29" width="100" height="10" rx="5"/>
+          <rect class="box-2" x="50" y="60" width="160" height="40" rx="10"/><circle class="acc" cx="72" cy="80" r="6"/><rect class="row" x="88" y="75" width="100" height="10" rx="5"/>
+          <rect class="box" x="20" y="116" width="220" height="80" rx="12"/>
+          <text class="t" x="34" y="142">3학년 2반 7번</text><text class="t-acc" x="150" y="142">파란고래</text>
+          <text class="t" x="34" y="168">3학년 2반 8번</text><text class="t-acc" x="150" y="168">노란펭귄</text>
+          <text class="t-red" x="34" y="188">실명 없음</text>
+        </svg>
+        <figcaption><b>쌤허브 서버</b> · 학년·반·번호, 학생이 고른 별명, 비밀 그림(암호처럼 바꾼 값)만</figcaption>
+      </figure>
+      <figure class="gd-fig">
+        <svg class="gd-svg" viewBox="0 0 260 210" role="img" aria-label="선생님 컴퓨터: 실명 표가 있어 7번 김민준처럼 보임">
+          <rect class="dev" x="20" y="10" width="220" height="146" rx="10"/><rect class="scr" x="28" y="18" width="204" height="130" rx="4"/>
+          <rect class="dev" x="112" y="156" width="36" height="22"/><rect class="dev" x="78" y="176" width="104" height="10" rx="5"/>
+          <text class="t-s" x="42" y="42">실명 표 (이 컴퓨터)</text>
+          <rect class="row" x="40" y="52" width="180" height="26" rx="6"/><text class="t" x="50" y="70">7번</text><text class="t-b" x="96" y="71">김민준</text>
+          <rect class="row" x="40" y="84" width="180" height="26" rx="6"/><text class="t" x="50" y="102">8번</text><text class="t-b" x="96" y="103">이서연</text>
+          <rect class="yellow" x="40" y="116" width="100" height="22" rx="11"/><text class="t-s" x="52" y="131">비밀번호 백업</text>
+        </svg>
+        <figcaption><b>선생님 컴퓨터</b> · 실명 표(번호 ↔ 이름). 이 컴퓨터 브라우저에만 저장</figcaption>
+      </figure>
+      <figure class="gd-fig">
+        <svg class="gd-svg" viewBox="0 0 260 210" role="img" aria-label="교실 태블릿(선택): 선생님이 QR로 넣은 한 반 실명만">
+          <rect class="dev" x="44" y="8" width="172" height="194" rx="18"/><rect class="scr" x="54" y="20" width="152" height="170" rx="8"/>
+          <text class="t-s" x="68" y="44">이 태블릿 · 3학년 2반</text>
+          <rect class="row-me" x="66" y="56" width="128" height="30" rx="8"/><text class="t-acc" x="78" y="76">★ 나</text>
+          <rect class="row" x="66" y="92" width="128" height="30" rx="8"/><text class="t-b" x="78" y="113">이서연</text>
+          <rect class="row" x="66" y="128" width="128" height="30" rx="8"/><text class="t-b" x="78" y="149">박지호</text>
+          <text class="t-s" x="68" y="178">(선택) 한 반만</text>
+        </svg>
+        <figcaption><b>교실 태블릿</b>(선택) · 선생님이 QR 로 넣어 준 <b>그 반 실명만</b>. 서버를 거치지 않아요</figcaption>
+      </figure>
+    </div>
+    <p class="gd-note">그래서 <b>쌤허브 서버에 문제가 생겨도 학생 실명은 밖으로 나가지 않아요.</b> 대신 실명 표는 그 컴퓨터에만 있으니, 컴퓨터를 바꿀 때는 <b>백업 파일</b>로 옮겨요(6번).</p>
+
+    <!-- ───────── 2. 처음 준비 ───────── -->
+    <h2 id="g2">2. 처음 한 번 준비하기(5단계)</h2>
+    <ol class="gd-steps">
+      <li><b>담임 반 정하기</b><small>담임이면 학년·반을 적어 두세요. 학생이 QR 을 찍으면 반이 저절로 정해져요. 전담이면 비워 두세요(학생이 학년·반을 골라요).</small><span class="gd-where">내 정보 › 기본 정보</span></li>
+      <li><b>번호·이름 붙여 넣기</b><small>엑셀에서 "번호, 이름" 두 열을 복사해 붙여 넣고 [등록]. 번호는 서버로, 이름은 이 컴퓨터에만 저장돼요.</small><span class="gd-where">학생 명단</span></li>
+      <li><b>학생 확인 방식 고르기</b><small>"비밀 그림 2개"(추천) 또는 "확인 없음". 점수·순위 앱은 늘 비밀 그림으로 확인해요.</small><span class="gd-where">학생 명단 › 학생 확인 방식</span></li>
+      <li><b>백업 파일 내보내기</b><small>비밀번호를 정해 실명 표를 파일로 저장해요. 비밀번호를 잊으면 아무도 열 수 없어요.</small><span class="gd-where">학생 명단 › 실명 표</span></li>
+      <li><b>(선택) 교실 태블릿에 실명 넣기</b><small>교실 TV 에 QR 을 띄우고 반 태블릿으로 찍으면, 그 태블릿에서 친구 이름이 실명으로 보여요.</small><span class="gd-where">학생 명단 › 교실 태블릿에 실명 넣기</span></li>
+    </ol>
+    <figure class="gd-fig gd-fig--narrow">
+      <svg class="gd-svg" viewBox="0 0 440 300" role="img" aria-label="엑셀 두 열을 복사해 붙여 넣으면 번호는 서버로, 이름은 이 컴퓨터로 나뉘어 저장">
+        <rect class="box" x="10" y="10" width="170" height="130" rx="12"/>
+        <rect class="mint" x="10" y="10" width="170" height="30" rx="12"/><text class="t-b" x="26" y="31">엑셀</text>
+        <text class="t-s" x="26" y="60">번호</text><text class="t-s" x="80" y="60">이름</text>
+        <text class="t" x="26" y="86">1</text><text class="t" x="80" y="86">김민준</text>
+        <text class="t" x="26" y="110">2</text><text class="t" x="80" y="110">이서연</text>
+        <text class="t-s" x="26" y="132">… 복사</text>
+        <path class="line-acc" d="M190 75 H240"/><path class="arrow" d="M252 75 l-12 -7 v14 z"/>
+        <text class="t-s" x="192" y="64">붙여 넣기</text>
+        <rect class="box" x="258" y="35" width="170" height="80" rx="12"/><text class="t-b" x="276" y="70">학생 명단</text><text class="t-s" x="276" y="94">[등록]</text>
+        <path class="line-acc" d="M310 122 Q 300 160 130 180"/><path class="arrow" d="M118 182 l12 -9 v14 z"/>
+        <path class="line-acc" d="M370 122 V 186"/><path class="arrow" d="M370 198 l-7 -12 h14 z"/>
+        <rect class="sky" x="10" y="190" width="200" height="100" rx="12"/><text class="t-b" x="26" y="222">쌤허브 서버</text><text class="t" x="26" y="250">1번, 2번 …</text><text class="t-s" x="26" y="274">번호만</text>
+        <rect class="yellow" x="230" y="200" width="200" height="90" rx="12"/><text class="t-b" x="246" y="230">이 컴퓨터</text><text class="t" x="246" y="256">1 김민준, 2 이서연</text><text class="t-s" x="246" y="278">실명 표</text>
+      </svg>
+      <figcaption>이름 없이 "1~24번 만들기"만 해도 돼요. 실명은 나중에 붙여 넣어도 됩니다.</figcaption>
+    </figure>
+
+    <!-- ───────── 3. 학생 첫 입장 ───────── -->
+    <h2 id="g3">3. 학생이 처음 들어오는 모습</h2>
+    <p>선생님이 <b>학생 초대</b>(QR)를 띄우면, 학생은 태블릿으로 찍고 아래 순서로 들어와요. <b>첫 시간에는 선생님이 보는 앞에서</b> 별명과 비밀 그림을 정하게 해 주세요.</p>
+    <div class="gd-cards gd-cards--4">
+      <figure class="gd-fig">
+        <svg class="gd-svg" viewBox="0 0 200 250" role="img" aria-label="1단계: 선생님 화면의 QR을 찍어요">
+          <rect class="dev" x="30" y="10" width="140" height="230" rx="18"/><rect class="scr" x="40" y="22" width="120" height="206" rx="8"/>
+          <rect class="box" x="62" y="60" width="76" height="76" rx="6"/>
+          <rect class="dev" x="70" y="68" width="18" height="18"/><rect class="dev" x="112" y="68" width="18" height="18"/><rect class="dev" x="70" y="110" width="18" height="18"/>
+          <rect class="dev" x="96" y="94" width="8" height="8"/><rect class="dev" x="112" y="110" width="8" height="8"/><rect class="dev" x="122" y="120" width="8" height="8"/>
+          <text class="t-b" x="70" y="170">QR 찍기</text><text class="t-s" x="56" y="194">또는 참여 코드</text>
+        </svg>
+        <figcaption>① QR 찍기(담임 반이면 반은 저절로)</figcaption>
+      </figure>
+      <figure class="gd-fig">
+        <svg class="gd-svg" viewBox="0 0 200 250" role="img" aria-label="2단계: 내 번호를 눌러요">
+          <rect class="dev" x="30" y="10" width="140" height="230" rx="18"/><rect class="scr" x="40" y="22" width="120" height="206" rx="8"/>
+          <text class="t-b" x="56" y="52">내 번호를</text><text class="t-b" x="56" y="74">눌러요</text>
+          <g><rect class="row" x="52" y="92" width="28" height="28" rx="8"/><text class="t" x="61" y="111">5</text>
+          <rect class="row" x="86" y="92" width="28" height="28" rx="8"/><text class="t" x="95" y="111">6</text>
+          <rect class="acc" x="120" y="92" width="28" height="28" rx="8"/><text class="t-on" x="130" y="111">7</text>
+          <rect class="row" x="52" y="126" width="28" height="28" rx="8"/><text class="t" x="61" y="145">8</text>
+          <rect class="row" x="86" y="126" width="28" height="28" rx="8"/><text class="t" x="95" y="145">9</text>
+          <rect class="row" x="120" y="126" width="28" height="28" rx="8"/><text class="t" x="125" y="145">10</text></g>
+          <text class="t-s" x="52" y="190">명단에 있는 번호만</text><text class="t-s" x="52" y="208">누를 수 있어요</text>
+        </svg>
+        <figcaption>② 내 번호 누르기(이름은 적지 않아요)</figcaption>
+      </figure>
+      <figure class="gd-fig">
+        <svg class="gd-svg" viewBox="0 0 200 250" role="img" aria-label="3단계: 처음이면 별명을 골라요. 쌤허브가 6개를 보여 줘요">
+          <rect class="dev" x="30" y="10" width="140" height="230" rx="18"/><rect class="scr" x="40" y="22" width="120" height="206" rx="8"/>
+          <text class="t-b" x="56" y="52">별명을</text><text class="t-b" x="56" y="74">골라요</text>
+          <rect class="row" x="52" y="88" width="96" height="26" rx="13"/><text class="t" x="64" y="106">씩씩한토끼</text>
+          <rect class="row-me" x="52" y="120" width="96" height="26" rx="13"/><text class="t-acc" x="68" y="138">파란고래</text>
+          <rect class="row" x="52" y="152" width="96" height="26" rx="13"/><text class="t" x="64" y="170">행복한오리</text>
+          <text class="t-s" x="52" y="204">직접 쓰지 않아요</text>
+        </svg>
+        <figcaption>③ (처음 한 번) 별명 고르기</figcaption>
+      </figure>
+      <figure class="gd-fig">
+        <svg class="gd-svg" viewBox="0 0 200 250" role="img" aria-label="4단계: 나만 아는 비밀 그림 2개를 순서대로 눌러요">
+          <rect class="dev" x="30" y="10" width="140" height="230" rx="18"/><rect class="scr" x="40" y="22" width="120" height="206" rx="8"/>
+          <text class="t-b" x="52" y="52">비밀 그림</text><circle class="acc" cx="88" cy="68" r="5"/><circle class="acc" cx="104" cy="68" r="5"/>
+          <rect class="pink" x="52" y="84" width="28" height="28" rx="8"/><rect class="sky" x="86" y="84" width="28" height="28" rx="8"/><rect class="mint" x="120" y="84" width="28" height="28" rx="8"/>
+          <rect class="yellow" x="52" y="118" width="28" height="28" rx="8"/><rect class="lilac" x="86" y="118" width="28" height="28" rx="8"/><rect class="pink" x="120" y="118" width="28" height="28" rx="8"/>
+          <rect class="sky" x="52" y="152" width="28" height="28" rx="8"/><rect class="mint" x="86" y="152" width="28" height="28" rx="8"/><rect class="yellow" x="120" y="152" width="28" height="28" rx="8"/>
+          <text class="t-s" x="52" y="208">3번 틀리면 잠겨요</text>
+        </svg>
+        <figcaption>④ 비밀 그림 2개(다음부터는 ②→④만)</figcaption>
+      </figure>
+    </div>
+    <p class="gd-note">다음 시간부터는 <b>QR → 번호 → 비밀 그림</b>이면 끝이에요. "확인 없음"을 고르셨다면 <b>QR → 번호</b>만 누르면 들어와요. 친구가 먼저 남의 번호로 정했거나 그림을 잊었으면 학생 명단에서 그 학생의 <b>[다시 정하기]</b>, 잠겼으면 <b>[풀기]</b>를 눌러요.</p>
+
+    <!-- ───────── 4. 이름 보이는 규칙 ───────── -->
+    <h2 id="g4">4. 이름은 화면마다 이렇게 보여요</h2>
+    <p>같은 학생도 <b>어느 기기에서 보느냐</b>에 따라 다르게 보여요. 앱은 따로 할 일이 없고, 쌤허브가 알아서 바꿔 보여 줘요.</p>
+    <div class="gd-cards gd-cards--4">
+      <figure class="gd-fig">
+        <svg class="gd-svg" viewBox="0 0 260 190" role="img" aria-label="선생님 컴퓨터, 실명 표 있음: 김민준">
+          <rect class="dev" x="20" y="10" width="220" height="140" rx="10"/><rect class="scr" x="28" y="18" width="204" height="124" rx="4"/>
+          <rect class="dev" x="112" y="150" width="36" height="20"/><rect class="dev" x="78" y="168" width="104" height="10" rx="5"/>
+          <text class="t-s" x="42" y="42">앱의 교사 화면 · 점수표</text>
+          <rect class="row" x="40" y="52" width="180" height="34" rx="8"/><text class="t-big" x="54" y="77">김민준</text><text class="t" x="178" y="75">12점</text>
+          <rect class="row" x="40" y="94" width="180" height="34" rx="8"/><text class="t-big" x="54" y="119">이서연</text><text class="t" x="178" y="117">10점</text>
+        </svg>
+        <figcaption><b>실명 표가 있는 선생님 컴퓨터</b> → <b>실명</b></figcaption>
+      </figure>
+      <figure class="gd-fig">
+        <svg class="gd-svg" viewBox="0 0 260 190" role="img" aria-label="실명 표가 없는 컴퓨터: 7번 파란고래">
+          <rect class="dev" x="20" y="10" width="220" height="140" rx="10"/><rect class="scr" x="28" y="18" width="204" height="124" rx="4"/>
+          <rect class="dev" x="112" y="150" width="36" height="20"/><rect class="dev" x="78" y="168" width="104" height="10" rx="5"/>
+          <text class="t-s" x="42" y="42">다른 컴퓨터(교실 PC 등)</text>
+          <rect class="row" x="40" y="52" width="180" height="34" rx="8"/><text class="t-b" x="54" y="75">7번 · 파란고래</text>
+          <rect class="row" x="40" y="94" width="180" height="34" rx="8"/><text class="t-b" x="54" y="117">8번 · 노란펭귄</text>
+        </svg>
+        <figcaption><b>실명 표가 없는 컴퓨터</b> → <b>번호 · 별명</b>(“학생 명단 열기” 알림이 한 번 떠요)</figcaption>
+      </figure>
+      <figure class="gd-fig">
+        <svg class="gd-svg" viewBox="0 0 260 190" role="img" aria-label="학생 기기: 내 줄은 별 나, 친구는 번호와 별명">
+          <rect class="dev" x="54" y="6" width="152" height="178" rx="18"/><rect class="scr" x="64" y="18" width="132" height="154" rx="8"/>
+          <text class="t-s" x="76" y="40">학생 화면 · 순위</text>
+          <rect class="row-me" x="74" y="50" width="112" height="32" rx="8"/><text class="t-acc" x="86" y="71">★ 나</text>
+          <rect class="row" x="74" y="88" width="112" height="32" rx="8"/><text class="t" x="82" y="109">8번 · 노란펭귄</text>
+          <rect class="row" x="74" y="126" width="112" height="32" rx="8"/><text class="t" x="82" y="147">9번 · 졸린판다</text>
+        </svg>
+        <figcaption><b>학생 휴대폰·태블릿</b> → 내 줄은 <b>★ 나</b>, 친구는 <b>번호 · 별명</b></figcaption>
+      </figure>
+      <figure class="gd-fig">
+        <svg class="gd-svg" viewBox="0 0 260 190" role="img" aria-label="실명을 넣은 교실 태블릿: 같은 반 친구는 실명">
+          <rect class="dev" x="54" y="6" width="152" height="178" rx="18"/><rect class="scr" x="64" y="18" width="132" height="154" rx="8"/>
+          <text class="t-s" x="76" y="40">교실 태블릿</text>
+          <rect class="row-me" x="74" y="50" width="112" height="32" rx="8"/><text class="t-acc" x="86" y="71">★ 나</text>
+          <rect class="row" x="74" y="88" width="112" height="32" rx="8"/><text class="t-b" x="86" y="109">이서연</text>
+          <rect class="row" x="74" y="126" width="112" height="32" rx="8"/><text class="t-b" x="86" y="147">박지호</text>
+        </svg>
+        <figcaption><b>실명을 넣은 교실 태블릿</b> → 같은 반 친구는 <b>실명</b></figcaption>
+      </figure>
+    </div>
+    <div class="ss-table-wrap"><table class="ss-table">
+      <thead><tr><th>어디서 보나요</th><th>학생 이름이 이렇게 보여요</th></tr></thead>
+      <tbody>
+        <tr><td>선생님 컴퓨터(실명 표 있음)</td><td>김민준</td></tr>
+        <tr><td>실명 표가 없는 컴퓨터</td><td>7번 · 파란고래(별명을 아직 안 정했으면 7번)</td></tr>
+        <tr><td>학생 기기</td><td>나는 ★ 나, 친구는 8번 · 노란펭귄</td></tr>
+        <tr><td>실명을 넣은 교실 태블릿</td><td>나는 ★ 나, 같은 반 친구는 이서연(다른 반은 번호 · 별명)</td></tr>
+        <tr><td>다른 학교에 보이는 순위(학교 대항 앱)</td><td>학교 이름(또는 학교 별명)과 학급 이름만, 학생·선생님 이름은 안 보여요</td></tr>
+      </tbody>
+    </table></div>
+    <p class="gd-warn">교실 TV 에 <b>선생님 컴퓨터 화면</b>을 띄우면 실명이 그대로 보여요. 학생에게 실명을 보이고 싶지 않은 수업이면, 실명 표가 없는 컴퓨터로 띄우거나 앱의 학생 화면을 띄워 주세요.</p>
+
+    <!-- ───────── 5. 입장 방식 ───────── -->
+    <h2 id="g5">5. 입장 방식 3가지</h2>
+    <p>학생 초대(QR) 창에서 <b>입장 방식</b>을 고를 수 있어요. 앱이 허용한 방식만 보여요.</p>
+    <div class="gd-cards">
+      <div class="gd-card"><span class="gd-tag gd-tag--student">학생별(기본)</span>
+        <h3>내 번호로</h3>
+        <p>학생 명단의 번호 + (비밀 그림)으로 들어와요. 학생마다 기록이 남고 여러 차시에 이어져요.</p>
+        <p><b>이럴 때</b> · 거의 모든 수업, 점수·순위, 게시판 글</p></div>
+      <div class="gd-card"><span class="gd-tag gd-tag--class">학급으로</span>
+        <h3>번호 없이 “3학년 2반”</h3>
+        <p>QR 을 찍으면 바로 앱이 열려요. 누가 했는지는 모르고 <b>반 기록으로만</b> 남아요.</p>
+        <p><b>이럴 때</b> · 쉬는 시간 반 대항, 반 투표, 함께 하는 협동 판</p></div>
+      <div class="gd-card"><span class="gd-tag gd-tag--nick">별명으로</span>
+        <h3>명단 없이, 1시간</h3>
+        <p>학생 명단 없이 별명만 골라 들어와요. <b>1시간이 지나거나 링크를 끄면</b> 그 학생과 기록이 지워져요.</p>
+        <p><b>이럴 때</b> · 명단을 아직 안 만든 반, 보강·공개 수업처럼 한 번만 하는 수업</p></div>
+    </div>
+
+    <!-- ───────── 6. 다른 컴퓨터 ───────── -->
+    <h2 id="g6">6. 다른 컴퓨터에서도 실명으로 보기</h2>
+    <figure class="gd-fig gd-fig--narrow">
+      <svg class="gd-svg" viewBox="0 0 440 284" role="img" aria-label="내 컴퓨터에서 백업 파일을 내보내고, 다른 컴퓨터에서 비밀번호로 불러오면 실명이 보여요">
+        <rect class="dev" x="10" y="10" width="170" height="104" rx="8"/><rect class="scr" x="17" y="17" width="156" height="90" rx="3"/>
+        <rect class="dev" x="82" y="114" width="26" height="16"/><rect class="dev" x="56" y="128" width="78" height="8" rx="4"/>
+        <text class="t-b" x="34" y="56">내 컴퓨터</text><text class="t-s" x="34" y="80">실명 표 있음</text>
+        <path class="line-acc" d="M190 62 H262"/><path class="arrow" d="M274 62 l-12 -7 v14 z"/><text class="t-s" x="194" y="50">① 내보내기</text>
+        <rect class="yellow" x="280" y="20" width="150" height="92" rx="12"/>
+        <rect class="dev" x="340" y="40" width="32" height="26" rx="4"/><path class="line" d="M346 40 v-8 a10 10 0 0 1 20 0 v8"/>
+        <text class="t-b" x="318" y="96">백업 파일</text>
+        <path class="line-acc" d="M355 122 V 168 Q 355 190 300 196 H 196"/><path class="arrow" d="M184 196 l12 -7 v14 z"/>
+        <text class="t-s" x="210" y="184">② 비밀번호로 불러오기</text>
+        <rect class="dev" x="10" y="150" width="170" height="104" rx="8"/><rect class="scr" x="17" y="157" width="156" height="90" rx="3"/>
+        <rect class="dev" x="82" y="254" width="26" height="16"/><rect class="dev" x="56" y="268" width="78" height="8" rx="4"/>
+        <text class="t-b" x="34" y="196">교실 컴퓨터</text><text class="t-acc" x="34" y="222">이제 실명으로</text>
+      </svg>
+      <figcaption>USB·메일·클라우드 등 편한 방법으로 파일을 옮겨요. 파일은 비밀번호로 잠겨 있어 비밀번호 없이는 열 수 없어요.</figcaption>
+    </figure>
+    <p>여러 선생님이 함께 쓰는 컴퓨터라면, 수업이 끝난 뒤 학생 명단의 <b>[이 컴퓨터에서 지우기]</b>를 눌러 주세요(서버의 번호·별명은 그대로).</p>
+
+    <!-- ───────── 7. 자주 묻는 것 ───────── -->
+    <h2 id="g7">7. 자주 묻는 것</h2>
+    <dl class="gd-faq">
+      <dt>학생이 비밀 그림을 잊었어요 / 친구가 내 번호로 먼저 정했어요</dt>
+      <dd>학생 명단에서 그 학생의 <b>[다시 정하기]</b>를 누르면 별명·비밀 그림이 지워지고, 다음 입장 때 다시 정해요.</dd>
+      <dt>“잠겼어요”가 떠요</dt>
+      <dd>비밀 그림을 3번 틀리면 잠겨요. 학생 명단에서 <b>[풀기]</b>를 눌러 주세요.</dd>
+      <dt>컴퓨터를 바꿨더니 이름이 “7번 · 파란고래”로 보여요</dt>
+      <dd>그 컴퓨터에는 실명 표가 없어서 그래요. 백업 파일을 불러오거나, “번호, 이름”을 다시 붙여 넣어 주세요(6번).</dd>
+      <dt>백업 비밀번호를 잊었어요</dt>
+      <dd>쌤허브도 열 수 없어요. 엑셀의 “번호, 이름”을 다시 붙여 넣으면 돼요(학생의 별명·비밀 그림은 그대로).</dd>
+      <dt>학년이 바뀌면요?</dt>
+      <dd><b>3월 1일</b>에 지난 학년(1월 31일까지 만든) 명단이 저절로 지워져요(서버의 번호·별명과 선생님 컴퓨터·교실 태블릿의 실명). 새 학년 명단을 다시 붙여 넣어 주세요.</dd>
+      <dt>학생이 이름을 직접 적을 수 있나요?</dt>
+      <dd>아니요. 쌤허브에는 학생이 실명을 적는 칸이 없어요. 학생은 번호와 쌤허브가 제안한 별명만 골라요.</dd>
+    </dl>
+
+    <p class="ss-doc__meta">더 알아보기: <a href="/privacy.html">개인정보처리방침</a> · <a href="/students.html">학생 명단으로 가기</a></p>
+  </main>
+</body>
+</html>
