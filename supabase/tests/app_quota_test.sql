@@ -8,7 +8,8 @@ grant all on r to authenticated, anon; grant usage, select on sequence r_n_seq t
 
 insert into r(name,pass) select '기본값: 한도 없음·체험판 20%·1학생·분 20·멈춤 아님',
   (select quota_min is null and trial_share = 20 and quota_rate = 20 and not paused from apps where slug='zz-quota-test');
-insert into r(name,pass) select '한도 없으면 세기만 하고 ok', public.app_usage_hit('zz-quota-test') = 'ok' and public.app_usage_hit('zz-quota-test') = 'ok'
+create temp table hits on commit drop as select public.app_usage_hit('zz-quota-test') as v from generate_series(1, 2);   -- 세는 것과 읽는 것은 다른 문장에서(같은 문장 안에서는 방금 더한 줄이 안 보임)
+insert into r(name,pass) select '한도 없으면 세기만 하고 ok', (select bool_and(v = 'ok') from hits)
   and (select sum(calls) from app_usage where app_slug='zz-quota-test') = 2;
 insert into r(name,pass) select '섬피스 한도: 200명 × 80분, 30번', (select quota_min = 16000 and quota_rate = 30 from apps where slug='islands') or not exists (select 1 from apps where slug='islands');
 
@@ -21,9 +22,8 @@ insert into r(name,pass) select '다섯 번까지 세고 여섯 번째는 quota(
 insert into r(name,pass) select '여러 줄(shard)로 나뉘어 쌓임', (select count(*) from app_usage where app_slug='zz-quota-test') between 1 and 16;
 insert into r(name,pass) select 'app_gate: quota 와 다음 달 1일', (select public.app_gate('zz-quota-test') ->> 'state') = 'quota'
   and (select (public.app_gate('zz-quota-test') ->> 'reopen')::date) = (date_trunc('month', now() at time zone 'Asia/Seoul') + interval '1 month')::date;
-insert into r(name,pass) select '지난달 사용량은 이번 달 한도에 안 셈',
-  (with x as (update app_usage set month = (month - interval '1 month')::date where app_slug='zz-quota-test' returning 1) select count(*) > 0 from x)
-  and public.app_usage_hit('zz-quota-test') = 'ok';
+update app_usage set month = (month - interval '1 month')::date where app_slug='zz-quota-test';
+insert into r(name,pass) select '지난달 사용량은 이번 달 한도에 안 셈', public.app_usage_hit('zz-quota-test') = 'ok';
 
 update apps set paused = true where slug='zz-quota-test';
 insert into r(name,pass) select '멈춘 앱은 paused', public.app_usage_hit('zz-quota-test') = 'paused' and (public.app_gate('zz-quota-test') ->> 'state') = 'paused';
@@ -53,5 +53,5 @@ do $$ begin
   insert into r(name,pass) values('관리자가 아니면 admin_app_usage 거절', false);
 exception when insufficient_privilege then insert into r(name,pass) values('관리자가 아니면 admin_app_usage 거절', true); end $$;
 reset role;
-select string_agg(format('%s %s', case when pass then 'PASS' else 'FAIL' end, name), E'\n' order by n) as result, count(*) filter (where not pass) as fails from r;
+select string_agg(format('%s %s', case when pass then 'PASS' else 'FAIL' end, name), E'\n' order by n) as result, count(*) filter (where pass is not true) as fails from r;
 rollback;
