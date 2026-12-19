@@ -277,7 +277,7 @@ async function loadApps(keepSlug) {
 
 /* ───── 교사 목록: 정상 ↔ 정지(자기 자신·관리자·미인증은 바꿀 수 없음) ───── */
 const VERIFIED_BY = { korea_code: "공무원 메일", goedu_code: "학교 메일", gokr_code: "공무원 메일", google_code: "구글 메일", email_code: "일반 메일" };
-let teachers = [];
+let teachers = [], exempt = new Set();   // exempt: 사용량 한도 제외 교사(관리자는 늘)
 async function setStatus(t, next) {
   const { error } = await hub.sb.rpc("admin_set_teacher_status", { target: t.id, new_status: next });
   if (error) { SSUI.toast("바꾸지 못했어요. 다시 시도해 주세요."); return false; }
@@ -293,19 +293,31 @@ function renderTeachers() {
       const next = on ? "suspended" : "verified", who = t.display_name || t.email || "이 교사";
       if (await setStatus(t, next)) SSUI.toast(`${who} 선생님을 ${on ? "정지했어요" : "정상으로 바꿨어요"}`, { action: "되돌리기", onAction: () => setStatus(t, on ? "verified" : "suspended") });
     } });
+    const ex = t.role === "admin" ? h("span", { class: "ss-badge ss-badge--on", text: "늘 제외(관리자)" })
+      : t.teacher_status === "unverified" ? h("span", { class: "ss-hint", text: "-" })
+      : h("label", { class: "ss-check" }, h("input", { type: "checkbox", checked: exempt.has(t.id), "aria-label": `${t.display_name || t.email || "이 교사"} 사용량 한도 제외`,
+          onchange: async (e) => {
+            const on = e.target.checked, who = t.display_name || t.email || "이 교사";
+            const { error } = await hub.sb.rpc("admin_set_quota_exempt", { p_teacher: t.id, p_on: on });
+            if (error) { e.target.checked = !on; SSUI.toast("바꾸지 못했어요. 사용량 한도 기능이 켜졌는지 확인해 주세요."); return; }
+            on ? exempt.add(t.id) : exempt.delete(t.id);
+            SSUI.toast(on ? `${who} 선생님은 사용량 한도와 상관없이 계속 쓸 수 있어요` : `${who} 선생님도 앱 사용량 한도를 따라요`);
+          } }), h("span", { text: "한도 제외" }));
     return h("tr", {},
       h("td", { text: (t.display_name || "(이름 없음)") + (t.role === "admin" ? " · 관리자" : "") + (me ? " (나)" : "") }),
       h("td", { text: t.email || "-" }),
       h("td", { text: VERIFIED_BY[t.verified_by] || t.verified_by || "-" }),
       h("td", {}, badge, " ", btn || ""),
+      h("td", {}, ex),
       h("td", { text: String(t.student_count) }),
       h("td", { text: new Date(t.created_at).toLocaleDateString("ko-KR") }));
   }));
   $("[data-teacher-count]").textContent = `총 ${teachers.length}명 · 정상 ${teachers.filter((t) => t.teacher_status === "verified").length}명`;
 }
 async function loadTeachers() {
-  const { data, error } = await hub.sb.rpc("admin_list_teachers");
-  if (error) { $("[data-teachers]").replaceChildren(h("tr", {}, h("td", { colspan: 6 }, h("div", { class: "ss-alert ss-alert--error", text: "교사 목록을 불러오지 못했어요. 새로고침해 주세요." })))); return; }
+  const [{ data, error }, ex] = await Promise.all([hub.sb.rpc("admin_list_teachers"), hub.sb.rpc("admin_quota_exempt_ids")]);
+  exempt = new Set(ex.error ? [] : (ex.data || []).map((r) => (typeof r === "string" ? r : Object.values(r)[0])));
+  if (error) { $("[data-teachers]").replaceChildren(h("tr", {}, h("td", { colspan: 7 }, h("div", { class: "ss-alert ss-alert--error", text: "교사 목록을 불러오지 못했어요. 새로고침해 주세요." })))); return; }
   teachers = data; renderTeachers();
 }
 
@@ -416,7 +428,7 @@ function paintQuota() {
   let usedCalls = 0, usedTrial = 0, limCalls = 0, limMsgs = 0;
   for (const a of qApps) {
     const u = qUse.get(a.slug) || {}, L = quotaLimits(a);
-    usedCalls += Number(u.calls || 0); usedTrial += Number(u.trial_dev_min || 0); limCalls += L.calls; limMsgs += L.trial * MSG_PER_DEVICE_MIN;
+    usedCalls += Number(u.calls || 0) + Number(u.exempt_calls || 0); usedTrial += Number(u.trial_dev_min || 0); limCalls += L.calls; limMsgs += L.trial * MSG_PER_DEVICE_MIN;
   }
   const box = (title, used, lim, cap, unit) => h("div", { class: "ss-quota-tot__box" },
     h("small", { text: title }), h("b", { text: `${qNum(used)} / ${qNum(cap)}${unit}` }), qMeter(used, cap),
@@ -426,7 +438,7 @@ function paintQuota() {
   qOver.textContent = `앱 한도를 모두 더한 값이 ${P.name} 요금제 한도를 넘어요. 모든 앱이 한도까지 쓰면 다른 앱도 멈출 수 있어요. 한도를 줄이거나 Pro 요금제로 바꾸세요.`;
   if (!qApps.length) { qList.replaceChildren(h("tr", {}, h("td", { colspan: 7, text: "등록된 앱이 없어요." }))); return; }
   qList.replaceChildren(...qApps.map((a) => {
-    const u = qUse.get(a.slug) || {}, L = quotaLimits(a), calls = Number(u.calls || 0), trial = Number(u.trial_dev_min || 0);
+    const u = qUse.get(a.slug) || {}, L = quotaLimits(a), calls = Number(u.calls || 0), trial = Number(u.trial_dev_min || 0), exCalls = Number(u.exempt_calls || 0);
     const lvl = a.paused ? "멈춤" : !L.calls && !a.quota_min ? "한도 없음" : quotaLevel(calls, L.calls) === "over" ? "다 씀 · 막힘" : `${L.calls ? Math.round((calls / L.calls) * 100) : 0}%`;
     const num = (name, val, min, max, label) => h("input", { class: "ss-input ss-input--num", type: "number", inputmode: "numeric", name, min, max, value: val ?? "", placeholder: name === "students" || name === "minutes" ? "–" : "", "aria-label": `${a.name} ${label}` });
     const students = num("students", a.quota_students, 1, 100000, "학생 수"), minutes = num("minutes", a.quota_minutes, 1, 10000, "한 달 분");
@@ -445,7 +457,8 @@ function paintQuota() {
     return h("tr", {},
       h("td", {}, h("b", { text: a.name }), h("br"), h("small", { class: "ss-hint", text: a.slug })),
       h("td", { class: "ss-quota-use" }, h("span", { text: L.calls ? `${qNum(calls)} / ${qNum(L.calls)}번` : `${qNum(calls)}번` }), qMeter(calls, L.calls),
-        L.trial ? h("small", { class: "ss-hint", text: `체험판 ${qNum(trial)} / ${qNum(L.trial)} 기기·분` }) : null, h("span", { class: "ss-badge", text: lvl })),
+        L.trial ? h("small", { class: "ss-hint", text: `체험판 ${qNum(trial)} / ${qNum(L.trial)} 기기·분` }) : null,
+        exCalls ? h("small", { class: "ss-hint", text: `한도 제외 교사 ${qNum(exCalls)}번(따로 셈)` }) : null, h("span", { class: "ss-badge", text: lvl })),
       h("td", {}, h("span", { class: "ss-quota-lim" }, students, h("span", { text: "명 ×" }), minutes, h("span", { text: "분" }))),
       h("td", {}, h("span", { class: "ss-quota-lim" }, share, h("span", { text: "%" }))),
       h("td", {}, h("span", { class: "ss-quota-lim" }, rate, h("span", { text: "번" }))),

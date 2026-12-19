@@ -79,7 +79,7 @@ Deno.serve(async (req: Request) => {
     const { data: app } = await admin.from("apps").select("style_code").eq("slug", b.app_slug).maybeSingle();
     app_style = app?.style_code ?? null;
     // 앱 사용량 한도: 이번 달 한도를 다 썼거나 멈춘 앱이면 들어갈 때부터 안내(세지는 않음)
-    const g = await gateOf(admin, b.app_slug);
+    const g = await gateOf(admin, b.app_slug, s.teacher_id);
     if (g.state !== "ok") return json(req, { ...quotaBody(g.state, g.reopen), app_style }, quotaStatus(g.state));
   }
   if (s.kind === "class") {

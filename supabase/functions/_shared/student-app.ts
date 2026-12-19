@@ -40,7 +40,7 @@ export async function studentRequest(req: Request, appSlug: string, { entry = fa
     return { res: json(req, { error: "not_allowed", message: "이 활동은 지금 참여할 수 없어요. 선생님께 확인해 주세요." }, 403) };
   }
   // 앱 사용량 한도(2026-12-19): 호출을 한 번 세고, 이번 달 한도를 다 썼거나 관리자가 멈춘 앱이면 막는다(429 app_quota · 503 app_paused)
-  const quota = await usageHit(admin, appSlug);
+  const quota = await usageHit(admin, appSlug, s.teacher_id);   // 관리자가 지정한 교사의 학생은 따로 세고 막지 않음
   if (quota !== "ok") return { res: json(req, quotaBody(quota), quotaStatus(quota)) };
   return { admin, s, b, content_id: b.content_id };
 }

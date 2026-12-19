@@ -1,6 +1,7 @@
 // 앱 사용량 한도(설계: docs/앱-사용량-한도-설계.md). 앱이 직접 부르지 않는다: 공통 studentRequest·student-session·app-quota 가 쓴다.
-//   usageHit(admin, slug)  학생 서버 함수 호출을 한 번 세고 막을지(ok | quota | paused)
-//   gateOf(admin, slug)    세지 않고 지금 상태만
+//   usageHit(admin, slug, teacherId)  학생 서버 함수 호출을 한 번 세고 막을지(ok | quota | paused)
+//   gateOf(admin, slug, teacherId)    세지 않고 지금 상태만
+// 관리자가 지정한 교사(관리자는 늘)의 학생은 한도와 따로 세고 막지 않는다(teacherId = 그 학생의 선생님, 2026-12-19).
 // DB 함수가 아직 없거나 잠깐 실패하면 "ok"(수업이 멈추지 않게, 세는 것만 빠짐).
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
@@ -15,16 +16,20 @@ export const quotaStatus = (state: Exclude<QuotaState, "ok">) => (state === "pau
 
 const okState = (v: unknown): QuotaState => (v === "quota" || v === "paused" || v === "trial" ? v : "ok");
 
-export async function usageHit(admin: SupabaseClient, slug: string): Promise<QuotaState> {
+export async function usageHit(admin: SupabaseClient, slug: string, teacherId?: string | null): Promise<QuotaState> {
   try {
-    const { data, error } = await admin.rpc("app_usage_hit", { p_slug: slug });
+    let { data, error } = await admin.rpc("app_usage_hit", teacherId ? { p_slug: slug, p_teacher: teacherId } : { p_slug: slug });
+    if (error && teacherId) ({ data, error } = await admin.rpc("app_usage_hit", { p_slug: slug }));   // 한도 제외 DB 변경 전이면 옛 함수로
     return error ? "ok" : okState(data);
   } catch { return "ok"; }
 }
 
-export async function gateOf(admin: SupabaseClient, slug: string): Promise<{ state: QuotaState; reopen: string | null }> {
+export async function gateOf(admin: SupabaseClient, slug: string, teacherId?: string | null): Promise<{ state: QuotaState; reopen: string | null }> {
   try {
-    const { data, error } = await admin.rpc("app_gate", { p_slug: slug });
+    let { data, error } = teacherId
+      ? await admin.rpc("app_gate_for", { p_slug: slug, p_teacher: teacherId })
+      : await admin.rpc("app_gate", { p_slug: slug });
+    if (error && teacherId) ({ data, error } = await admin.rpc("app_gate", { p_slug: slug }));   // 한도 제외 DB 변경 전이면 옛 함수로
     if (error || !data) return { state: "ok", reopen: null };
     return { state: okState(data.state), reopen: typeof data.reopen === "string" ? data.reopen : null };
   } catch { return { state: "ok", reopen: null }; }
