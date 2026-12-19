@@ -87,7 +87,7 @@ test("isRight", () => {
 });
 
 test("서버 사본이 화면 원본과 똑같음", () => {
-  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-34.js", "quiz-kinds-56.js", "quiz-kinds-fd.js", "quiz-curriculum.js", "quiz-curriculum-2.js", "quiz-kinds-mc.js", "quiz-curriculum-mc.js", "quiz-kinds-geo.js", "quiz-kinds-box.js", "quiz-kinds-word.js"]) {
+  for (const f of ["quiz.js", "quiz-kinds.js", "quiz-kinds-34.js", "quiz-kinds-56.js", "quiz-kinds-fd.js", "quiz-curriculum.js", "quiz-curriculum-2.js", "quiz-kinds-mc.js", "quiz-curriculum-mc.js", "quiz-kinds-geo.js", "quiz-kinds-box.js", "quiz-kinds-word.js", "teams.js"]) {
     const a = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
     const b = readFileSync(new URL(`../../supabase/functions/_shared/${f}`, import.meta.url), "utf8");
     assert.equal(b, a, `supabase/functions/_shared/${f} 를 packages/shared/${f} 로 다시 복사하세요`);
@@ -598,4 +598,28 @@ test("각기둥·각뿔 구성 요소 수, 전개도·그림그래프 차시 연
   assert.deepEqual(kindsOf({ lessons: ["jh32-6:use"] }), ["g.pic"]);
   assert.deepEqual(kindsOf({ lessons: ["4수04-01"] }), ["g.pic", "g.bar"]);
   assert.deepEqual(kindsOf({ lessons: ["6수03-08"] }), ["g.cnet"]);
+});
+test("정답 글자·학생에게 보낼 문제·답 다듬기(섬피스에서 옮김)", async () => {
+  const { answerText, publicQuestion, cleanAnswer, makeQuestions } = await import("./quiz.js");
+  assert.equal(answerText({ a: 15 }), "15");
+  assert.equal(answerText({ f: "dec", a: "2.4" }), "2.4");
+  assert.equal(answerText({ f: "frac", a: [29, 12] }), "2 5/12");
+  assert.equal(answerText({ f: "frac", a: [29, 12] }, { rich: true }), "[2 5/12]");
+  assert.equal(answerText({ f: "frac", a: [5, 12] }), "5/12");
+  assert.equal(answerText({ f: "frac", a: [8, 4] }), "2");
+  assert.equal(answerText({ f: "two", a: [4, 15], u: ["시간", "분"] }), "4시간 15분");
+  assert.equal(answerText({ f: "choice", a: ">" }), ">");
+  const r = seeded(5);
+  for (const q of makeQuestions({ v: 2, kinds: KINDS.map((k) => k.id) }, 50, r).concat(KINDS.map((k) => makeQuestion({ v: 2, kinds: [k.id] }, r)))) {
+    const p = publicQuestion(q, 7);
+    assert.ok(!("a" in p) && !("k" in p) && p.n === 7 && p.s === q.s, q.k);
+    for (const k of ["f", "u", "c", "g"]) if (q[k] !== undefined) assert.deepEqual(p[k], q[k], q.k);
+    assert.ok(isRight(q, cleanAnswer(q.f === "frac" ? { w: "", n: String(q.a[0]), d: String(q.a[1]) } : q.f === "two" ? q.a.map(String) : String(q.a))), q.k);
+    assert.ok(answerText(q).length > 0, q.k);
+  }
+  assert.ok(!("n" in publicQuestion({ t: "1 + 1", a: 2 })));
+  assert.equal(publicQuestion({ t: "1 + 1", a: 2 }).s, "1 + 1 = ?");
+  assert.equal(cleanAnswer("1".repeat(50)).length, 20);
+  assert.deepEqual(cleanAnswer([1, 2, 3]), ["1", "2"]);
+  assert.equal(makeQuestions({ v: 2, kinds: ["add.le9"] }, 999).length, 50);
 });
