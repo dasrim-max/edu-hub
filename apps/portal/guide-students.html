@@ -16,186 +16,175 @@
   <link rel="stylesheet" href="/shared/ui/css/fonts.css">
   <link rel="stylesheet" href="/shared/ui/css/skin-apple.css">
 </head>
-<body>
+<body class="gd-page">
   <!--
-    처음 가입한 선생님을 위한 "학생 등록과 이름 보기" 따라 하기(2026-12-19, v2: 실제 화면 사진 + 길잡이 콩이 + 한 단계씩).
+    처음 가입한 선생님을 위한 "학생 등록과 이름 보기" 따라 하기(2026-12-19 v3: 운영 교사 디자인 반영).
+    한 단계 = 위치 표시 + 큰 제목 + 짧은 설명, 왼쪽 흰 판(실제 화면 사진·카드), 오른쪽 길잡이 콩이(단계마다 다른 동작).
     로그인 없이 누구나 볼 수 있다. 학생 명단 화면 위 [처음이세요? 그림으로 보는 안내] 에서 연결한다.
     화면 사진(img/guide/*.png)은 scripts/guide-shots.mjs 가 가짜 자료로 찍는다 — 화면이 바뀌면 다시 찍는다.
-    길잡이 그림은 강낭콩 콩이(할 일 콩이 기본 캐릭터, img/guide/kongi.svg).
-    자바스크립트가 없으면 모든 단계가 한 화면에 이어서 보인다(/js/guide.js 가 한 단계씩 보이게 바꾼다).
+    콩이 그림(img/guide/kongi-*.webp)·입장 방식 그림(mode-*.webp)은 운영 교사가 준 디자인 그림에서 떼어 낸 것.
+    자바스크립트가 없으면 모든 단계가 이어서 보인다(/js/guide.js 가 한 단계씩 보이게 바꾼다).
     규칙의 원본은 docs/학생-가명-설계.md 와 CLAUDE.md. 규칙이 바뀌면 이 안내도 함께 고친다.
   -->
   <main class="gd" data-guide>
     <header class="gd-head">
-      <p class="ss-doc__meta"><a href="/home.html">← 교사 홈</a> · <a href="/students.html">학생 명단</a></p>
-      <h1>학생 등록과 이름 보기, 따라 하기</h1>
+      <p class="gd-back"><a href="/home.html">← 교사 홈</a> · <a href="/students.html">학생 명단</a></p>
       <div class="gd-progress" data-guide-progress hidden>
         <span class="gd-progress__text" data-guide-count></span>
         <progress class="gd-progress__bar" data-guide-bar value="1" max="11" aria-label="진행"></progress>
       </div>
     </header>
 
+    <!-- 1. 시작 -->
     <section class="gd-step" id="step-1" data-step aria-labelledby="t1">
-      <div class="gd-say"><img class="gd-kongi" src="/img/guide/kongi.svg" alt="" width="96" height="96">
-        <div class="gd-bubble"><h2 id="t1">안녕하세요, 길잡이 콩이예요!</h2><p>쌤허브는 <b>학생 실명을 서버에 두지 않아요.</b> 처음 한 번만 준비하면 다음부터는 QR 하나면 돼요. 같이 해 볼까요?</p></div></div>
-      <div class="gd-cards">
-        <figure class="gd-fig">
-          <svg class="gd-svg" viewBox="0 0 260 170" role="img" aria-label="쌤허브 서버: 번호와 별명만">
-            <rect class="box" x="20" y="20" width="220" height="80" rx="12"/>
-            <text class="t" x="34" y="48">3학년 2반 7번</text><text class="t-acc" x="150" y="48">파란고래</text>
-            <text class="t" x="34" y="76">3학년 2반 8번</text><text class="t-acc" x="150" y="76">노란펭귄</text>
-            <rect class="row" x="20" y="116" width="220" height="34" rx="17"/><text class="t-red" x="96" y="138">실명 없음</text>
-          </svg>
-          <figcaption><b>쌤허브 서버</b> · 번호와 별명만</figcaption>
-        </figure>
-        <figure class="gd-fig">
-          <svg class="gd-svg" viewBox="0 0 260 170" role="img" aria-label="선생님 컴퓨터: 실명 표">
-            <rect class="dev" x="30" y="8" width="200" height="124" rx="10"/><rect class="scr" x="38" y="16" width="184" height="108" rx="4"/>
-            <rect class="dev" x="114" y="132" width="32" height="18"/><rect class="dev" x="84" y="148" width="92" height="10" rx="5"/>
-            <rect class="row" x="50" y="30" width="160" height="34" rx="8"/><text class="t" x="62" y="52">7번</text><text class="t-big" x="106" y="55">김민준</text>
-            <rect class="row" x="50" y="74" width="160" height="34" rx="8"/><text class="t" x="62" y="96">8번</text><text class="t-big" x="106" y="99">이서연</text>
-          </svg>
-          <figcaption><b>선생님 컴퓨터</b> · 실명 표(이 컴퓨터에만)</figcaption>
-        </figure>
-        <figure class="gd-fig">
-          <svg class="gd-svg" viewBox="0 0 260 170" role="img" aria-label="학생 태블릿: 나는 별 나, 친구는 번호와 별명">
-            <rect class="dev" x="62" y="4" width="136" height="162" rx="16"/><rect class="scr" x="72" y="16" width="116" height="138" rx="8"/>
-            <rect class="row-me" x="80" y="30" width="100" height="32" rx="8"/><text class="t-acc" x="92" y="51">★ 나</text>
-            <rect class="row" x="80" y="70" width="100" height="32" rx="8"/><text class="t" x="86" y="91">8번 노란펭귄</text>
-            <rect class="row" x="80" y="110" width="100" height="32" rx="8"/><text class="t" x="86" y="131">9번 졸린판다</text>
-          </svg>
-          <figcaption><b>학생 태블릿</b> · 나는 ★ 나, 친구는 번호·별명</figcaption>
-        </figure>
+      <div class="gd-titles"><h2 id="t1">안녕하세요, 길잡이 콩이예요!</h2>
+        <p class="gd-sub">쌤허브는 학생 실명을 서버에 두지 않아요. 처음 한 번만 준비하면 다음부터는 QR 하나면 돼요. 같이 해 볼까요?</p></div>
+      <div class="gd-body">
+        <div class="gd-panel">
+          <div class="gd-trio">
+            <div class="gd-box gd-box--blue"><div class="gd-box__head"><b>쌤허브 서버</b><span>번호와 별명만</span></div>
+              <ul class="gd-rows"><li>3학년 2반 7번 파란고래</li><li>3학년 2반 8번 노란펭귄</li></ul><span class="gd-chip">실명 없음</span></div>
+            <div class="gd-box gd-box--green"><div class="gd-box__head"><b>선생님 컴퓨터</b><span>실명 표(이 컴퓨터에만)</span></div>
+              <ul class="gd-rows"><li>7번 김민준</li><li>8번 이서연</li></ul></div>
+            <div class="gd-box gd-box--peach"><div class="gd-box__head"><b>학생 태블릿</b><span>나는 ★ 나, 친구는 번호·별명</span></div>
+              <ul class="gd-rows"><li><span class="gd-star">★</span> 나</li><li>8번 노란펭귄</li><li>9번 졸린판다</li></ul></div>
+          </div>
+        </div>
+        <img class="gd-kongi" src="/img/guide/kongi-hello.webp" alt="" width="430" height="440">
       </div>
     </section>
 
+    <!-- 2. 담임 반 -->
     <section class="gd-step" id="step-2" data-step aria-labelledby="t2">
-      <div class="gd-say"><img class="gd-kongi" src="/img/guide/kongi.svg" alt="" width="96" height="96">
-        <div class="gd-bubble"><span class="gd-where">내 정보 › 기본 정보</span><h2 id="t2">① 담임 학년·반을 골라요</h2><p>학생이 QR 을 찍으면 반이 <b>저절로</b> 정해져요.</p></div></div>
-      <figure class="gd-shot"><img src="/img/guide/1-homeroom.png" alt="내 정보 화면 기본 정보: 1 담임 학년, 2 담임 반을 고르고 저장" width="728" height="440" loading="lazy"></figure>
+      <div class="gd-titles"><span class="gd-where">내 정보 › 기본 정보</span><h2 id="t2"><span class="gd-no">①</span> 담임 학년·반을 골라요</h2>
+        <p class="gd-sub">학생이 QR 을 찍으면 반이 저절로 정해져요.</p></div>
+      <div class="gd-body">
+        <div class="gd-panel"><img class="gd-shot" src="/img/guide/1-homeroom.png" alt="내 정보 화면 기본 정보: 1 담임 학년, 2 담임 반을 고르고 저장" width="728" height="440" loading="lazy"></div>
+        <img class="gd-kongi" src="/img/guide/kongi-qr.webp" alt="" width="404" height="440" loading="lazy">
+      </div>
       <details class="gd-more"><summary>자세히</summary><p>전담 선생님은 비워 두세요. 그러면 학생이 입장할 때 학년·반을 직접 골라요. "우리 반 별명"은 학교 순위 앱에서만 쓰는 선택 칸이에요.</p></details>
     </section>
 
+    <!-- 3. 붙여 넣기 -->
     <section class="gd-step" id="step-3" data-step aria-labelledby="t3">
-      <div class="gd-say"><img class="gd-kongi" src="/img/guide/kongi.svg" alt="" width="96" height="96">
-        <div class="gd-bubble"><span class="gd-where">학생 명단 › 번호·이름 붙여 넣기</span><h2 id="t3">② 엑셀 "번호, 이름"을 붙여 넣어요</h2><p>번호는 <b>서버</b>로, 이름은 <b>이 컴퓨터에만</b> 저장돼요.</p></div></div>
-      <div class="gd-pair">
-        <figure class="gd-shot"><img src="/img/guide/2-paste.png" alt="학생 명단 화면: 1 엑셀 두 열을 붙여 넣고, 2 등록을 누름" width="400" height="489" loading="lazy"></figure>
-        <figure class="gd-fig">
-          <svg class="gd-svg" viewBox="0 0 260 270" role="img" aria-label="등록하면 번호는 서버로, 이름은 이 컴퓨터로">
-            <rect class="box" x="60" y="10" width="140" height="60" rx="12"/><text class="t-b" x="100" y="46">[등록]</text>
-            <path class="line-acc" d="M110 76 Q 80 110 70 136"/><path class="arrow" d="M66 148 l-5 -13 l13 3 z"/>
-            <path class="line-acc" d="M150 76 Q 180 110 190 136"/><path class="arrow" d="M194 148 l-8 -11 l13 -2 z"/>
-            <rect class="sky" x="6" y="150" width="120" height="110" rx="12"/><text class="t-b" x="18" y="178">쌤허브</text><text class="t" x="18" y="204">1번, 2번 …</text><text class="t-s" x="18" y="228">번호만</text>
-            <rect class="yellow" x="134" y="150" width="120" height="110" rx="12"/><text class="t-b" x="146" y="178">이 컴퓨터</text><text class="t" x="146" y="204">1 김민준</text><text class="t" x="146" y="228">2 이서연</text>
-          </svg>
-          <figcaption>등록하면 이렇게 나뉘어요</figcaption>
-        </figure>
+      <div class="gd-titles"><span class="gd-where">학생 명단 › 번호·이름 붙여 넣기</span><h2 id="t3"><span class="gd-no">②</span> 엑셀 "번호, 이름"을 붙여 넣어요</h2>
+        <p class="gd-sub">번호는 서버로, 이름은 이 컴퓨터에만 저장돼요.</p></div>
+      <div class="gd-body">
+        <div class="gd-panel gd-panel--split">
+          <img class="gd-shot" src="/img/guide/2-paste.png" alt="학생 명단 화면: 1 엑셀 두 열을 붙여 넣고, 2 등록을 누름" width="400" height="489" loading="lazy">
+          <div class="gd-goes">
+            <div class="gd-box gd-box--green"><div class="gd-box__head"><b>쌤허브</b></div><ul class="gd-rows"><li>1번, 2번 … 번호만</li></ul></div>
+            <div class="gd-box gd-box--gray"><div class="gd-box__head"><b>이 컴퓨터</b></div><ul class="gd-rows"><li>1 김민준</li><li>2 이서연</li></ul></div>
+          </div>
+        </div>
+        <img class="gd-kongi" src="/img/guide/kongi-good.webp" alt="" width="413" height="440" loading="lazy">
       </div>
       <details class="gd-more"><summary>자세히</summary><p>이름 없이 "번호만 만들기"로 1~24번만 만들어도 돼요. 실명은 나중에 붙여 넣어도 됩니다. 이미 있는 번호를 다시 붙여 넣으면 이름만 바뀌어요.</p></details>
     </section>
 
+    <!-- 4. 확인 방식 -->
     <section class="gd-step" id="step-4" data-step aria-labelledby="t4">
-      <div class="gd-say"><img class="gd-kongi" src="/img/guide/kongi.svg" alt="" width="96" height="96">
-        <div class="gd-bubble"><span class="gd-where">학생 명단 › 학생 확인 방식</span><h2 id="t4">③ 학생 확인 방식을 골라요</h2><p><b>비밀 그림 2개</b>를 추천해요. 친구 번호로 들어가는 걸 막아 줘요.</p></div></div>
-      <figure class="gd-shot gd-shot--sm"><img src="/img/guide/3-verify.png" alt="학생 확인 방식: 비밀 그림 2개를 고름" width="400" height="223" loading="lazy"></figure>
+      <div class="gd-titles"><span class="gd-where">학생 명단 › 학생 확인 방식</span><h2 id="t4"><span class="gd-no">③</span> 학생 확인 방식을 골라요</h2>
+        <p class="gd-sub">비밀 그림 2개를 추천해요. 친구 번호로 들어가는 걸 막아 줘요.</p></div>
+      <div class="gd-body">
+        <div class="gd-panel"><img class="gd-shot gd-shot--sm" src="/img/guide/3-verify.png" alt="학생 확인 방식: 비밀 그림 2개를 고름" width="400" height="223" loading="lazy"></div>
+        <img class="gd-kongi" src="/img/guide/kongi-lock.webp" alt="" width="404" height="440" loading="lazy">
+      </div>
       <details class="gd-more"><summary>자세히</summary><p>"확인 없음"이면 번호만 누르고 바로 들어와요(저학년에 편해요). 점수·순위가 있는 앱은 "확인 없음"이어도 비밀 그림으로 확인해요.</p></details>
     </section>
 
+    <!-- 5. 백업 -->
     <section class="gd-step" id="step-5" data-step aria-labelledby="t5">
-      <div class="gd-say"><img class="gd-kongi" src="/img/guide/kongi.svg" alt="" width="96" height="96">
-        <div class="gd-bubble"><span class="gd-where">학생 명단 › 실명 표</span><h2 id="t5">④ 백업 파일을 만들어 둬요</h2><p>실명 표는 이 컴퓨터에만 있어요. <b>비밀번호</b>로 잠근 파일로 저장해요.</p></div></div>
-      <figure class="gd-shot gd-shot--sm"><img src="/img/guide/4-backup.png" alt="실명 표: 백업 파일 내보내기를 누름" width="400" height="297" loading="lazy"></figure>
+      <div class="gd-titles"><span class="gd-where">학생 명단 › 실명 표</span><h2 id="t5"><span class="gd-no">④</span> 백업 파일을 만들어 둬요</h2>
+        <p class="gd-sub">실명 표는 이 컴퓨터에만 있어요. 비밀번호로 잠근 파일로 저장해요.</p></div>
+      <div class="gd-body">
+        <div class="gd-panel"><img class="gd-shot gd-shot--sm" src="/img/guide/4-backup.png" alt="실명 표: 백업 파일 내보내기를 누름" width="400" height="297" loading="lazy"></div>
+        <img class="gd-kongi" src="/img/guide/kongi-lock.webp" alt="" width="404" height="440" loading="lazy">
+      </div>
       <details class="gd-more"><summary>자세히</summary><p>다른 컴퓨터(교실 컴퓨터 등)에서도 실명으로 보려면 이 파일을 옮겨 [불러오기]를 누르고 비밀번호를 넣어요. 비밀번호를 잊으면 쌤허브도 열 수 없어요(엑셀을 다시 붙여 넣으면 돼요). 여러 선생님이 함께 쓰는 컴퓨터라면 [이 컴퓨터에서 지우기]를 눌러 주세요.</p></details>
     </section>
 
+    <!-- 6. 교실 태블릿 -->
     <section class="gd-step" id="step-6" data-step aria-labelledby="t6">
-      <div class="gd-say"><img class="gd-kongi" src="/img/guide/kongi.svg" alt="" width="96" height="96">
-        <div class="gd-bubble"><span class="gd-where">학생 명단 › 실명 표 · 선택</span><h2 id="t6">⑤ (선택) 교실 태블릿에 실명 넣기</h2><p>교실 TV 의 QR 을 반 태블릿으로 찍으면, 그 태블릿에서 <b>친구 이름이 실명</b>으로 보여요.</p></div></div>
-      <figure class="gd-shot gd-shot--sm"><img src="/img/guide/5-tablet.png" alt="실명 표: 교실 태블릿에 실명 넣기(이 반)를 누름" width="400" height="297" loading="lazy"></figure>
+      <div class="gd-titles"><span class="gd-where">학생 명단 › 실명 표 · 선택</span><h2 id="t6"><span class="gd-no">⑤</span> (선택) 교실 태블릿에 실명 넣기</h2>
+        <p class="gd-sub">교실 TV 의 QR 을 반 태블릿으로 찍으면, 그 태블릿에서 친구 이름이 실명으로 보여요.</p></div>
+      <div class="gd-body">
+        <div class="gd-panel"><img class="gd-shot gd-shot--sm" src="/img/guide/5-tablet.png" alt="실명 표: 교실 태블릿에 실명 넣기(이 반)를 누름" width="400" height="297" loading="lazy"></div>
+        <img class="gd-kongi" src="/img/guide/kongi-tablet.webp" alt="" width="404" height="440" loading="lazy">
+      </div>
       <details class="gd-more"><summary>자세히</summary><p>그 반 명단만 넣어요. QR 은 10분이 지나면 쓸 수 없고, 서버를 거치지 않고 태블릿에 바로 저장돼요. 하지 않아도 수업에는 문제가 없어요(친구는 "8번 · 노란펭귄"처럼 보여요).</p></details>
     </section>
 
+    <!-- 7. 학생 초대 -->
     <section class="gd-step" id="step-7" data-step aria-labelledby="t7">
-      <div class="gd-say"><img class="gd-kongi" src="/img/guide/kongi.svg" alt="" width="96" height="96">
-        <div class="gd-bubble"><span class="gd-where">앱 PICK 의 QR · 앱 창의 학생 초대</span><h2 id="t7">준비 끝! 수업에서 QR 을 띄워요</h2><p>학생은 <b>QR</b>을 찍거나 <b>참여 코드</b> 6글자를 넣어요.</p></div></div>
-      <figure class="gd-shot"><img src="/img/guide/6-invite.png" alt="학생 초대 창: 1 QR, 2 참여 코드" width="860" height="440" loading="lazy"></figure>
+      <div class="gd-titles"><span class="gd-where">앱 PICK 의 QR · 앱 창의 학생 초대</span><h2 id="t7"><span class="gd-no">⑥</span> 준비 끝! 수업에서 QR 을 띄워요</h2>
+        <p class="gd-sub">학생은 QR 을 찍거나 참여 코드 6글자를 넣어요.</p></div>
+      <div class="gd-body">
+        <div class="gd-panel"><img class="gd-shot" src="/img/guide/6-invite.png" alt="학생 초대 창: 1 QR, 2 참여 코드" width="860" height="440" loading="lazy"></div>
+        <img class="gd-kongi" src="/img/guide/kongi-point.webp" alt="" width="436" height="440" loading="lazy">
+      </div>
       <details class="gd-more"><summary>자세히</summary><p>QR 사진이 밖으로 퍼졌으면 [링크 사용 중지]를 누르거나 참여 코드를 [새로 만들기] 하세요. 앱에 따라 "입장 방식"(학생별 · 학급으로 · 별명으로)을 고를 수 있어요(마지막 단계에서 설명).</p></details>
     </section>
 
+    <!-- 8. 학생 입장 -->
     <section class="gd-step" id="step-8" data-step aria-labelledby="t8">
-      <div class="gd-say"><img class="gd-kongi" src="/img/guide/kongi.svg" alt="" width="96" height="96">
-        <div class="gd-bubble"><span class="gd-where">학생 태블릿</span><h2 id="t8">학생은 이렇게 들어와요</h2><p>처음 한 번만 <b>별명</b>과 <b>비밀 그림</b>을 정해요. 선생님이 보는 앞에서 정하게 해 주세요.</p></div></div>
-      <div class="gd-phones">
-        <figure class="gd-shot gd-shot--phone"><img src="/img/guide/7a-number.png" alt="학생 화면: 내 번호를 눌러요" width="390" height="760" loading="lazy"><figcaption>내 번호 누르기</figcaption></figure>
-        <figure class="gd-shot gd-shot--phone"><img src="/img/guide/7b-nick.png" alt="학생 화면: 처음이면 별명을 골라요" width="390" height="760" loading="lazy"><figcaption>(처음) 별명 고르기</figcaption></figure>
-        <figure class="gd-shot gd-shot--phone"><img src="/img/guide/7c-picture.png" alt="학생 화면: 비밀 그림 2개를 순서대로" width="390" height="760" loading="lazy"><figcaption>비밀 그림 2개</figcaption></figure>
+      <div class="gd-titles"><span class="gd-where">학생 태블릿</span><h2 id="t8">학생은 이렇게 들어와요</h2>
+        <p class="gd-sub">처음 한 번만 별명과 비밀 그림을 정해요. 선생님이 보는 앞에서 정하게 해 주세요.</p></div>
+      <div class="gd-body">
+        <div class="gd-panel">
+          <ol class="gd-flow">
+            <li><span class="gd-stepchip">1단계</span><b>내 번호 누르기</b><img src="/img/guide/7a-number.png" alt="학생 화면: 내 번호를 눌러요" width="390" height="760" loading="lazy"></li>
+            <li><span class="gd-stepchip">2단계</span><b>(처음) 별명 고르기</b><img src="/img/guide/7b-nick.png" alt="학생 화면: 처음이면 별명을 골라요" width="390" height="760" loading="lazy"></li>
+            <li><span class="gd-stepchip">3단계</span><b>비밀 그림 2개</b><img src="/img/guide/7c-picture.png" alt="학생 화면: 비밀 그림 2개를 순서대로" width="390" height="760" loading="lazy"></li>
+          </ol>
+        </div>
+        <img class="gd-kongi" src="/img/guide/kongi-hello.webp" alt="" width="430" height="440" loading="lazy">
       </div>
       <details class="gd-more"><summary>자세히</summary><p>다음 시간부터는 번호 → 비밀 그림이면 끝이에요. 학생이 이름을 적는 칸은 없어요. 별명은 쌤허브가 제안한 것 중에서만 골라요.</p></details>
     </section>
 
+    <!-- 9. 명단 확인 -->
     <section class="gd-step" id="step-9" data-step aria-labelledby="t9">
-      <div class="gd-say"><img class="gd-kongi" src="/img/guide/kongi.svg" alt="" width="96" height="96">
-        <div class="gd-bubble"><span class="gd-where">학생 명단 › 명단</span><h2 id="t9">학생 명단에서 확인해요</h2><p>누가 들어왔는지 보이고, 문제가 생기면 <b>[다시 정하기]</b>·<b>[풀기]</b>를 눌러요.</p></div></div>
-      <figure class="gd-shot"><img src="/img/guide/8-list.png" alt="학생 명단: 번호, 실명(이 컴퓨터), 별명, 상태(정함·잠김·아직 안 들어옴), 다시 정하기·풀기 단추" width="830" height="386" loading="lazy"></figure>
-      <ul class="gd-tips">
-        <li><b>그림을 잊었어요 · 친구가 내 번호로 정했어요</b> → [다시 정하기]</li>
-        <li><b>3번 틀려서 잠겼어요</b> → [풀기]</li>
-      </ul>
-    </section>
-
-    <section class="gd-step" id="step-10" data-step aria-labelledby="t10">
-      <div class="gd-say"><img class="gd-kongi" src="/img/guide/kongi.svg" alt="" width="96" height="96">
-        <div class="gd-bubble"><h2 id="t10">이름은 화면마다 달라요</h2><p>같은 학생도 <b>어느 기기에서 보느냐</b>에 따라 달라요. 앱은 따로 할 일이 없어요.</p></div></div>
-      <div class="gd-cards gd-cards--4">
-        <figure class="gd-fig">
-          <svg class="gd-svg" viewBox="0 0 260 170" role="img" aria-label="실명 표가 있는 선생님 컴퓨터: 김민준">
-            <rect class="dev" x="30" y="8" width="200" height="124" rx="10"/><rect class="scr" x="38" y="16" width="184" height="108" rx="4"/>
-            <rect class="dev" x="114" y="132" width="32" height="18"/><rect class="dev" x="84" y="148" width="92" height="10" rx="5"/>
-            <rect class="row" x="50" y="34" width="160" height="34" rx="8"/><text class="t-big" x="64" y="59">김민준</text>
-            <rect class="row" x="50" y="76" width="160" height="34" rx="8"/><text class="t-big" x="64" y="101">이서연</text>
-          </svg>
-          <figcaption><b>선생님 컴퓨터</b> → 실명</figcaption>
-        </figure>
-        <figure class="gd-fig">
-          <svg class="gd-svg" viewBox="0 0 260 170" role="img" aria-label="실명 표가 없는 컴퓨터: 7번 파란고래">
-            <rect class="dev" x="30" y="8" width="200" height="124" rx="10"/><rect class="scr" x="38" y="16" width="184" height="108" rx="4"/>
-            <rect class="dev" x="114" y="132" width="32" height="18"/><rect class="dev" x="84" y="148" width="92" height="10" rx="5"/>
-            <rect class="row" x="50" y="34" width="160" height="34" rx="8"/><text class="t-b" x="62" y="57">7번 · 파란고래</text>
-            <rect class="row" x="50" y="76" width="160" height="34" rx="8"/><text class="t-b" x="62" y="99">8번 · 노란펭귄</text>
-          </svg>
-          <figcaption><b>실명 표 없는 컴퓨터</b> → 번호·별명</figcaption>
-        </figure>
-        <figure class="gd-fig">
-          <svg class="gd-svg" viewBox="0 0 260 170" role="img" aria-label="학생 기기: 내 줄은 별 나, 친구는 번호와 별명">
-            <rect class="dev" x="62" y="4" width="136" height="162" rx="16"/><rect class="scr" x="72" y="16" width="116" height="138" rx="8"/>
-            <rect class="row-me" x="80" y="30" width="100" height="32" rx="8"/><text class="t-acc" x="92" y="51">★ 나</text>
-            <rect class="row" x="80" y="70" width="100" height="32" rx="8"/><text class="t" x="86" y="91">8번 노란펭귄</text>
-            <rect class="row" x="80" y="110" width="100" height="32" rx="8"/><text class="t" x="86" y="131">9번 졸린판다</text>
-          </svg>
-          <figcaption><b>학생 기기</b> → ★ 나 · 번호·별명</figcaption>
-        </figure>
-        <figure class="gd-fig">
-          <svg class="gd-svg" viewBox="0 0 260 170" role="img" aria-label="실명을 넣은 교실 태블릿: 같은 반 친구는 실명">
-            <rect class="dev" x="62" y="4" width="136" height="162" rx="16"/><rect class="scr" x="72" y="16" width="116" height="138" rx="8"/>
-            <rect class="row-me" x="80" y="30" width="100" height="32" rx="8"/><text class="t-acc" x="92" y="51">★ 나</text>
-            <rect class="row" x="80" y="70" width="100" height="32" rx="8"/><text class="t-b" x="92" y="92">이서연</text>
-            <rect class="row" x="80" y="110" width="100" height="32" rx="8"/><text class="t-b" x="92" y="132">박지호</text>
-          </svg>
-          <figcaption><b>실명 넣은 교실 태블릿</b> → 친구 실명</figcaption>
-        </figure>
+      <div class="gd-titles"><span class="gd-where">학생 명단 › 명단</span><h2 id="t9">학생 명단에서 확인해요</h2>
+        <p class="gd-sub">누가 들어왔는지 보이고, 문제가 생기면 [다시 정하기]·[풀기]를 눌러요.</p></div>
+      <div class="gd-body">
+        <div class="gd-panel"><img class="gd-shot" src="/img/guide/8-list.png" alt="학생 명단: 번호, 실명(이 컴퓨터), 별명, 상태(정함·잠김·아직 안 들어옴), 다시 정하기·풀기 단추" width="830" height="386" loading="lazy"></div>
+        <img class="gd-kongi" src="/img/guide/kongi-clip.webp" alt="" width="404" height="440" loading="lazy">
       </div>
-      <p class="gd-warn">교실 TV 에 <b>선생님 컴퓨터 화면</b>을 띄우면 실명이 보여요. 실명을 보이기 싫으면 실명 표가 없는 컴퓨터나 앱의 학생 화면을 띄워 주세요.</p>
-      <details class="gd-more"><summary>자세히</summary><p>다른 학교에 보이는 순위(학교 대항 앱)에는 학교 이름(또는 학교 별명)과 학급 이름만 보여요. 학생·선생님 이름은 보이지 않아요.</p></details>
+      <details class="gd-more"><summary>자세히</summary><p>그림을 잊었거나 친구가 먼저 내 번호로 정했으면 [다시 정하기], 비밀 그림을 3번 틀려 잠겼으면 [풀기]를 눌러요.</p></details>
     </section>
 
+    <!-- 10. 이름 보이는 규칙 -->
+    <section class="gd-step" id="step-10" data-step aria-labelledby="t10">
+      <div class="gd-titles"><h2 id="t10">이름은 화면마다 달라요</h2>
+        <p class="gd-sub">같은 학생도 어느 기기에서 보느냐에 따라 달라요. 앱은 따로 할 일이 없어요.</p></div>
+      <div class="gd-body">
+        <div class="gd-panel">
+          <div class="gd-quad">
+            <div class="gd-box gd-box--blue"><div class="gd-box__head"><b>선생님 컴퓨터 → 실명</b></div><ul class="gd-rows"><li>김민준</li><li>이서연</li></ul></div>
+            <div class="gd-box gd-box--gray"><div class="gd-box__head"><b>실명 표 없는 컴퓨터 → 번호·별명</b></div><ul class="gd-rows"><li>7번 · 파란고래</li><li>8번 · 노란펭귄</li></ul></div>
+            <div class="gd-box gd-box--green"><div class="gd-box__head"><b>학생 기기 → ★ 나 · 번호·별명</b></div><ul class="gd-rows"><li><span class="gd-star">★</span> 나</li><li>8번 노란펭귄</li><li>9번 졸린판다</li></ul></div>
+            <div class="gd-box gd-box--peach"><div class="gd-box__head"><b>실명 넣은 교실 태블릿 → 친구 실명</b></div><ul class="gd-rows"><li><span class="gd-star gd-star--peach">★</span> 나</li><li>이서연</li><li>박지호</li></ul></div>
+          </div>
+        </div>
+        <img class="gd-kongi" src="/img/guide/kongi-hello.webp" alt="" width="430" height="440" loading="lazy">
+      </div>
+      <details class="gd-more"><summary>자세히</summary><p>교실 TV 에 선생님 컴퓨터 화면을 띄우면 실명이 보여요. 실명을 보이기 싫으면 실명 표가 없는 컴퓨터나 앱의 학생 화면을 띄워 주세요. 다른 학교에 보이는 순위(학교 대항 앱)에는 학교 이름(또는 학교 별명)과 학급 이름만 보여요.</p></details>
+    </section>
+
+    <!-- 11. 입장 방식 · 끝 -->
     <section class="gd-step" id="step-11" data-step aria-labelledby="t11">
-      <div class="gd-say"><img class="gd-kongi gd-kongi--cheer" src="/img/guide/kongi.svg" alt="" width="96" height="96">
-        <div class="gd-bubble"><h2 id="t11">다 됐어요! 입장 방식은 3가지예요</h2><p>학생 초대 창에서 고를 수 있어요. 앱이 허용한 방식만 보여요.</p></div></div>
-      <div class="gd-cards">
-        <div class="gd-card"><span class="gd-tag gd-tag--student">학생별(기본)</span><h3>내 번호로</h3><p>학생마다 기록이 남고 여러 차시에 이어져요.</p><p class="gd-card__use">거의 모든 수업 · 점수 · 게시판</p></div>
-        <div class="gd-card"><span class="gd-tag gd-tag--class">학급으로</span><h3>번호 없이 "3학년 2반"</h3><p>QR 만 찍으면 바로 앱. 반 기록으로만 남아요.</p><p class="gd-card__use">쉬는 시간 반 대항 · 반 투표</p></div>
-        <div class="gd-card"><span class="gd-tag gd-tag--nick">별명으로</span><h3>명단 없이, 1시간</h3><p>별명만 골라 들어와요. 1시간 뒤 저절로 지워져요.</p><p class="gd-card__use">명단 없는 반 · 보강 · 공개 수업</p></div>
+      <div class="gd-titles"><h2 id="t11">다 됐어요! 입장 방식은 3가지예요</h2>
+        <p class="gd-sub">학생 초대 창에서 고를 수 있어요. 앱이 허용한 방식만 보여요.</p></div>
+      <div class="gd-body">
+        <div class="gd-panel">
+          <div class="gd-trio">
+            <div class="gd-mode"><img src="/img/guide/mode-1.webp" alt="" width="80" height="80" loading="lazy"><h3>학생별(기본)</h3><p>내 번호로 학생마다 기록이 남고 여러 차시에 이어져요.</p></div>
+            <div class="gd-mode"><img src="/img/guide/mode-2.webp" alt="" width="80" height="80" loading="lazy"><h3>학급으로</h3><p>번호 없이 3학년 2반. QR 만 찍으면 바로 앱. 반 기록으로만 남아요.</p></div>
+            <div class="gd-mode"><img src="/img/guide/mode-3.webp" alt="" width="80" height="80" loading="lazy"><h3>별명으로</h3><p>명단 없이, 1시간. 별명만 골라 들어와요. 1시간 뒤 저절로 지워져요.</p></div>
+          </div>
+        </div>
+        <img class="gd-kongi gd-kongi--cheer" src="/img/guide/kongi-cheer.webp" alt="" width="440" height="431" loading="lazy">
       </div>
       <details class="gd-more"><summary>자주 묻는 것</summary>
         <dl class="gd-faq">
