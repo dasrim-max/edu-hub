@@ -5,7 +5,7 @@ import { h } from "/shared/ui.js";
 import { ask, openModal, errorBox, emptyBox, loadingBox } from "/shared/dialog.js";
 import { XLSX_URL } from "/shared/config.js";
 import { parseCsv } from "/shared/util.js";
-import { SUBJECTS, KIND_LABEL, MAX_ITEMS, TEMPLATE_CSV, rowsToItems, parseTsv, listMySets, listSharedSets, loadItems, saveSet, shareSet, copySet, reportSet, deleteSet } from "/shared/quiz-sets.js";
+import { SUBJECTS, KIND_LABEL, MAX_ITEMS, TEMPLATE_CSV, rowsToItems, tablesToItems, parseTsv, listMySets, listSharedSets, loadItems, saveSet, shareSet, copySet, reportSet, deleteSet } from "/shared/quiz-sets.js";
 import { fillTopbar, mountLiveStrip } from "/js/lib.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -217,7 +217,7 @@ function openShare(s) {
 /* ───── 파일에서 가져오기(엑셀·CSV·표 붙여 넣기) ───── */
 function openImport(asNew) {
   let found = { items: [], problems: [] }, fileName = "";
-  const file = h("input", { class: "ss-input", type: "file", accept: ".xlsx,.xls,.csv", "aria-label": "엑셀·CSV 파일 고르기" });
+  const file = h("input", { class: "ss-input", type: "file", accept: ".xlsx,.xls,.csv,.hwpx", "aria-label": "엑셀·CSV·한글(hwpx) 파일 고르기" });
   const paste = h("textarea", { class: "ss-input", rows: 4, "aria-label": "표 붙여 넣기", placeholder: "한글·엑셀·구글 시트의 표를 복사해 여기에 붙여 넣으세요(종류 · 문제 · 보기1~5 · 정답 순서, 첫 줄 제목은 있어도 돼요)" });
   const tpl = h("a", { class: "ss-btn ss-btn--ghost", href: URL.createObjectURL(new Blob([TEMPLATE_CSV], { type: "text/csv" })), download: "쌤허브-문제-양식.csv", text: "엑셀 양식 내려받기" });
   const imported = h("input", { type: "checkbox" });
@@ -243,18 +243,23 @@ function openImport(asNew) {
     const f = file.files?.[0]; if (!f) return;
     fileName = f.name;
     try {
+      if (/\.hwp$/i.test(f.name)) { out.replaceChildren(errorBox("옛 한글 파일(.hwp)은 읽지 못해요. 한글에서 [다른 이름으로 저장] → 파일 형식 \"한글 표준 문서(*.hwpx)\"로 저장해 다시 골라 주세요.")); return; }
+      if (/\.hwpx$/i.test(f.name)) {   // 한글: 문서 안의 표(제목 줄 종류·문제·정답이 있는 표)를 읽음
+        const { readHwpxTables } = await import("/shared/hwpx.js");
+        found = tablesToItems(await readHwpxTables(await f.arrayBuffer())); show(); return;
+      }
       let rows;
       if (/\.csv$/i.test(f.name)) rows = parseCsv((await f.text()).replace(/^\ufeff/, ""));
       else { const X = await import(XLSX_URL); const wb = X.read(await f.arrayBuffer()); rows = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: "" }); }
       found = rowsToItems(rows); show();
-    } catch { out.replaceChildren(errorBox("파일을 읽지 못했어요. 엑셀(xlsx)·CSV 파일인지 확인해 주세요.")); }
+    } catch { out.replaceChildren(errorBox("파일을 읽지 못했어요. 엑셀(xlsx)·CSV·한글(hwpx) 파일인지 확인해 주세요.")); }
   });
   paste.addEventListener("input", () => { fileName = ""; found = rowsToItems(parseTsv(paste.value)); show(); });
   function apply() {
     const add = found.items.map(toRow);
     const asImported = imported.checked;
     if (asNew || !cur || cur.readOnly) {
-      cur = { set: { id: null, title: fileName.replace(/\.(xlsx|xls|csv)$/i, "") || "새 세트", subject: "etc", grade: null, visibility: "private", origin: asImported ? "imported" : "own", source_note: asImported ? source.value.trim() || null : null }, items: [], dirty: true, readOnly: false };
+      cur = { set: { id: null, title: fileName.replace(/\.(xlsx|xls|csv|hwpx)$/i, "") || "새 세트", subject: "etc", grade: null, visibility: "private", origin: asImported ? "imported" : "own", source_note: asImported ? source.value.trim() || null : null }, items: [], dirty: true, readOnly: false };
       if (scope !== "mine") { scope = "mine"; document.querySelectorAll("[data-scope]").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.scope === "mine"))); document.querySelectorAll("[data-mine-only]").forEach((x) => { x.hidden = false; }); $("[data-shared-hint]").hidden = true; }
       titleEl.textContent = "새 세트"; badgeEl.hidden = false; badgeEl.textContent = "나만";
     } else if (asImported && cur.set.origin !== "imported") {
@@ -267,7 +272,7 @@ function openImport(asNew) {
     toast(add.length > room ? `${room}문제만 넣었어요(한 세트 ${MAX_ITEMS}문제까지)` : `${add.length}문제를 넣었어요. 확인한 뒤 [저장]을 눌러 주세요`);
   }
   const m = openModal({ title: "파일에서 가져오기", wide: true, body: [
-    h("p", { class: "ss-modal__text", text: "파일은 서버에 올리지 않고 이 컴퓨터에서만 읽어요. 엑셀·CSV 는 쌤허브 양식이면 그대로 들어와요. hwpx·pdf 는 다음 판에서 받을 수 있어요." }),
+    h("p", { class: "ss-modal__text", text: "파일은 서버에 올리지 않고 이 컴퓨터에서만 읽어요. 엑셀·CSV 는 쌤허브 양식이면 그대로 들어와요. 한글(hwpx)은 문서 안의 표 중 첫 줄이 \"종류 · 문제 · 보기1~5 · 정답\"인 표를 읽어요(옛 .hwp 는 hwpx 로 저장해 주세요)." }),
     h("div", { class: "ss-sets-bar" }, file, tpl), paste,
     h("label", { class: "ss-check ss-sets-copy" }, imported, h("span", { text: "다른 사이트나 다른 선생님이 공개한 문제예요 → \"가져온 문제\"로 표시하고, 쌤허브에 다시 공개하지 않아요." })),
     source, out],

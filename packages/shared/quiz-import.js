@@ -94,3 +94,18 @@ export function rowsToItems(rows) {
   }
   return { items, problems };
 }
+
+/** 표 여러 개(한글 hwpx 등) → 문제. 제목 줄(종류·문제·정답)이 있는 표만 쓴다(없으면 2칸 이상인 표 모두). 고칠 줄은 "표 2의 3줄"처럼 */
+export function tablesToItems(tables) {
+  const list = (Array.isArray(tables) ? tables : []).filter((t) => Array.isArray(t) && t.length);
+  const isHead = (t) => (t[0] || []).some((c) => /^(종류|문제|정답)$/.test(String(c ?? "").trim()));
+  const use = list.some(isHead) ? list.filter(isHead) : list.filter((t) => t.some((r) => r.length >= 2));
+  const items = [], problems = [];
+  use.forEach((t, i) => {
+    const r = rowsToItems(t);
+    items.push(...r.items);
+    problems.push(...r.problems.map((p) => (use.length > 1 ? { ...p, msg: `표 ${i + 1}: ${p.msg}` } : p)));
+  });
+  if (!use.length) problems.push({ row: 0, msg: "표로 된 문제를 찾지 못했어요. 쌤허브 양식처럼 표(종류·문제·보기1~5·정답)로 만들어 주세요." });
+  return { items: items.slice(0, MAX_ITEMS), problems: items.length > MAX_ITEMS ? [...problems, { row: 0, msg: `${MAX_ITEMS}문제까지만 넣어요(${items.length - MAX_ITEMS}문제 뺌)` }] : problems };
+}

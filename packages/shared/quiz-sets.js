@@ -2,7 +2,7 @@
 //   import { listMySets, listSharedSets, loadItems, saveSet, shareSet, copySet, reportSet, deleteSet } from "/shared/quiz-sets.js";
 // sb = hub.sb(로그인한 교사). 권한은 DB 가 지킨다(내 세트만 고침, 공개 세트는 범위에 맞는 교사만 읽기·복사).
 // 세트 문제 모양: { kind: "short"|"choice"|"ox", prompt, choices?, answers }. 학생에게 내는 것은 서버(loadSets + makeQuestion)가 한다.
-export { SUBJECTS, KIND_LABEL, MAX_ITEMS, rowsToItems, parseTsv, TEMPLATE_CSV } from "./quiz-import.js";
+export { SUBJECTS, KIND_LABEL, MAX_ITEMS, rowsToItems, tablesToItems, parseTsv, TEMPLATE_CSV } from "./quiz-import.js";
 
 const COLS = "id, teacher_id, title, subject, grade, visibility, origin, source_note, item_count, updated_at";
 /** DB 오류 → 한국어 문구(우리 DB 함수가 낸 한국어 문구는 그대로) */
