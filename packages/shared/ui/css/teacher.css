@@ -142,3 +142,10 @@
   .ss-sets-meta > :first-child { grid-column: 1 / -1; }
   .ss-sets-list { max-height: none; }
 }
+
+/* 관리자 · 앱 설정값(apps/portal/admin.html, /shared/app-settings.js) */
+.ss-appset { display: grid; gap: 8px; padding: 12px; border-radius: var(--ss-radius); background: var(--ss-cell); }
+.ss-appset__head { display: flex; align-items: baseline; gap: 8px; }
+.ss-appset__grid { display: grid; gap: 6px; }
+.ss-appset__row { display: grid; grid-template-columns: minmax(0, 1fr) auto 9em; align-items: center; gap: 10px; font-size: 14px; }
+@media (max-width: 720px) { .ss-appset__row { grid-template-columns: minmax(0, 1fr) auto; } .ss-appset__row small { grid-column: 1 / -1; } }

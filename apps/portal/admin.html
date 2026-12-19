@@ -150,6 +150,16 @@
       </div>
     </section>
 
+    <!-- 앱 설정값(apps.settings, 칸 정의는 /shared/app-settings.js): 앱마다 관리자가 바꾸는 숫자 값. 빈 칸 = 앱 기본값, 1분 안에 반영 -->
+    <section class="ss-panel" aria-labelledby="h-appset">
+      <div class="ss-panel__head"><h2 id="h-appset">앱 설정</h2></div>
+      <div class="ss-panel__body ss-stack">
+        <p class="ss-hint">앱이 정한 숫자 값을 바꿔요(모든 선생님의 수업에 함께 적용, 1분 안에 반영). 칸을 비우면 앱 기본값을 써요.</p>
+        <div class="ss-alert ss-alert--error" role="alert" hidden data-appset-error></div>
+        <div class="ss-stack" data-appset><div class="ss-loading"><span class="ss-spinner" aria-hidden="true"></span>불러오는 중…</div></div>
+      </div>
+    </section>
+
     <!-- 문제 꾸러미 저작권 알림(docs/문제-꾸러미-설계.md): 선생님들이 알린 공개 세트, [공개 내리기] = 만든 선생님의 "나만"으로 -->
     <section class="ss-panel" aria-labelledby="h-qreports">
       <div class="ss-panel__head"><h2 id="h-qreports">문제 꾸러미 알림</h2></div>
