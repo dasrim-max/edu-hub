@@ -44,7 +44,7 @@ function rowFor(app) {
   if (a.class_entry !== undefined) v.class_entry = a.class_entry === true;
   // 별명으로 입장 허용(DB 변경 20261218150318_nick_entry 뒤에 생기는 칸)
   if (a.nick_entry !== undefined) v.nick_entry = a.nick_entry === true;
-  // 학생 입장 배경 그림(DB 변경 20261219230000_apps_join_bg 뒤에 생기는 칸)
+  // 학생 입장 배경 그림(DB 변경 20261219142025_apps_join_bg 뒤에 생기는 칸)
   if (a.join_bg !== undefined) v.join_bg = a.join_bg || null;
   const r = { app, isNew: !app, v, original: JSON.stringify(v), blob: null, local: null, item: null };
   r.dirty = () => r.isNew || !!r.blob || JSON.stringify(r.v) !== r.original;
