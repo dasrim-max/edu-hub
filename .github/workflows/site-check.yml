@@ -1,0 +1,28 @@
+# 사이트 점검: PR 을 합치기 전에(그리고 main 에 올라올 때) 자동으로 돈다(2026-12-19).
+#  ① 비밀 값이 코드에 섞이지 않았는지  ② 사이트를 만들고 화면 코드(.js) 문법 점검(포털·공통·앱 저장소 모두)
+#  ③ 공통 화면 모듈 시험(packages/shared/*.test.mjs)  ④ 서버 공통 계산 시험(supabase/functions/_shared/*.test.ts)
+# 하나라도 실패하면 PR 화면에 빨간 ✘ 가 뜬다 → 합치지 말고 고친다. 실제 사이트 배포(Cloudflare)도 ② 에서 같은 문법 점검을 한다.
+name: site-check
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 비밀 값 점검
+        run: node scripts/check-secrets.mjs
+      - name: 사이트 만들기 + 화면 코드 문법 점검
+        run: node scripts/build-site.mjs
+      - name: 공통 화면 모듈 시험
+        run: node --test packages/shared/*.test.mjs
+      - name: 서버 공통 계산 시험
+        run: node --experimental-strip-types --test supabase/functions/_shared/*.test.ts
